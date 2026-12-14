@@ -187,7 +187,7 @@ const Sound = (() => {
       if (d < 45) sfxOnly.bleat(1 - d / 45);
     }
     if (Shop.mounted) {
-      const beatNo = Math.floor(Shop.horse.step / Math.PI);
+      const beatNo = Math.floor(Shop.horse.step * (Shop.horse.gallop > 0.5 ? 3 : 4));   // three or four hoofbeats to a stride
       if (Shop.horse.pace > 0.5 && beatNo !== lastHoof) { lastHoof = beatNo; sfxOnly.hoof(1); }
     } else if (player.moving && player.state === 'idle') {
       const n = Math.floor(player.walk / Math.PI);

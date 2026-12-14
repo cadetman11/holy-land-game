@@ -650,6 +650,7 @@ function updateCrowd(dt, hero, fight) {
       if (look === null) look = Math.atan2(want.x, want.z);
       // turn back if a wall or stall is in the way
       p.stuck = Math.hypot(at.x - bx, at.z - bz) < speed * dt * 0.35 ? (p.stuck || 0) + dt : 0;
+      if (p.stuck > 0.6 && p.kind === 'stand') { p.home = [at.x, at.z]; p.stuck = 0; }
       if (p.stuck > 1.2 && p.kind === 'walk' && p.route[p.next - p.dir]) { p.dir = -p.dir; p.next += p.dir; p.stuck = 0; }
     }
     // never stand inside the player

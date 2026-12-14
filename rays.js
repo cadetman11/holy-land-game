@@ -88,7 +88,7 @@ const Rays = (() => {
   const size = new THREE.Vector2();
   /* Built to run smoothly on an M4 MacBook Air: the city is drawn at no more than about three million points,
      and at fewer when frames start coming slowly, then sharpened again once there is time to spare. */
-  const MOST = 2.2e6, LEAST = 0.6;
+  const MOST = 1.9e6, LEAST = 0.6;
   let detail = 1, last = 0, spent = 0, frames = 0, calm = 0;
   function pace() {
     const t = performance.now(), gap = t - last;
@@ -98,8 +98,8 @@ const Rays = (() => {
     if (++frames < 60) return;
     const each = spent / frames;
     spent = frames = 0;
-    if (each > 20) { detail = Math.max(LEAST, detail - 0.1); calm = 0; }   // under 50 frames a second
-    else if (each < 17.5 && ++calm >= 5) { detail = Math.min(1, detail + 0.05); calm = 0; }
+    if (each > 17.8) { detail = Math.max(LEAST, detail - 0.1); calm = 0; }   // dropping frames, which shows as stutter
+    else if (each < 17 && ++calm >= 5) { detail = Math.min(1, detail + 0.05); calm = 0; }
   }
   function fit() {
     renderer.getDrawingBufferSize(size);

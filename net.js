@@ -93,7 +93,12 @@ const Net = (() => {
   function drawPlayers(dt) {
     for (const o of others.values()) {
       const at = o.model.root.position, far = at.distanceTo(o.to);
-      if (far > 8) at.copy(o.to); else at.lerp(o.to, 1 - Math.exp(-14 * dt));
+      const was = at.clone();
+      if (far > 8) at.copy(o.to); else at.lerp(o.to, 1 - Math.exp(-10 * dt));
+      const speed = far > 8 ? 0 : Math.min(16, Math.hypot(at.x - was.x, at.z - was.z) / Math.max(dt, 0.001));
+      o.pacing = (o.pacing || 0) + (speed - (o.pacing || 0)) * Math.min(1, 8 * dt);
+      o.moving = o.pacing > 0.4 ? 1 : 0;
+      o.walk = (o.walk || 0) + dt * (o.moving ? cadence(o.pacing) : 0);
       const turn = o.ry - o.model.root.rotation.y;
       o.model.root.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, 14 * dt);
       o.t += dt; o.target = o.pose;
@@ -106,8 +111,8 @@ const Net = (() => {
         o.horse.root.visible = o.mounted && here(o);
         o.horse.root.position.copy(at);
         o.horse.root.rotation.y = o.model.root.rotation.y;
-        o.horse.step += dt * Math.min(16, 4 + far * 14);
-        o.horse.legs.forEach((leg, i) => { leg.rotation.x = far > 0.05 ? Math.sin(o.horse.step + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.55 : 0; });
+        strideHorse(o.horse, dt, o.pacing);
+        if (o.mounted) ride(o.model, o.horse);
       }
       if (o.wordsFor > 0 && (o.wordsFor -= dt) <= 0) o.words = '';
       writeTag(o.tag, o.name, o.words);
@@ -158,7 +163,7 @@ const Net = (() => {
       KEYS.forEach((k, i) => { o.pose[k] = num(msg.pose[i], -4, 4, POSE.guard[k]); });
       const state = among(msg.st, STATES, 'idle');
       if (state !== o.state) { o.state = state; o.t = 0; if (state === 'strike' && at3(o) < 20) sfx.swish(); }
-      o.walk = num(msg.w, 0, 1e7); o.moving = msg.mv ? 1 : 0; o.mounted = !!msg.m; o.inside = text(msg.in, 16); o.hp = num(msg.hp, 0, 100, o.hp);
+      o.moving = msg.mv ? 1 : 0; o.mounted = !!msg.m; o.inside = text(msg.in, 16); o.hp = num(msg.hp, 0, 100, o.hp);
     } else if (msg.t === 'say') {
       o.words = SAYINGS[Math.round(num(msg.i, 0, SAYINGS.length - 1))];
       o.wordsFor = 4;

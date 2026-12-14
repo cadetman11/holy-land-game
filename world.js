@@ -87,14 +87,20 @@ const hemi = new THREE.HemisphereLight(linear(0xbfd4f2), linear(0x8a6a48), 0.55)
 scene.add(hemi);
 const sun = new THREE.DirectionalLight(linear(0xffd8a4), 2.1);
 sun.castShadow = true;
-sun.shadow.mapSize.setScalar(HD ? Math.min(4096, renderer.capabilities.maxTextureSize) : 2048);
+sun.shadow.mapSize.setScalar(HD ? Math.min(3072, renderer.capabilities.maxTextureSize) : 2048);
 sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.04;
 Object.assign(sun.shadow.camera, { left: -38, right: 38, top: 38, bottom: -38, near: 1, far: 160 });
 scene.add(sun, sun.target);
+const sunSide = new THREE.Vector3(), sunUp = new THREE.Vector3();
 function followSun(p) {
-  sun.target.position.copy(p);
-  sun.position.copy(p).addScaledVector(SUN_DIR, 70);
+  // the shadow map moves a whole dot at a time, so the edges of shadows do not crawl as you walk
+  const dot = 76 / sun.shadow.mapSize.x;
+  sunSide.set(SUN_DIR.z, 0, -SUN_DIR.x).normalize();
+  sunUp.crossVectors(SUN_DIR, sunSide);
+  const a = p.dot(sunSide), b = p.dot(sunUp);
+  sun.target.position.copy(p).addScaledVector(sunSide, Math.round(a / dot) * dot - a).addScaledVector(sunUp, Math.round(b / dot) * dot - b);
+  sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, 70);
 }
 
 /* ---------- painted textures ---------- */
@@ -285,9 +291,9 @@ function pushOut(p, r) {
     p.z = s.z - lx * s.sin + lz * s.cos;
   }
 }
-function insideSolid(p, pad = 0.3) {
+function insideSolid(p, pad = 0.3, narrow = 0) {   // narrow: ignore things thinner than this
   return solids.some(s => {
-    if (p.y > s.h) return false;
+    if (p.y > s.h || s.hx + s.hz < narrow) return false;
     const dx = p.x - s.x, dz = p.z - s.z;
     return Math.abs(dx * s.cos - dz * s.sin) < s.hx + pad && Math.abs(dx * s.sin + dz * s.cos) < s.hz + pad;
   });

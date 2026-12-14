@@ -92,51 +92,96 @@ const Gear = (() => {
 /* ---------- the horse ---------- */
 function makeHorse(coat = 0x8a4f28, dark = 0x2a1a10, rug = 0x8d2f24) {
   const root = new THREE.Group();
-  const put = (geo, c, x = 0, y = 0, z = 0, parent = root) => mesh(geo, c, parent, x, y, z);
+  // body pivots about the horse's middle; inside it everything is measured from the ground
+  const body = new THREE.Group(), frame = new THREE.Group();
+  body.position.y = 1; frame.position.y = -1;
+  body.add(frame); root.add(body);
+  const hinge = (x, y, z, parent) => {   // a joint at (x, y, z); what hangs on it is measured from the ground too
+    const turn = new THREE.Group(), inner = new THREE.Group();
+    turn.position.set(x, y, z); inner.position.set(-x, -y, -z);
+    turn.add(inner); parent.add(turn);
+    return [turn, inner];
+  };
+  const [neck, head] = hinge(0, 1.14, 0.45, frame), [tail, hair] = hinge(0, 1.24, -0.74, frame);
+  const put = (geo, c, x = 0, y = 0, z = 0, parent = frame) => mesh(geo, c, parent, x, y, z);
   put(ball(0.33, 24), coat, 0, 1.04, 0).scale.set(0.94, 0.98, 1.75);      // barrel
   put(ball(0.33, 22), coat, 0, 1.08, 0.44).scale.set(0.9, 1.06, 0.92);    // chest and shoulders
   put(ball(0.33, 22), coat, 0, 1.11, -0.46).scale.set(1, 1.02, 0.98);     // hindquarters
-  put(taper([[0, 1.14, 0.5], [0, 1.45, 0.82], [0, 1.73, 0.98]], 0.23, 0.11, 16, 16), coat);
-  put(ball(0.13, 18), coat, 0, 1.73, 1.0).scale.set(0.9, 1, 1.1);
-  put(taper([[0, 1.74, 1.02], [0, 1.6, 1.22], [0, 1.47, 1.37]], 0.12, 0.066, 12, 14), coat);
-  put(ball(0.07, 14), 0x4a2a1a, 0, 1.465, 1.375).scale.set(1.02, 0.95, 1);
+  put(taper([[0, 1.14, 0.5], [0, 1.45, 0.82], [0, 1.73, 0.98]], 0.23, 0.11, 16, 16), coat, 0, 0, 0, head);
+  put(ball(0.13, 18), coat, 0, 1.73, 1.0, head).scale.set(0.9, 1, 1.1);
+  put(taper([[0, 1.74, 1.02], [0, 1.6, 1.22], [0, 1.47, 1.37]], 0.12, 0.066, 12, 14), coat, 0, 0, 0, head);
+  put(ball(0.07, 14), 0x4a2a1a, 0, 1.465, 1.375, head).scale.set(1.02, 0.95, 1);
   for (const s of [-1, 1]) {
-    const ear = put(new THREE.ConeGeometry(0.04, 0.15, 10), coat, s * 0.075, 1.89, 0.96);
+    const ear = put(new THREE.ConeGeometry(0.04, 0.15, 10), coat, s * 0.075, 1.89, 0.96, head);
     ear.rotation.z = -s * 0.22;
-    put(ball(0.026, 10), 0x100a06, s * 0.104, 1.73, 1.09);
-    put(ball(0.016, 8), 0x100a06, s * 0.038, 1.49, 1.432);
+    put(ball(0.026, 10), 0x100a06, s * 0.104, 1.73, 1.09, head);
+    put(ball(0.016, 8), 0x100a06, s * 0.038, 1.49, 1.432, head);
     put(taper([[s * 0.07, 1.5, 1.34], [s * 0.2, 1.55, 0.8], [s * 0.12, 1.45, 0.25]], 0.009, 0.009, 14, 6), 0x3a2010);   // reins
     put(taper([[s * 0.29, 1.3, 0.02], [s * 0.34, 1.02, 0.05], [s * 0.34, 0.86, 0.06]], 0.011, 0.011, 8, 6), 0x3a2010);  // stirrup leather
     put(new THREE.TorusGeometry(0.055, 0.012, 8, 14), 0x9aa0a8, s * 0.34, 0.8, 0.06).rotation.y = Math.PI / 2;
   }
-  put(new THREE.TorusGeometry(0.084, 0.013, 8, 20), 0x3a2010, 0, 1.53, 1.29).rotation.x = 0.85;   // noseband
+  put(new THREE.TorusGeometry(0.084, 0.013, 8, 20), 0x3a2010, 0, 1.53, 1.29, head).rotation.x = 0.85;   // noseband
   for (let i = 0; i < 9; i++) {   // mane
-    const t = i / 8, lock = put(ball(0.07, 8), dark, 0, 1.3 + t * 0.55, 0.45 + t * 0.48);
+    const t = i / 8, lock = put(ball(0.07, 8), dark, 0, 1.3 + t * 0.55, 0.45 + t * 0.48, head);
     lock.scale.set(0.5, 1.5, 1);
     lock.rotation.x = 0.75;
   }
-  put(ball(0.055, 8), dark, 0, 1.83, 1.07).scale.set(0.9, 1.4, 1);        // forelock
-  put(taper([[0, 1.26, -0.74], [0, 1.16, -0.98], [0, 0.82, -1.04]], 0.065, 0.11, 12, 12), dark);
-  put(taper([[0, 0.82, -1.04], [0, 0.6, -1.02], [0, 0.45, -0.96]], 0.11, 0.015, 8, 12), dark);
+  put(ball(0.055, 8), dark, 0, 1.83, 1.07, head).scale.set(0.9, 1.4, 1);        // forelock
+  put(taper([[0, 1.26, -0.74], [0, 1.16, -0.98], [0, 0.82, -1.04]], 0.065, 0.11, 12, 12), dark, 0, 0, 0, hair);
+  put(taper([[0, 0.82, -1.04], [0, 0.6, -1.02], [0, 0.45, -0.96]], 0.11, 0.015, 8, 12), dark, 0, 0, 0, hair);
   put(new THREE.CylinderGeometry(0.338, 0.338, 0.6, 24, 1, true, Math.PI * 0.55, Math.PI * 0.9), rug, 0, 1.04, -0.03).rotation.x = Math.PI / 2;
-  root.children[root.children.length - 1].material = mat(rug, { side: THREE.DoubleSide });
+  frame.children[frame.children.length - 1].material = mat(rug, { side: THREE.DoubleSide });
   put(ball(0.2, 16), 0x4a2c16, 0, 1.36, -0.02).scale.set(0.85, 0.42, 1.35);   // saddle
   put(ball(0.075, 10), 0x3a2010, 0, 1.45, 0.22).scale.set(1.1, 1, 0.8);       // pommel
   put(ball(0.1, 10), 0x3a2010, 0, 1.43, -0.27).scale.set(1.5, 0.9, 0.6);      // cantle
   put(new THREE.TorusGeometry(0.325, 0.015, 8, 30), 0x3a2010, 0, 1.05, 0.04);  // girth
-  const legs = [[-0.2, 0.46], [0.2, 0.46], [-0.2, -0.46], [0.2, -0.46]].map(([x, z]) => {
-    const leg = new THREE.Group(), back = z < 0 ? -1 : 1;
+  const knees = [];
+  const legs = [[-0.2, 0.46], [0.2, 0.46], [-0.2, -0.46], [0.2, -0.46]].map(([x, z]) => {   // fore left, fore right, hind left, hind right
+    const leg = new THREE.Group(), knee = new THREE.Group(), back = z < 0 ? -1 : 1;
     leg.position.set(x, 0.92, z);
-    root.add(leg);
+    knee.position.set(0, -0.43, 0.04 * back);
+    frame.add(leg); leg.add(knee);
     put(taper([[0, 0.14, 0], [0, -0.14, 0.02 * back], [0, -0.42, 0.04 * back]], 0.13, 0.056, 10, 12), coat, 0, 0, 0, leg);
-    put(ball(0.062, 10), coat, 0, -0.43, 0.04 * back, leg);
-    put(taper([[0, -0.43, 0.04 * back], [0, -0.66, 0], [0, -0.82, 0.01]], 0.052, 0.042, 10, 10), coat, 0, 0, 0, leg);
-    put(ball(0.052, 10), dark, 0, -0.81, 0.012, leg);
-    put(cyl(0.055, 0.082, 0.1, 14), 0x1c120a, 0, -0.87, 0.025, leg);
+    put(ball(0.062, 10), coat, 0, 0, 0, knee);
+    put(taper([[0, 0, 0], [0, -0.23, -0.04 * back], [0, -0.39, 0.01 - 0.04 * back]], 0.052, 0.042, 10, 10), coat, 0, 0, 0, knee);
+    put(ball(0.052, 10), dark, 0, -0.38, 0.012 - 0.04 * back, knee);
+    put(cyl(0.055, 0.082, 0.1, 14), 0x1c120a, 0, -0.44, 0.025 - 0.04 * back, knee);
+    knees.push(knee);
     return leg;
   });
   scene.add(root);
-  return { root, legs, step: 0, pace: 0 };
+  return { root, body, neck, tail, legs, knees, step: 0, pace: 0, gallop: 0, t: 0 };
+}
+
+// where each hoof is in the stride: a walk puts down one at a time, a gallop hind pair then fore pair
+const WALK_ORDER = [0.25, 0.75, 0, 0.5], GALLOP_ORDER = [0.5, 0.62, 0, 0.12];
+function strideHorse(h, dt, speed) {
+  h.t += dt;
+  h.pace += ((speed > 0.5 ? 1 : 0) - h.pace) * Math.min(1, 6 * dt);
+  h.gallop += ((speed > 9.5 ? 1 : 0) - h.gallop) * Math.min(1, 4 * dt);
+  const g = h.gallop, p = h.pace;
+  if (speed > 0.5) h.step = (h.step + dt * (g > 0.5 ? 1.9 + Math.min(0.4, (speed - 10) * 0.04) : Math.min(1.5, 0.55 + speed * 0.11))) % 1;
+  h.legs.forEach((leg, i) => {
+    const u = (h.step + WALK_ORDER[i] * (1 - g) + GALLOP_ORDER[i] * g) * Math.PI * 2;
+    const fold = Math.max(0, -Math.cos(u)), fore = i < 2 ? 1 : -1;   // folds while the hoof comes forward
+    leg.rotation.x = Math.sin(u) * (0.36 + 0.34 * g) * p;
+    h.knees[i].rotation.x = fore * fold * (0.95 + 0.65 * g) * p;
+  });
+  const turn = h.step * Math.PI * 2;
+  h.body.position.y = 1 + (Math.abs(Math.sin(turn * 2)) * 0.025 * (1 - g) + Math.max(0, Math.sin(turn)) * 0.11 * g) * p;
+  h.body.rotation.x = Math.sin(turn + 0.9) * 0.085 * g * p;   // rocking through the gallop
+  h.neck.rotation.x = (Math.sin(turn * 2) * 0.07 * (1 - g) + (0.2 + Math.sin(turn + 2.2) * 0.16) * g) * p + Math.sin(h.t * 0.7) * 0.03 * (1 - p);
+  h.tail.rotation.x = g * p * 0.75 + Math.sin(turn) * 0.08 * p;
+  h.tail.rotation.z = Math.sin(h.t * 1.3) * 0.09 * (1 - p);
+}
+
+// the rider sits, whatever the walking pose says, and goes with the horse
+function ride(m, h) {
+  const g = h.gallop * h.pace;
+  m.legs.forEach(leg => { leg.rotation.x = -0.75; });
+  m.knees.forEach(knee => { knee.rotation.x = 1.15; });
+  m.body.position.y = 0.55 + (h.body.position.y - 1) * 0.9;
+  m.torso.rotation.x += g * 0.3 + Math.sin(h.step * Math.PI * 2) * 0.05 * g;
 }
 
 const Shop = (() => {
@@ -236,15 +281,9 @@ const Shop = (() => {
     moved.copy(at).sub(last).setY(0);
     last.copy(at);
     const speed = Math.min(16, moved.length() / Math.max(dt, 0.001));
-    horse.pace += ((speed > 0.5 ? 1 : 0) - horse.pace) * Math.min(1, 8 * dt);
-    horse.step += dt * Math.min(16, 4 + speed);
-    const swingAmount = (speed > 9 ? 0.75 : 0.45) * horse.pace;
-    horse.legs.forEach((leg, i) => { leg.rotation.x = Math.sin(horse.step + (i === 0 || i === 3 ? 0 : Math.PI)) * swingAmount; });
-    if (mounted) {   // the rider sits, whatever the walking pose says
-      player.model.legs.forEach(leg => { leg.rotation.x = -0.75; });
-      player.model.knees.forEach(knee => { knee.rotation.x = 1.15; });
-      player.model.body.position.y = 0.55 + Math.abs(Math.sin(horse.step)) * 0.07 * horse.pace;
-    }
+    horse.speed = (horse.speed || 0) + ((speed > 40 ? 0 : speed) - (horse.speed || 0)) * Math.min(1, 10 * dt);
+    strideHorse(horse, dt, horse.speed);
+    if (mounted) ride(player.model, horse);
   }
 
   return { open, pack, update, toggle, reset, has, dress: look => Gear.dress(look), get horse() { return horse; }, get hasMount() { return !!mount(); }, get pace() { return mount()?.speed || 1; },

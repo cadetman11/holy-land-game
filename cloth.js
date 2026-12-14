@@ -25,8 +25,8 @@ function flutter(mesh, legs, pace, phase, trail, breeze = 0) {
     const side = clamp(0.5 + x / 0.22, 0, 1), r = Math.hypot(x, z) || 1, facing = z / r;
     const own = z0 + (z1 - z0) * side;
     const push = facing > 0 ? Math.max(0, own) * facing + Math.min(0, own) * 0.22 : Math.min(0, own) * -facing + Math.max(0, own) * 0.22;
-    const fold = 1 + w * (0.075 * pace * Math.sin(Math.atan2(x, z) * 6 + phase * 2) + breeze * Math.sin(Math.atan2(x, z) * 3 + phase));
-    const dz = push * 0.95 * w ** 0.35 - trail * w * w * (0.16 + 0.045 * Math.sin(phase * 2 + x * 11));
+    const fold = 1 + w * (0.05 * pace * Math.sin(Math.atan2(x, z) * 6 + phase) + breeze * Math.sin(Math.atan2(x, z) * 3 + phase));
+    const dz = push * 0.95 * w ** 0.35 - trail * w * w * (0.16 + 0.045 * Math.sin(phase + x * 11));
     p[i] = x * fold + 0.028 * w * w * pace * Math.sin(phase);
     p[i + 2] = z * fold + dz;
     p[i + 1] = y + Math.abs(dz) * 0.14 * w;

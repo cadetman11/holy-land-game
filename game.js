@@ -31,26 +31,34 @@ function applyPose(f, dt) {
   m.left.shoulder.rotation.set(p.ls, 0, 0.12);
   m.left.elbow.rotation.x = p.le;
   m.shield.rotation.x = -(p.ls + p.le);   // keep the shield facing forward
-  // ease in and out of walking, and breathe when standing
-  f.gait = HD ? (f.gait || 0) + ((f.moving || 0) - (f.gait || 0)) * Math.min(1, 9 * dt) : 0;
+  // ease in and out of walking, lengthen into a run, and breathe when standing
+  const seated = f === player ? Shop.mounted : !!f.mounted;
+  const going = seated ? 0 : f.moving || 0;
+  f.gait = (f.gait || 0) + (going - (f.gait || 0)) * Math.min(1, 9 * dt);
+  f.running = (f.running || 0) + ((going && f.pacing > 6 ? 1 : 0) - (f.running || 0)) * Math.min(1, 6 * dt);
   f.clock = (f.clock || 0) + dt;
-  const gait = f.gait, still = HD ? 1 - gait : 0, sway = Math.sin(f.walk), rise = Math.abs(Math.cos(f.walk)) * 0.05 * gait;
+  const gait = f.gait, run = f.running * gait, still = 1 - gait, sway = Math.sin(f.walk), swing = Math.cos(f.walk);
+  // walking, the hips are highest as one leg passes the other; running, they are highest in the leap between
+  const rise = (Math.abs(swing) * 0.04 * (1 - f.running) + Math.abs(sway) * 0.085 * f.running) * gait;
   const breath = Math.sin(f.clock * 1.9) * still;
-  m.torso.rotation.set(p.lean + 0.09 * gait + breath * 0.012, p.twist + sway * 0.13 * gait, -Math.cos(f.walk) * 0.03 * gait);
+  m.torso.rotation.set(p.lean + 0.06 * gait + 0.24 * run + breath * 0.012, p.twist + sway * (0.1 * gait + 0.09 * run), -swing * 0.025 * gait);
   m.hips.position.y = 0.9 - p.crouch + rise;
-  m.hips.rotation.y = -sway * 0.07 * gait;
-  m.left.shoulder.rotation.x = p.ls + sway * 0.24 * gait - breath * 0.02;
-  m.right.shoulder.rotation.x = p.rs - sway * 0.2 * gait + breath * 0.02;
-  m.right.elbow.rotation.x = p.re - Math.max(0, sway) * 0.2 * gait;
-  const stride = sway * (HD ? 0.62 * gait : 0.55 * f.moving), lift = Math.cos(f.walk) * (HD ? 1.15 * gait : 1.05 * f.moving);
-  m.legs[0].rotation.x = stride - p.crouch * 0.9;
-  m.legs[1].rotation.x = -stride + p.crouch * 0.5;
-  m.knees[0].rotation.x = Math.max(0, -lift) + p.crouch * 1.7;   // a knee bends as its foot swings forward
-  m.knees[1].rotation.x = Math.max(0, lift) + p.crouch * 0.9;
+  m.hips.rotation.y = -sway * (0.06 * gait + 0.05 * run);
+  m.left.shoulder.rotation.x = p.ls + sway * (0.24 * gait + 0.5 * run) - breath * 0.02;
+  m.right.shoulder.rotation.x = p.rs - sway * (0.2 * gait + 0.55 * run) + breath * 0.02;
+  m.left.elbow.rotation.x = p.le - run * 0.45;
+  m.right.elbow.rotation.x = p.re - Math.max(0, sway) * 0.2 * gait - run * 0.55;
+  const stride = sway * (0.55 * gait + 0.37 * run), forward = Math.max(0, -swing), planted = Math.max(0, swing);
+  const bend0 = forward * (1.05 * gait + 0.95 * run) + planted * 0.3 * run;   // a knee folds as its foot swings forward
+  const bend1 = planted * (1.05 * gait + 0.95 * run) + forward * 0.3 * run;
+  m.legs[0].rotation.x = stride - 0.12 * run - p.crouch * 0.9;
+  m.legs[1].rotation.x = -stride - 0.12 * run + p.crouch * 0.5;
+  m.knees[0].rotation.x = bend0 + p.crouch * 1.7;
+  m.knees[1].rotation.x = bend1 + p.crouch * 0.9;
   for (const leg of m.legs) leg.position.y = 0.9 - p.crouch * 0.3 + rise;
   const legs = [0, 1].map(i => [m.legs[i].rotation.x, m.knees[i].rotation.x]);
   const none = [[0, 0], [0, 0]];
-  if (HD) for (const r of m.robes) flutter(r.mesh, r.free ? none : legs, gait, f.walk, gait * r.trail, 0.01);
+  if (HD) for (const r of m.robes) flutter(r.mesh, r.free ? none : legs, gait, f.walk, gait * r.trail * (1 + 0.9 * f.running), 0.01);
 }
 
 /* ---------- sound and sparks ---------- */
@@ -298,9 +306,12 @@ $('enter').addEventListener('click', () => { $('enter').blur(); closeCreator(); 
 function move(f, dir, speed, dt) {
   if (dir.lengthSq() === 0) return;
   f.model.root.position.addScaledVector(dir.normalize(), speed * dt);
-  f.walk += dt * speed * 3.6;
+  f.walk += dt * cadence(speed);
+  f.pacing = speed;
   f.moving = 1;
 }
+// how fast the legs go round: about a stride and a half a second walking, two sprinting
+const cadence = speed => speed < 5 ? Math.min(10, 3.2 + speed * 1.4) : 10 + clamp((speed - 5.5) / 3, 0, 1) * 3;
 
 function animate(f, dt) {
   f.t += dt;
@@ -599,6 +610,7 @@ function updatePlace(dt) {
 }
 
 /* ---------- loop ---------- */
+let camReach = 1;
 const camPos = new THREE.Vector3(START[0] - 6, 4, START[1]), camLook = new THREE.Vector3(START[0], 1.5, START[1]);
 function step(dt) {
   Daylight.update();
@@ -676,11 +688,17 @@ function step(dt) {
   // never let a wall get between you and the camera
   const head = a.clone().setY(a.y + 1.7), probe = new THREE.Vector3();
   let reach = 1;
+  const blocked = at => insideSolid(probe.copy(head).lerp(want, at), 0.35, 0.6);   // posts and tree trunks are let by
   for (let i = 1; i <= 20 && !Homes.inside && !room; i++) {
-    if (insideSolid(probe.copy(head).lerp(want, i / 20), 0.35)) { reach = Math.max(0.2, (i - 1) / 20); break; }
+    if (!blocked(i / 20)) continue;
+    let near = (i - 1) / 20, far = i / 20;
+    for (let n = 0; n < 6; n++) { const mid = (near + far) / 2; if (blocked(mid)) far = mid; else near = mid; }
+    reach = Math.max(0.2, near);
+    break;
   }
-  if (reach < 1) { want.lerpVectors(head, want, reach); want.y += (1 - reach) * 1.2; }
-  const k = 1 - Math.exp(-(reach < 1 ? 14 : 6) * dt);
+  camReach += (reach - camReach) * (1 - Math.exp(-(reach < camReach ? 12 : 2.5) * dt));
+  if (camReach < 0.999) { want.lerpVectors(head, want, camReach); want.y += (1 - camReach) * 1.2; }
+  const k = 1 - Math.exp(-(camReach < 0.95 ? 12 : 6) * dt);
   camPos.lerp(want, k);
   camLook.lerp(look, k);
   camera.position.copy(camPos);
@@ -710,17 +728,13 @@ function step(dt) {
   drawMaps();
 }
 
-let last = performance.now(), shadowTurn = false;
+let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
   last = now;
   step(dt);
   sky.position.copy(camera.position);
   for (const r of ridges) r.position.set(camera.position.x, 0, camera.position.z);
-  if (HD) {   // shadows are redrawn every other frame, which the eye does not catch
-    renderer.shadowMap.autoUpdate = false;
-    renderer.shadowMap.needsUpdate = (shadowTurn = !shadowTurn);
-  }
   Rays.render();
   requestAnimationFrame(frame);
 }
