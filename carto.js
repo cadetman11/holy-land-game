@@ -12,13 +12,15 @@ const Carto = (() => {
     WASTE = [196, 164, 112], REDLAND = [168, 124, 90], SALT = [222, 214, 196], BEACH = [214, 198, 154], CLIFF = [116, 98, 80],
     SHALLOW = [96, 146, 164], DEEP = [46, 86, 118];
 
-  // past the edge of the land that is walked, the map carries on with hills of its own
+  // Past the edge of the land that can be walked the map does not invent country: the coasts, the river and the
+  // gulfs carry on, and the rest fades into blank parchment.
+  const PARCH = [186, 166, 124];
+  const beyond = (x, z) => Math.max(BOUNDS.x0 - x, x - BOUNDS.x1, BOUNDS.z0 - z, z - BOUNDS.z1) + noise(x / 140, z / 140) * 60;
   const lie = (x, z) => {
-    if (x >= -5590 && x <= 2190 && z >= -2190 && z <= 3550) return height(x, z, true);
-    const edge = height(clamp(x, -5590, 2190), clamp(z, -2190, 3550), true), out = Math.max(x - 2190, z - 3550, -2190 - z, 0);
-    if (x < -1700 && edge < SEA.level) return edge;
-    const base = x > 0 ? 26 : z > 0 ? -8 : -12;
-    return edge + (base - edge) * smooth(0, 260, out) + (noise(x / 170, z / 170) * 17 + noise(x / 60 + 8, z / 60) * 6) * smooth(0, 90, out);
+    const out = Math.max(BOUNDS.x0 - x, x - BOUNDS.x1, BOUNDS.z0 - z, z - BOUNDS.z1);
+    if (out <= 0) return height(x, z, true);
+    const k = smooth(0, 160, out);   // so that a coast meanders on instead of running off dead straight
+    return height(clamp(x + noise(x / 150 + 4, z / 150) * 110 * k, BOUNDS.x0, BOUNDS.x1), clamp(z + noise(x / 150, z / 150 + 9) * 110 * k, BOUNDS.z0, BOUNDS.z1), true);
   };
   const watery = (x, z, h) => x < -1700 ? h < SEA.level - 0.6 : LAKES.some(l => Terrain.inLake(l, x, z) && h < l.level - 0.6);
   // the colour of the country at a place
@@ -26,7 +28,7 @@ const Carto = (() => {
     let c = SAND;
     const south = x < -1850 && z > SEA.north(x) - 40;
     if (south) {
-      const near = Terrain.nileDist(x, z), delta = smooth(2300, 2000, z) * smooth(-4560, -4300, x) * smooth(-3350, -3600, x);
+      const near = Terrain.nileDist(x, Math.min(z, 3500)), delta = smooth(2300, 2000, z) * smooth(-4560, -4300, x) * smooth(-3350, -3600, x);
       c = mix(mix(SAND, WASTE, 0.7), PLAIN, Math.max(smooth(150, 55, near), delta * 0.9));
       c = mix(c, REDLAND, smooth(-10, 14, h));
       c = mix(c, PEAK, smooth(22, 55, h));
@@ -42,8 +44,10 @@ const Carto = (() => {
       c = mix(c, PEAK, smooth(26, 52, h));
       if (z < 1500 && x < SEA.edge(z) + 75) c = mix(c, BEACH, smooth(SEA.edge(z) + 75, SEA.edge(z) + 30, x));
       if (x < -1650 && z > 1900) c = mix(c, BEACH, smooth(75, 30, SEA.gulf(x, z)));
-      for (const l of LAKES) if (Math.abs(x - l.x) < l.rx * 1.4 && Math.abs(z - l.z) < l.rz * 1.4)
-        c = mix(c, l.name === 'Dead Sea' ? SALT : BEACH, smooth(l.level + 5, l.level + 1.2, h));
+      for (const l of LAKES) {   // the shore, fading out in a ring round the water
+        const away = Math.hypot((x - l.x) / l.rx, (z - l.z) / l.rz);
+        if (away < 1.5) c = mix(c, l.name === 'Dead Sea' ? SALT : BEACH, smooth(l.level + 5, l.level + 1.2, h) * smooth(1.5, 1.15, away));
+      }
     }
     c = mix(c, CLIFF, smooth(0.3, 0.8, steep) * 0.75);
     const fleck = 1 + noise(x / 23, z / 23) * 0.05 + noise(x / 97 + 11, z / 97) * 0.07;
@@ -54,7 +58,7 @@ const Carto = (() => {
   function relief(pen, level, x0, z0, size) {
     const cell = size / GRID, n = GRID + 2, H = new Float32Array(n * n);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) H[j * n + i] = lie(x0 + (i - 0.5) * cell, z0 + (j - 0.5) * cell);
-    const img = pen.createImageData(GRID, GRID), rise = [2.6, 3.2, 4][level], step = [3, 6, 14][level];
+    const img = pen.createImageData(GRID, GRID), rise = [2.6, 3, 2.8][level], step = [3, 6, 14][level];
     for (let j = 0; j < GRID; j++) for (let i = 0; i < GRID; i++) {
       const k = (j + 1) * n + i + 1, h = H[k], x = x0 + (i + 0.5) * cell, z = z0 + (j + 0.5) * cell;
       let r, g, b;
@@ -69,9 +73,14 @@ const Carto = (() => {
         let shade = 0.55 + lit * 0.74;
         // contour lines, with every fourth one heavier
         const here = Math.floor(h / step), a = Math.floor(H[k + 1] / step), c = Math.floor(H[k + n] / step);
-        if ((here !== a || here !== c) && Math.hypot(gx, gz) > 0.03) shade *= Math.max(here, a, c) % 4 ? 0.9 : 0.78;
+        if ((here !== a || here !== c) && Math.hypot(gx, gz) > 0.03) shade *= level === 2 ? 0.93 : Math.max(here, a, c) % 4 ? 0.9 : 0.78;
         [r, g, b] = ground(x, z, h, Math.hypot(gx, gz));
         r *= shade; g *= shade; b *= shade;
+        const gone = smooth(0, 260, beyond(x, z));
+        if (gone) {
+          const grain = 1 + noise(x / 37, z / 37) * 0.025;
+          [r, g, b] = mix([r, g, b], [PARCH[0] * grain, PARCH[1] * grain, PARCH[2] * grain], gone);
+        }
       }
       const o = (j * GRID + i) * 4;
       img.data[o] = r; img.data[o + 1] = g; img.data[o + 2] = b; img.data[o + 3] = 255;
@@ -229,7 +238,7 @@ const Carto = (() => {
   }
 
   const TRADES = { smith: 'smith', armourer: 'armourer', dealer: 'stable', herbalist: 'food', tailor: 'clothes' };
-  const SELLS = { provisions: 'food', smith: 'smith', armourer: 'armourer', clothier: 'clothes' };
+  const SELLS = { provisions: 'food', smith: 'smith', armourer: 'armourer', clothier: 'clothes', spice: 'food', linen: 'clothes', stable: 'stable' };
   let still = null;
   // the places that do not move
   function places() {

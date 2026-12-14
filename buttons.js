@@ -46,7 +46,7 @@ const Buttons = (() => {
     ['map', 'Map', 'M', () => out() && !Homes.inside, () => tap('KeyM')],
     ['pack', 'Pack', 'I', out, () => tap('KeyI')],
     ['story', 'Story', 'Y', out, () => tap('KeyY')],
-    ['horse', 'Horse', 'H', () => out() && !Homes.inside && Shop.hasMount, () => tap('KeyH')],
+    ['horse', 'Mount', 'H', () => out() && !Homes.inside && Shop.hasMount, () => tap('KeyH')],
     ['mark', 'Mark', 'C', () => out() && !Homes.inside, () => tap('KeyC')],
     ['walk', 'Auto walk', 'X', () => out() && !Homes.inside, () => tap('KeyX')],
     ['mask', 'Mask', 'V', () => out() && Quests.owns('mask'), () => tap('KeyV')],
@@ -60,9 +60,8 @@ const Buttons = (() => {
   ];
 
   function menu() {
-    const { music, sound } = Sound.state.prefs;
-    const flip = what => () => { Sound.toggle(what); menu(); };
-    Quests.show('Menu', '', [[`Music: ${music ? 'on' : 'off'}`, flip('music')], [`Sound: ${sound ? 'on' : 'off'}`, flip('sound')], [Rays.label(), Rays.toggle], ['Close']]);
+    const flip = () => { Sound.toggle(); menu(); };
+    Quests.show('Menu', '', [[`Sound: ${Sound.state.prefs.sound ? 'on' : 'off'}`, flip], [Rays.label(), Rays.toggle], ['Close']]);
     const label = document.createElement('label'), slider = $('camSpeed').cloneNode();
     label.className = 'camera'; label.style.display = 'block';
     slider.removeAttribute('id'); slider.value = $('camSpeed').value;
@@ -118,6 +117,6 @@ const Buttons = (() => {
     count('heal', meals());
     count('drink', Gear.count('draught'));
   }
-  addEventListener('DOMContentLoaded', () => { update(); setInterval(update, 120); });
+  addEventListener('game-loaded', () => { update(); setInterval(update, 120); });
   return { update };
 })();

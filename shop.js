@@ -15,6 +15,15 @@ const GOODS = {
   shield:    { name: 'Braced shield', slot: 'shield', block: 0.55, size: 0.29, price: 45, about: 'blocking tires you far less' },
   tower:     { name: 'Great shield', slot: 'shield', block: 0.35, size: 0.37, price: 115, about: 'blocking hardly tires you at all' },
   hornbow:   { name: 'Horn bow', slot: 'bow', dmg: 1.4, price: 130, about: 'horn and sinew, arrows bite much deeper' },
+  camel:     { name: 'Riding camel', slot: 'mount', camel: true, speed: 0.8, sand: 1.2, coat: [0xc29660, 0xa87c48], price: 90, about: 'slow on roads and hills, at home on sand (H to mount or call)' },
+  dromedary: { name: 'Racing dromedary', slot: 'mount', camel: true, speed: 0.95, sand: 1.45, coat: [0xe4d2ac, 0xc4ac80], price: 210, about: 'nothing crosses the desert faster' },
+  linencloak:{ name: 'White linen cloak', slot: 'cloak', cape: 0xf2eee2, price: 40, about: 'the fine linen of Egypt' },
+  tirazcloak:{ name: 'Tiraz cloak', slot: 'cloak', cape: 0x1f4a5a, price: 90, about: 'banded work from the palace looms' },
+  saffroncloak:{ name: 'Saffron cloak', slot: 'cloak', cape: 0xd8921e, price: 45, about: 'bright as the market it came from' },
+  game:      { name: 'Roast game', stack: 8, heal: 45, price: 9, about: 'hunted with the bow; restores health (R)' },
+  fuul:      { name: 'Stewed beans', stack: 6, heal: 40, price: 7, about: 'restores health (R)' },
+  perch:     { name: 'Nile fish', stack: 8, heal: 55, price: 11, about: 'restores much health (R)' },
+  sherbet:   { name: 'Rosewater sherbet', stack: 3, rush: 45, price: 16, about: 'full stamina, returning faster for a while (T)' },
   lance:     { name: 'Cavalry lance', slot: 'lance', dmg: 1, price: 60, about: 'mount, press Z and gallop at them' },
   horse:     { name: 'Arabian horse', slot: 'mount', speed: 1, coat: [0x8a4f28, 0x2a1a10], price: 110, about: 'press H to mount, dismount or call it' },
   courser:   { name: 'Grey courser', slot: 'mount', speed: 1.3, coat: [0xb9b4ac, 0x3c3a3a], price: 240, about: 'much faster than any other horse' },
@@ -31,7 +40,7 @@ const GOODS = {
 Object.assign(PEOPLE, {
   smith:    { name: 'Karim the swordsmith', at: [-11.4, -18.5], face: -Math.PI / 2, role: 'merchant', faith: 'muslim', stock: ['arming', 'sword', 'mace', 'sabre', 'axe', 'great', 'lance', 'hornbow'], greet: 'Good steel, folded and tested. Look, but mind the edge.' },
   armourer: { name: 'Vartan the armourer', at: [-11.4, -3.5], face: -Math.PI / 2, role: 'merchant', faith: 'christian', stock: ['padded', 'mail', 'lamellar', 'hauberk', 'shield', 'tower'], greet: 'The roads are not safe. Better to carry the weight than the wound.' },
-  dealer:   { name: 'Shimon the horse dealer', at: [-80, 17.5], face: Math.PI, role: 'merchant', faith: 'jewish', stock: ['horse', 'courser'], greet: 'Look at those legs. To the Mount of Olives and back before your bread cools.' },
+  dealer:   { name: 'Shimon the horse dealer', at: [-80, 17.5], face: Math.PI, role: 'merchant', faith: 'jewish', stock: ['horse', 'courser', 'camel', 'dromedary'], greet: 'Horses for the hills, camels for the sand. Look at those legs. To the Mount of Olives and back before your bread cools.' },
   herbalist:{ name: 'Maryam the herbalist', at: [-11.4, -28.5], face: -Math.PI / 2, role: 'woman', faith: 'christian', stock: ['remedy', 'bread', 'draught'], greet: 'Eat first, then be brave. In that order.' },
   tailor:   { name: 'Yitzhak the leatherworker', at: [-16.6, -8.5], face: Math.PI / 2, role: 'merchant', faith: 'jewish', stock: ['boots', 'waterskin', 'redcloak', 'bluecloak', 'greencloak', 'whitecloak'], greet: 'Stitched to last longer than the man wearing it, God forbid.' },
 });
@@ -64,8 +73,8 @@ const Gear = (() => {
     return true;
   }
   const heal = () => {
-    const k = count('bread') && player.hp > 70 ? 'bread' : count('remedy') ? 'remedy' : 'bread';
-    if (!count(k)) return say('Nothing to eat or bind a wound with. Try the herbalist.', 1.6);
+    const k = (player.hp > 70 ? ['bread', 'fuul', 'game', 'perch', 'remedy'] : ['remedy', 'perch', 'game', 'fuul', 'bread']).find(count);
+    if (!k) return say('Nothing to eat or bind a wound with. Try the herbalist.', 1.6);
     use(k);
   };
 
@@ -157,7 +166,27 @@ function makeHorse(coat = 0x8a4f28, dark = 0x2a1a10, rug = 0x8d2f24) {
 
 // where each hoof is in the stride: a walk puts down one at a time, a gallop hind pair then fore pair
 const WALK_ORDER = [0.25, 0.75, 0, 0.5], GALLOP_ORDER = [0.5, 0.62, 0, 0.12];
+function makeMount(g, mine = true) {
+  if (!g.camel) return makeHorse(...(g.coat || []));
+  const c = makeCamel(false, g.coat);
+  return { ...c, camel: true, mine, seat: 1.72, step: 0, gallop: 0, t: 0 };
+}
+function strideCamel(c, dt, speed) {
+  c.t += dt;
+  if (c.mine && c.load) c.load.visible = typeof Trade !== 'undefined' && Trade.carried() > 0;
+  c.pace += ((speed > 0.5 ? 1 : 0) - c.pace) * Math.min(1, 6 * dt);
+  c.gallop += ((speed > 9.5 ? 1 : 0) - c.gallop) * Math.min(1, 4 * dt);
+  if (speed > 0.5) c.step = (c.step + dt * Math.min(1.6, 0.4 + speed * 0.085)) % 1;
+  const turn = c.step * Math.PI * 2, swing = Math.sin(turn) * (0.34 + 0.3 * c.gallop) * c.pace;
+  // a camel moves both legs of one side together, the hind a little ahead of the fore
+  c.legs.forEach((leg, i) => { leg.rotation.x = (i % 2 ? -swing : swing) + (i > 1 ? Math.cos(turn) * 0.08 * c.pace * (i % 2 ? -1 : 1) : 0); });
+  c.frame.position.y = Math.abs(Math.cos(turn)) * (0.07 + 0.08 * c.gallop) * c.pace;
+  c.frame.rotation.z = Math.sin(turn) * 0.045 * (1 - c.gallop) * c.pace;   // the roll of the ship of the desert
+  c.neck.rotation.x = Math.sin(turn * 2) * 0.06 * c.pace + c.gallop * c.pace * 0.25 + Math.sin(c.t * 0.6) * 0.04 * (1 - c.pace);
+}
+
 function strideHorse(h, dt, speed) {
+  if (h.camel) return strideCamel(h, dt, speed);
   h.t += dt;
   h.pace += ((speed > 0.5 ? 1 : 0) - h.pace) * Math.min(1, 6 * dt);
   h.gallop += ((speed > 9.5 ? 1 : 0) - h.gallop) * Math.min(1, 4 * dt);
@@ -180,9 +209,9 @@ function strideHorse(h, dt, speed) {
 // the rider sits, whatever the walking pose says, and goes with the horse
 function ride(m, h) {
   const g = h.gallop * h.pace;
-  m.legs.forEach(leg => { leg.rotation.x = -0.75; });
-  m.knees.forEach(knee => { knee.rotation.x = 1.15; });
-  m.body.position.y = 0.55 + (h.body.position.y - 1) * 0.9;
+  m.legs.forEach(leg => { leg.rotation.x = h.camel ? -1.05 : -0.75; });
+  m.knees.forEach(knee => { knee.rotation.x = h.camel ? 1.45 : 1.15; });
+  m.body.position.y = h.camel ? h.seat + h.frame.position.y : 0.55 + (h.body.position.y - 1) * 0.9;
   m.torso.rotation.x += g * 0.3 + Math.sin(h.step * Math.PI * 2) * 0.05 * g;
 }
 
@@ -211,7 +240,7 @@ const Shop = (() => {
     else {
       if (g.stack) Gear.put(k, 1);
       else { Quests.give(k); Gear.wear(g.slot, k); }
-      if (g.slot === 'mount') { horse.root.position.set(PEOPLE.dealer.at[0] + 2.5, 0, PEOPLE.dealer.at[1] - 2); }
+      if (g.slot === 'mount') horse.root.position.set(PEOPLE[id].at[0] + 2.5, 0, PEOPLE[id].at[1] - 2);
       say(`You bought: ${g.name}`, 1.8);
       Sound.coin();
     }
@@ -224,7 +253,7 @@ const Shop = (() => {
     mounted = on;
     coming = false;
     const m = player.model;
-    m.body.position.y = on ? 0.55 : 0;
+    m.body.position.y = on ? horse.seat || 0.55 : 0;
     m.legs.forEach((leg, i) => { leg.rotation.z = on ? (i ? 0.6 : -0.6) : 0; });
     if (on) { horse.root.position.copy(player.model.root.position); set(player, 'idle'); }
   }
@@ -234,9 +263,10 @@ const Shop = (() => {
     if (mounted) {
       seat(false);
       const y = player.model.root.rotation.y;
-      horse.root.position.set(p.x + Math.cos(y) * 1.1, p.y, p.z - Math.sin(y) * 1.1);
+      const beside = horse.camel ? 1.5 : 1.1;
+      horse.root.position.set(p.x + Math.cos(y) * beside, p.y, p.z - Math.sin(y) * beside);
     } else if (horse.root.position.distanceTo(p) < 3.2) seat(true);
-    else { coming = true; say('You whistle for your horse', 1.4); Sound.whistle(); }
+    else { coming = true; say(`You whistle for your ${horse.camel ? 'camel' : 'horse'}`, 1.4); Sound.whistle(); setTimeout(() => { if (coming) horse.camel ? Sound.grunt(0.8) : Sound.neigh(0.6); }, 1300); }
   }
   function reset() {   // a new start: the horse waits beside you
     if (mounted) seat(false);
@@ -253,7 +283,7 @@ const Shop = (() => {
     if (mine.id !== coat) {   // a different horse from the stable
       const old = horse;
       coat = mine.id;
-      horse = makeHorse(...mine.coat);
+      horse = makeMount(mine);
       horse.root.position.copy(old.root.position);
       horse.root.rotation.copy(old.root.rotation);
       removeFighter(old);
@@ -277,7 +307,7 @@ const Shop = (() => {
           horse.root.rotation.y = Math.atan2(p.x - at.x, p.z - at.z);
         } else coming = false;
       }
-      pushOut(at, 0.5);
+      pushOut(at, horse.camel ? 0.7 : 0.5);
       at.y = height(at.x, at.z);
     }
     moved.copy(at).sub(last).setY(0);
@@ -288,7 +318,12 @@ const Shop = (() => {
     if (mounted) ride(player.model, horse);
   }
 
-  return { open, pack, update, toggle, reset, has, dress: look => Gear.dress(look), get horse() { return horse; }, get hasMount() { return !!mount(); }, get pace() { return mount()?.speed || 1; },
+  return { open, pack, update, toggle, reset, has, dress: look => Gear.dress(look), get horse() { return horse; }, get hasMount() { return !!mount(); },
+    get pace() {   // a camel comes into its own on sand
+      const g = mount(), p = player.model.root.position;
+      return g?.camel && Sound.ground(p.x, p.z) === 'sand' ? g.sand : g?.speed || 1;
+    },
+    get camel() { return !!mount()?.camel; },
     reseat: () => { if (mounted) seat(true); }, get mounted() { return mounted; } };
 })();
 

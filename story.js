@@ -295,7 +295,7 @@ const Story = (() => {
       }
       if (d < 0.4) {
         const ambush = s.ambush?.[e.next];
-        if (ambush) { e.held = true; band(ambush, e.at.x, e.at.z); say('Ambush!', 1.8); Sound.whistle(); }
+        if (ambush) { e.held = true; band(ambush, e.at.x, e.at.z); say('Ambush!', 1.8); Sound.horn(0.8); }
         if (++e.next >= e.route.length) {
           if (!ambush) return advance();
           e.next = e.route.length - 1;

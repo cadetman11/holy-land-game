@@ -307,12 +307,12 @@ const Homes = (() => {
     const riding = Shop.hasMount && Gear.worn('mount');
     if (riding) buttons.push([`Stable your ${riding.name.toLowerCase()}`, () => {
       if (Shop.mounted) Shop.toggle();
-      home.stable.push(riding.id); Quests.drop(riding.id); Gear.wear('mount', ''); say('Your horse is stabled', 1.6); doorstep(h);
+      home.stable.push(riding.id); Quests.drop(riding.id); Gear.wear('mount', ''); say(`${riding.name} stabled`, 1.6); doorstep(h);
     }]);
     for (const k of home.stable) buttons.push([`Ride out the ${GOODS[k].name.toLowerCase()}`, () => {
       home.stable.splice(home.stable.indexOf(k), 1); Quests.give(k); Gear.wear('mount', k);
       Shop.horse.root.position.set(h.step[0] + h.nz * 2, 0, h.step[1] - h.nx * 2);
-      say('Your horse is saddled', 1.6);
+      say(`${GOODS[k].name} saddled`, 1.6);
     }]);
     const worth = Math.round(home.paid * 0.7);
     buttons.push([`Sell for ${worth}`, () => menu('Sell this house?', `You will get ${worth} silver. Your furnishings, arms and horses come back to you.`,

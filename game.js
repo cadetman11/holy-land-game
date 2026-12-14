@@ -62,24 +62,7 @@ function applyPose(f, dt) {
 }
 
 /* ---------- sound and sparks ---------- */
-function tone(freq, dur, type, vol, slide = 1) {
-  if (!audio) return;
-  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
-  o.type = type;
-  o.frequency.setValueAtTime(freq, t);
-  o.frequency.exponentialRampToValueAtTime(freq * slide, t + dur);
-  g.gain.setValueAtTime(vol, t);
-  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(g).connect(sfxBus);
-  o.start(t);
-  o.stop(t + dur);
-}
-const sfx = {
-  swish: () => tone(420, 0.14, 'triangle', 0.08, 0.25),
-  clang: () => { tone(1650, 0.3, 'square', 0.06, 0.92); tone(2480, 0.22, 'triangle', 0.08, 0.9); },
-  parry: () => { tone(2100, 0.5, 'square', 0.08, 0.97); tone(3150, 0.45, 'triangle', 0.09, 0.95); },
-  hit:   () => tone(150, 0.2, 'sawtooth', 0.22, 0.35),
-};
+const sfx = { swish: () => Sound.swish(), clang: () => Sound.clang(), parry: () => Sound.parry(), hit: () => Sound.hit() };
 
 const sparks = [];
 function burst(pos, color, n) {
@@ -288,7 +271,7 @@ function startGame() {
 }
 let created = !!localStorage.getItem(SAVE_KEY);   // a knight made before is waiting
 if (created) {
-  $('go').textContent = 'Enter Jerusalem';
+  $('go').textContent = 'Enter the World';
   $('change').style.display = '';
 }
 function keepExploring() {
@@ -364,7 +347,7 @@ function updatePlayer(dt) {
   let fwd;
   if (duel) fwd = dirTo(p, foe);
   else {
-    yaw += ((keys.KeyQ || keys.ArrowLeft ? 1 : 0) - (keys.KeyE || keys.ArrowRight ? 1 : 0)) * 2.2 * dt;
+    if (!Boats.aboard) yaw += ((keys.KeyQ || keys.ArrowLeft ? 1 : 0) - (keys.KeyE || keys.ArrowRight ? 1 : 0)) * 2.2 * dt;   // aboard, those work the sheet and helm
     fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
   }
   const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
@@ -546,6 +529,9 @@ function step(dt) {
       ? player.model.root.position.clone().lerp(foe.model.root.position, 0.5) : null;
     updateCrowd(dt, player.model.root.position, fight);
     Life.update(dt, player.model.root.position);
+    Routines.update(dt, player.model.root.position);
+    Nature.update(dt);
+    Events.update(dt);
     Doors.update(dt, player.model.root.position);
     Camps.update(dt);
     const p = player.model.root.position;
@@ -573,7 +559,11 @@ function step(dt) {
   const tall = camera.aspect < 1;
   const room = !Homes.inside && Doors.around(a);
   if (Homes.inside) ({ want, look } = Homes.view(a));
-  else if (room) {   // in a house off the street the camera stays within its walls
+  else if (Egypt.up) {   // on the summit: stand back in the open air and look out over the land
+    const fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+    want = a.clone().addScaledVector(fwd, -11 * zoom).setY(a.y + clamp(6 + tilt * 3, 2.5, 14));
+    look = a.clone().addScaledVector(fwd, 14).setY(a.y - 2);
+  } else if (room) {   // in a house off the street the camera stays within its walls
     if (duel) { const fwd = new THREE.Vector3().subVectors(b, a); yaw = Math.atan2(fwd.x, fwd.z); }
     else if (player.heading && !dragging) yaw += Math.atan2(Math.sin(Math.atan2(player.heading.x, player.heading.z) - yaw), Math.cos(Math.atan2(player.heading.x, player.heading.z) - yaw)) * Math.min(1, 0.7 * dt);
     const fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
@@ -626,8 +616,13 @@ function step(dt) {
     camera.position.y += rand(-shake, shake);
     shake *= Math.exp(-12 * dt);
   }
-  camera.lookAt(camLook);
-  if (Shop.mounted) camera.position.y += 0.7;
+  if (Shop.mounted && Shop.camel) {   // the seat is high: stand back and look at rider and beast together
+    camera.position.addScaledVector(camera.position.clone().sub(camLook).setY(0), 0.3).y += 1.7;
+    camera.lookAt(camLook.x, camLook.y + 0.9, camLook.z);
+  } else {
+    camera.lookAt(camLook);
+    if (Shop.mounted) camera.position.y += 0.7;
+  }
   followSun(a);
 
   $('youHp').style.width = 100 * player.hp / player.maxHp + '%';
@@ -637,7 +632,7 @@ function step(dt) {
   const label = foe.data.name + (others > 0 ? `  (+${others} more, Tab to switch)` : '');
   if ($('foeName').textContent !== label) $('foeName').textContent = label;
   $('foeHud').style.display = duel ? 'block' : 'none';
-  if (!mapOpen && !Quests.talking) Shop.update(dt);
+  if (!mapOpen && !Quests.talking) { Shop.update(dt); Egypt.update(dt); }
   Homes.update();
   Quests.draw(dt);
   Story.draw();

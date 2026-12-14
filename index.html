@@ -26,6 +26,7 @@
   #mapBar button { font-size: 14px; padding: 3px 12px; }
   @media (max-width: 640px) { #mapBar span { display: none; } }
   #talk.pack { width: min(720px, 94vw); }
+  #talkBody button:disabled { opacity: .4; cursor: default; }
   .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
   #talkBody button { font-size: 13px; padding: 4px 10px; }
   #talkBody .tabs button { background: #4a3420; border-color: #8a7040; }
@@ -122,6 +123,7 @@
   .audio button { font-size: 14px; padding: 3px 12px; background: #4a3420; }
   #purse { float: right; color: #ffd76a; }
   #prompt { display: none; position: fixed; left: 50%; bottom: max(20%, 176px); transform: translateX(-50%); background: rgba(36,24,14,.92); white-space: nowrap; }
+  @media (max-width: 900px) and (min-height: 700px) { #prompt { bottom: max(30%, 300px); } }   /* clear of the buttons when they wrap */
   #talk { display: none; max-height: calc(100vh - 110px); overflow-y: auto; position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); width: min(560px, 92vw); padding: 16px 20px;
     background: rgba(43,29,18,.96); border: 2px solid #c9a45c; line-height: 1.45; z-index: 2; }
   #talkName { display: block; color: #ffe2a0; font-size: 20px; margin-bottom: 4px; }
@@ -148,9 +150,31 @@
   @media (orientation: portrait) {
     #creator { top: auto; width: 100%; height: 55%; border-right: 0; border-top: 2px solid #c9a45c; }
   }
+  #helm { display: none; position: fixed; top: 12px; right: 12px; width: 232px; padding: 6px; text-align: center; background: rgba(43,29,18,.9); border: 1px solid #c9a45c; border-radius: 10px; font-size: 13px; line-height: 1.35; }
+  #helm canvas { width: 130px; height: 130px; }
+  #helm p:last-of-type { color: #a8d8a0; margin-bottom: 5px; }
+  #helm div { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  #helm button { font-size: 12px; padding: 4px 0; touch-action: none; }
+  @media (max-height: 560px) { #helm canvas { width: 90px; height: 90px; } #helm div { grid-template-columns: repeat(3, 1fr); } }
+  #loading { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 20px;
+    background: radial-gradient(circle at 50% 40%, #3b2716, #140d07 75%); transition: opacity .5s; }
+  #loading.gone { opacity: 0; pointer-events: none; }
+  #loading .studio { color: #c9a45c; letter-spacing: .3em; font-size: 13px; text-transform: uppercase; }
+  #loading h1 { font-size: clamp(30px, 6vw, 54px); color: #ffe2a0; }
+  #loading .track { width: min(420px, 80vw); height: 12px; border: 1px solid #c9a45c; background: rgba(0,0,0,.5); overflow: hidden; position: relative; }
+  #loading .track i { display: block; height: 100%; width: 2%; background: linear-gradient(90deg, #8d2f24, #d8a84a); transition: width .3s; }
+  #loading .track::after { content: ''; position: absolute; top: 0; bottom: 0; width: 70px; left: -70px; background: linear-gradient(90deg, transparent, rgba(255,236,190,.4), transparent); animation: shimmer 1.4s linear infinite; }
+  @keyframes shimmer { to { transform: translateX(520px); } }
+  #loading p#loadWhat { font-size: 15px; color: #cdb98f; }
 </style>
 </head>
 <body>
+<div id="loading" role="status" aria-live="polite">
+  <p class="studio">Caravan Games</p>
+  <h1>Road to Jerusalem</h1>
+  <div class="track"><i id="loadBar"></i></div>
+  <p id="loadWhat">Loading</p>
+</div>
 <div class="hud" id="youHud">
   <div><span id="youName">Caravan Guard</span><span id="purse"></span></div>
 </div>
@@ -176,7 +200,7 @@
     <button id="turn" type="button">Turn</button>
     <button id="spin" type="button" aria-pressed="false">Spin</button>
     <button id="dice" type="button">Surprise me</button>
-    <button id="enter" type="button">Enter Jerusalem</button>
+    <button id="enter" type="button">Enter the World</button>
   </div>
 </div>
 <div id="dock" role="toolbar" aria-label="Game actions"></div>
@@ -234,12 +258,12 @@
       <tr><td>Tab</td><td>Switch which enemy you face</td></tr>
       <tr><td>P</td><td>Furnish your house, when you are inside it</td></tr>
       <tr><td>Y</td><td>Your story. It begins at the S on the map</td></tr>
-      <tr><td>H</td><td>Mount or call your horse, once you own one</td></tr>
+      <tr><td>H</td><td>Mount or call your horse or camel, once you own one</td></tr>
       <tr><td>Z</td><td>Change weapon: sword, bow, or lance from the saddle</td></tr>
       <tr><td>Hold click</td><td>With the bow: draw, then let go to loose</td></tr>
-      <tr><td>F, W S A D</td><td>Board your boat at a harbour, then sail and steer</td></tr>
+      <tr><td>F at a harbour</td><td>Board your boat. W and S raise and lower the sail, A and D steer, Q and E haul in and let out, Shift rows</td></tr>
       <tr><td>V</td><td>Wear the silver mask, once you have won it</td></tr>
-      <tr><td>B / N</td><td>Music / all sound on and off</td></tr>
+      <tr><td>N</td><td>Sound on and off</td></tr>
       <tr><td>O</td><td>Friends: invite players to your party</td></tr>
       <tr><td>G</td><td>Duel a companion</td></tr>
       <tr><td>1 to 4</td><td>Greet others</td></tr>
@@ -249,54 +273,61 @@
     </table>
     </details>
     <div class="camera"><label>Camera speed <input id="camSpeed" type="range" min="0.4" max="2" step="0.1"></label></div>
-    <div class="audio"><button id="musicToggle" type="button">Music: on</button> <button id="soundToggle" type="button">Sound: on</button> <button id="raysToggle" type="button">Ray tracing: off</button> <button id="netOpen" type="button">Friends</button> <button id="guideOpen" type="button">Guide (?)</button></div>
+    <div class="audio"><button id="soundToggle" type="button">Sound: on</button> <button id="raysToggle" type="button">Ray tracing: off</button> <button id="netOpen" type="button">Friends</button> <button id="guideOpen" type="button">Guide (?)</button></div>
     <button id="go">Create your character</button>
     <button id="change" style="display:none">Change character</button>
   </div>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
-<script src="hd.js"></script>
-<script src="sound.js"></script>
-<script src="terrain.js"></script>
-<script src="world.js"></script>
-<script src="shipyard.js"></script>
-<script src="towns.js"></script>
-<script src="country.js"></script>
-<script src="land.js"></script>
-<script src="raycity.js"></script>
-<script src="rays.js"></script>
-<script src="daylight.js"></script>
-<script src="sea.js"></script>
-<script src="cloth.js"></script>
-<script src="figure.js"></script>
-<script src="creator.js"></script>
-<script src="crowd.js"></script>
-<script src="quests.js"></script>
-<script src="shop.js"></script>
-<script src="frontier.js"></script>
-<script src="pack.js"></script>
-<script src="homes.js"></script>
-<script src="interiors.js"></script>
-<script src="tomb.js"></script>
-<script src="doors.js"></script>
-<script src="story-data.js"></script>
-<script src="story-more.js"></script>
-<script src="story.js"></script>
-<script src="game.js"></script>
-<script src="gps.js"></script>
-<script src="guide.js"></script>
-<script src="battle.js"></script>
-<script src="net.js"></script>
-<script src="account.js"></script>
-<script src="arms.js"></script>
-<script src="boats.js"></script>
-<script src="swim.js"></script>
-<script src="marks.js"></script>
-<script src="life.js"></script>
-<script src="carto.js"></script>
-<script src="radar.js"></script>
-<script src="buttons.js"></script>
-<script src="main.js"></script>
+<script type="text/game" src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script type="text/game" src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script type="text/game" src="hd.js"></script>
+<script type="text/game" src="sound.js"></script>
+<script type="text/game" src="terrain.js"></script>
+<script type="text/game" src="world.js"></script>
+<script type="text/game" src="shipyard.js"></script>
+<script type="text/game" src="towns.js"></script>
+<script type="text/game" src="country.js"></script>
+<script type="text/game" src="land.js"></script>
+<script type="text/game" src="raycity.js"></script>
+<script type="text/game" src="rays.js"></script>
+<script type="text/game" src="daylight.js"></script>
+<script type="text/game" src="sea.js"></script>
+<script type="text/game" src="cloth.js"></script>
+<script type="text/game" src="figure.js"></script>
+<script type="text/game" src="creator.js"></script>
+<script type="text/game" src="crowd.js"></script>
+<script type="text/game" src="quests.js"></script>
+<script type="text/game" src="shop.js"></script>
+<script type="text/game" src="frontier.js"></script>
+<script type="text/game" src="pack.js"></script>
+<script type="text/game" src="homes.js"></script>
+<script type="text/game" src="interiors.js"></script>
+<script type="text/game" src="tomb.js"></script>
+<script type="text/game" src="doors.js"></script>
+<script type="text/game" src="story-data.js"></script>
+<script type="text/game" src="story-more.js"></script>
+<script type="text/game" src="story.js"></script>
+<script type="text/game" src="trade.js"></script>
+<script type="text/game" src="egypt.js"></script>
+<script type="text/game" src="routines.js"></script>
+<script type="text/game" src="nature.js"></script>
+<script type="text/game" src="events.js"></script>
+<script type="text/game" src="game.js"></script>
+<script type="text/game" src="gps.js"></script>
+<script type="text/game" src="guide.js"></script>
+<script type="text/game" src="battle.js"></script>
+<script type="text/game" src="net.js"></script>
+<script type="text/game" src="account.js"></script>
+<script type="text/game" src="arms.js"></script>
+<script type="text/game" src="wind.js"></script>
+<script type="text/game" src="boats.js"></script>
+<script type="text/game" src="swim.js"></script>
+<script type="text/game" src="marks.js"></script>
+<script type="text/game" src="life.js"></script>
+<script type="text/game" src="carto.js"></script>
+<script type="text/game" src="radar.js"></script>
+<script type="text/game" src="buttons.js"></script>
+<script type="text/game" src="main.js"></script>
+<script src="boot.js"></script>
 </body>
 </html>

@@ -1,4 +1,5 @@
 'use strict';
+const breeze = { value: 0 };   // the clock the plants sway by
 /* The ground you see. It is laid in square patches, each made when you first come near it, coloured by the
    kind of country it is. Far patches and far buildings are left undrawn: the haze hides them anyway. */
 const Land = (() => {
@@ -114,6 +115,22 @@ const Land = (() => {
   };
   const leaf = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, envMapIntensity: 0.25, flatShading: true });
   const tuft = new THREE.MeshStandardMaterial({ color: linear(0xa59a52), roughness: 1, metalness: 0, envMapIntensity: 0.25, side: THREE.DoubleSide });
+  // everything that grows leans with the wind, the tips more than the roots
+  const sway = (material, give) => {
+    material.onBeforeCompile = shader => {
+      shader.uniforms.breeze = breeze;
+      shader.vertexShader = 'uniform float breeze;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        #ifdef USE_INSTANCING
+          float phase = breeze + instanceMatrix[3].x * 0.21 + instanceMatrix[3].z * 0.17;
+          float lean = position.y * position.y * ${give.toFixed(4)};
+          transformed.x += (sin(phase * 1.7) + sin(phase * 3.1) * 0.35) * lean;
+          transformed.z += cos(phase * 1.3) * lean * 0.6;
+        #endif`);
+    };
+    material.customProgramCacheKey = () => 'sway' + give;
+  };
+  sway(leaf, 0.0045);
+  sway(tuft, 0.32);
   const rooted = new Set();   // patches whose tree trunks already stand in the way
   const dummy = new THREE.Object3D();
 
@@ -229,5 +246,5 @@ const Land = (() => {
       m.visible = Math.hypot(s.center.x - hero.x, s.center.z - hero.z) - s.radius < reach;
     }
   }
-  return { update, refresh: () => { at = null; } };
+  return { update: (...a) => { breeze.value = performance.now() / 1000; update(...a); }, refresh: () => { at = null; } };
 })();

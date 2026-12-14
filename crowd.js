@@ -431,11 +431,12 @@ function addStander(x, z, face, type, faith) {
 })();
 
 /* ---------- camels ---------- */
-const HIDE = 0xc29660, HIDE2 = 0xa87c48;
-function makeCamel(resting) {
+const CAMEL_HIDE = 0xc29660, CAMEL_HIDE2 = 0xa87c48;
+function makeCamel(resting, mine) {   // `mine`: a riding camel of this coat, saddled and carrying no bales
   const root = new THREE.Group(), frame = new THREE.Group();
   root.add(frame);
-  const rug = pick([0x9b3224, 0x2f5573, 0x7a5a22]);
+  const rug = mine ? 0x8d2f24 : pick([0x9b3224, 0x2f5573, 0x7a5a22]);
+  const HIDE = mine ? mine[0] : CAMEL_HIDE, HIDE2 = mine ? mine[1] : CAMEL_HIDE2;
   frame.add(part([
     [ball(0.62, 22).scale(0.88, 0.86, 1.55), HIDE, 0, 1.72, 0],
     [ball(0.4, 18).scale(0.8, 1.1, 1.1), HIDE, 0, 2.17, -0.08],
@@ -449,13 +450,19 @@ function makeCamel(resting) {
     [box(0.045, 0.05, 0.94), 0xd8b050, -0.6, 1.87, -0.08],
     [box(0.045, 0.05, 0.94), 0xd8b050, 0.6, 1.87, -0.08],
     ...[-0.45, -0.22, 0, 0.22, 0.45].flatMap(z => [-0.6, 0.6].map(x => [ball(0.032, 6).scale(0.8, 2, 0.8), 0xd8b050, x, 1.81, z - 0.08])),
-    [ball(0.28, 14).scale(0.75, 0.95, 1.35), 0xb59a6a, -0.72, 1.86, -0.1],
-    [ball(0.28, 14).scale(0.75, 0.95, 1.35), 0x8a6a42, 0.72, 1.86, -0.1],
-    ...[-0.3, 0.1].flatMap(z => [-0.72, 0.72].map(x => [torusG(0.235, 0.018, 6, 18).scale(0.8, 1.02, 1), 0x4a3322, x, 1.86, z])),
-    [ball(0.3, 14).scale(1.05, 0.62, 1.05), pick([0xd8c49a, 0xa8432f, 0x6f7a3a]), 0, 2.64, -0.08],
-    [limb(0.17, 0.17, 1.0).rotateZ(Math.PI / 2), 0xd8ccb0, 0, 2.5, -0.5],
-    [torusG(0.175, 0.018, 6, 16).rotateY(Math.PI / 2), 0x4a3322, -0.3, 2.5, -0.5],
-    [torusG(0.175, 0.018, 6, 16).rotateY(Math.PI / 2), 0x4a3322, 0.3, 2.5, -0.5],
+    ...(mine ? [   // a riding saddle on the hump, with its two high horns
+      [ball(0.3, 14).scale(1.05, 0.5, 1.25), 0x4a2c16, 0, 2.6, -0.08],
+      [limb(0.04, 0.03, 0.34), 0x3a2010, 0, 2.78, 0.27],
+      [limb(0.04, 0.03, 0.34), 0x3a2010, 0, 2.78, -0.43],
+    ] : [
+      [ball(0.28, 14).scale(0.75, 0.95, 1.35), 0xb59a6a, -0.72, 1.86, -0.1],
+      [ball(0.28, 14).scale(0.75, 0.95, 1.35), 0x8a6a42, 0.72, 1.86, -0.1],
+      ...[-0.3, 0.1].flatMap(z => [-0.72, 0.72].map(x => [torusG(0.235, 0.018, 6, 18).scale(0.8, 1.02, 1), 0x4a3322, x, 1.86, z])),
+      [ball(0.3, 14).scale(1.05, 0.62, 1.05), pick([0xd8c49a, 0xa8432f, 0x6f7a3a]), 0, 2.64, -0.08],
+      [limb(0.17, 0.17, 1.0).rotateZ(Math.PI / 2), 0xd8ccb0, 0, 2.5, -0.5],
+      [torusG(0.175, 0.018, 6, 16).rotateY(Math.PI / 2), 0x4a3322, -0.3, 2.5, -0.5],
+      [torusG(0.175, 0.018, 6, 16).rotateY(Math.PI / 2), 0x4a3322, 0.3, 2.5, -0.5],
+    ]),
   ]));
   if (HD) frame.add(part([
     ...Array.from({ length: 70 }, (_, i) => {   // shaggy tufts over the hump and chest
@@ -514,7 +521,16 @@ function makeCamel(resting) {
     }
   }
   scene.add(root);
-  return { root, frame, neck, legs, step: rand(0, 6), pace: 0, resting };
+  let load = null;
+  if (mine) {   // the bales it carries when you are trading
+    load = part([-1, 1].flatMap(s => [
+      [ball(0.3, 14).scale(0.7, 0.95, 1.4), s < 0 ? 0xb59a6a : 0x8a6a42, 0.7 * s, 1.84, -0.1],
+      ...[-0.3, 0.1].map(z => [torusG(0.245, 0.018, 6, 18).scale(0.75, 1.02, 1), 0x4a3322, 0.7 * s, 1.84, z]),
+    ]));
+    load.visible = false;
+    frame.add(load);
+  }
+  return { root, frame, neck, legs, load, step: mine ? 0 : rand(0, 6), pace: 0, resting };
 }
 function addCaravan(route, speed) {
   const c = makeCamel(false);

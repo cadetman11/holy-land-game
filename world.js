@@ -649,7 +649,8 @@ function stall(x, z, face) {   // face is the direction toward the street
   const cloth = [0xb8432f, 0x2f6f8f, 0xd8a43a, 0x6f8a3a, 0x7a3f6a, 0xe4d6b4][Math.floor(srand(0, 6))];
   const a = face > 0 ? Math.PI / 2 : -Math.PI / 2;
   block('wood', x, z, 2.6, 0.9, 1, WOOD, a);
-  for (const s of [-1.2, 1.2]) add('wood', cyl(0.06, 0.06, 2.6, 6), x + face * 0.45, 1.3, z + s, WOOD);
+  // four posts, each cut to where the sloping cloth passes over it
+  for (const s of [-1.3, 1.3]) for (const [o, h] of [[0.8, 2.36], [-0.8, 2.82]]) add('wood', cyl(0.06, 0.06, h, 6), x + face * o, h / 2, z + s, WOOD);
   const awning = box(2.9, 0.08, 1.9);
   awning.rotateX(0.28);
   add('cloth', awning, x, 2.6, z, cloth, a);
@@ -723,7 +724,10 @@ function house(x, z, w, d) {
   const roll = srand();
   if (roll < 0.28) dome('plaster', x, h, z, Math.min(w, d) * 0.3, 0xf0e2c2, 0.8);
   else if (roll < 0.5) add(kind, box(w * 0.45, 2, d * 0.45), x - w * 0.2, h + 1, z - d * 0.2, color);
-  else if (roll < 0.62) add('cloth', box(w * 0.6, 0.06, d * 0.35), x, h + 1.5, z, [0xb8432f, 0xd8c9a0, 0x55707f][Math.floor(srand(0, 3))]);
+  else if (roll < 0.62) {   // a shade on the roof, on its four poles
+    add('cloth', box(w * 0.6, 0.06, d * 0.35), x, h + 1.5, z, [0xb8432f, 0xd8c9a0, 0x55707f][Math.floor(srand(0, 3))]);
+    for (const i of [-1, 1]) for (const k of [-1, 1]) add('wood', cyl(0.05, 0.05, 1.5, 6), x + i * w * 0.29, h + 0.75, z + k * d * 0.165, 0x6a4424);
+  }
   // doors, windows and shutters on every side
   const doors = [];
   for (const [nx, nz, a, span, out] of [[0, 1, 0, w, d / 2], [0, -1, Math.PI, w, d / 2], [1, 0, Math.PI / 2, d, w / 2], [-1, 0, -Math.PI / 2, d, w / 2]]) {
@@ -859,7 +863,7 @@ function buildHouses() {
     for (const [z, face] of [[16.6, -1], [7.4, 1]]) {
       const cloth = [0xb8432f, 0x2f6f8f, 0xd8a43a, 0x6f8a3a][Math.floor(srand(0, 4))];
       block('wood', x, z, 2.6, 0.9, 1, WOOD);
-      for (const s of [-1.2, 1.2]) add('wood', cyl(0.06, 0.06, 2.6, 6), x + s, 1.3, z + face * 0.45, WOOD);
+      for (const s of [-1.3, 1.3]) for (const [o, h] of [[0.8, 2.36], [-0.8, 2.82]]) add('wood', cyl(0.06, 0.06, h, 6), x + s, h / 2, z + face * o, WOOD);
       const awning = box(2.9, 0.08, 1.9);
       awning.rotateX(face * 0.28);
       add('cloth', awning, x, 2.6, z, cloth);

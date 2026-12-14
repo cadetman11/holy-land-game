@@ -69,7 +69,7 @@ const Net = (() => {
     let o = others.get(id);
     if (o) { removeFighter(o.model); o.model = makeFighter(cleanLook(look)); o.name = cleanName(name); return; }
     o = { id, remote: true, name: cleanName(name), model: makeFighter(cleanLook(look)), hp: 100, maxHp: 100, stam: 100, state: 'idle', t: 0, swing: 0, combo: 0, stun: 0, blockAge: 9,
-      walk: 0, moving: 0, pose: { ...POSE.guard }, target: null, ease: 14, snap: true, to: new THREE.Vector3(0, -50, 0), ry: 0, mounted: false, horse: null, inside: '', hitAt: 0, tag: makeTag(), words: '', wordsFor: 0 };
+      walk: 0, moving: 0, pose: { ...POSE.guard }, target: null, ease: 14, snap: true, to: new THREE.Vector3(0, -50, 0), ry: 0, mounted: false, camel: false, horse: null, inside: '', hitAt: 0, tag: makeTag(), words: '', wordsFor: 0 };
     o.data = { pvp: true, name: o.name, dmg: 16, at: [0, 0] };
     o.model.root.position.copy(o.to);
     others.set(id, o);
@@ -105,9 +105,10 @@ const Net = (() => {
       o.t += dt; o.target = o.pose;
       applyPose(o, dt);
       o.model.body.rotation.x = o.state === 'dead' ? -1.5 : 0;
-      o.model.body.position.y = o.mounted ? 0.55 : 0;
+      o.model.body.position.y = o.mounted ? o.camel ? 1.72 : 0.55 : 0;
       o.model.legs.forEach((leg, i) => { leg.rotation.z = o.mounted ? (i ? 0.6 : -0.6) : 0; if (o.mounted) { leg.rotation.x = -0.75; o.model.knees[i].rotation.x = 1.15; } });
-      if (o.mounted && !o.horse) o.horse = makeHorse();
+      if (o.horse && o.mounted && !!o.horse.camel !== o.camel) { removeFighter(o.horse); o.horse = null; }
+      if (o.mounted && !o.horse) o.horse = makeMount(o.camel ? GOODS.camel : {}, false);
       if (o.horse) {
         o.horse.root.visible = o.mounted && here(o);
         o.horse.root.position.copy(at);
@@ -123,7 +124,7 @@ const Net = (() => {
       }
       if (o.wordsFor > 0 && (o.wordsFor -= dt) <= 0) o.words = '';
       writeTag(o.tag, o.name, o.words);
-      o.tag.sprite.position.set(at.x, at.y + (o.mounted ? 3.05 : 2.5), at.z);
+      o.tag.sprite.position.set(at.x, at.y + (o.mounted ? o.camel ? 4.2 : 3.05 : 2.5), at.z);
       o.model.root.visible = here(o);
       o.tag.sprite.visible = here(o) && !(fight && fight.id === o.id);
     }
@@ -171,7 +172,7 @@ const Net = (() => {
       const state = among(msg.st, STATES, 'idle');
       if (state !== o.state) { o.state = state; o.t = 0; if (state === 'strike' && at3(o) < 20) sfx.swish(); }
       o.boat = Array.isArray(msg.bt) ? [num(msg.bt[0], -7500, 7500), num(msg.bt[1], -7500, 7500), num(msg.bt[2], -100, 100)] : null;
-      o.moving = msg.mv ? 1 : 0; o.mounted = !!msg.m; o.inside = text(msg.in, 16); o.hp = num(msg.hp, 0, 100, o.hp);
+      o.moving = msg.mv ? 1 : 0; o.mounted = !!msg.m; o.camel = msg.m === 2; o.inside = text(msg.in, 16); o.hp = num(msg.hp, 0, 100, o.hp);
     } else if (msg.t === 'say') {
       o.words = SAYINGS[Math.round(num(msg.i, 0, SAYINGS.length - 1))];
       o.wordsFor = 4;
@@ -575,7 +576,7 @@ const Net = (() => {
       }
     }
     const p = player.model.root.position;
-    send({ t: 's', p: [flat(p.x), flat(p.y), flat(p.z)], r: flat(player.model.root.rotation.y), pose: KEYS.map(k => flat(player.pose[k])), st: player.state, w: flat(player.walk), mv: player.moving, m: Shop.mounted, bt: Boats.aboard ? [flat(Boats.x), flat(Boats.z), flat(Boats.heading)] : 0, hp: Math.round(player.hp), in: Homes.inside?.id || '' });
+    send({ t: 's', p: [flat(p.x), flat(p.y), flat(p.z)], r: flat(player.model.root.rotation.y), pose: KEYS.map(k => flat(player.pose[k])), st: player.state, w: flat(player.walk), mv: player.moving, m: Shop.mounted ? Shop.camel ? 2 : 1 : 0, bt: Boats.aboard ? [flat(Boats.x), flat(Boats.z), flat(Boats.heading)] : 0, hp: Math.round(player.hp), in: Homes.inside?.id || '' });
   }
   function greet(i) {
     if (!links.size) return;

@@ -92,6 +92,9 @@ QUESTS.push(
     provisions: ['the grocer', ['bread', 'remedy', 'draught'], 'Fresh this morning. Take something for the road.'],
     smith: ['the swordsmith', ['arming', 'sword', 'mace', 'sabre', 'axe', 'great'], 'Feel the balance of that one. No charge for looking.'],
     armourer: ['the armourer', ['padded', 'mail', 'lamellar', 'hauberk', 'shield', 'tower'], 'Ring by ring, every one of them closed.'],
+    spice: ['the spice seller', ['fuul', 'perch', 'sherbet', 'bread'], 'Cumin from Upper Egypt, pepper from India. Sit, smell, then buy.'],
+    linen: ['the linen weaver', ['linencloak', 'tirazcloak', 'saffroncloak'], 'Feel it. Caliphs have asked for worse cloth than this.'],
+    stable: ['the camel trader', ['camel', 'dromedary', 'horse'], 'Look at the teeth, look at the feet. Mine are honest camels.'],
     clothier: ['the clothier', ['boots', 'waterskin', 'redcloak', 'bluecloak', 'greencloak', 'whitecloak'], 'Good wool and good leather. The roads are long.'],
   };
   const faiths = Object.keys(keepers);

@@ -63,7 +63,7 @@ const Arms = (() => {
   function press() {   // the mouse button or J goes down with the bow in hand
     if (held !== 'bow' || !running || Quests.talking || mapOpen || player.state === 'dead' || Net.dueling) return false;
     if (arrows < 1) { say('Your quiver is empty', 1.2); return true; }
-    if (!drawing) { drawing = true; drawn = 0; }
+    if (!drawing) { drawing = true; drawn = 0; Sound.draw(); }
     return true;
   }
   function release() {
@@ -76,6 +76,7 @@ const Arms = (() => {
   const marks = () => [
     ...Battle.list.filter(f => f.state !== 'dead').map(f => ({ pos: f.model.root.position, hit: power => f.puppet ? Net.hitEnemy(f, 0) : Battle.land(player, f, power), foe: f })),
     ...Boats.crew(),
+    ...Nature.prey(),
   ];
 
   function aim(from) {
@@ -127,7 +128,7 @@ const Arms = (() => {
     player.model.root.rotation.y = Math.atan2(way.x, way.z);
     fly(from, way, far, up, 34 + 30 * full, (9 + 17 * full) * bow, true);
     arrows--;
-    sfx.swish();
+    Sound.loose();
   }
 
   function land(a, i) {
@@ -154,8 +155,13 @@ const Arms = (() => {
       if (hit) {
         if (hit.foe) hit.foe.chase = 8;
         hit.hit(a.power);
+        Sound.arrow('flesh');
         land(a, i);
-      } else if (p.y < Math.max(height(p.x, p.z), p.x < -1700 ? SEA.level : -1e3) || insideSolid(p, 0.02)) a.stuck = p.x < -1700 && p.y < SEA.level ? 0.02 : 4;
+      } else if (p.y < Math.max(height(p.x, p.z), p.x < -1700 ? SEA.level : -1e3) || insideSolid(p, 0.02)) {
+        const sunk = p.x < -1700 && p.y < SEA.level, far = Math.hypot(p.x - player.model.root.position.x, p.z - player.model.root.position.z);
+        a.stuck = sunk ? 0.02 : 4;
+        if (far < 60) Sound.arrow(sunk ? 'water' : 'wood', 1 - far / 70);
+      }
       else if (a.t > 4) land(a, i);
     }
   }

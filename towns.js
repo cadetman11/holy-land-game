@@ -464,21 +464,22 @@ function apartmentBlock(x, z, way, town) {
   const put = (kind, geo, a, b, y, c) => add(kind, geo, x + nz * a - nx * b, y, z - nx * a - nz * b, c, Math.atan2(nx, nz));
   put('plaster', box(15, 3, 6), 0, 0, 4.8, color);
   put('stone', box(15.4, 0.4, 6.4), 0, 0, 6.5, STONE2);
-  put('wood', box(14.6, 0.16, 1), 0, -3.4, 3.35, 0x6a4424);          // a balcony along the front
-  put('wood', box(14.6, 0.1, 0.1), 0, -3.86, 4.25, 0x6a4424);
-  for (let a = -7; a <= 7; a += 1.4) put('wood', box(0.08, 0.9, 0.08), a, -3.86, 3.8, 0x6a4424);
-  for (const a of [-5, 0, 5]) {
-    put('plain', box(0.9, 1.7, 0.1), a, -3.02, 4.3, 0x2b1d14);
-    for (const s of [-1, 1]) put('wood', box(0.45, 1.7, 0.08), a + s * 0.72, -3.05, 4.3, [0x3f6a6a, 0x8a4a2a, 0x5a7a3a][(a + 5) / 5]);
+  put('stone', box(15.1, 0.18, 6.1), 0, 0, 3.32, STONE2);                  // a stone course marking the upper floor
+  for (const a of [-5, 0, 5]) {   // shuttered windows, flush with the wall
+    put('plain', box(0.9, 1.2, 0.1), a, -3.02, 4.7, 0x2b1d14);
+    put('stone', box(1.3, 0.14, 0.2), a, -3.08, 4.03, STONE2);
+    put('stone', box(1.2, 0.16, 0.12), a, -3.05, 5.38, STONE2);
+    for (const s of [-1, 1]) put('wood', box(0.45, 1.2, 0.08), a + s * 0.72, -3.05, 4.7, [0x3f6a6a, 0x8a4a2a, 0x5a7a3a][(a + 5) / 5]);
   }
 }
 
 // a shop you walk into: an awning, a sign, a counter and the keeper behind it
 function shopRoom(x, z, way, kind, town) {
   const c = cell(x, z, 7, 6, 3.6, way, [0xf2e4c2, 0xe8cfa6, 0xeed9ae][SHOPS.length % 3]);
-  const tint = { provisions: 0x5a7a3a, smith: 0x55555c, armourer: 0x2f4a7a, clothier: 0x8a2a24 }[kind];
+  const tint = { provisions: 0x5a7a3a, smith: 0x55555c, armourer: 0x2f4a7a, clothier: 0x8a2a24, spice: 0xc8761e, linen: 0xe4d6b4, stable: 0x7a5a2c }[kind];
   const awning = [x + way[0] * 3.7, z + way[1] * 3.7];
   add('cloth', box(way[0] ? 1.4 : 5, 0.1, way[0] ? 5 : 1.4), awning[0], 2.75, awning[1], tint);
+  for (const s of [-2.35, 2.35]) c.put('wood', cyl(0.07, 0.08, 2.75, 8), s, -4.28, 1.375, 0x6a4424);   // posts to hold it up
   c.put('wood', box(1.9, 0.6, 0.1), 0, -3.12, 3.2, 0x8a5c34);
   c.put('cloth', box(1.5, 0.3, 0.12), 0, -3.14, 3.2, tint);
   furnishing = true;
@@ -490,12 +491,75 @@ function shopRoom(x, z, way, kind, town) {
     c.put('wood', box(0.8, 0.07, 0.4), a, 2.5, 1.6, 0x6a4424);
     if (kind === 'smith') c.put('plain', box(0.07, 1, 0.04), a, 2.6, 2.2, 0xb8bcc4);
     else if (kind === 'armourer') c.put('plain', cyl(0.3, 0.3, 0.07, 12).rotateX(Math.PI / 2), a, 2.6, 2.2, i % 2 ? 0x8a2a24 : 0x9aa0a8);
-    else if (kind === 'clothier') c.put('cloth', box(0.5, 1.1, 0.08), a, 2.6, 2.1, [0x8a2a24, 0x243a63, 0x4a5a2c, 0xd9d0bc][i % 4]);
+    else if (kind === 'clothier' || kind === 'linen') c.put('cloth', box(0.5, 1.1, 0.08), a, 2.6, 2.1, [0x8a2a24, 0x243a63, 0x4a5a2c, 0xd9d0bc][i % 4]);
     else c.put('plain', new THREE.SphereGeometry(0.2, 9, 7).scale(1, 1.3, 1), a, 2.5, 1.85, [0xb0643a, 0x9a5430, 0xc07a48][i % 3]);
   }
   furnishing = false;
   const [px, pz] = c.at(0, 1.7);
   SHOPS.push({ kind, town, x: px, z: pz, face: Math.atan2(way[0], way[1]) });
+}
+
+/* Egypt's markets: more rooms to let, shops of their own and open bazaars, set in whatever ground the
+   towns have left. It runs after them and puts the dice back, so nothing already built moves. */
+const BAZAARS = [], NILOMETER = [];
+function buildBazaars() {
+  const kept = seed;
+  const add_ = { 'Cairo': [4, ['spice', 'linen', 'stable'], 2], 'Fustat': [2, ['spice', 'linen'], 1], 'Alexandria': [3, ['spice', 'linen'], 1],
+    'Damietta': [1, ['linen'], 1], 'Bilbeis': [1, ['stable'], 1] };
+  for (const [name, [blocks, shops, markets]] of Object.entries(add_)) {
+    const t = TOWNS.find(t => t.name === name);
+    lift = height(t.x, t.z);
+    const free = (px, pz, hw, hd, fx, fz) => {
+      if (Math.hypot(px - t.x, pz - t.z) + Math.hypot(hw, hd) > t.r - 7) return false;
+      const clear = (x, z, pad) => !inHouse(x, z, pad) && !Terrain.wet(x, z) && !platformAt(x, z)
+        && !insideSolid(new THREE.Vector3(x, height(x, z) + 0.5, z), pad) && Math.hypot(x - t.x, z - t.z) > 17 && Math.hypot(x - t.x + 10, z - t.z - 14) > 9;
+      for (let i = -hw - 1; i <= hw + 1; i += 1.5) for (let k = -hd - 1; k <= hd + 1; k += 1.5) if (!clear(px + i, pz + k, 1) || fromRoad(px + i, pz + k) < 4) return false;
+      return clear(fx, fz, 1.2);
+    };
+    const lay = (across, deep, build) => { const at = plot(t.x, t.z, 20, t.r, across, deep, free); if (at) build(at); };
+    for (let i = 0; i < shops.length; i++) lay(7, 6, at => shopRoom(at.x, at.z, at.way, shops[i], name));
+    for (let i = 0; i < markets; i++) lay(14, 5, at => bazaar(at.x, at.z, at.way, name));
+    for (let i = 0; i < blocks; i++) lay(15, 7, at => apartmentBlock(at.x, at.z, at.way, name));
+  }
+  // the Nilometer, where the flood is measured, on the bank between Cairo and Fustat
+  lift = 0;
+  let nx = nileX(0, 2650) + 30;
+  while (Terrain.wet(nx, 2650) && nx < -3700) nx += 2;
+  nx += 6;
+  lift = height(nx, 2650);
+  for (const [dx, dz] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) { add('marble', cyl(0.28, 0.32, 3.4, 10), nx + dx, 1.7, 2650 + dz, 0xe8dcc0); solid(nx + dx, 2650 + dz, 0.7, 0.7, 3.4); }
+  add('stone', box(7.4, 0.5, 7.4), nx, 3.65, 2650, SAND);
+  dome('lead', nx, 3.9, 2650, 2.6, 0x8d97a0);
+  add('stone', box(3.2, 0.5, 3.2), nx, 0.25, 2650, STONE2);
+  add('marble', cyl(0.34, 0.34, 2.8, 8), nx, 1.9, 2650, 0xf2ead8);
+  for (let i = 0; i < 9; i++) add('plain', box(0.74, 0.05, 0.1), nx, 0.7 + i * 0.28, 2650.35, 0x4a3a2a);
+  solid(nx, 2650, 3.2, 3.2, 3.2);
+  NILOMETER.push(nx, 2650);
+  lift = 0;
+  seed = kept;
+}
+// a covered row of stalls, facing into the town
+function bazaar(x, z, way, town) {
+  const [nx, nz] = way, face = Math.atan2(nx, nz), flat = nx === 0;
+  const at = (a, b) => [x + nz * a - nx * b, z - nx * a - nz * b];
+  const put = (kind, geo, a, b, y, c) => { const [px, pz] = at(a, b); add(kind, geo, px, y, pz, c, face); };
+  const cloths = [0xb8432f, 0x2f6f8f, 0xd8a43a, 0x6f8a3a, 0x7a3f6a], heaps = [0xc8562a, 0xe0a82c, 0x8a3a20, 0x7a9a3a, 0xd8c090];
+  const sellers = [];
+  for (let i = 0; i < 4; i++) {
+    const a = -4.95 + i * 3.3;
+    put('wood', box(2.6, 0.9, 0.9), a, -0.6, 0.45, 0x7a5030);
+    const [px, pz] = at(a, -0.6);
+    solid(px, pz, flat ? 2.6 : 0.9, flat ? 0.9 : 2.6, 0.9);
+    for (let k = -1; k <= 1; k++) {
+      put('wood', cyl(0.3, 0.24, 0.22, 10), a + k * 0.8, -0.6, 1.0, 0xb08a58);
+      put('plain', domeGeo(0.27, 10), a + k * 0.8, -0.6, 1.1, heaps[(i + k + 6) % 5]);
+    }
+    for (const s of [-1.45, 1.45]) for (const b of [-1.7, 1.7]) put('wood', cyl(0.06, 0.07, 2.7, 6), a + s, b, 1.35, 0x6a4424);
+    put('cloth', box(3.1, 0.07, 3.7), a, 0, 2.73 + (i % 2) * 0.04, cloths[(i + SHOPS.length) % 5]);
+    put('lamp', ball(0.11, 8), a, -1.5, 2.45, 0xffd080);
+    sellers.push([...at(a, 0.7), face]);
+  }
+  BAZAARS.push({ town, x, z, way, sellers, front: at(0, -3.4) });
 }
 
 /* Find open ground for a building `across` wide and `deep` deep, near (cx, cz) and facing it. */

@@ -67,11 +67,12 @@ const Boats = (() => {
     GPS.stop();
     aboard = true;
     speed = 0;
+    set = heel = 0;
     a = a || 0;
     player.model.root.rotation.y = a;
     yaw = a;
     seat();
-    say('W and S: sail   A and D: steer   Z: take up your bow   F: go ashore', 3.6);
+    say('W and S: raise and lower sail   A and D: steer   Q and E: trim   Shift: oars   F: go ashore', 5);
     Sound.accept();
   }
   function seat() {
@@ -90,24 +91,82 @@ const Boats = (() => {
   }
 
   /* ---------- sailing ---------- */
+  // how well she goes at each angle off the wind: 0 is running before it, 180 is straight into it
+  const POLAR = [[0, 0.82], [45, 0.93], [90, 1], [115, 0.82], [135, 0.55], [150, 0.12], [165, -0.04], [180, -0.06]];
+  const polar = deg => {
+    let k = 1;
+    while (k < POLAR.length - 1 && deg > POLAR[k][0]) k++;
+    const [a0, v0] = POLAR[k - 1], [a1, v1] = POLAR[k];
+    return v0 + (v1 - v0) * clamp((deg - a0) / (a1 - a0), 0, 1);
+  };
+  const ideal = deg => clamp((145 - deg) / 145, 0, 1);   // how far the sheet should be let out
+  const wrap = v => Math.atan2(Math.sin(v), Math.cos(v));
+  let set = 0, sheet = 0.5, heel = 0, over = 0, warned = 0, tack = 0;
+
+  // everything the rig and the helm need to know this moment
+  function reading() {
+    const w = Wind.now(), rel = wrap(w.to - a), off = Math.abs(rel) * 180 / Math.PI;
+    const trim = clamp(1 - Math.abs(sheet - ideal(off)) * 1.5, 0.2, 1);
+    // +1 when the wind pushes to port (+across), so that is the lee side
+    return { ...w, rel, off, trim, lee: Math.sin(rel) >= 0 ? 1 : -1, ideal: ideal(off) };
+  }
+
   function sail(dt) {
-    const up = keys.KeyW || keys.ArrowUp, down = keys.KeyS || keys.ArrowDown;
+    const up = keys.KeyW || keys.ArrowUp, down = keys.KeyS || keys.ArrowDown, row = keys.ShiftLeft || keys.ShiftRight;
     let turn = (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0);
-    let want = up ? (keys.ShiftLeft || keys.ShiftRight ? TOP * 1.35 : TOP) : down ? -5 : 0;
     if (up || down || turn) GPS.stop();
+    set = clamp(set + ((up ? 1 : 0) - (down ? 1 : 0)) * 0.8 * dt, 0, 1);
+    sheet = clamp(sheet + ((keys.KeyE ? 1 : 0) - (keys.KeyQ ? 1 : 0)) * 0.6 * dt, 0, 1);
+    const r = reading();
+    let want = TOP * polar(r.off) * r.trim * set * Math.min(1.2, r.force);
     if (GPS.auto) {
+      // the crew sail her for you: safely, never as well as a good hand, and at the oars when the wind is foul
       const to = GPS.steer();
       if (to && to.lengthSq() > 0.01) {
-        const off = Math.atan2(Math.sin(Math.atan2(to.x, to.z) - a), Math.cos(Math.atan2(to.x, to.z) - a));
-        turn = clamp(off * 2, -1, 1);
-        want = TOP * clamp(1 - Math.abs(off) * 0.55, 0.25, 1);
+        const bend = wrap(Math.atan2(to.x, to.z) - a);
+        turn = clamp(bend * 2, -1, 1);
+        set += clamp((r.force > 1.1 ? 0.7 : 1) - set, -dt, dt);
+        sheet += clamp(r.ideal - sheet, -dt, dt);
+        want = Math.max(9, TOP * polar(r.off) * set * Math.min(1.2, r.force) * 0.75) * clamp(1 - Math.abs(bend) * 0.55, 0.3, 1);
+      }
+    } else {
+      if (row) want = Math.max(want, 8);                        // out oars
+      else if (set < 0.05) want = down ? -4 : 1.6 * r.force * Math.cos(r.rel);   // back water, or drift
+      else if (down && speed < 1) want = Math.min(want, -3);
+    }
+
+    // too much cloth for the wind lays her over
+    const press = set * r.force * (0.45 + 0.55 * Math.abs(Math.sin(r.rel))) * (1 + Math.max(0, r.ideal - sheet) * 0.7);
+    heel += (press - heel) * Math.min(1, 2 * dt);
+    warned -= dt;
+    if (heel > 1.05 && !GPS.auto) {
+      want *= 0.6;
+      over += dt;
+      if (warned <= 0) { say('She is heeling hard. Reef with S, or let out the sheet with E', 2); warned = 4; shake = 0.12; }
+      if (over > 5) { set = 0.3; over = 0; shake = 0.25; say('Water over the side! The crew let the sail fly', 2.4); }
+    } else over = Math.max(0, over - dt);
+
+    // she gathers way slowly and carries it, which is what takes her through a turn
+    speed += clamp(want - speed, -(down || Math.abs(want) < 0.5 ? 4 : 2.4) * dt, 3.6 * dt);
+
+    // the steering oar needs water running past it
+    const na = a + turn * dt * (0.22 + 0.75 * Math.min(1, Math.abs(speed) / 8) + (row ? 0.3 : 0));
+    if (na !== a && afloat(x, z, na)) {
+      const before = wrap(w0(r) - a), after = wrap(w0(r) - na);
+      a = na;
+      if (set > 0.3 && before * after < 0 && !GPS.auto) {
+        const headOn = Math.abs(after) > Math.PI / 2;
+        say(headOn ? 'Coming about' : 'The yard swings across', 1.1);
+        if (!headOn) shake = 0.08;
       }
     }
-    speed += clamp(want - speed, -9 * dt, 6 * dt);
-    // a ship answers the oar better with way on her
-    const na = a + turn * dt * (0.45 + 0.65 * Math.min(1, Math.abs(speed) / 7));
-    if (na !== a && afloat(x, z, na)) a = na;
-    let step = speed * dt;
+
+    // and she slips to leeward when the wind is on her side
+    const slip = set * r.force * Math.abs(Math.sin(r.rel)) * 1.5 * (GPS.auto ? 0.2 : 1);
+    const sx = Math.sin(w0(r)) * slip * dt, sz = Math.cos(w0(r)) * slip * dt;
+    if (afloat(x + sx, z + sz, a)) { x += sx; z += sz; }
+
+    const step = speed * dt;
     const nx = x + Math.sin(a) * step, nz = z + Math.cos(a) * step;
     if (afloat(nx, nz, a)) { x = nx; z = nz; return; }
     // glance off a bank and keep going if you can
@@ -119,6 +178,79 @@ const Boats = (() => {
     }
     if (Math.abs(speed) > 4 && noted <= 0) { say('Shallow water', 1); noted = 2; shake = 0.1; }
     speed = 0;
+  }
+  const w0 = r => r.to;
+
+  // the sail shows what you are doing with it, and she heels to the breeze
+  function dress() {
+    const rig = mine.userData.sail, r = reading();
+    if (!boarding) rig.visible = true;
+    const swing = aboard ? -r.lee * (0.12 + 1.15 * sheet) : -0.42;
+    rig.rotation.y = swing + 0.42;   // the sail was built already swung across a little
+    rig.position.set(-0.6 * Math.sin(rig.rotation.y), 0, 0.6 * (1 - Math.cos(rig.rotation.y)));
+    rig.scale.x = aboard && set < 0.05 ? 0.25 : 1;   // brailed up when there is none set
+    if (aboard) mine.rotation.z -= r.lee * Math.min(1.4, heel) * Math.abs(Math.sin(r.rel)) * 0.13;
+  }
+
+  /* ---------- the rig, on screen ---------- */
+  const panel = document.createElement('div');
+  panel.id = 'helm';
+  panel.innerHTML = '<canvas width="220" height="220"></canvas><p></p><p></p><div></div>';
+  document.body.append(panel);
+  const dial = panel.querySelector('canvas').getContext('2d'), [line1, line2] = panel.querySelectorAll('p');
+  for (const [name, code] of [['Sail up', 'KeyW'], ['Sail down', 'KeyS'], ['Haul in', 'KeyQ'], ['Let out', 'KeyE'], ['Port', 'KeyA'], ['Starboard', 'KeyD']]) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = name;
+    const let_go = () => { keys[code] = false; };
+    b.addEventListener('pointerdown', e => { e.preventDefault(); keys[code] = true; });
+    for (const type of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(type, let_go);
+    panel.querySelector('div').append(b);
+  }
+  let shown = false, drawn = 0;
+  function helm(dt) {
+    const show = aboard && !mapOpen && !Quests.talking;
+    if (show !== shown) { shown = show; panel.style.display = show ? 'block' : 'none'; }
+    if (!show || (drawn -= dt) > 0) return;
+    drawn = 0.1;
+    const r = reading(), g = dial, c = 110;
+    g.clearRect(0, 0, 220, 220);
+    g.save();
+    g.translate(c, c);
+    g.fillStyle = 'rgba(30,20,12,.85)';
+    g.beginPath(); g.arc(0, 0, 104, 0, 7); g.fill();
+    // the water she cannot sail into, as seen from her own deck (bow at the top, port on the left)
+    const at = ang => [-Math.sin(ang), -Math.cos(ang)];
+    const eye = r.rel + Math.PI;   // where the wind comes from
+    g.fillStyle = 'rgba(160,50,36,.45)';
+    g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 100, -Math.PI / 2 - eye - 0.6, -Math.PI / 2 - eye + 0.6); g.fill();
+    // the hull
+    g.fillStyle = '#a27c50';
+    g.beginPath(); g.moveTo(0, -52); g.quadraticCurveTo(24, -6, 14, 42); g.lineTo(-14, 42); g.quadraticCurveTo(-24, -6, 0, -52); g.fill();
+    // the yard: its after end goes to leeward
+    const boom = r.lee * (0.12 + 1.15 * sheet), good = r.lee * (0.12 + 1.15 * r.ideal);
+    const spar = (ang, len, style, width) => {
+      g.strokeStyle = style; g.lineWidth = width; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(Math.sin(ang) * 26, -Math.cos(ang) * 26); g.lineTo(-Math.sin(ang) * len, Math.cos(ang) * len); g.stroke();
+    };
+    spar(good, 62, 'rgba(150,220,130,.55)', 4);
+    spar(boom, 56, set < 0.05 ? '#6a5a40' : '#f2ead2', 3 + 7 * set);
+    // the wind, coming in
+    const [wx, wy] = at(eye);
+    g.strokeStyle = g.fillStyle = '#8fd0ff'; g.lineWidth = 3 + 3 * r.force;
+    g.beginPath(); g.moveTo(wx * 100, wy * 100); g.lineTo(wx * 68, wy * 68); g.stroke();
+    g.beginPath(); g.moveTo(wx * 54, wy * 54); g.lineTo(wx * 72 - wy * 11, wy * 72 + wx * 11); g.lineTo(wx * 72 + wy * 11, wy * 72 - wx * 11); g.fill();
+    // north
+    const [nx, ny] = at(Math.PI - a);
+    g.fillStyle = '#f6ead2'; g.font = 'bold 15px Georgia'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('N', nx * 90, ny * 90);
+    g.restore();
+    line1.textContent = `Wind ${Wind.from(r.to)}, ${Wind.word(r.force)}${r.gust ? ', gusting' : ''}   ${Math.round(Math.abs(speed) * 0.55)} knots`;
+    const state = set < 0.05 ? (keys.ShiftLeft || keys.ShiftRight ? 'Rowing' : 'Sail furled: W to raise it')
+      : r.off > 143 ? 'Head to wind: turn away, or Shift to row'
+      : heel > 1.05 ? 'Heeling hard: reef'
+      : r.trim > 0.85 ? 'Drawing well' : sheet < r.ideal ? 'Let the sheet out (E)' : 'Haul the sheet in (Q)';
+    line2.textContent = state;
   }
 
   /* ---------- pirates ---------- */
@@ -136,7 +268,7 @@ const Boats = (() => {
       });
       pirate = { ship: build(0x35302e, { stripe: 0x6a1c14, planks: [0x40302a, 0x332722], trim: 0x6a1c14, oars: true, shields: true, cargo: false }), men, x: px, z: pz, a: t + Math.PI, sinking: 0 };
       say('Pirates! Take up your bow with Z, or come alongside and board them', 4);
-      Sound.whistle();
+      Sound.horn();
       return;
     }
   }
@@ -196,7 +328,7 @@ const Boats = (() => {
       const way = new THREE.Vector3(t.x - from.x + rand(-2.4, 2.4), 0, t.z - from.z + rand(-2.4, 2.4));
       const d = way.length();
       Arms.fly(from.addScaledVector(way.normalize(), 0.7), way, d, t.y + 1.2 - from.y, 34, 8, false);
-      sfx.swish();
+      Sound.loose();
     });
   }
 
@@ -287,8 +419,9 @@ const Boats = (() => {
     Battle.clear('pirates');
     scrap();
     aboard = false;
-    speed = 0;
+    speed = set = 0;
     wait = rand(40, 80);
+    helm(1);
   }
 
   function update(dt) {
@@ -310,6 +443,8 @@ const Boats = (() => {
     if (boarding) fightDeck(dt);
     prowl(dt);
     place();
+    dress();
+    helm(dt);
   }
 
   // what F does here
@@ -334,6 +469,7 @@ const Boats = (() => {
     get aboard() { return aboard; }, get fighting() { return !!boarding || (!!pirate && !pirate.sinking); }, get boarding() { return !!boarding; },
     get pirate() { return pirate; }, hail, lash,
     get x() { return x; }, get z() { return z; }, get heading() { return a; }, get speed() { return speed; },
+    get set() { return set; }, set set(v) { set = v; }, get sheet() { return sheet; }, set sheet(v) { sheet = v; }, get heel() { return heel; }, reading,
     put(px, pz, pa = a) { x = px; z = pz; a = pa; place(); if (aboard) seat(); },
   };
 })();

@@ -61,6 +61,20 @@ const Life = (() => {
         [cube(0.03, 0.025, 0.06), 0xd8a030, 0, 0.38, 0.19], [cube(0.03, 0.13, 0.09), 0x8a3a1a, 0, 0.33, -0.17]]),
       leg: leg(0.012, 0.15, 0xd8a030, 0xd8a030), hip: 0.15, legs: [[0.045, 0], [-0.045, 0]], pace: 0.7, shy: 3, graze: 0.7,
     }),
+    ibex: () => ({
+      body: merge([[oval(0.22, 0.26, 0.45), 0x9a7248, 0, 0.82], [rod(0.07, 0.11, 0.4).rotateX(0.5), 0x9a7248, 0, 1.06, 0.42], [oval(0.09, 0.1, 0.18), 0x8a6440, 0, 1.24, 0.6],
+        [new THREE.TorusGeometry(0.28, 0.03, 6, 12, 2.6).rotateY(Math.PI / 2), 0x4a3a2a, 0.07, 1.4, 0.34], [new THREE.TorusGeometry(0.28, 0.03, 6, 12, 2.6).rotateY(Math.PI / 2), 0x4a3a2a, -0.07, 1.4, 0.34], [cube(0.05, 0.14, 0.05), 0x3a2a1a, 0, 1.08, 0.68]]),
+      leg: leg(0.045, 0.62, 0x8a6440, 0x241a10), hip: 0.62, legs: [[0.12, 0.28], [-0.12, 0.28], [0.12, -0.28], [-0.12, -0.28]], pace: 1.3, shy: 14, graze: 0.5, run: 8,
+    }),
+    boar: () => ({
+      body: merge([[oval(0.3, 0.34, 0.55), 0x3c3028, 0, 0.6], [oval(0.18, 0.2, 0.26), 0x342a22, 0, 0.6, 0.6], [rod(0.07, 0.09, 0.16, 8).rotateX(Math.PI / 2), 0x6a5044, 0, 0.52, 0.86],
+        [rod(0.004, 0.022, 0.16).rotateX(-0.6), 0xe8e0c8, 0.09, 0.53, 0.82], [rod(0.004, 0.022, 0.16).rotateX(-0.6), 0xe8e0c8, -0.09, 0.53, 0.82], [cube(0.05, 0.1, 0.04), 0x241c16, 0.11, 0.82, 0.56], [cube(0.05, 0.1, 0.04), 0x241c16, -0.11, 0.82, 0.56], [cube(0.05, 0.14, 0.6), 0x1c140e, 0, 0.94, -0.05]]),
+      leg: leg(0.055, 0.34, 0x2e241e, 0x120c08), hip: 0.34, legs: [[0.17, 0.3], [-0.17, 0.3], [0.17, -0.3], [-0.17, -0.3]], pace: 1, shy: 9, graze: 0.3, run: 6,
+    }),
+    hare: () => ({
+      body: merge([[oval(0.1, 0.12, 0.18), 0xb09468, 0, 0.22], [oval(0.07, 0.075, 0.09), 0xb09468, 0, 0.34, 0.16], [oval(0.022, 0.12, 0.012), 0x9a7c54, 0.035, 0.5, 0.13], [oval(0.022, 0.12, 0.012), 0x9a7c54, -0.035, 0.5, 0.13], [oval(0.05, 0.05, 0.04), 0xf0ece0, 0, 0.24, -0.18]]),
+      leg: leg(0.02, 0.14, 0xa08458, 0x6a5030), hip: 0.14, legs: [[0.06, 0.09], [-0.06, 0.09], [0.06, -0.1], [-0.06, -0.1]], pace: 1.6, shy: 9, graze: 0.4, run: 10,
+    }),
     gazelle: () => ({
       body: merge([[oval(0.17, 0.2, 0.42), 0xc89a5c, 0, 0.86], [oval(0.15, 0.1, 0.3), 0xf0e8d8, 0, 0.76], [rod(0.05, 0.08, 0.5).rotateX(0.55), 0xc89a5c, 0, 1.1, 0.42], [oval(0.075, 0.085, 0.16), 0xc89a5c, 0, 1.34, 0.6],
         [rod(0.006, 0.022, 0.36).rotateX(-0.35), 0x2a2018, 0.045, 1.56, 0.5], [rod(0.006, 0.022, 0.36).rotateX(-0.35), 0x2a2018, -0.045, 1.56, 0.5], [oval(0.08, 0.1, 0.06), 0xffffff, 0, 0.9, -0.42]]),
@@ -68,7 +82,7 @@ const Life = (() => {
     }),
   };
   const made = {};
-  const kindOf = name => made[name] || (made[name] = KINDS_OF[name]());
+  const kindOf = name => made[name] || (made[name] = Object.assign(KINDS_OF[name](), { name }));
 
   /* ---------- the herds ---------- */
   const herds = [];
@@ -100,6 +114,15 @@ const Life = (() => {
   function moveHerd(h, dt, hero) {
     const k = h.kind;
     h.all.forEach((c, i) => {
+      if (c.dead) {   // where it fell, tipped on its side, and gone after a few breaths
+        c.fallen = (c.fallen || 0) + dt;
+        S.setScalar(c.fallen < 7 ? c.size : 0);
+        const y = height(c.x, c.z), tip = Math.min(1, c.fallen * 4) * 1.5;
+        M.compose(P.set(c.x, y + Math.sin(tip) * 0.25, c.z), Q.setFromEuler(E.set(0, c.a, tip)), S);
+        h.body.setMatrixAt(i, M);
+        k.legs.forEach(([lx, lz], j) => { T.makeRotationX(0.3).setPosition(lx, k.hip, lz); h.legs.setMatrixAt(i * k.legs.length + j, L.multiplyMatrices(M, T)); });
+        return;
+      }
       const dx = c.x - hero.x, dz = c.z - hero.z, near = Math.hypot(dx, dz), scared = near < k.shy;
       if (scared && near > 0.01) c.to = [c.x + dx / near * (k.run ? 14 : 3), c.z + dz / near * (k.run ? 14 : 3)];
       else if (!c.to && (c.wait -= dt) <= 0) {
@@ -381,6 +404,11 @@ const Life = (() => {
     const play = spot(x, z, 8, r * 0.6, 3.5);   // children chasing each other round
     if (play) for (let i = 0; i < 3; i++) addWalker([0, 1, 2, 3, 4].map(k => [play[0] + Math.sin((k + i) * Math.PI / 2) * 3, play[1] + Math.cos((k + i) * Math.PI / 2) * 3]), 0.2, 'child', rnd(2.2, 3.2));
   }
+  // game for the bow: ibex on the rocks, boar in the reeds, hares everywhere
+  for (const [name, x, z, n, roam] of [['ibex', 410, 640, 6, 22], ['ibex', 620, 960, 5, 22], ['ibex', -2350, 2150, 6, 26], ['ibex', 900, -700, 5, 24],
+    ['boar', 330, -950, 4, 18], ['boar', 120, -1560, 4, 18], ['boar', -1250, -420, 3, 18], ['boar', -3300, 1900, 4, 20],
+    ['hare', -320, 420, 5, 18], ['hare', -900, -380, 5, 18], ['hare', -650, 850, 5, 18], ['hare', 220, 720, 4, 18], ['hare', -1400, 320, 5, 18], ['hare', -420, -700, 5, 18], ['hare', 140, -420, 4, 16], ['hare', -3000, 1750, 4, 18],
+    ['gazelle', -600, 560, 6, 22], ['gazelle', -1250, -900, 6, 22]]) herd(name, x, z, n, roam);
   // Jerusalem's own strays
   for (const [name, x, z, n, roam] of [['hen', -52, 30, 7, 6], ['hen', 40, 40, 6, 6], ['dog', -110, 20, 2, 16], ['dog', 20, -40, 2, 16], ['donkey', -150, 20, 2, 5], ['donkey', -26, 36, 2, 4], ['goat', 150, 80, 6, 12], ['sheep', 140, -90, 8, 14]]) herd(name, x, z, n, roam);
   birds(-20, -10, 9, 16, 45, 0xc8c4bc, 0.6);   // doves over the city

@@ -10,7 +10,7 @@ const Swim = (() => {
     if (!running || mapOpen || Quests.talking || !free() || wet || rise > 0 || player.state !== 'idle') return;
     speed = 5.6;
     rise = 0.001;
-    sfx.swish();
+    Sound.rustle();
   }
   const splash = (at, y, n) => burst(new THREE.Vector3(at.x, y, at.z), 0xe8f8ff, n);
 
@@ -19,7 +19,7 @@ const Swim = (() => {
     const at = player.model.root.position, was = wet;
     wet = free() && !Shop.mounted && Sea.deep(at.x, at.z);
     if (wet) {
-      if (!was) { splash(at, Sea.height(at.x, at.z), rise > 0 ? 26 : 14); sfx.swish(); GPS.stop(); }
+      if (!was) { splash(at, Sea.height(at.x, at.z), rise > 0 ? 26 : 14); Sound.splash(rise > 0 ? 1 : 0.6); GPS.stop(); }
       rise = speed = 0;
     } else if (rise > 0) {
       speed -= 16 * dt;
@@ -27,7 +27,7 @@ const Swim = (() => {
     }
     lie += ((wet && player.moving ? 1 : 0) - lie) * Math.min(1, 5 * dt);
     phase += dt * (player.moving ? (keys.ShiftLeft || keys.ShiftRight ? 7.5 : 5) : 2.4);
-    if (wet && player.moving && Math.sin(phase) * Math.sin(phase - dt * 6) < 0) splash(at, Sea.height(at.x, at.z), 3);
+    if (wet && player.moving && Math.sin(phase) * Math.sin(phase - dt * 6) < 0) { splash(at, Sea.height(at.x, at.z), 3); Sound.splash(keys.ShiftLeft || keys.ShiftRight ? 0.3 : 0.18); }
     if (!wet) lie = 0;
     // sword and shield are slung while you swim
     const m = player.model;
