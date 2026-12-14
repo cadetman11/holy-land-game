@@ -87,6 +87,7 @@ function minaret(x, z, h) {
 }
 // a church, mosque or synagogue with what stands outside it
 function holyHouse(x, z, way, kind, w = 13, d = 15, h = 7) {
+  (mapShapes.pray ||= []).push({ x, z, kind });
   hall(x, z, w, d, h, way, kind);
   if (kind === 'church') { bellTower(x - w / 2 - 2.2, z, h + 5); dome('lead', x, h, z, Math.min(w, d) * 0.25, 0x8d97a0); }
   else if (kind === 'mosque') { minaret(x - w / 2 - 2, z, h + 7); dome('lead', x, h, z, Math.min(w, d) * 0.32, 0x6f9a90); }
@@ -128,12 +129,14 @@ function townWall(x, z, r) {
     if (i % 2 === 0 && fromRoad(ax, az) > 9) tower(ax, az, 4, 8, a);
   }
 }
-function ship(x, z, turn) {
-  const c = Math.cos(turn), s = Math.sin(turn), along = (k, y) => [x + s * k, y, z + c * k];
-  add('wood', box(3.6, 1.6, 9), x, SEA.level + 0.6, z, 0x6a4424, turn);
-  for (const e of [-1, 1]) add('wood', coneG(1.8, 3.2, 4).rotateX(e * Math.PI / 2).rotateZ(Math.PI / 4).scale(1.4, 0.6, 1), ...along(e * 5.9, SEA.level + 0.6), 0x5a3a1c, turn);
-  add('wood', cyl(0.14, 0.18, 9, 8), x, SEA.level + 5.5, z, 0x7a5030);
-  add('cloth', box(5.4, 4.6, 0.12), x, SEA.level + 6.6, z, 0xe8dcc0, turn);
+// a ship lying at anchor, or with `small` below one, a fishing boat
+function ship(x, z, turn, small = 1) {
+  const tints = [[0xe8dcc0, 0x9a3b2c], [0xd9cdae, null], [0xcfc0a0, 0x2f4a7a]][Math.abs(Math.round(x + z)) % 3];
+  for (const p of Shipyard.parts({ sail: tints[0], stripe: tints[1], cargo: small === 1 })) {
+    if (small < 1 && p.role === 'sail') continue;
+    if (small < 1) p.geo.scale(small, small, small);
+    add(p.kind, p.geo, x, SEA.level, z, p.color, turn);
+  }
 }
 /* Every harbour has a pier you can walk out along, ships lying off, and a berth where your own boat waits.
    (x, z) is the shore, `way` the direction out over the water. */
@@ -147,6 +150,7 @@ function quay(name, x, z, way, river = false) {
   const [mx, mz] = at(3.5, 0);
   PLATFORMS.push({ x: mx, z: mz, a: turn, hx: 1.6, hz: 14.4, y });
   for (const [u, v, spin] of river ? [[14, -34, 0.1]] : [[36, 28, 0.4], [46, -24, -0.9], [18, -48, 0.15]]) ship(...at(u, v), turn + Math.PI / 2 + spin);
+  if (!river) ship(...at(9, -9), turn + 0.2, 0.36);   // a fishing boat by the pier
   QUAYS.push({ name, end: at(15.5, 0), berth: at(20, river ? 3 : 4), turn: turn + Math.PI / 2 });
   lift = was;
 }
@@ -222,7 +226,7 @@ function town(spec) {
     if (fromRoad(px, pz) < 6 || !clearOf(px, pz, 3) || inHouse(px, pz, 1.5) || Terrain.wet(px, pz)) continue;
     spec.palms ? palm(px, pz) : olive(px, pz);
   }
-  LANDMARKS.push({ name: spec.name, at: [x, z], r: r * 0.8, note: spec.note });
+  LANDMARKS.push({ name: spec.name, at: [x, z], r: r * 0.8, note: spec.note, town: true });
   TOWNS.push({ name: spec.name, x, z, r, people: spec.people ?? 7, faiths: spec.faiths, camels: spec.camels || 0 });
   lift = 0;
 }

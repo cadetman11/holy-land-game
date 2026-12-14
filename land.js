@@ -23,7 +23,9 @@ const Land = (() => {
     const patchy = noise(x / 46 + 9, z / 46 + 4);
     if (patchy > 0.15) tone.lerp(dry > 0.5 ? rock : green, (patchy - 0.15) * 0.45 * away);
     tone.lerp(rock, smooth(0.32, 0.75, steep));
+    tone.multiplyScalar(1 + Math.sin(y * 1.3 + noise(x / 90, z / 90) * 3) * 0.09 * smooth(0.18, 0.5, steep));   // bands of rock on the slopes
     if (x < SEA.edge(z) + 75) tone.lerp(shore, smooth(SEA.edge(z) + 75, SEA.edge(z) + 30, x));
+    if (x < -1700 && z > 1900) { const beach = SEA.gulf(x, z); if (beach < 60) tone.lerp(shore, smooth(60, 20, beach)); }
     for (const l of LAKES) {
       if (Math.abs(x - l.x) > l.rx * 1.4 || Math.abs(z - l.z) > l.rz * 1.4) continue;
       tone.lerp(l.name === 'Dead Sea' ? salt : shore, smooth(l.level + 5, l.level + 1.2, y));
@@ -181,7 +183,7 @@ const Land = (() => {
     g.rotateX(-Math.PI / 2);
     add('water', g, x, y, z, 0x3f7f86);
   }
-  water(-4200, 150, 4840, 6700, SEA.level);   // the Great Sea, and the Nile where the ground is cut below it
+  water(-4170, 200, 4900, 7000, SEA.level);   // the Great Sea, and the Nile where the ground is cut below it
   for (const l of LAKES) {
     const g = new THREE.CircleGeometry(1, 48);
     g.scale(l.rx * 1.12, l.rz * 1.12, 1);

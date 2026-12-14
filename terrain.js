@@ -70,21 +70,46 @@ const LAKES = [
   { name: 'Dead Sea', x: 800, z: 800, rx: 175, rz: 520, level: -27, bed: -36 },
   { name: 'Sea of Galilee', x: 725, z: -1450, rx: 180, rz: 240, level: -20, bed: -30 },
 ];
-/* The Great Sea lies west of the Holy Land and north of Egypt: `edge` is the west coast, `north` the coast of
-   Sinai and the delta. `inland` is how far a place is from the water, less than nought out at sea. */
-const COAST = [[-5600, 1850], [-4900, 1600], [-4560, 1340], [-4000, 1300], [-3480, 1340], [-3100, 1500], [-2500, 1530], [-1700, 1480]];
+/* The coast follows the real one as far as the towns allow: the bay of Acre and the headland of Carmel, the
+   long straight shore past Jaffa that bends round at Gaza, the Bardawil sands, the bulge of the delta with its two
+   river mouths, and the bay east of Alexandria. South of that the gulfs of Suez and Aqaba run down to the Red Sea
+   and leave Sinai standing between them as a peninsula. `edge` is the west coast, `north` the north coast of Sinai
+   and Egypt; `inland` is how far a place is from the sea, less than nought out on the water. */
+const WEST = [[-2200, -1788], [-1850, -1796], [-1680, -1788], [-1500, -1830], [-1400, -1772], [-1290, -1792], [-1185, -1995], [-1100, -1940], [-900, -1872], [-500, -1842],
+  [-60, -1814], [350, -1832], [700, -1822], [1000, -1842], [1200, -1868], [1340, -1945], [1500, -2100]];
+const COAST = [[-5600, 1990], [-5250, 1845], [-4900, 1640], [-4760, 1575], [-4655, 1660], [-4575, 1270], [-4420, 1405], [-4150, 1225], [-3850, 1345], [-3640, 1300],
+  [-3490, 1195], [-3360, 1440], [-3100, 1535], [-2880, 1420], [-2660, 1405], [-2420, 1530], [-2150, 1520], [-1900, 1410], [-1700, 1240]];
+// the two gulfs, each a line down its middle with the half width at every point: x, z, half width
+const GULFS = [
+  { name: 'Gulf of Suez', way: [[-3150, 2070, 26], [-3105, 2260, 85], [-3000, 2580, 115], [-2900, 2900, 140], [-2800, 3180, 185], [-2740, 3700, 240]] },
+  { name: 'Gulf of Aqaba', way: [[-1850, 2290, 22], [-1900, 2430, 70], [-2010, 2700, 90], [-2085, 2950, 105], [-2130, 3200, 150], [-2160, 3700, 220]] },
+];
+const between = (table, v) => {   // where a broken line stands at v
+  let k = 1;
+  while (k < table.length - 1 && v > table[k][0]) k++;
+  const [av, a] = table[k - 1], [bv, b] = table[k], t = Math.max(0, Math.min(1, (v - av) / (bv - av)));
+  return a + (b - a) * t;
+};
 const SEA = {
   level: -15, bed: -24,
-  edge: z => -1810 + Math.sin(z * 0.006) * 22 + Math.sin(z * 0.017) * 9,
-  north(x) {
-    let k = 1;
-    while (k < COAST.length - 1 && x > COAST[k][0]) k++;
-    const [ax, az] = COAST[k - 1], [bx, bz] = COAST[k], t = Math.max(0, Math.min(1, (x - ax) / (bx - ax)));
-    return az + (bz - az) * t + Math.sin(x * 0.011) * 16 + Math.sin(x * 0.029) * 7;
+  edge: z => between(WEST, z) + Math.sin(z * 0.017) * 9 + Math.sin(z * 0.047) * 4,
+  north: x => between(COAST, x) + Math.sin(x * 0.019) * 12 + Math.sin(x * 0.053) * 5,
+  // how far from the gulfs and the Red Sea beyond the point of Sinai
+  gulf(x, z) {
+    if (z < 1950 || x < -3400 || x > -1650) return 1e9;
+    const rough = Math.sin(z * 0.031 + x * 0.008) * 9 + Math.sin(x * 0.043 - z * 0.012) * 6;
+    let best = 1e9;
+    for (const { way } of GULFS) for (let k = 1; k < way.length; k++) {
+      const [ax, az, aw] = way[k - 1], [bx, bz, bw] = way[k], dx = bx - ax, dz = bz - az;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+      best = Math.min(best, Math.hypot(x - ax - dx * t, z - az - dz * t) - aw - (bw - aw) * t);
+    }
+    if (x > -2850 && x < -2100) best = Math.min(best, 3255 - Math.abs(x + 2470) * 0.55 - z);
+    return best + rough;
   },
   inland(x, z) {
-    const a = x - SEA.edge(z);
-    return a >= 90 ? a : Math.max(a, z - SEA.north(x));
+    const a = x - SEA.edge(z), land = a >= 90 ? a : Math.max(a, z - SEA.north(x));
+    return Math.min(land, SEA.gulf(x, z));
   },
 };
 
@@ -101,24 +126,40 @@ const Terrain = (() => {
   const rolls = (x, z) => value(x / 210, z / 210) * 0.62 + value(x / 90 + 31, z / 90 + 7) * 0.28 + value(x / 34 + 5, z / 34 + 53) * 0.1;
   // dry valleys cut where the noise crosses nought
   const wadi = (x, z) => Math.max(0, 1 - Math.abs(value(x / 160 + 77, z / 260 + 19) + value(x / 60, z / 60 + 3) * 0.18) * 7);
+  // the side gullies that run down into them
+  const gully = (x, z) => Math.max(0, 1 - Math.abs(value(x / 52 + 13, z / 74 + 29) + value(x / 23 + 2, z / 23) * 0.15) * 6);
+  // sharp crests with broad hollows between, as rain leaves bare hills (nought to one, about a half on the whole)
+  const fold = v => (1 - Math.abs(v)) * (1 - Math.abs(v));
+  const crest = (x, z) => fold(value(x / 175 + 3, z / 175 + 41)) * 0.68 + fold(value(x / 68 + 9, z / 68 + 4)) * 0.32;
 
   // the broad shape: coast, the hill country of Judea, the great rift, and the tableland of Moab
   function broad(x, z) {
     let h = mix(0, -12, smooth(-520, -1350, x));
-    h = mix(h, -24, smooth(530, 700, x));
-    h = mix(h, 26, smooth(960, 1240, x));
+    // the central hills stand as a long spine down the land
+    h += 9 * (1 - smooth(130, 500, Math.abs(x - 40 + value(z / 310, 7) * 90))) * (1 - smooth(1100, 1600, z));
+    // the walls of the great rift are ragged, not ruled
+    h = mix(h, -24, smooth(535, 665, x + value(z / 95, x / 210) * 42));
+    h = mix(h, 30, smooth(950, 1190, x + value(z / 76 + 5, x / 160) * 58));
     return h;
   }
   function relief(x, z) {
     const coast = smooth(-900, -1450, x), rift = smooth(520, 640, x) * (1 - smooth(980, 1150, x)), moab = smooth(1050, 1250, x);
     const desert = Math.max(rift, smooth(1200, 1600, z), smooth(330, 520, x) * smooth(-250, 150, z));
-    let amp = 19;
-    amp = mix(amp, 3, coast);
+    let amp = 22;
+    amp = mix(amp, 2.2, coast);
     amp = mix(amp, 3.5, rift);
-    amp = mix(amp, 17, moab);
-    const hills = rolls(x, z);
+    amp = mix(amp, 23, moab);
+    // bend the ground a little before reading it, so that no hill is round and no valley straight
+    const wx = x + value(x / 260 + 11, z / 260 + 3) * 55, wz = z + value(x / 260 + 47, z / 260 + 91) * 55;
+    const hills = rolls(wx, wz), dry = Math.max(desert, moab);
     // more rise than fall, so the hill country stands up round the holy city
-    return (hills * amp + Math.max(0, hills) * amp * 0.35) - wadi(x, z) * 5 * Math.max(desert, moab) * (1 - coast);
+    let y = hills * amp * 0.8 + Math.max(0, hills) * amp * 0.35 + (crest(wx, wz) - 0.52) * amp * 0.8;
+    y -= (wadi(wx, wz) * (2.5 + 5 * dry) + gully(wx, wz) * (0.6 + 2 * dry)) * (1 - coast) * (1 - rift * 0.7);
+    // the long ridge of Carmel runs out into the sea
+    const cx = x + 1930, cz = z + 1185, k = Math.max(0, Math.min(1, (cx * 420 + cz * 140) / 196000));
+    y += (25 - k * 7 + value(x / 40, z / 40) * 6) * (1 - smooth(18, 115, Math.hypot(cx - 420 * k, cz - 140 * k)));
+    // low dunes behind the beach
+    return y + smooth(-1600, -1680, x) * (1 - smooth(-1760, -1800, x)) * Math.abs(value(x / 25, z / 70)) * 1.8;
   }
 
   // Sinai and Egypt: flat by the sea and along the river, mountains in Sinai, dunes in the western desert
@@ -128,8 +169,9 @@ const Terrain = (() => {
     if (!e) return h;
     const peaks = smooth(2050, 2750, z) * (1 - smooth(-2900, -3350, x)), rough = rolls(x * 1.3, z * 1.3);
     let y = -13 + value(x / 60, z / 60) * 0.3;
-    y += peaks * (16 + rough * 20 + Math.max(0, rough) * 24);
-    y += smooth(-4350, -4700, x) * smooth(1900, 2300, z) * (2 + Math.abs(value(x / 40, z / 130)) * 5);
+    y += peaks * (8 + rough * 16 + Math.max(0, rough) * 18 + crest(x * 1.6, z * 1.6) * 26 - gully(x, z) * 5);
+    // the western desert lies in long dunes, each with a sharp back
+    y += smooth(-4350, -4700, x) * smooth(1900, 2300, z) * (1.5 + fold(value((x + z * 0.35) / 42, z / 170)) * 7);
     return mix(h, Math.max(y, -13), e);
   }
 
@@ -185,11 +227,11 @@ const Terrain = (() => {
   function build() {
     const far = spare();
     for (let j = 0; j < NZ; j++) {
-      const z = MINZ + j * CELL, edge = SEA.edge(z);
+      const z = MINZ + j * CELL;
       for (let i = 0; i < NX; i++) {
         const x = MINX + i * CELL, c = j * NX + i, m = smooth(6, 90, far[c]);
         if (!m) continue;
-        const d = x - edge >= 90 ? x - edge : Math.max(x - edge, z - SEA.north(x));
+        const d = SEA.inland(x, z);
         if (d < -60) { H[c] = SEA.bed; continue; }   // open water
         H[c] = south(x, z, broad(x, z) + relief(x, z)) * m;
         if (d < 90) H[c] = mix(Math.min(H[c], SEA.level + 1.2 + d * 0.03), H[c], smooth(20, 90, d));

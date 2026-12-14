@@ -109,7 +109,7 @@ function newPlayer() {
 }
 let player = newPlayer(), foe;
 let running = false, over = false, shake = 0;
-let duel = false, yaw = EAST, mapOpen = 0;   // 0 closed, 1 the city, 2 the country around it, 3 the Kingdom, 4 with Egypt
+let duel = false, yaw = EAST, mapOpen = 0;   // is the great map up?
 
 let msgTimer = 0;
 function say(text, secs = 1.2) {
@@ -169,7 +169,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyJ' && !Arms.press()) wantAttack = true;
   if (e.code === 'Tab' && running) { e.preventDefault(); Battle.nextTarget(); }
   if (e.code === 'KeyV' && running && player.state !== 'dead' && Quests.owns('mask')) wearMask(!choice.mask);
-  if (e.code === 'KeyM' && !Homes.inside) mapOpen = (mapOpen + 1) % 5;
+  if (e.code === 'KeyM' && !Homes.inside) mapOpen = mapOpen ? 0 : 1;
   if (e.code === 'Space') { wantDodge = true; e.preventDefault(); }
   if (e.code === 'KeyL' && running) toggleLock();
 });
@@ -486,156 +486,7 @@ function updateTrail(tr, f) {
   tr.mesh.visible = tr.points.length > 1;
 }
 
-/* ---------- map and place names ---------- */
-const mini = $('mini'), full = $('map');
-function marker(g, x, y, size, heading) {
-  g.save(); g.translate(x, y); g.rotate(Math.PI - heading);
-  g.fillStyle = '#1f5fbf'; g.strokeStyle = '#fff'; g.lineWidth = size / 5;
-  g.beginPath(); g.moveTo(0, -size); g.lineTo(size * 0.7, size * 0.8); g.lineTo(0, size * 0.4); g.lineTo(-size * 0.7, size * 0.8); g.closePath();
-  g.stroke(); g.fill(); g.restore();
-}
-function dot(g, x, y, r) {
-  g.fillStyle = '#c22a1a'; g.strokeStyle = '#fff'; g.lineWidth = r / 3;
-  g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); g.fill();
-}
-function friend(g, x, y, r) {
-  g.fillStyle = '#2f8f4a'; g.strokeStyle = '#fff'; g.lineWidth = r / 3;
-  g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); g.fill();
-}
-function star(g, x, y, r) {
-  g.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const a = i * Math.PI / 5 - Math.PI / 2, d = i % 2 ? r * 0.45 : r;
-    g.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
-  }
-  g.closePath();
-  g.fillStyle = '#ffc83a'; g.strokeStyle = '#3a2410'; g.lineWidth = r / 5;
-  g.fill(); g.stroke();
-}
-const VIEWS = {   // left, top, size in world units, and the names to show
-  1: { x: -205, z: -215, size: 325, title: 'Jerusalem', names: ["David's Gate", 'Tower of David', 'Church of the Holy Sepulchre', "Patriarch's Pool", 'Triple Market', 'Dome of the Rock', 'Al-Aqsa Mosque', 'Golden Gate', "St Stephen's Gate", 'Jehoshaphat Gate', 'Zion Gate', 'Bezetha', 'Armenian Quarter'] },
-  2: { x: -500, z: -500, size: 1000, title: 'Round Jerusalem', names: ['Mount of Olives', 'Caravanserai', 'Bethlehem', 'Bethany', 'Red Ascent', 'Jericho', 'River Jordan', 'Ein Karem', 'Belmont Castle', 'Northern Inn', 'Horns of Hattin', "Saladin's Camp", 'Desert Monastery'] },
-  3: { x: -2000, z: -2000, size: 4000, title: 'The Kingdom of Jerusalem', names: ['Jaffa', 'Acre', 'Lydda', 'Ascalon', 'Gaza', 'Hebron', 'Nablus', 'Nazareth', 'Tiberias', 'Kerak', 'Toron des Chevaliers', 'Beersheba', 'En Gedi', 'Qumran', 'Mount Tabor', 'Mount Carmel', 'Mount Nebo', 'Masada', 'Bethlehem', 'Jericho'] },
-  4: { x: -5400, z: -3150, size: 7600, title: 'The Holy Land and Egypt', names: ['Jaffa', 'Acre', 'Gaza', 'El Arish', 'Pelusium', 'Damietta', 'Bilbeis', 'Cairo', 'Fustat', 'Alexandria', 'The Pyramids', 'Mount Sinai', 'Hebron', 'Tiberias', 'Kerak'] },
-};
-const NUDGE = {
-  "David's Gate": [62, -22], 'Golden Gate': [-42, 40], 'Dome of the Rock': [-10, -62], 'Triple Market': [62, 26], 'Church of the Holy Sepulchre': [-6, -14], "Patriarch's Pool": [0, 30], "St Stephen's Gate": [0, 34], 'Jehoshaphat Gate': [-62, -26], 'Zion Gate': [0, -18],
-  'Nazareth': [-42, 4], 'Mount Tabor': [40, 24], 'Tiberias': [-46, 0], 'Tomb of the Virgin': [26, -16], 'Gethsemane': [8, 30], 'Mount of Olives': [-6, -34], "Absalom's Pillar": [34, 24], 'Fustat': [34, 20], 'Cairo': [30, -8], 'The Pyramids': [-62, 26],
-};
-function label(m, text, x, y, size = 19) {
-  m.font = `bold ${size}px Palatino, Georgia, serif`;
-  const half = m.measureText(text).width / 2 + 6;
-  x = clamp(x, half, full.width - half);
-  m.textAlign = 'center';
-  m.lineWidth = 5;
-  m.strokeStyle = 'rgba(250,240,215,.92)';
-  m.fillStyle = '#3a2410';
-  m.strokeText(text, x, y);
-  m.fillText(text, x, y);
-}
-function storyMark(g, x, y, r) {
-  g.fillStyle = '#2c5f9e'; g.strokeStyle = '#ffe2a0'; g.lineWidth = r * 0.18;
-  g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke();
-  g.fillStyle = '#fff'; g.font = `bold ${r * 1.35}px Georgia`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText('S', x, y + r * 0.08);
-}
-function drawMaps() {
-  const p = player.model.root.position, heading = player.model.root.rotation.y;
-  const [px, py] = toMap(p.x, p.z);
-  const enemies = Battle.list.filter(f => f.state !== 'dead').map(f => f.model.root.position);
-  const g = mini.getContext('2d'), view = 70 * MAP.scale, s = mini.width / view;
-  g.fillStyle = '#c9ae80';
-  g.fillRect(0, 0, mini.width, mini.height);
-  const part = mini.width / 70;   // minimap pixels to one pace
-  g.drawImage(broadImage, mini.width / 2 - (p.x - BROAD.x) * part, mini.height / 2 - (p.z - BROAD.z) * part, BROAD.span * part, BROAD.span * part);
-  if (Math.max(Math.abs(p.x), Math.abs(p.z)) > 440) {   // out in the land: draw what is near in full
-    g.save();
-    g.translate(mini.width / 2 - p.x * part, mini.height / 2 - p.z * part);
-    g.scale(part, part);
-    paintWays(g, 0);
-    g.restore();
-  }
-  g.drawImage(mapImage, -(px - view / 2) * s, -(py - view / 2) * s, mapImage.width * s, mapImage.height * s);
-  for (const f of enemies) {
-    const [fx, fy] = toMap(f.x, f.z);
-    const dx = (fx - px) * s, dy = (fy - py) * s, far = Math.hypot(dx, dy), max = mini.width / 2 - 12;
-    const k = far > max ? max / far : 1;   // pin to the rim when out of view
-    dot(g, mini.width / 2 + dx * k, mini.height / 2 + dy * k, 7);
-  }
-  for (const [tx, tz] of Quests.targets()) {
-    const [qx, qy] = toMap(tx, tz), dx = (qx - px) * s, dy = (qy - py) * s, far = Math.hypot(dx, dy), max = mini.width / 2 - 12;
-    const k = far > max ? max / far : 1;
-    star(g, mini.width / 2 + dx * k, mini.height / 2 + dy * k, 10);
-  }
-  for (const at of Net.positions()) {
-    const [ox, oy] = toMap(at.x, at.z), dx = (ox - px) * s, dy = (oy - py) * s, far = Math.hypot(dx, dy), max = mini.width / 2 - 12;
-    const k = far > max ? max / far : 1;
-    friend(g, mini.width / 2 + dx * k, mini.height / 2 + dy * k, 7);
-  }
-  const story = Story.marker();
-  if (story) {
-    const [qx, qy] = toMap(...story), dx = (qx - px) * s, dy = (qy - py) * s, far = Math.hypot(dx, dy), max = mini.width / 2 - 14;
-    const k = far > max ? max / far : 1;
-    storyMark(g, mini.width / 2 + dx * k, mini.height / 2 + dy * k, 12);
-  }
-  GPS.drawMap(g, (x, z) => { const [u, w] = toMap(x, z); return [mini.width / 2 + (u - px) * s, mini.height / 2 + (w - py) * s]; }, 4, mini.width);
-  marker(g, mini.width / 2, mini.height / 2, 11, heading);
-
-  full.style.display = mapOpen ? 'block' : 'none';
-  $('mapBar').style.display = mapOpen ? 'flex' : 'none';
-  $('msg').style.visibility = mapOpen ? 'hidden' : 'visible';
-  mini.style.visibility = mapOpen || Homes.inside ? 'hidden' : 'visible';
-  if (!mapOpen) return;
-  const v = VIEWS[mapOpen], m = full.getContext('2d'), k = full.width / v.size;
-  const on = (x, z) => [(x - v.x) * k, (z - v.z) * k];
-  const [sx, sy] = toMap(v.x, v.z);
-  m.drawImage(broadImage, (v.x - BROAD.x) * BROAD.scale, (v.z - BROAD.z) * BROAD.scale, v.size * BROAD.scale, v.size * BROAD.scale, 0, 0, full.width, full.height);
-  if (mapOpen < 3) m.drawImage(mapImage, sx, sy, v.size * MAP.scale, v.size * MAP.scale, 0, 0, full.width, full.height);
-  else m.drawImage(mapImage, (MAP.min - v.x) * k, (MAP.min - v.z) * k, MAP.span * k, MAP.span * k);
-  for (const l of LANDMARKS) {
-    if (!v.names.includes(l.name)) continue;
-    const [x, y] = on(...l.at), [ox, oy] = NUDGE[l.name] || [0, 0];
-    label(m, l.name, x + ox, y + oy);
-  }
-  if (mapOpen > 1) label(m, 'JERUSALEM', ...on(-30, -40), mapOpen === 2 ? 30 : 24);
-  if (mapOpen === 4) {
-    label(m, 'The Great Sea', ...on(-3300, -600), 30);
-    label(m, 'EGYPT', ...on(-4700, 2350), 30);
-    label(m, 'Sinai', ...on(-2200, 2350), 24);
-    label(m, 'The Nile', ...on(-4300, 3200));
-  }
-  if (mapOpen === 3) {
-    label(m, 'The Great Sea', ...on(-1900, -600), 24);
-    label(m, 'Dead Sea', ...on(800, 800));
-    label(m, 'Sea of Galilee', ...on(760, -1370));
-  }
-  for (const h of Homes.houses) {
-    const [x, y] = on(h.x, h.z), own = !!Homes.mine(h.id), s = own ? 12 : 9;
-    if (mapOpen > 2 && !own) continue;   // too small a thing for the map of the whole land
-    m.fillStyle = own ? '#2f7a3a' : '#c8901c';
-    m.strokeStyle = '#2a1a08'; m.lineWidth = 2.5;
-    m.beginPath();   // a little house
-    m.moveTo(x - s, y - s * 0.1); m.lineTo(x, y - s); m.lineTo(x + s, y - s * 0.1); m.lineTo(x + s * 0.7, y - s * 0.1);
-    m.lineTo(x + s * 0.7, y + s * 0.8); m.lineTo(x - s * 0.7, y + s * 0.8); m.lineTo(x - s * 0.7, y - s * 0.1);
-    m.closePath(); m.fill(); m.stroke();
-    if (own) label(m, 'Home', x, y + 24, 16);
-  }
-  for (const f of enemies) dot(m, ...on(f.x, f.z), 11);
-  for (const at of Quests.offers()) if (mapOpen < 3 || Math.max(Math.abs(at[0]), Math.abs(at[1])) > 440) label(m, '!', ...on(...at).map((v, i) => v + (i ? -14 : 0)), 34);
-  for (const at of Quests.targets()) star(m, ...on(...at), 17);
-  if (mapOpen === 1) label(m, 'Horse dealer', ...on(PEOPLE.dealer.at[0] + 4, PEOPLE.dealer.at[1] + 7), 17);
-  if (Shop.hasMount && !Shop.mounted) label(m, 'Horse', ...on(Shop.horse.root.position.x, Shop.horse.root.position.z), 17);
-  if (story) storyMark(m, ...on(...story), 19);
-  for (const at of Net.positions()) friend(m, ...on(at.x, at.z), 12);
-  GPS.drawMap(m, on, 6);
-  marker(m, ...on(p.x, p.z), 18, heading);
-  label(m, v.title, full.width / 2, full.height - 20, 28);
-  label(m, ['M: surroundings', 'M: the Kingdom', 'M: Egypt and beyond', 'M: close'][mapOpen - 1], 110, 34, 20);
-  label(m, 'N', 990, 50, 30);
-  m.fillStyle = '#3a2410';
-  m.beginPath(); m.moveTo(990, 62); m.lineTo(1000, 92); m.lineTo(980, 92); m.fill();
-}
-
+/* ---------- place names ---------- */
 let placeNow = null, placeTimer = 0;
 function updatePlace(dt) {
   const p = player.model.root.position;

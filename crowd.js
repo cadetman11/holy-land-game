@@ -679,6 +679,7 @@ function updateCrowd(dt, hero, fight) {
       if (d < 1.05 && d > 0.001) { hero.x += hx / d * (1.05 - d); hero.z += hz / d * (1.05 - d); }
     }
     if (c.resting) {
+      at.y = height(at.x, at.z);   // kneeling on the ground, however high it lies
       c.neck.rotation.x = Math.sin(c.step * 0.7) * 0.07;
       continue;
     }

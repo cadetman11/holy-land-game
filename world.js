@@ -290,15 +290,15 @@ const HILLS = [
   { x: -235, z: -1600, r: 190, top: 35, h: 46 },  // Gerizim and Ebal, either side of Nablus
   { x: 150, z: -1500, r: 170, top: 30, h: 48 },
   { x: 470, z: -1790, r: 150, top: 18, h: 44 },   // Tabor
-  { x: -1500, z: -1220, r: 270, top: 80, h: 34 }, // Carmel
+  { x: -1500, z: -1060, r: 150, top: 30, h: 16 },  // the landward end of Carmel
   { x: 150, z: 720, r: 95, top: 16, h: 26 },      // the mound of Herodium
   { x: 700, z: 1370, r: 125, top: 55, h: 34 },    // Masada
   { x: 1180, z: -520, r: 320, top: 60, h: 30 },   // the heights of Gilead
   { x: -520, z: 760, r: 250, top: 50, h: 26 },
   { x: 260, z: 1560, r: 280, top: 40, h: 28 },
-  { x: -2500, z: 3080, r: 175, top: 28, h: 56 },   // Mount Sinai
-  { x: -2180, z: 2880, r: 240, top: 30, h: 34 },
-  { x: -2860, z: 2960, r: 210, top: 25, h: 38 },
+  { x: -2480, z: 3045, r: 140, top: 24, h: 56 },   // Mount Sinai
+  { x: -2330, z: 2870, r: 150, top: 22, h: 34 },
+  { x: -2580, z: 2950, r: 140, top: 20, h: 38 },
 ];
 function height(x, z, bare) {   // bare: the ground itself, under any bridge
   if (x > 5000) return 0;   // the rooms indoors are built flat, far off the edge of the land

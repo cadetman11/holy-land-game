@@ -260,41 +260,6 @@ const GPS = (() => {
     best ? add(best.at[0], best.at[1], best.name) : add(x, z);
   }
 
-  function line(g, pts, width, dashed) {
-    if (pts.length < 2) return;
-    g.save();
-    g.lineCap = g.lineJoin = 'round';
-    g.setLineDash(dashed ? [width * 2, width * 2] : []);
-    for (const [w, c] of [[width + 3, 'rgba(255,255,255,.85)'], [width, '#1673d1']]) {
-      g.lineWidth = w; g.strokeStyle = c;
-      g.beginPath();
-      pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
-      g.stroke();
-    }
-    g.restore();
-  }
-  function pin(g, x, y, r, n) {
-    g.fillStyle = '#1673d1'; g.strokeStyle = '#fff'; g.lineWidth = r / 4;
-    g.beginPath(); g.moveTo(x, y); g.arc(x, y - r * 1.5, r, Math.PI * 0.8, Math.PI * 2.2); g.closePath(); g.fill(); g.stroke();
-    g.fillStyle = '#fff'; g.font = `bold ${r * 1.3}px Georgia`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(String(n), x, y - r * 1.45);
-  }
-  // on: turns a place in the world into a point on that map
-  function drawMap(g, on, width, rim) {
-    const list = points();
-    if (!list.length) return;
-    line(g, path.map(p => on(...p)), width, false);
-    line(g, list.map(w => on(w.x, w.z)), width * 0.7, true);
-    list.forEach((w, i) => {
-      let [x, y] = on(w.x, w.z);
-      if (rim) {   // on the small map, keep the next one at the edge
-        const dx = x - rim / 2, dy = y - rim / 2, far = Math.hypot(dx, dy), max = rim / 2 - 14;
-        if (far > max) { if (i) return; x = rim / 2 + dx * max / far; y = rim / 2 + dy * max / far; }
-      }
-      pin(g, x, y, rim ? 8 : 12, i + 1);
-    });
-  }
-
   function toggleWalk() {
     if (!running || Quests.talking || mapOpen || duel) return;
     auto = !auto;
@@ -311,25 +276,11 @@ const GPS = (() => {
       if (mark) { mark.fresh = true; Quests.save(); say('Waypoint marked here', 1.4); }
     }
     // any step of your own takes over again
-    if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown'].includes(e.code)) stop();
+    if (!mapOpen && ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown'].includes(e.code)) stop();   // on the map those keys move the map
     if (e.code === 'Escape') mapOpen = 0;
   });
-  const world = e => {
-    const r = full.getBoundingClientRect(), v = VIEWS[mapOpen], edge = 4;
-    const u = (e.clientX - r.left - edge) / (r.width - edge * 2), w = (e.clientY - r.top - edge) / (r.height - edge * 2);
-    return [v.x + u * v.size, v.z + w * v.size, v.size * 22 / full.width];
-  };
-  $('map').addEventListener('mousedown', e => {
-    if (!mapOpen) return;
-    if (e.button === 2 || e.ctrlKey) { if (points().length) remove(points().length - 1); }
-    else if (e.button === 0) mapClick(...world(e));
-  });
-  $('mapUndo').onclick = () => { $('mapUndo').blur(); if (points().length) remove(points().length - 1); };
-  $('mapClear').onclick = () => { $('mapClear').blur(); clear(); };
-  $('mapClose').onclick = () => { $('mapClose').blur(); mapOpen = 0; };
-
   return {
-    update, draw, drawMap, add, remove, clear, mapClick, toggleWalk, stop,
+    update, draw, add, remove, clear, mapClick, toggleWalk, stop,
     get auto() { return auto; }, get points() { return points(); }, get path() { return path; },
     // which way to step when walking by itself
     steer() {

@@ -6,7 +6,6 @@ const Boats = (() => {
   const DECK = SEA.level + 1.55, TOP = 24, PIRATE_REWARD = 70;
   let aboard = false, boarding = null, pirate = null, wait = 35, speed = 0, noted = 0, x = 0, z = 0, a = 0;
 
-  const wood = new THREE.MeshStandardMaterial({ color: linear(0x7a5030), roughness: 0.9 });
   const dark = new THREE.MeshStandardMaterial({ color: linear(0x4a2e18), roughness: 0.9 });
   const part = (geo, material, parent, px = 0, py = 0, pz = 0) => {
     const m = new THREE.Mesh(geo, material);
@@ -16,24 +15,8 @@ const Boats = (() => {
     return m;
   };
   // a ship lying along z, its deck at DECK - SEA.level above the water
-  function build(sail) {
-    const g = new THREE.Group();
-    part(new THREE.BoxGeometry(3.8, 1.5, 8.6), wood, g, 0, 0.75, 0);
-    for (const e of [-1, 1]) {
-      const end = new THREE.ConeGeometry(1.9, 3, 4);
-      end.rotateY(Math.PI / 4).scale(1.4, 1, 0.56).rotateX(e * Math.PI / 2);
-      part(end, dark, g, 0, 0.75, e * 5.8);
-    }
-    for (const s of [-1, 1]) {
-      part(new THREE.BoxGeometry(0.18, 0.55, 8.6), dark, g, s * 1.85, 1.75, 0);
-    }
-    part(new THREE.CylinderGeometry(0.12, 0.17, 8, 8), wood, g, 0, 5.3, 0.6);
-    part(new THREE.CylinderGeometry(0.08, 0.08, 5.6, 6).rotateZ(Math.PI / 2), wood, g, 0, 8.4, 0.6);
-    const cloth = new THREE.PlaneGeometry(5.2, 4.2, 8, 4), p = cloth.attributes.position;
-    for (let i = 0; i < p.count; i++) p.setZ(i, Math.cos(p.getX(i) / 5.2 * Math.PI) * 0.7);
-    cloth.computeVertexNormals();
-    g.userData.sail = part(cloth, new THREE.MeshStandardMaterial({ color: linear(sail), roughness: 1, side: THREE.DoubleSide }), g, 0, 6.2, 0.75);
-    part(new THREE.BoxGeometry(0.12, 2.6, 0.7), dark, g, 1.6, 0.7, -4.6).rotation.x = 0.3;
+  function build(sail, more) {
+    const g = Shipyard.make({ sail, ...more });
     scene.add(g);
     return g;
   }
@@ -144,7 +127,7 @@ const Boats = (() => {
         applyPose(man, 0.1);
         return { model: man.model, hp: 34, wait: rand(2, 4) };
       });
-      pirate = { ship: build(0x2b2624), men, x: px, z: pz, a: t + Math.PI, sinking: 0 };
+      pirate = { ship: build(0x35302e, { stripe: 0x6a1c14, planks: [0x40302a, 0x332722], trim: 0x6a1c14, oars: true, shields: true, cargo: false }), men, x: px, z: pz, a: t + Math.PI, sinking: 0 };
       say('Pirates! Take up your bow with Z, or come alongside and board them', 4);
       Sound.whistle();
       return;
@@ -195,6 +178,7 @@ const Boats = (() => {
     }
     s.ship.position.set(s.x, SEA.level, s.z);
     s.ship.rotation.y = s.a;
+    if (!boarding) s.ship.userData.oars.position.z = Math.sin(performance.now() / 260) * 0.3;   // the pull of the oars
     s.men.forEach((m, i) => {
       if (m.hp <= 0 || m.gone) return;
       const [px, pz] = crewSpot(i);
@@ -245,7 +229,7 @@ const Boats = (() => {
     const plank = part(new THREE.BoxGeometry(1.6, 0.14, 2.4), dark, scene, deck.x, DECK - 0.1, deck.z);
     plank.rotation.y = a;
     boarding = { deck, plank };
-    mine.userData.sail.visible = s.ship.userData.sail.visible = false;   // furled, so you can see the fight
+    mine.userData.sail.visible = s.ship.userData.sail.visible = s.ship.userData.oars.visible = false;   // furled and shipped, so you can see the fight
     aboard = false;
     player.model.root.position.set(x, DECK, z);
     s.men.forEach((m, i) => {
