@@ -508,7 +508,7 @@ const Net = (() => {
     if (key === shownList) return;
     shownList = key;
     $('netStatus').textContent = !window.Peer ? 'The online library did not load. Check your connection and reload.'
-      : !Studio.signedIn ? 'Sign in with your RailMaps Studio account on the start screen to play with others.'
+      : !Studio.signedIn ? 'Sign in with your Caravan Games account on the start screen to play with others.'
       : note || (role === 'guest' ? `You are in ${hostName}'s party. Their errands and story are the ones being played.`
         : role === 'leader' ? `You lead a party: ${party.join(', ')}. They join in your errands and story.`
         : 'Invite someone to join your errands and story. Up to four can ride together.');

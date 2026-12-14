@@ -1,5 +1,5 @@
 'use strict';
-/* RailMaps Studio accounts: the same name and PIN as the Play Chip Casino, which keeps them.
+/* Caravan Games accounts: the same name and PIN as the Play Chip Casino, which keeps them.
    Signing in is optional. When signed in, your character and quests follow you to any computer. */
 const Studio = (() => {
   const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname) || location.hostname.endsWith('.localhost');

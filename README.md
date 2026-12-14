@@ -20,4 +20,4 @@ Then open http://localhost:8795. It needs the internet for the 3D and online-pla
 - Playing together: sign in, press O and invite someone. Up to four ride together and join the leader's errands and story.
 
 ## Online
-Hosted as a free Render static site (publish directory `.`). RailMaps Studio accounts, friends and invitations are kept by the Play Chip Casino server.
+Hosted as a free Render static site (publish directory `.`). Caravan Games accounts, friends and invitations are kept by the Play Chip Casino server.
