@@ -2,7 +2,11 @@
 /* Runs the story in story-data.js. Progress is saved after every step, so it can be played over
    many days. In co-op the leader's story is the one being played; companions see its marker. */
 const Story = (() => {
-  const START_AT = STORY[0].steps[0].at;
+  // The road you walk is the one for the faith you chose. It is fixed when the story begins, so a
+  // change of clothes can never move you onto a different road halfway through.
+  const road = () => STORY_BY_FAITH[data().faith || (choice && choice.faith) || 'christian'];
+  const titleOf = () => STORY_NAMES[data().faith || (choice && choice.faith) || 'christian'];
+  const startAt = () => road()[0].steps[0].at;
   const KIND = {
     outlaw:   { name: 'Outlaw', hp: 60, dmg: 11, wind: 0.75, guard: 0.15, combo: 1, speed: 2.4, look: { tunic: 0x6a5a3a, armor: 0x4a3a28, trousers: 0x3c3228, head: 'hood', cloth: 0x55482f, shield: 0x6a4a28, shieldSize: 0.23 } },
     raider:   { name: 'Raider', hp: 85, dmg: 14, wind: 0.64, guard: 0.3, combo: 2, speed: 2.8, look: { tunic: 0x4a3038, armor: 0x302428, trousers: 0x2a2628, head: 'cap', cloth: 0x231c20, shield: 0x5a3a2a, shieldSize: 0.25, sword: 'sabre' } },
@@ -10,11 +14,11 @@ const Story = (() => {
     captain:  { name: 'Captain', hp: 170, dmg: 20, wind: 0.54, guard: 0.55, combo: 3, speed: 2.7, look: { tunic: 0x2c3a2c, armor: 0x9aa0a8, trousers: 0x2a2a2a, head: 'helm', cloth: 0x2c3a2c, shield: 0x3a4a3a, shieldSize: 0.3, cape: 0x4a2a22, shieldShape: 'kite', sword: 'broad' } },
     champion: { name: 'Champion', hp: 260, dmg: 23, wind: 0.5, guard: 0.6, combo: 3, speed: 2.8, look: { tunic: 0x2a2020, armor: 0x707680, trousers: 0x222022, head: 'helm', cloth: 0x2a2020, shield: 0x2a1c18, shieldSize: 0.31, cape: 0x6a1c14, shieldShape: 'kite', sword: 'broad', beard: 0x8a3a1a } },
   };
-  const fresh = () => ({ c: 0, s: 0, peace: 0, flags: {}, on: false, ending: '' });
+  const fresh = () => ({ c: 0, s: 0, peace: 0, flags: {}, on: false, ending: '', faith: '' });
   const data = () => { const st = Quests.store; return (st.story ||= fresh()); };
   const save = () => Quests.save();
 
-  const chapter = () => STORY[data().c];
+  const chapter = () => road()[data().c];
   const stepsOf = ch => ch.branches ? ch.branches[data().flags.fight_on ? 'fight_on' : 'terms'] : ch.steps;
   const step = () => (data().on && chapter() ? stepsOf(chapter())[data().s] : null);
 
@@ -127,27 +131,39 @@ const Story = (() => {
     player.hp = player.maxHp;
     Sound.fanfare();
     d.c++; d.s = 0;
-    if (d.c >= STORY.length) return finish();
+    if (d.c >= road().length) return finish(ch);
     save();
-    card(STORY[d.c], `Chapter done  +${ch.pay} silver`);
+    card(road()[d.c], `Chapter ${d.c} done  +${ch.pay} silver`, ch.summary);
   }
-  function card(ch, note) {
+  /** The card between chapters: what you just did, then where you are going. */
+  function card(ch, note, recap) {
+    const part = `Chapter ${data().c + 1} of ${road().length}`;
     Net.tell(`${ch.title}  (${ch.year})`, ch.intro);
-    Quests.show(`${ch.title}  —  ${ch.year}`, `${note ? note + '\n\n' : ''}${ch.intro}\n\nYour progress is saved. Press Y to set the story aside or look at it again.`, [['Continue']]);
+    Quests.show(`${ch.title}  —  ${ch.year}`, [note, recap ? `What just happened: ${recap}` : '', `${part}. ${ch.intro}`,
+      'Your progress is saved. Press Y to set the story aside or look at it again.'].filter(Boolean).join('\n\n'), [['Continue']]);
   }
-  function finish() {
+  function finish(last) {
     const d = data(), peace = !d.flags.fight_on;
     d.ending = peace ? 'The Open Gates' : 'The Burning Walls';
     d.on = false;
     save();
+    const home = {
+      christian: 'Anselm keeps the hospital open through the winter. On the first Sunday after the gates open, the psalms are sung badly and nobody minds.',
+      muslim: 'Shaykh Idris reads the names of the dead on Friday, and the baker\'s name is not among them. That is one thing you can hold on to.',
+      jewish: 'Miriam keeps her father\'s books and buys back his old house on Tanners Street. The mezuzah on the door is the one from the cellar.',
+    }[d.faith || 'christian'];
     const lines = peace
       ? [d.peace >= 8 ? 'People of three faiths tell their grandchildren that someone at the gate treated them decently when it would have been easy not to.' : 'The city changed hands without a slaughter. History records that much.',
+        home,
         d.flags.sheltered ? 'The families you hid still send bread to your door.' : 'You sometimes wonder about the families in the northern quarter.',
         d.flags.spared_boy ? 'A young man with a limp guards caravans on the Jaffa road. He never takes a second fee.' : '']
       : ['The songs will call it glorious. You will not.',
         d.peace >= 8 ? 'Still, when the worst came, people you had helped pulled you out of the rubble.' : 'Few came looking for you afterwards.',
+        home,
         d.flags.sold_secret ? 'You never spend the last of the Sultan\'s coins.' : ''];
-    Quests.show(`The end: ${d.ending}`, lines.filter(Boolean).join('\n\n') + '\n\nThank you for walking the road. Press Y if you ever wish to walk it again.', [['Continue']]);
+    const recap = last && last.summary ? `What just happened: ${last.summary}` : '';
+    Quests.show(`The end: ${d.ending}  —  ${titleOf()}`, [recap, ...lines].filter(Boolean).join('\n\n') +
+      `\n\nYou walked ${titleOf()}. Thank you for walking it. Press Y if you ever wish to walk it again.`, [['Continue']]);
   }
   function converse(s) {
     const who = CAST[s.talk];
@@ -167,27 +183,29 @@ const Story = (() => {
     page(0);
   }
   function begin() {
-    data().on = true;
+    const d = data();
+    if (!d.faith) d.faith = (choice && choice.faith) || 'christian';   // the road you chose in the creator
+    d.on = true;
     save();
     card(chapter());
   }
   function restart() { tidy(); }   // after a fall: the step is set up afresh
 
   function journal() {
-    const d = data(), ch = chapter();
-    if (!ch) return Quests.show('Road to 1187', `You finished the story: ${d.ending}.`, [['Start it again', () => { tidy(); Quests.store.story = fresh(); save(); }], ['Close']]);
+    const d = data(), ch = chapter(), title = titleOf(), total = road().length;
+    if (!ch) return Quests.show(title, `You finished the story: ${d.ending}.`, [['Start it again', () => { tidy(); Quests.store.story = fresh(); save(); }], ['Close']]);
     if (!d.on) {
-      return Quests.show('Road to 1187', d.c || d.s ? `You left off in chapter ${d.c + 1} of ${STORY.length}: ${ch.title}.` : 'The story begins at the S on your map, just inside David\'s Gate.',
+      return Quests.show(title, d.c || d.s ? `You left off in chapter ${d.c + 1} of ${total}: ${ch.title}.` : 'Your road begins at the S on your map.',
         [...(d.c || d.s ? [['Take it up again', begin]] : []), ['Close']]);
     }
-    Quests.show(`${ch.title}  —  ${ch.year}`, `Chapter ${d.c + 1} of ${STORY.length}.\n\n${step().goal}.`,
-      [['Set it aside', () => { data().on = false; tidy(); save(); }], ['Start over', () => Quests.show('Start the story over?', 'All your story progress will be lost.', [['Yes, start over', () => { tidy(); Quests.store.story = fresh(); save(); }], ['No']])], ['Close']]);
+    Quests.show(`${ch.title}  —  ${ch.year}`, `${title}. Chapter ${d.c + 1} of ${total}.\n\n${step().goal}.`,
+      [['Set it aside', () => { data().on = false; tidy(); save(); }], ['Start over', () => Quests.show('Start the story over?', 'All your story progress will be lost. The next road is chosen by the faith your character has then.', [['Yes, start over', () => { tidy(); Quests.store.story = fresh(); save(); }], ['No']])], ['Close']]);
   }
 
   /* ---------- where the S stands ---------- */
   function target() {
     const d = data(), s = step();
-    if (!d.on) return d.ending ? null : START_AT;
+    if (!d.on) return d.ending ? null : startAt();
     if (!s) return null;
     if (s.talk) return live?.npc ? [live.npc.root.position.x, live.npc.root.position.z] : s.at;
     if (s.go) return s.go;
@@ -339,7 +357,7 @@ const Story = (() => {
       x: f.p.root.position.x, z: f.p.root.position.z, r: 3.4, label: 'F: question ' + f.name.replace(/^(A|The) /, m => m.toLowerCase()),
       act: () => { Net.tell(f.name, f.line); Quests.show(f.name, f.line, [['Continue', () => { f.heard = true; if (live.folk.every(g => g.heard)) advance(); }]]); },
     }));
-    if (!d.on) return !d.ending && !d.c && !d.s ? [{ x: START_AT[0], z: START_AT[1], r: 3.4, label: 'F: begin the story, Road to 1187', act: begin }] : [];
+    if (!d.on) return !d.ending && !d.c && !d.s ? [{ x: startAt()[0], z: startAt()[1], r: 3.4, label: `F: begin the story, ${titleOf()}`, act: begin }] : [];
     if (s?.talk && live?.npc) {
       const t = live.npc.root.position;
       return [{ x: t.x, z: t.z, r: 3.4, label: 'F: talk to ' + CAST[s.talk].name.replace(/^The /, 'the '), act: () => converse(s) }];
@@ -366,6 +384,7 @@ const Story = (() => {
 
   return {
     update, restart, draw, journal, goal, begin, step,
+    get title() { return titleOf(); },
     marker: () => lead ? lead.mark : target(),
     // co-op: a companion follows the leader's marker and goal
     follow(info) { lead = info; if (info) tidy(); },

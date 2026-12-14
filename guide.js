@@ -7,6 +7,7 @@ const Guide = (() => {
     tailor: 'just west of the Cardo, by the Triple Market', dealer: 'on David Street, by the Tower of David',
   };
   const HOW = [
+    ['Your road', 'The story you play follows the faith you chose when you made your character: Christian, Muslim or Jewish. Each road has its own chapters and shares three with the other two. So the three stories meet at the fever, at the letters and at the gates.'],
     ['Getting about', 'W A S D to walk, Shift to run, Space to jump. Drag the mouse to look, or press L to lock it. Doors stand open: just walk in.'],
     ['Finding your way', 'M opens the great map. Click anywhere to set a waypoint, then follow the blue line. X walks there for you. The Places tab here can set one too.'],
     ['Fighting', 'Click or J to slash, three in a row. Right click or K to block, and block as the blow lands to parry. Space dodges. Tab changes whom you face. R heals.'],
@@ -30,6 +31,60 @@ const Guide = (() => {
     ['Above the monastery', 'At Mount Sinai the monks cut steps up the mountain east of their walls. Few pilgrims climb to the little chapel at the end.'],
     ['The hermits of Carmel', 'Lamps burn before the caves where Elijah is said to have prayed, on the western side of the mountain.'],
   ];
+  /* ---------- pictures ---------- */
+  const PIC = {
+    sword: '<path d="M16 48 46 18"/><path d="M28 26l10 10"/><path d="M14 50l6-2-4-4"/>',
+    bow: '<path d="M40 10c-14 8-14 36 0 44"/><path d="M40 10v44"/><path d="M22 32h20"/>',
+    lance: '<path d="M12 52 46 18"/><path d="M42 12l10 10"/><path d="M32 22l8 8"/>',
+    helmet: '<path d="M16 36a16 16 0 0 1 32 0v8H16z"/><path d="M32 28v16"/>',
+    shield: '<path d="M32 8l16 6v16c0 14-10 20-16 24-6-4-16-10-16-24V14z"/>',
+    mail: '<path d="M22 14h20l4 8-6 28H24L18 22z"/><path d="M22 26h20M24 38h16"/>',
+    clothes: '<path d="M24 12l8 6 8-6 8 8-6 6v26H22V26l-6-6z"/>',
+    cloak: '<path d="M32 12l12 8 6 32H14l6-32z"/><path d="M32 12v40"/>',
+    boots: '<path d="M24 10v28h18c4 0 6 4 6 8v6H18V10z"/><path d="M18 46h30"/>',
+    horse: '<path d="M14 46h6l4-10h12l6 10h6"/><path d="M22 36l4-12 12-6 6 8"/><path d="M24 46v6M42 46v6"/>',
+    camel: '<path d="M12 48h6c4-10 10-10 14 0h4c4-12 10-12 14 0"/><path d="M20 44l2-10 8-4"/><path d="M32 40v8M44 48v6"/>',
+    bread: '<ellipse cx="32" cy="32" rx="18" ry="12"/><path d="M22 28l4 4M30 26l4 4M38 30l4 4"/>',
+    fish: '<path d="M46 32c-8-10-22-10-30 0 8 10 22 10 30 0z"/><path d="M46 32l8-6v12z"/>',
+    drink: '<path d="M22 14h20l-3 16a8 8 0 0 1-14 0z"/><path d="M32 38v12M22 52h20"/>',
+    herb: '<path d="M32 52V28"/><path d="M32 34c-10 0-14-6-14-12 8 0 14 4 14 12z"/><path d="M32 28c10 0 14-6 14-12-8 0-14 4-14 12z"/>',
+    jar: '<path d="M24 18h16v6c6 4 6 22 0 26H24c-6-4-6-22 0-26z"/><path d="M22 18h20"/>',
+    sack: '<path d="M24 20h16l6 24c-10 6-24 6-34 0z"/><path d="M26 16h12v4H26z"/>',
+    scroll: '<rect x="16" y="18" width="26" height="30" rx="3"/><path d="M42 18a6 6 0 0 1 0 12v20a6 6 0 0 0 6 6"/><path d="M24 28h12M24 36h12"/>',
+    ring: '<circle cx="32" cy="36" r="12"/><path d="M26 22h12l-6-8z"/>',
+    coin: '<circle cx="32" cy="32" r="16"/><path d="M32 24v16"/>',
+    house: '<path d="M12 30 32 14l20 16"/><path d="M18 28v22h28V28"/><path d="M28 50V38h8v12"/>',
+    chair: '<path d="M20 16v24h24"/><path d="M20 40h24v10"/><path d="M24 50v4M40 50v4"/>',
+    mask: '<path d="M16 24c10-6 22-6 32 0 0 14-8 20-16 20s-16-6-16-20z"/><path d="M24 30h4M36 30h4"/>',
+    pin: '<path d="M32 52c-10-12-16-18-16-26a16 16 0 0 1 32 0c0 8-6 14-16 26z"/><circle cx="32" cy="26" r="6"/>',
+    boat: '<path d="M10 40h44l-8 10H18z"/><path d="M32 12v28M32 16l14 16H32"/>',
+    gate: '<path d="M16 52V22a16 16 0 0 1 32 0v30"/><path d="M24 52V24a8 8 0 0 1 16 0v28"/><path d="M12 52h40"/>',
+    tower: '<path d="M22 52V20h20v32"/><path d="M18 20h6v-6h4v6h4v-6h4v6h6"/><path d="M28 36h8v16h-8z"/>',
+    book: '<path d="M32 18c-6-4-14-4-20-2v30c6-2 14-2 20 2 6-4 14-4 20-2V16c-6-2-14-2-20 2z"/><path d="M32 18v30"/>',
+    key: '<circle cx="24" cy="24" r="8"/><path d="M30 30l16 16M40 40l6-6M36 36l4-4"/>',
+  };
+  // the first rule that matches the name of the entry picks the picture
+  const RULES = [
+    [/mask/, 'mask'], [/sword|sabre|blade|knife/, 'sword'], [/bow|arrow/, 'bow'], [/lance|spear/, 'lance'],
+    [/helmet|helm|turban|skullcap|felt cap|fur cap|veil|head cloth|hood/, 'helmet'], [/shield/, 'shield'],
+    [/mail|armour|plate|lamellar/, 'mail'], [/cloak|cape/, 'cloak'], [/boot|shoe/, 'boots'],
+    [/horse/, 'horse'], [/camel/, 'camel'], [/bread|loaf|flour|wheat|dates/, 'bread'], [/fish|perch/, 'fish'],
+    [/jar|bucket/, 'jar'], [/wine|water|drink|draught|ale|sherbet/, 'drink'], [/herb|root|sage|medicine|fever/, 'herb'],
+    [/sack|bale|bag/, 'sack'], [/scroll|letter|map/, 'scroll'], [/ring/, 'ring'], [/mask/, 'mask'],
+    [/coin|silver|dinar|money/, 'coin'], [/house|home|room|furniture/, 'house'], [/chair|table|bed|carpet|lamp|chest/, 'chair'],
+    [/harbour|pier|boat|ship|sail/, 'boat'], [/gate|wall/, 'gate'], [/tower/, 'tower'], [/church|mosque|synagogue|sepulchre|monastery|aqsa|dome/, 'gate'],
+    [/errand|story|guide|secrets|rumour/, 'book'], [/key/, 'key'], [/your story|your road/, 'book'],
+  ];
+  const pictures = new Map();
+  function picture(name) {
+    let kind = 'pin';
+    for (const [test, id] of RULES) if (test.test(name.toLowerCase())) { kind = id; break; }
+    if (!pictures.has(kind)) pictures.set(kind, 'data:image/svg+xml,' + encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="#2a1c10"/>` +
+      `<g fill="none" stroke="#e2bd6c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${PIC[kind]}</g></svg>`));
+    return pictures.get(kind);
+  }
+
   const group = g => g.stack ? 'food' : g.slot === 'weapon' || g.slot === 'bow' || g.slot === 'lance' ? 'weapon' : g.slot === 'armour' || g.slot === 'shield' ? 'armour' : g.slot === 'mount' ? 'mount' : 'clothes';
   const region = ([x, z]) => x < -1900 ? 'Egypt and Sinai' : x > -260 && x < 130 && z > -240 && z < 140 ? 'In Jerusalem'
     : z < -900 ? 'North: Acre and Galilee' : z > 450 ? 'South: Hebron and the desert' : 'Around Jerusalem';
@@ -41,7 +96,9 @@ const Guide = (() => {
     return node;
   }
   function item(list, name, lines, way) {
-    const li = el('li', {}, list), words = el('div', {}, li);
+    const li = el('li', {}, list);
+    el('img', { className: 'pic', src: picture(name), alt: '' }, li);   // a picture beside the words
+    const words = el('div', {}, li);
     el('b', { textContent: name }, words);
     for (const [tag, text] of lines) if (text) el(tag, { textContent: text }, words);
     if (way) el('button', { type: 'button', textContent: 'Show the way', onclick: () => {
@@ -59,7 +116,7 @@ const Guide = (() => {
     const far = at => `${Math.max(10, Math.round(Math.hypot(at[0] - p.x, at[1] - p.z) / 10) * 10)} paces away`;
     if (id === 'now') {
       const story = Story.marker(), goal = Story.goal(), errands = Quests.state.done.length;
-      add('Your story', [['span', goal || (Story.state.on ? 'Follow the S on your map.' : 'It waits at the S on your map. Press Y there.')]], story && [story, 'your story']);
+      add(`Your story: ${Story.title}`, [['span', goal || (Story.state.on ? 'Follow the S on your map.' : 'It waits at the S on your map. Press Y there.')]], story && [story, 'your story']);
       add('Errands', [['span', `You have finished ${errands}. Look for a ! on the map and talk to whoever stands under it.`]]);
       const nearest = LANDMARKS.filter(l => l.town).sort((a, b) => Math.hypot(a.at[0] - p.x, a.at[1] - p.z) - Math.hypot(b.at[0] - p.x, b.at[1] - p.z))[0];
       if (nearest) add(`Nearest town: ${nearest.name}`, [['span', nearest.note], ['em', far(nearest.at)]], [nearest.at, nearest.name]);
@@ -90,7 +147,7 @@ const Guide = (() => {
     }
     if (id === 'silver') {
       add('Errands', [['span', 'Talk to anyone under a ! on the map. Finishing their errand pays silver.']]);
-      add('Your story', [['span', 'Follow the S on the map. Each chapter pays well. Y shows where you are.']], Story.marker() && [Story.marker(), 'your story']);
+      add(`Your story: ${Story.title}`, [['span', 'Follow the S on the map. Each chapter pays well. Y shows where you are.']], Story.marker() && [Story.marker(), 'your story']);
       add('Winning fights', [['span', 'Beaten enemies drop silver.']]);
       add('Selling', [['span', 'A merchant buys your gear back for half: open "Your pack and selling" at any stall. A house sells back from its door.']]);
       return out;
@@ -103,7 +160,9 @@ const Guide = (() => {
     }
     for (const [k, g] of Object.entries(GOODS)) {
       if (group(g) !== id) continue;
-      const [who_, who] = Object.entries(PEOPLE).find(([, w]) => w.stock?.includes(k));
+      const seller = Object.entries(PEOPLE).find(([, w]) => w.stock?.includes(k));
+      if (!seller) continue;   // nobody sells it (yet), so there is no shop to point at
+      const [who_, who] = seller;
       const have = g.stack ? (Gear.count(k) ? `you carry ${Gear.count(k)} of ${g.stack}` : '') : Quests.owns(k) ? 'you own this' : '';
       add(g.name, [['span', g.about], ['span', `${g.price} silver from ${who.name}, ${WHERE[who_]}`], ['em', have || (Quests.state.silver >= g.price ? 'you can afford this' : '')]], [who.at, who.name]);
     }
