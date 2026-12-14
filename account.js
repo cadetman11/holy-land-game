@@ -1,5 +1,5 @@
 'use strict';
-/* Caravan Games accounts: the same name and PIN as the Play Chip Casino, which keeps them.
+/* Caravan Games accounts: the same name and password as the Play Chip Casino, which keeps them.
    Signing in is optional. When signed in, your character and quests follow you to any computer. */
 const Studio = (() => {
   const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname) || location.hostname.endsWith('.localhost');
@@ -39,16 +39,22 @@ const Studio = (() => {
     if (creating) { el('name').value = name; el('name').readOnly = true; }
   }
 
-  async function signIn(name, pin) {
+  async function signIn(name, password, newPassword) {
     if (busy) return;
     busy = true;
     const was = read(), same = (was.name || '').toLowerCase() === name.trim().toLowerCase();
     show('Signing in. The first time can take a minute.');
     try {
-      const { ok, data } = await post('/api/studio/signin', { name, pin, key: same ? was.key : '' });
-      if (!ok) return show(data.error || 'Could not sign in.');
+      const { ok, data } = await post('/api/studio/signin', { name, password, newPassword, key: same ? was.key : '' });
+      if (!ok) {
+        show(data.error || 'Could not sign in.');
+        // an account that still has a PIN from before passwords chooses one now
+        if (data.upgrade) { el('accNew').hidden = false; el('accNew').focus(); }
+        return;
+      }
       session = data.session;
-      el('accPin').value = '';
+      el('accPass').value = el('accNew').value = '';
+      el('accNew').hidden = true;
       const a = { name: data.name, key: data.key || was.key, owner: data.name, synced: was.synced };
       const server = data.saves?.jerusalem, here = progress();
       // Unsent progress from this computer wins if the account has not changed since it was last saved.
@@ -99,9 +105,9 @@ const Studio = (() => {
     } catch { return null; }
   }
 
-  el('accForm').addEventListener('submit', e => { e.preventDefault(); signIn(el('accUser').value, el('accPin').value); });
+  el('accForm').addEventListener('submit', e => { e.preventDefault(); signIn(el('accUser').value, el('accPass').value, el('accNew').value); });
   el('accOut').onclick = signOut;
-  for (const id of ['accUser', 'accPin']) el(id).addEventListener('keydown', e => e.stopPropagation());   // typing is not playing
+  for (const id of ['accUser', 'accPass', 'accNew']) el(id).addEventListener('keydown', e => e.stopPropagation());   // typing is not playing
   setInterval(save, 5000);
   addEventListener('pagehide', () => save(true));
   show();

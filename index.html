@@ -185,9 +185,10 @@
       <b>Caravan Games account</b>
       <form id="accForm">
         <input id="accUser" maxlength="16" placeholder="Name" aria-label="Name" autocomplete="off">
-        <input id="accPin" type="password" maxlength="8" inputmode="numeric" placeholder="PIN" aria-label="PIN, 4 to 8 digits" autocomplete="off">
+        <input id="accPass" type="password" maxlength="64" placeholder="Password" aria-label="Password" autocomplete="current-password">
+        <input id="accNew" type="password" maxlength="64" placeholder="New password" aria-label="New password, 8 characters or more" autocomplete="new-password" hidden>
         <button type="submit">Sign in</button>
-        <small>Same name and PIN as the casino. New here? Choose a PIN of 4 to 8 digits that you do not use anywhere else.</small>
+        <small>Same name and password as the casino. New here? Choose a password of 8 characters or more that you do not use anywhere else.</small>
       </form>
       <div id="accIn" style="display:none">Signed in as <span id="accName"></span> <button id="accOut" type="button">Sign out</button></div>
       <div id="accNote" role="status"></div>
