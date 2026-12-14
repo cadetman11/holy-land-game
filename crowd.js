@@ -25,6 +25,7 @@ const pick = list => list[Math.floor(rand(0, list.length))];
 const limb = (a, b, h) => cyl(a, b, h, 8);
 const tube = (a, b, h) => new THREE.CylinderGeometry(a, b, h, 12, 1, true);
 const cap = r => new THREE.SphereGeometry(r, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+const bent = (points, a, b) => taper(points, a, b, 6, 8);
 
 const FAITHS = ['christian', 'muslim', 'jewish'];
 let turn = 0;   // faiths take turns, so the streets hold a fair share of each
@@ -72,20 +73,29 @@ function makePerson(role, faith) {
   }
   if (guard) { robe = 0xe8e2d2; length = 0.66; }
 
+  const hem = 0.98 - length, wide = role === 'woman' ? 0.9 : 1;
   const body = [
-    [tube(0.19, 0.2 + length * 0.17, length), robe, 0, 0.98 - length / 2, 0],
-    [limb(0.21, 0.19, 0.5), robe, 0, 1.2, 0],
-    [ball(0.21, 12).scale(1.05, 0.55, 0.85), robe, 0, 1.44, 0],
-    [limb(0.2, 0.2, 0.08), 0x4a3018, 0, 0.99, 0],
-    [limb(0.06, 0.07, 0.1), skin, 0, 1.55, 0],
-    [ball(0.135, 14), skin, 0, 1.69, 0],
-    [ball(0.015, 6), 0x1c120a, -0.048, 1.71, 0.127],
-    [ball(0.015, 6), 0x1c120a, 0.048, 1.71, 0.127],
-    [new THREE.ConeGeometry(0.023, 0.065, 6).rotateX(0.35), skin, 0, 1.675, 0.145],
+    [lathe([[0.19 + length * 0.17, 0], [0.19 + length * 0.09, length * 0.33], [0.2, length * 0.7], [0.19, length]], 20, 7, 0.08).scale(wide, 1, 0.86), robe, 0, hem, 0],
+    [lathe([[0.19, 0], [0.185, 0.1], [0.22, 0.28], [0.235, 0.38], [0.2, 0.46], [0.09, 0.52], [0.001, 0.53]], 16).scale(wide, 1, 0.8), robe, 0, 0.96, 0],
+    [limb(0.2, 0.2, 0.08).scale(wide, 1, 0.84), 0x4a3018, 0, 0.99, 0],
+    [box(0.07, 0.06, 0.02), 0xc9a45c, 0, 0.99, 0.172],
+    [limb(0.058, 0.072, 0.11), skin, 0, 1.55, 0],
+    [ball(0.132, 16).scale(0.95, 1.08, 0.98), skin, 0, 1.69, 0],
+    [ball(0.085, 10).scale(1, 0.72, 0.98), skin, 0, 1.63, 0.035],
+    [bent([[0, 1.715, 0.122], [0, 1.68, 0.148], [0, 1.662, 0.15]], 0.011, 0.02), skin],
+    [bent([[-0.026, 1.63, 0.121], [0, 1.633, 0.133], [0.026, 1.63, 0.121]], 0.006, 0.006), 0x7a4236],
   ];
+  for (const s of [-1, 1]) body.push(
+    [ball(0.022, 8).scale(1.2, 0.68, 0.6), 0xf2ebe0, s * 0.045, 1.71, 0.113],
+    [ball(0.012, 6), 0x2a180a, s * 0.045, 1.71, 0.127],
+    [bent([[s * 0.078, 1.737, 0.108], [s * 0.046, 1.75, 0.125], [s * 0.015, 1.74, 0.122]], 0.006, 0.006), hair],
+    [ball(0.027, 8).scale(0.45, 1.15, 0.75), skin, s * 0.127, 1.69, 0]);
   if (role !== 'woman' && role !== 'child' && (beard !== 'none' || role === 'scholar')) {
     const size = role === 'scholar' || beard === 'long' ? 1.35 : beard === 'full' ? 1.1 : 0.8;
-    body.push([ball(0.09, 10).scale(1.1, 0.9 * size, 0.75), hair, 0, 1.625 - 0.025 * size, 0.065]);
+    body.push([ball(0.085, 12).scale(1.15, 0.85 * size, 0.78), hair, 0, 1.612 - 0.025 * size, 0.06]);
+    for (const s of [-1, 1]) body.push(
+      [bent([[s * 0.115, 1.71, 0.02], [s * 0.1, 1.64, 0.062], [s * 0.045, 1.6, 0.1]], 0.012, 0.028), hair],
+      [bent([[0, 1.65, 0.137], [s * 0.03, 1.643, 0.132], [s * 0.052, 1.622, 0.116]], 0.01, 0.003), hair]);
   }
   if (guard) {
     body.push([cap(0.152), 0x9aa0a8, 0, 1.73, 0], [new THREE.CylinderGeometry(0.145, 0.22, 0.24, 12, 1, true, Math.PI * 0.4, Math.PI * 1.2), 0x8a9098, 0, 1.6, 0]);
@@ -113,12 +123,18 @@ function makePerson(role, faith) {
     frame.add(g);
     return g;
   };
+  const hose = pick([0x4b3a2a, 0x3c3630, 0x6a5238]);
   const legs = [-1, 1].map(s => jointed(0.1 * s, 0.92, [
-    [limb(0.075, 0.055, 0.82), pick([0x4b3a2a, 0x3c3630, 0x6a5238]), 0, -0.41, 0],
-    [box(0.11, 0.08, 0.23), 0x3a2414, 0, -0.875, 0.045]]));
+    [bent([[0, 0, 0], [0, -0.4, 0.015], [0, -0.82, 0]], 0.085, 0.048), hose],
+    [bent([[0, -0.66, 0], [0, -0.86, 0]], 0.062, 0.062), 0x3a2414],
+    [bent([[0, -0.868, -0.02], [0, -0.878, 0.07], [0, -0.884, 0.15]], 0.06, 0.042), 0x3a2414],
+    [ball(0.06, 8), 0x3a2414, 0, -0.868, -0.02], [ball(0.042, 8), 0x3a2414, 0, -0.884, 0.15]]));
   const sleeve = guard ? 0x8a9098 : robe;
-  const arms = [-1, 1].map(s => jointed(0.25 * s, 1.43, [
-    [limb(0.06, 0.05, 0.56), sleeve, 0, -0.27, 0], [ball(0.048, 8), skin, 0, -0.58, 0]]));
+  const arms = [-1, 1].map(s => jointed(0.245 * s * wide, 1.42, [
+    [ball(0.082, 10), sleeve, -0.01 * s, -0.01, 0],
+    [bent([[0, 0, 0], [0.018 * s, -0.28, -0.02], [0.012 * s, -0.5, 0.03]], 0.078, 0.052), sleeve],
+    [ball(0.04, 8).scale(0.8, 1.2, 1), skin, 0.012 * s, -0.56, 0.042],
+    [bent([[-0.008 * s, -0.535, 0.055], [-0.022 * s, -0.575, 0.075]], 0.016, 0.01), skin]]));
 
   let carry = null;
   if (role === 'pilgrim') frame.add(part([[limb(0.022, 0.028, 1.75), 0x6a4a2a, -0.33, 0.9, 0.12]]));
@@ -155,7 +171,11 @@ function addStander(x, z, face, type, faith) {
 (function populate() {
   const crowd = ['townsman', 'townsman', 'woman', 'woman', 'merchant', 'pilgrim', 'scholar', 'child'];
   const streets = [   // route, half-width to stray, how many
-    [[[-97, 12], [-60, 12], [-20, 12], [17, 12]], 2, 14],
+    [[[-172, 12], [-110, 12], [-60, 12], [-20, 12], [17, 12]], 2, 22],
+    [[[-110, -180], [-110, -112], [-110, -38], [-110, 12], [-110, 80]], 1.7, 16],
+    [[[-164, -112], [-110, -112], [-14, -112], [76, -112]], 1.7, 14],
+    [[[-164, 52], [-110, 52], [-34, 52]], 1.3, 8],
+    [[[-14, -186], [-14, -112], [-14, -90]], 2.3, 8],
     [[[-14, -84], [-14, -40], [-14, 12], [-14, 48]], 2.3, 16],
     [[[-12, -42], [30, -42], [74, -42]], 1.8, 7],
     [[[-30, 80], [-30, 52], [-30, 16]], 1.7, 5],
@@ -176,8 +196,9 @@ function addStander(x, z, face, type, faith) {
   for (const [x, z, f] of [[-17.2, -21, -Math.PI / 2], [-10.8, -16, Math.PI / 2], [-40, 15.4, 0], [-33, 8.6, Math.PI]]) addStander(x, z, f, pick(['woman', 'townsman', 'pilgrim']));
   // pilgrims before the church and guards at the gate
   for (const [x, z] of [[-37, -5], [-34.5, -6.5], [-32, -4.5]]) addStander(x, z, Math.PI, 'pilgrim', 'christian');
-  addStander(-82.5, 7, -Math.PI / 2, 'templar', 'christian');
-  addStander(-82.5, 18, -Math.PI / 2, 'templar', 'christian');
+  addStander(-168, 7, -Math.PI / 2, 'templar', 'christian');
+  addStander(-168, 18, -Math.PI / 2, 'templar', 'christian');
+  for (let x = -100; x <= -30; x += 8) addStander(x, -106, Math.PI, pick(['merchant', 'woman']));
   // worshippers before Al-Aqsa and at the western wall of the Temple Mount
   for (const [x, z, role] of [[45, 25.5, 'scholar'], [49, 25, 'townsman'], [53.5, 25.8, 'pilgrim']]) addStander(x, z, 0, role, 'muslim');
   for (const [z, role] of [[27, 'scholar'], [30.5, 'pilgrim'], [34, 'woman']]) addStander(18.6, z, Math.PI / 2, role, 'jewish');
@@ -186,16 +207,22 @@ function addStander(x, z, face, type, faith) {
 // travellers on the roads and folk at the places outside the walls
 (function countryFolk() {
   const roads = [
-    [[[-96, 12], [-130, 12], [-175, 8], [-205, 0]], 1.8, 8],
-    [[[-14, -96], [-14, -130], [-22, -170], [-18, -200]], 1.8, 7],
+    [[[-180, 12], [-230, 12], [-300, 8], [-390, -30]], 1.8, 12],
+    [[[-14, -196], [-14, -250], [-22, -320], [-18, -385]], 1.8, 10],
     [[[86, -42], [100, -42], [124, -36], [150, -24], [174, -16]], 1.2, 6],
-    [[[-30, 93], [-33, 120], [-38, 160], [-32, 200]], 1.8, 7],
+    [[[-30, 93], [-33, 120], [-38, 160], [-30, 214], [-40, 300], [-40, 330]], 1.8, 12],
+    [[[-64, 340], [-40, 342], [-10, 332]], 2, 8],
+    [[[240, 0], [310, 34], [330, 35]], 1.5, 6],
+    [[[410, 100], [430, 100], [450, 100]], 4, 8],
+    [[[-370, 112], [-400, 115], [-420, 115]], 3, 7],
   ];
   const who = ['townsman', 'woman', 'pilgrim', 'pilgrim', 'merchant', 'scholar'];
   for (const [route, width, n] of roads) for (let i = 0; i < n; i++) addWalker(route, width, pick(who));
-  for (const [x, z, f] of [[-155, 42, 1], [-153, 44, -2], [-140, 50, -1.5], [-160, 52, 1.6], [-146, 37, 0]]) addStander(x, z, f, 'merchant');
+  for (const [x, z, f] of [[-240, 42, 1], [-238, 44, -2], [-225, 50, -1.5], [-245, 52, 1.6], [-231, 37, 0]]) addStander(x, z, f, 'merchant');
   for (const [x, z] of [[176, -13], [178, -20], [174.5, -17]]) addStander(x, z, Math.PI / 2, pick(['pilgrim', 'scholar']));
-  for (const [x, z, f] of [[114, -26, 1], [120, -24, -2], [56, 108, Math.PI], [61, 108, Math.PI], [-57, 128, Math.PI], [6, -126, Math.PI]]) addStander(x, z, f, pick(['pilgrim', 'woman', 'townsman']));
+  for (const [x, z, f] of [[114, -26, 1], [120, -24, -2], [56, 108, Math.PI], [61, 108, Math.PI], [-57, 128, Math.PI], [6, -226, Math.PI], [-44, 376, 0], [-36, 377, 0], [316, 22, 0], [-398, -214, 0], [-402, -214, 0]]) addStander(x, z, f, pick(['pilgrim', 'woman', 'townsman']));
+  for (const [x, z] of [[250, -284], [262, -290], [246, -300], [258, -308], [268, -298]]) addStander(x, z, rand(0, 6), 'townsman', 'muslim');
+  for (const [x, z] of [[-395, -218], [-406, -219], [-400, -228]]) addStander(x, z, 0, 'templar', 'christian');
 })();
 
 /* ---------- camels ---------- */
@@ -205,45 +232,61 @@ function makeCamel(resting) {
   root.add(frame);
   const rug = pick([0x9b3224, 0x2f5573, 0x7a5a22]);
   frame.add(part([
-    [ball(0.62, 18).scale(0.9, 0.85, 1.6), HIDE, 0, 1.72, 0],
-    [ball(0.42, 14).scale(0.85, 1.05, 1.15), HIDE, 0, 2.17, -0.08],
-    [ball(0.4, 12).scale(1, 1, 1), HIDE, 0, 1.66, 0.62],
-    [limb(0.05, 0.025, 0.75).rotateX(0.35), HIDE2, 0, 1.42, -1.05],
-    [ball(0.07, 8), 0x5a3c22, 0, 1.06, -1.18],
-    [box(1.18, 0.07, 0.95), rug, 0, 2.33, -0.08],
-    [box(0.04, 0.45, 0.95), rug, -0.6, 2.12, -0.08],
-    [box(0.04, 0.45, 0.95), rug, 0.6, 2.12, -0.08],
-    [box(0.38, 0.5, 0.75), 0xb59a6a, -0.72, 1.88, -0.1],
-    [box(0.38, 0.5, 0.75), 0x8a6a42, 0.72, 1.88, -0.1],
-    [box(0.6, 0.3, 0.6), pick([0xd8c49a, 0xa8432f, 0x6f7a3a]), 0, 2.62, -0.08],
-    [limb(0.17, 0.17, 1.0).rotateZ(Math.PI / 2), 0xd8ccb0, 0, 2.5, -0.52],
+    [ball(0.62, 22).scale(0.88, 0.86, 1.55), HIDE, 0, 1.72, 0],
+    [ball(0.4, 18).scale(0.8, 1.1, 1.1), HIDE, 0, 2.17, -0.08],
+    [ball(0.4, 16).scale(1, 1.02, 1), HIDE, 0, 1.68, 0.6],
+    [ball(0.37, 16).scale(1.08, 1.05, 0.95), HIDE, 0, 1.73, -0.66],
+    [taper([[0, 1.85, -0.97], [0, 1.55, -1.14], [0, 1.18, -1.13]], 0.055, 0.022), HIDE2],
+    [ball(0.075, 10).scale(0.8, 1.7, 0.8), 0x5a3c22, 0, 1.1, -1.13],
+    [lathe([[0.001, 0], [0.56, 0.02], [0.6, 0.1]], 20).scale(1, 1, 0.82), rug, 0, 2.22, -0.08],
+    [box(0.04, 0.45, 0.92), rug, -0.59, 2.08, -0.08],
+    [box(0.04, 0.45, 0.92), rug, 0.59, 2.08, -0.08],
+    [box(0.045, 0.05, 0.94), 0xd8b050, -0.6, 1.87, -0.08],
+    [box(0.045, 0.05, 0.94), 0xd8b050, 0.6, 1.87, -0.08],
+    ...[-0.45, -0.22, 0, 0.22, 0.45].flatMap(z => [-0.6, 0.6].map(x => [ball(0.032, 6).scale(0.8, 2, 0.8), 0xd8b050, x, 1.81, z - 0.08])),
+    [ball(0.28, 14).scale(0.75, 0.95, 1.35), 0xb59a6a, -0.72, 1.86, -0.1],
+    [ball(0.28, 14).scale(0.75, 0.95, 1.35), 0x8a6a42, 0.72, 1.86, -0.1],
+    ...[-0.3, 0.1].flatMap(z => [-0.72, 0.72].map(x => [new THREE.TorusGeometry(0.235, 0.018, 6, 18).scale(0.8, 1.02, 1), 0x4a3322, x, 1.86, z])),
+    [ball(0.3, 14).scale(1.05, 0.62, 1.05), pick([0xd8c49a, 0xa8432f, 0x6f7a3a]), 0, 2.64, -0.08],
+    [limb(0.17, 0.17, 1.0).rotateZ(Math.PI / 2), 0xd8ccb0, 0, 2.5, -0.5],
+    [new THREE.TorusGeometry(0.175, 0.018, 6, 16).rotateY(Math.PI / 2), 0x4a3322, -0.3, 2.5, -0.5],
+    [new THREE.TorusGeometry(0.175, 0.018, 6, 16).rotateY(Math.PI / 2), 0x4a3322, 0.3, 2.5, -0.5],
   ]));
   // the long neck and head move on their own
   const neck = new THREE.Group();
   neck.position.set(0, 1.68, 0.85);
   neck.add(part([
-    [limb(0.17, 0.27, 0.75).rotateX(1.25), HIDE, 0, 0.02, 0.28],
-    [limb(0.13, 0.18, 0.85).rotateX(0.28), HIDE, 0, 0.42, 0.68],
-    [ball(0.19, 12), HIDE, 0, 0.06, 0.58],
-    [ball(0.17, 12).scale(0.9, 0.9, 1.15), HIDE, 0, 0.88, 0.83],
-    [limb(0.085, 0.12, 0.34).rotateX(Math.PI / 2), HIDE, 0, 0.84, 1.08],
-    [ball(0.09, 10).scale(1.05, 0.85, 1), HIDE2, 0, 0.82, 1.25],
-    [new THREE.ConeGeometry(0.05, 0.16, 6).rotateZ(0.45), HIDE2, -0.13, 1.05, 0.75],
-    [new THREE.ConeGeometry(0.05, 0.16, 6).rotateZ(-0.45), HIDE2, 0.13, 1.05, 0.75],
-    [ball(0.028, 6), 0x1c120a, -0.145, 0.93, 0.92],
-    [ball(0.028, 6), 0x1c120a, 0.145, 0.93, 0.92],
-    [new THREE.TorusGeometry(0.11, 0.015, 6, 14), 0x8c2f24, 0, 0.83, 1.12],
+    [taper([[0, -0.02, -0.08], [0, -0.14, 0.32], [0, 0.06, 0.66], [0, 0.5, 0.74], [0, 0.84, 0.8]], 0.27, 0.11, 22, 14), HIDE],
+    [ball(0.165, 16).scale(0.88, 0.92, 1.12), HIDE, 0, 0.89, 0.84],
+    [taper([[0, 0.89, 0.88], [0, 0.85, 1.08], [0, 0.81, 1.24]], 0.135, 0.078, 10, 14), HIDE],
+    [ball(0.082, 14).scale(1.05, 0.9, 0.9), HIDE2, 0, 0.81, 1.24],
+    [taper([[-0.06, 0.765, 1.2], [0, 0.752, 1.27], [0.06, 0.765, 1.2]], 0.022, 0.022, 8, 8), 0x8a6238],
+    ...[-1, 1].flatMap(s => [
+      [new THREE.ConeGeometry(0.045, 0.15, 10).rotateZ(-0.45 * s), HIDE2, 0.125 * s, 1.05, 0.76],
+      [ball(0.04, 8).scale(0.7, 0.8, 1), HIDE, 0.125 * s, 0.945, 0.91],
+      [ball(0.024, 8), 0x1c120a, 0.146 * s, 0.933, 0.925],
+      [taper([[0.13 * s, 0.965, 0.89], [0.16 * s, 0.975, 0.93], [0.14 * s, 0.955, 0.97]], 0.012, 0.008, 6, 6), HIDE2],
+      [ball(0.018, 6), 0x3a2414, 0.042 * s, 0.84, 1.3],
+      [taper([[0.13 * s, 0.86, 1.08], [0.19 * s, 0.6, 0.85], [0.16 * s, 0.35, 0.6]], 0.012, 0.012, 8, 6), 0x8c2f24],
+    ]),
+    [new THREE.TorusGeometry(0.108, 0.016, 8, 20), 0x8c2f24, 0, 0.83, 1.12],
+    [new THREE.TorusGeometry(0.155, 0.014, 8, 20).scale(0.9, 1, 1), 0x8c2f24, 0, 0.9, 0.9],
+    [ball(0.035, 8).scale(1, 1.8, 1), 0xd8b050, 0, 0.66, 1.1],
   ]));
   frame.add(neck);
   const legs = [];
   for (const [x, z] of [[-0.3, 0.68], [0.3, 0.68], [-0.3, -0.62], [0.3, -0.62]]) {
+    const back = z < 0 ? -1 : 1;   // fore knees bend one way, hocks the other
     const g = new THREE.Group();
     g.position.set(x, 1.5, z);
     g.add(part([
-      [limb(0.17, 0.085, 0.75), HIDE, 0, -0.33, 0],
-      [ball(0.095, 8), HIDE2, 0, -0.72, 0],
-      [limb(0.075, 0.062, 0.7), HIDE, 0, -1.07, 0],
-      [ball(0.11, 8).scale(1.1, 0.55, 1.3), HIDE2, 0, -1.44, 0.04]]));
+      [taper([[0, 0.12, 0], [0, -0.32, 0.04 * back], [0, -0.7, 0.05 * back]], 0.175, 0.072), HIDE],
+      [ball(0.092, 10), HIDE2, 0, -0.72, 0.05 * back],
+      [taper([[0, -0.72, 0.05 * back], [0, -1.1, -0.01], [0, -1.38, 0]], 0.074, 0.056), HIDE],
+      [ball(0.072, 8), HIDE, 0, -1.37, 0],
+      [ball(0.115, 12).scale(1.1, 0.55, 1.3), HIDE2, 0, -1.44, 0.04],
+      [ball(0.05, 8), 0x5a3c22, -0.055, -1.455, 0.16],
+      [ball(0.05, 8), 0x5a3c22, 0.055, -1.455, 0.16]]));
     frame.add(g);
     legs.push(g);
   }
@@ -270,21 +313,24 @@ function addRestingCamel(x, z, face) {
   c.root.rotation.y = face;
   camels.push(c);
 }
-addCaravan([[-108, 12], [-60, 12], [-18, 12], [15, 12]], 1.25);
-addCaravan([[16, 13], [-18, 13], [-60, 13], [-108, 13]], 1.15);
+addCaravan([[-188, 12], [-60, 12], [-18, 12], [15, 12]], 1.25);
+addCaravan([[16, 13], [-18, 13], [-60, 13], [-188, 13]], 1.15);
 addCaravan([[-14, -82], [-14, -30], [-14, 20], [-14, 46]], 1.2);
 addCaravan([[72, -42], [30, -42], [-10, -42]], 1.1);
 addCaravan([[-30, 78], [-30, 45], [-30, 18]], 1.0);
-addRestingCamel(-96, 21, 2.4);
-addRestingCamel(-100, 23.5, 1.9);
-addRestingCamel(-94, 4, 0.7);
+addRestingCamel(-186, 21, 2.4);
+addRestingCamel(-190, 24, 1.9);
+addRestingCamel(-184, 3, 0.7);
 addRestingCamel(-53, -4, -0.4);
-addRestingCamel(-144, 52, -2.2);
-addRestingCamel(-158, 47, 0.9);
-addRestingCamel(-156, 57, 2.6);
-addCaravan([[-205, 0], [-175, 8], [-130, 12], [-108, 12]], 1.2);
-addCaravan([[-18, -205], [-22, -170], [-14, -130], [-14, -96]], 1.2);
-addCaravan([[-32, 205], [-38, 160], [-33, 120], [-30, 94]], 1.15);
+addRestingCamel(-229, 52, -2.2);
+addRestingCamel(-243, 47, 0.9);
+addRestingCamel(-241, 57, 2.6);
+addRestingCamel(264, -282, 1);
+addRestingCamel(244, -309, 2);
+addCaravan([[-390, -30], [-300, 8], [-230, 12], [-190, 12]], 1.2);
+addCaravan([[-18, -385], [-22, -320], [-14, -250], [-14, -200]], 1.2);
+addCaravan([[-40, 325], [-30, 214], [-33, 120], [-30, 94]], 1.15);
+addCaravan([[240, 0], [310, 34], [330, 35], [420, -40]], 1.1);
 
 /* ---------- daily life ---------- */
 const turnTo = (o, angle, k) => { o.rotation.y += Math.atan2(Math.sin(angle - o.rotation.y), Math.cos(angle - o.rotation.y)) * Math.min(1, k); };

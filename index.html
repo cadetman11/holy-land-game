@@ -42,25 +42,36 @@
   .audio { margin-bottom: 10px; }
   #account { margin: 0 0 12px; padding-top: 8px; border-top: 1px solid #8a7040; }
   #account input { font: inherit; width: 120px; padding: 6px 8px; background: #1c130c; color: #f6ead2; border: 1px solid #8a7040; }
+  #name[readonly] { opacity: .75; cursor: default; }
   #account small { display: block; margin-top: 4px; font-size: 13px; color: #cdb98f; }
   #room { position: fixed; bottom: 4px; left: 50%; transform: translateX(-50%); font-size: 13px; color: #ffe2a0; text-shadow: 0 1px 3px #000; white-space: nowrap; pointer-events: none; }
   #netPrompt { display: none; position: fixed; left: 50%; bottom: 13%; transform: translateX(-50%); padding: 6px 14px; background: rgba(36,24,14,.92); border: 1px solid #e2bd6c; white-space: nowrap; pointer-events: none; }
   #online { display: none; position: fixed; z-index: 5; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(400px, 92vw); padding: 18px 22px;
     background: #2b1d12; border: 2px solid #c9a45c; text-align: center; line-height: 1.5; }
   #online b { display: block; font-size: 24px; }
-  #online button, #online input, #netJoinRow { margin-top: 8px; }
-  #netCode { font: inherit; width: 150px; padding: 7px 8px; text-align: center; text-transform: uppercase; background: #1c130c; color: #f6ead2; border: 1px solid #8a7040; }
+  #online button { margin-top: 8px; }
+  #netList { list-style: none; max-height: 40vh; overflow-y: auto; text-align: left; margin-top: 8px; }
+  #netList li { display: flex; gap: 8px; align-items: center; padding: 3px 0; }
+  #netList span { flex: 1; }
+  #netList em { font-size: 13px; color: #cdb98f; }
+  #netList button { font-size: 13px; padding: 2px 9px; margin-top: 0; }
+  #invite { display: none; position: fixed; z-index: 6; top: 14px; left: 50%; transform: translateX(-50%); padding: 10px 16px; background: #2b1d12; border: 2px solid #ffe2a0; text-align: center; }
+  #invite button { font-size: 14px; padding: 4px 12px; margin: 6px 4px 0; }
+  #line { display: none; position: fixed; left: 50%; bottom: 26%; transform: translateX(-50%); width: min(520px, 90vw); padding: 10px 16px; background: rgba(43,29,18,.92); border: 1px solid #e2bd6c; pointer-events: none; }
+  #line b { color: #ffe2a0; display: block; }
   #online small { display: block; margin-top: 12px; font-size: 13px; color: #cdb98f; }
-  body.creating #room, body.creating #netPrompt { display: none !important; }
+  body.creating #room, body.creating #netPrompt, body.creating #line { display: none !important; }
   .audio button { font-size: 14px; padding: 3px 12px; background: #4a3420; }
   #purse { float: right; color: #ffd76a; }
   #prompt { display: none; position: fixed; left: 50%; bottom: 20%; transform: translateX(-50%); background: rgba(36,24,14,.92); white-space: nowrap; }
-  #talk { display: none; position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); width: min(560px, 92vw); padding: 16px 20px;
+  #talk { display: none; max-height: calc(100vh - 110px); overflow-y: auto; position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); width: min(560px, 92vw); padding: 16px 20px;
     background: rgba(43,29,18,.96); border: 2px solid #c9a45c; line-height: 1.45; z-index: 2; }
   #talkName { display: block; color: #ffe2a0; font-size: 20px; margin-bottom: 4px; }
   #talkText { white-space: pre-line; margin-bottom: 12px; }
   #talkButtons { display: flex; gap: 8px; flex-wrap: wrap; }
-  body.creating #prompt, body.creating #talk { display: none !important; }
+  #fade { position: fixed; inset: 0; background: #0b0704; opacity: 0; pointer-events: none; }
+  #hint { display: none; position: fixed; left: 18px; bottom: 16px; color: #ffe2a0; font-size: 15px; text-shadow: 0 1px 4px #000; pointer-events: none; }
+  body.creating #prompt, body.creating #talk, body.creating #hint { display: none !important; }
   #creator { display: none; position: fixed; top: 0; bottom: 0; left: 0; width: min(380px, 48vw); flex-direction: column; gap: 8px;
     padding: 14px; background: rgba(36,24,14,.94); border-right: 2px solid #c9a45c; }
   #creator h2 { font-size: 22px; }
@@ -110,15 +121,18 @@
 <div id="room"></div>
 <div id="netPrompt"></div>
 <div id="online" role="dialog" aria-labelledby="netTitle">
-  <b id="netTitle">Play online</b>
-  <p id="netStatus">You are playing alone.</p>
-  <button id="netHost" type="button">Host a room</button>
-  <div id="netJoinRow"><input id="netCode" maxlength="6" placeholder="Room code" aria-label="Room code" autocomplete="off"> <button id="netJoin" type="button">Join</button></div>
-  <button id="netLeave" type="button" style="display:none">Leave the room</button>
+  <b id="netTitle">Friends and party</b>
+  <p id="netStatus"></p>
+  <ul id="netList"></ul>
+  <button id="netLeave" type="button" style="display:none">Leave the party</button>
   <button id="netClose" type="button">Close</button>
-  <small>Only share your code with people you know. Players in a room can see your character and its name, and their browsers connect to yours directly, which reveals your internet address.</small>
+  <small>While you are signed in and playing, other players can see your name here and invite you. Only accept people you know: joining connects your browsers directly, which reveals your internet address to each other.</small>
 </div>
+<div id="invite" role="alertdialog" aria-labelledby="inviteText"><div id="inviteText"></div><button id="inviteYes" type="button">Accept (Enter)</button><button id="inviteNo" type="button">No (Backspace)</button></div>
+<div id="line" role="status"><b id="lineName"></b><span id="lineText"></span></div>
 <button id="prompt" type="button"></button>
+<div id="hint">P: furnish</div>
+<div id="fade"></div>
 <div id="talk" role="dialog" aria-labelledby="talkName"><b id="talkName"></b><p id="talkText"></p><div id="talkButtons"></div></div>
 <div id="panel">
   <div>
@@ -145,13 +159,18 @@
       <tr><td>Right click or K</td><td>Block. Block just as a blow lands to parry</td></tr>
       <tr><td>Space</td><td>Dodge</td></tr>
       <tr><td>F</td><td>Talk and trade</td></tr>
+      <tr><td>I</td><td>Your pack: change weapons, armour and more</td></tr>
+      <tr><td>R / T</td><td>Heal with what you carry / drink a draught</td></tr>
+      <tr><td>Tab</td><td>Switch which enemy you face</td></tr>
+      <tr><td>P</td><td>Furnish your house, when you are inside it</td></tr>
+      <tr><td>Y</td><td>Your story. It begins at the S on the map</td></tr>
       <tr><td>H</td><td>Mount or call your horse, once you own one</td></tr>
       <tr><td>V</td><td>Wear the silver mask, once you have won it</td></tr>
       <tr><td>B / N</td><td>Music / all sound on and off</td></tr>
-      <tr><td>O</td><td>Play online with friends</td></tr>
+      <tr><td>O</td><td>Friends: invite players to your party</td></tr>
     </table>
     </details>
-    <div class="audio"><button id="musicToggle" type="button">Music: on</button> <button id="soundToggle" type="button">Sound: on</button> <button id="netOpen" type="button">Play online</button></div>
+    <div class="audio"><button id="musicToggle" type="button">Music: on</button> <button id="soundToggle" type="button">Sound: on</button> <button id="netOpen" type="button">Friends</button></div>
     <button id="go">Create your character</button>
     <button id="change" style="display:none">Change character</button>
   </div>
@@ -166,8 +185,14 @@
 <script src="crowd.js"></script>
 <script src="quests.js"></script>
 <script src="shop.js"></script>
+<script src="homes.js"></script>
+<script src="story-data.js"></script>
+<script src="story-more.js"></script>
+<script src="story.js"></script>
 <script src="game.js"></script>
+<script src="battle.js"></script>
 <script src="net.js"></script>
 <script src="account.js"></script>
+<script src="main.js"></script>
 </body>
 </html>

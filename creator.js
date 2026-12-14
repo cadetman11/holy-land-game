@@ -74,16 +74,18 @@ let choice = loadChoice();
 
 function heroLook(c = choice) {
   const tunic = PAINTS[c.tunic];
-  return { woman: c.woman, skin: SKINS[c.skin], beard: HAIRS[c.hair], beardStyle: c.beard, head: c.head, cloth: PAINTS[c.cloth], outfit: c.outfit,
+  return Shop.dress({ woman: c.woman, skin: SKINS[c.skin], beard: HAIRS[c.hair], beardStyle: c.beard, head: c.head, cloth: PAINTS[c.cloth], outfit: c.outfit,
     tunic, armor: 0x8b9096, trousers: 0x5a3a2a, trim: c.tunic === 6 ? 0xe6ddc6 : 0xd8b050, sash: c.tunic === 1 ? 0x232124 : 0x8a2f24,
     cape: c.cape >= 0 ? PAINTS[c.cape] : null, shieldShape: c.shield, shield: PAINTS[c.shieldColor], shieldSize: 0.27, emblem: c.emblem, sword: c.sword,
-    mask: !!c.mask && Quests.owns('mask') };
+    mask: !!c.mask && Quests.owns('mask') });
 }
-const heroTitle = () => choice.name.trim() || 'Caravan Guard';
+/* Signed in, your knight goes by your account name. */
+const accountName = () => { try { return JSON.parse(localStorage.getItem('railmaps-account'))?.owner || ''; } catch (e) { return ''; } };
+const heroTitle = () => accountName() || choice.name.trim() || 'Caravan Guard';
 
 /* ---------- the screen ---------- */
 let creating = false, preview = null, spin = 0.35, spinning = false;
-const STAGE = new THREE.Vector3(-126, 0, 30);
+const STAGE = new THREE.Vector3(-192, 0, 36);
 const fill = new THREE.DirectionalLight(linear(0xffeedd), 0.9);   // lights the face while you choose
 fill.position.set(-6, 3, -2);
 fill.target.position.set(0, 0, 0);
@@ -154,7 +156,8 @@ function openCreator() {
   document.body.classList.add('creating');
   $('panel').style.display = 'none';
   $('creator').style.display = 'flex';
-  $('name').value = choice.name;
+  $('name').value = accountName() || choice.name;
+  $('name').readOnly = !!accountName();
   refreshPreview();
   drawForm();
 }

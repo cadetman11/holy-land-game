@@ -17,13 +17,16 @@ function road(points, w, color = 0xe2c48e) {   // a ribbon that follows the lie 
 }
 
 function buildOlivet() {
-  const g = new THREE.PlaneGeometry(150, 200, 75, 100);
-  g.rotateX(-Math.PI / 2);
-  g.translate(OLIVET.x, 0, OLIVET.z);
-  const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) p.setY(i, height(p.getX(i), p.getZ(i)) - 0.012);
-  g.computeVertexNormals();
-  add('earth', g, 0, 0, 0, 0xbfa066);
+  HILLS.forEach((o, i) => {
+    const w = o.r * 2 + 8, d = o.r / 0.75 * 2 + 8;
+    const g = new THREE.PlaneGeometry(w, d, Math.ceil(w / 2), Math.ceil(d / 2));
+    g.rotateX(-Math.PI / 2);
+    g.translate(o.x, 0, o.z);
+    const p = g.attributes.position;
+    for (let k = 0; k < p.count; k++) p.setY(k, height(p.getX(k), p.getZ(k)) - 0.012 - i * 0.002);
+    g.computeVertexNormals();
+    add('earth', g, 0, 0, 0, i && i < 3 ? 0xc4a468 : 0xbfa066);
+  });
 }
 
 function chapel(x, z, w, d, h, roof = 0x8d97a0) {
@@ -76,6 +79,78 @@ function field(x, z, w, d, color) {   // rows of vines or barley
   mapShapes.fields.push({ x, z, w, d });
 }
 
+function tent(x, z, color, s = 1) {
+  const y = height(x, z);
+  add('cloth', new THREE.ConeGeometry(2.6 * s, 2 * s, 8), x, y + 2.6 * s, z, color);
+  add('cloth', cyl(2.6 * s, 2.7 * s, 1.6 * s, 8), x, y + 0.8 * s, z, 0xe6d8b4);
+  add('plain', box(1 * s, 1.3 * s, 0.1), x, y + 0.65 * s, z + 2.66 * s, 0x2a1d12);
+  add('wood', cyl(0.05, 0.05, 1.2, 6), x, y + 4 * s, z, 0x6a5238);
+  add('cloth', box(0.7, 0.4, 0.04), x + 0.35, y + 4.4 * s, z, color);
+  solid(x, z, 4.4 * s, 4.4 * s, y + 3 * s);
+}
+function camp(x, z, color, n) {
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2 + 0.3, r = 12 + (i % 2) * 7;
+    tent(x + Math.sin(a) * r, z + Math.cos(a) * r, i % 3 ? 0xe6d8b4 : color, i % 4 ? 1 : 1.35);
+  }
+  for (let i = 0; i < 9; i++) add('wood', box(0.2, 0.2, 1.2), x + Math.sin(i * 0.7) * 0.4, height(x, z) + 0.15, z + Math.cos(i * 0.7) * 0.4, 0x4a3420, i * 0.7);
+  mapShapes.big.push({ x, z, w: 10, d: 10, c: '#b05a3a', round: true });
+}
+function castle(x, z) {
+  const y = height(x, z), W = 36, D = 30;
+  const wall = (px, pz, w, d) => { add('stone', box(w, 9, d), px, y + 3.5, pz, STONE2); solid(px, pz, w, d, y + 8); };
+  wall(x, z - D / 2, W, 2); wall(x - W / 2, z, 2, D); wall(x + W / 2, z, 2, D);
+  wall(x - 11, z + D / 2, 14, 2); wall(x + 11, z + D / 2, 14, 2);
+  for (const [cx, cz] of [[-W / 2, -D / 2], [W / 2, -D / 2], [-W / 2, D / 2], [W / 2, D / 2], [-4, D / 2], [4, D / 2]]) tower(x + cx, z + cz, 5, y + 12);
+  block('stone', x, z - 6, 13, 12, 10, STONE);
+  merlons(x, z - 1, 13, 0, y + 12, 0.7, STONE);
+  door(x, z - 0.9, 0, 2.6, y + 2.6);
+  mapShapes.big.push({ x, z, w: W, d: D, c: '#8a7a68' });
+}
+function buildFarCountry() {
+  // Bethlehem
+  village(-72, 340, 4, 5);
+  village(-6, 345, 3, 4);
+  chapel(-40, 362, 18, 22, 9);
+  tower(-52, 362, 4.6, 16, 0, STONE);
+  field(30, 385, 34, 30, 0x6f8a3a);
+  field(-110, 370, 26, 30, 0xc8a84a);
+  // Bethany, the desert and Jericho
+  village(332, 62, 4, 3);
+  chapel(312, 14, 10, 9, 5);
+  camp(438, -68, 0x6a3a2a, 4);
+  village(405, 135, 3, 3);
+  village(452, 125, 3, 3);
+  for (let i = 0; i < 60; i++) palm(srand(395, 462), srand(70, 180));
+  const river = new THREE.PlaneGeometry(16, 1000);
+  river.rotateX(-Math.PI / 2);
+  add('water', river, 485, 0.02, 0, 0x3f7f86);
+  solid(485, 0, 16, 1000, 1);
+  for (let z = -480; z <= 480; z += 11) palm(474 + srand(-2, 1), z + srand(-3, 3));
+  mapShapes.big.push({ x: 485, z: 0, w: 16, d: 1000, c: '#3f7f86' });
+  // west
+  village(-430, 130, 4, 3);
+  pool(-378, 138, 16, 12);
+  field(-420, 75, 40, 24, 0x6f8a3a);
+  field(-350, 150, 30, 26, 0x6f8a3a);
+  castle(-400, -240);
+  // north
+  village(-60, -392, 2, 3);
+  khan(-50, -425);
+  // the sultan's camp and the battlefield
+  camp(255, -295, 0xc8a040, 14);
+  camp(300, -445, 0xc8a040, 8);
+  camp(455, -445, 0xa03028, 6);
+  // the monastery in the cliffs
+  for (const [dx, dz, w, h] of [[0, -12, 26, 9], [-13, 0, 6, 13], [13, 0, 6, 7]]) block('stone', 270 + dx, 330 + dz, w, h, 6, STONE2);
+  chapel(270, 334, 10, 9, 6);
+  dome('lead', 257, 13, 330, 3, 0x8d97a0);
+  for (let i = 0; i < 26; i++) {
+    const x = 270 + srand(-45, 45), z = 362 + srand(-8, 22);
+    block('stone', x, z, srand(5, 11), srand(3, 10), srand(5, 9), 0xb89a68, srand(0, 3));
+  }
+}
+
 function sheep(x, z) {
   const a = srand(0, 6.3), y = height(x, z), fx = Math.sin(a), fz = Math.cos(a);
   add('plain', ball(0.36, 10).scale(0.85, 0.8, 1.25), x, y + 0.6, z, 0xece2cc, a);
@@ -86,27 +161,35 @@ function sheep(x, z) {
 function buildPlaces() {
   buildOlivet();
   // roads out of every open gate
-  road([[-88, 12.2], [-130, 12], [-175, 8], [-214, -2]], 6);                       // to Jaffa
-  road([[-150, 12], [-150, 33]], 5);
-  road([[-13.8, -89], [-14, -130], [-22, -170], [-18, -214]], 6);                  // to Nablus and Damascus
+  road([[-174, 12.2], [-230, 12], [-300, 8], [-390, -30], [-490, -40]], 6);       // to Jaffa
+  road([[-235, 12], [-235, 33]], 5);
+  road([[-13.8, -193], [-14, -250], [-22, -320], [-18, -390], [-12, -490]], 6);    // to Nablus and Damascus
   road([[81, -42], [100, -42], [124, -36], [150, -24], [176, -16]], 4.5);          // up the Mount of Olives
   road([[100, -42], [101, -10], [99, 30], [80, 80], [45, 98]], 3.5);               // down the Kidron valley
   road([[43.5, 64], [44, 82], [45, 98]], 4);
-  road([[-29.6, 87], [-33, 120], [-38, 160], [-30, 214]], 6);                      // to Bethlehem
+  road([[-29.6, 87], [-33, 120], [-38, 160], [-30, 214], [-40, 300], [-40, 330]], 6);   // to Bethlehem
   road([[-33, 108], [-52, 112]], 4);
+  road([[176, -16], [240, 0], [310, 34], [330, 35], [420, -40], [440, 40], [430, 100]], 4.5);   // Bethany and Jericho
+  road([[440, 40], [468, 40]], 3.5);
+  road([[-230, 12], [-300, 60], [-370, 110], [-400, 115]], 4);                     // Ein Karem
+  road([[-300, 8], [-355, -110], [-398, -190], [-400, -212]], 4);                  // Belmont
+  road([[-18, -390], [-35, -385]], 4);
+  road([[-20, -300], [110, -300], [230, -295], [320, -350], [385, -390]], 4);      // to Galilee
+  road([[-30, 214], [90, 270], [200, 300], [262, 318]], 3.5);                      // the monastery
 
   // west
-  pool(-150, -22, 30, 22);
-  khan(-150, 48);
-  village(-175, -75, 3, 3);
-  field(-120, -48, 22, 18, 0x6f8a3a);
-  field(-180, 40, 18, 26, 0xc8a84a);
+  pool(-240, -30, 30, 22);
+  khan(-235, 48);
+  village(-285, -90, 3, 3);
+  field(-215, -75, 22, 18, 0x6f8a3a);
+  field(-290, 45, 18, 26, 0xc8a84a);
   // north
-  chapel(8, -135, 15, 11, 7);
-  village(-55, -168, 5, 3);
-  village(38, -162, 3, 3);
-  field(52, -122, 30, 20, 0x6f8a3a);
-  field(-70, -122, 24, 18, 0xc8a84a);
+  chapel(8, -235, 15, 11, 7);
+  village(-75, -268, 5, 3);
+  village(50, -262, 3, 3);
+  field(55, -222, 30, 20, 0x6f8a3a);
+  field(-70, -222, 24, 18, 0xc8a84a);
+  buildFarCountry();
   // south
   chapel(-58, 116, 13, 16, 8);
   tower(-69, 110, 4.4, 14, 0, STONE);
@@ -149,7 +232,7 @@ function buildPlaces() {
   mapShapes.big.push({ x: sx, z: sz, w: 12, d: 12, c: '#9a8a78', round: true });
 
   // flocks on the hillsides
-  for (const [fx, fz] of [[160, 40], [-105, 85], [95, -135], [-130, -130]]) {
+  for (const [fx, fz] of [[160, 40], [-130, 150], [110, -190], [-230, -150], [-350, 60], [40, 320], [300, 100]]) {
     for (let i = 0; i < 11; i++) sheep(fx + srand(-9, 9), fz + srand(-9, 9));
   }
 }
@@ -168,7 +251,7 @@ function buildPlaces() {
 
 /* ---------- the map ---------- */
 const mapImage = document.createElement('canvas');
-const MAP = { min: -220, span: 440, scale: 5 };
+const MAP = { min: -500, span: 1000, scale: 3 };
 // convert a place in the world to a pixel on mapImage
 const toMap = (x, z) => [(x - MAP.min) * MAP.scale, (z - MAP.min) * MAP.scale];
 (function drawMap() {
@@ -178,9 +261,10 @@ const toMap = (x, z) => [(x - MAP.min) * MAP.scale, (z - MAP.min) * MAP.scale];
   g.fillRect(0, 0, mapImage.width, mapImage.height);
   g.scale(MAP.scale, MAP.scale);
   g.translate(-MAP.min, -MAP.min);
-  for (let i = 0; i < 6; i++) {   // contour rings for the Mount of Olives
+  for (const o of HILLS) for (let i = 0; i < 6; i++) {   // contour rings for the hills
+    const r = o.r - i * (o.r - o.top) / 6;
     g.fillStyle = 'rgba(120,90,40,.09)';
-    g.beginPath(); g.ellipse(OLIVET.x, OLIVET.z, OLIVET.r - i * 9, (OLIVET.r - i * 9) / 0.75, 0, 0, 7); g.fill();
+    g.beginPath(); g.ellipse(o.x, o.z, r, r / 0.75, 0, 0, 7); g.fill();
   }
   for (const f of mapShapes.fields) { g.fillStyle = '#b9b872'; g.fillRect(f.x - f.w / 2, f.z - f.d / 2, f.w, f.d); }
   g.lineCap = g.lineJoin = 'round';

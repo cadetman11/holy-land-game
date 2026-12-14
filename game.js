@@ -33,10 +33,12 @@ function applyPose(f, dt) {
   m.shield.rotation.x = -(p.ls + p.le);   // keep the shield facing forward
   m.torso.rotation.set(p.lean, p.twist, 0);
   m.hips.position.y = 0.9 - p.crouch;
-  const stride = Math.sin(f.walk) * 0.55 * f.moving;
+  const stride = Math.sin(f.walk) * 0.55 * f.moving, lift = Math.cos(f.walk) * 1.05 * f.moving;
   m.legs[0].rotation.x = stride - p.crouch * 0.9;
   m.legs[1].rotation.x = -stride + p.crouch * 0.5;
-  for (const leg of m.legs) leg.position.y = 0.9 - p.crouch * 0.35;
+  m.knees[0].rotation.x = Math.max(0, -lift) + p.crouch * 1.7;   // a knee bends as its foot swings forward
+  m.knees[1].rotation.x = Math.max(0, lift) + p.crouch * 0.9;
+  for (const leg of m.legs) leg.position.y = 0.9 - p.crouch * 0.3;
 }
 
 /* ---------- sound and sparks ---------- */
@@ -70,15 +72,6 @@ function burst(pos, color, n) {
 }
 
 /* ---------- fighters and rules ---------- */
-const FOES = [
-  { name: 'Road Bandit', at: [-44, 12], yaw: -Math.PI / 2, where: 'on David Street', hp: 70, dmg: 14, wind: 0.75, pause: [1.0, 2.0], guard: 0.15, combo: 1, speed: 2.2,
-    look: { tunic: 0x6f6a45, armor: 0x5a4a32, trousers: 0x4b4032, head: 'hood', cloth: 0x4f4a30, beard: 0x2a1c10, shield: 0x7a5230, shieldSize: 0.24 } },
-  { name: 'Desert Raider', at: [-14, -56], yaw: 0, where: 'on the Cardo, north of the market', hp: 100, dmg: 17, wind: 0.58, pause: [0.7, 1.6], guard: 0.35, combo: 2, speed: 2.8,
-    look: { tunic: 0x27384f, armor: 0x1c2738, trousers: 0x2a2a30, head: 'turban', cloth: 0xd9d0bc, beard: 0x17100a, shield: 0x8a6a3a, shieldSize: 0.26 } },
-  { name: 'The Knight of the Black Tower', at: [11, 12], yaw: -Math.PI / 2, where: 'at the far end of David Street', hp: 130, dmg: 22, wind: 0.5, pause: [0.5, 1.2], guard: 0.55, combo: 3, speed: 2.6,
-    look: { tunic: 0x232124, armor: 0x777d84, trousers: 0x55595f, head: 'helm', cloth: 0x232124, beard: 0x4a3420, shield: 0x2a2628, shieldSize: 0.3, cape: 0x232124, shieldShape: 'kite', sword: 'broad' } },
-];
-
 function newFighter(look, hp, x, z) {
   const model = makeFighter(look);
   model.root.position.set(x, 0, z);
@@ -86,31 +79,17 @@ function newFighter(look, hp, x, z) {
     blockAge: 9, walk: 0, moving: 0, pose: { ...POSE.guard }, target: POSE.guard, ease: 14, snap: false };
 }
 
-const START = [-99, 12.5], EAST = Math.PI / 2;
+const START = [-184, 12.5], EAST = Math.PI / 2;
 function newPlayer() {
-  const p = newFighter(heroLook(), 100, START[0], START[1]);
+  const home = Homes.spawn(), [x, z] = home ? home.step : START, facing = home ? home.yaw : EAST;
+  const p = newFighter(heroLook(), 100, x, z);
   $('youName').textContent = heroTitle();
-  p.model.root.rotation.y = EAST;
+  p.model.root.rotation.y = facing;
   return p;
 }
-let player = newPlayer(), foe, foeIndex = 0;
-let running = false, over = false, shake = 0, aiWait = 1.5, strafe = 1;
+let player = newPlayer(), foe;
+let running = false, over = false, shake = 0;
 let duel = false, yaw = EAST, mapOpen = 0;   // 0 closed, 1 the city, 2 the country around it
-let storyDone = false;
-
-function spawnFoe(i) {
-  if (foe) scene.remove(foe.model.root);
-  foeIndex = i;
-  const d = FOES[i];
-  foe = newFighter(d.look, d.hp, d.at[0], d.at[1]);
-  foe.data = d;
-  foe.model.root.rotation.y = d.yaw;
-  foe.model.root.scale.setScalar(1 + i * 0.05);
-  $('foeName').textContent = d.name;
-  duel = false;
-  aiWait = 1.5;
-}
-spawnFoe(0);
 
 let msgTimer = 0;
 function say(text, secs = 1.2) {
@@ -136,57 +115,15 @@ function attack(f, swing) {
   set(f, 'wind');
 }
 function windTime(f) {
-  if (f === player) return f.swing === 2 ? 0.26 : 0.15;
+  if (f === player) return (f.swing === 2 ? 0.26 : 0.15) * Gear.speed();
   return f.data.wind * (f.swing === 2 ? 1.2 : 1) * (f.combo ? 0.65 : 1);
 }
-
-function resolveHit(a, d) {
-  if (a === player && d.data?.pvp) return Net.swing(a.swing);
-  if (d.state === 'dead' || gap(a, d) > 2.15 || facing(a, d) < 0.45) return;
-  if (d.state === 'dodge' && d.t < 0.3) return;
-  const at = d.model.root.position.clone().lerp(a.model.root.position, 0.3);
-  at.y = d.model.root.position.y + 1.35;
-  if (d.state === 'block' && facing(d, a) > 0.3) {
-    if (d === player && d.blockAge < 0.22) {
-      set(a, 'stagger'); a.stun = 1.2; a.combo = 0;
-      burst(at, 0xfff3b0, 26); sfx.parry(); shake = 0.12; say('Parry!', 0.8);
-      return;
-    }
-    burst(at, 0xffd070, 10); sfx.clang(); shake = 0.05;
-    if (d === player) {
-      d.stam -= (a.swing === 2 ? 40 : 26) * (Shop.has('shield') && !a.data.pvp ? 0.55 : 1);
-      if (d.stam <= 0) { d.stam = 0; set(d, 'stagger'); d.stun = 0.9; say('Guard broken', 0.9); }
-    } else if (a.swing === 2) {          // an overhead cut breaks an enemy's guard
-      set(d, 'stagger'); d.stun = 0.7;
-    }
-    return;
-  }
-  const dmg = a === player ? [13, 15, 24][a.swing] * (Shop.has('sword') ? 1.35 : 1)
-    : a.data.dmg * (a.swing === 2 ? 1.35 : 1) * (Shop.has('mail') && !a.data.pvp ? 0.67 : 1);
-  d.hp = Math.max(0, d.hp - dmg);
-  burst(at, 0xb3261c, 12); sfx.hit(); shake = d === player ? 0.2 : 0.09;
-  d.model.root.position.addScaledVector(dirTo(a, d), 0.25);
-  d.combo = 0; d.queued = false;
-  if (d.hp <= 0) return die(d);
-  if (d === player || d.state !== 'strike') { set(d, 'stagger'); d.stun = a.swing === 2 ? 0.55 : 0.3; }
+function fall(f) {   // topple backwards
+  const k = Math.min(1, f.t / 0.7);
+  f.model.body.rotation.x = -1.5 * k * k;
+  f.model.body.position.y = 0.2 * k * k;
 }
 
-function die(f) {
-  if (f === player && foe.data.pvp) return Net.lost();
-  set(f, 'dead');
-  if (f === player) return end('You have fallen', 'The road claims another guard.', 'Fight again');
-  if (f.data.quest) { say(f.data.name + ' is defeated', 1.5); duel = false; f.next = 1.6; return; }
-  const loot = [20, 35, 60][foeIndex];
-  Quests.earn(loot);
-  if (foeIndex === FOES.length - 1) {
-    storyDone = true;
-    f.next = Infinity;
-    return end('The city is safe', 'Your caravan can trade in Jerusalem in peace. There are still people who could use your help.', 'Keep exploring');
-  }
-  say(`${FOES[foeIndex].name} is defeated  +${loot} silver`, 2.4);
-  duel = false;
-  f.next = 2.4;
-}
 function end(title, text, label) {
   over = true;
   setTimeout(() => {
@@ -207,8 +144,9 @@ addEventListener('keydown', e => {
   keys[e.code] = true;
   if (e.repeat) return;
   if (e.code === 'KeyJ') wantAttack = true;
+  if (e.code === 'Tab' && running) { e.preventDefault(); Battle.nextTarget(); }
   if (e.code === 'KeyV' && running && player.state !== 'dead' && Quests.owns('mask')) wearMask(!choice.mask);
-  if (e.code === 'KeyM') mapOpen = (mapOpen + 1) % 3;
+  if (e.code === 'KeyM' && !Homes.inside) mapOpen = (mapOpen + 1) % 3;
   if (e.code === 'Space') { wantDodge = true; e.preventDefault(); }
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -224,9 +162,12 @@ renderer.domElement.addEventListener('mousedown', e => {
 addEventListener('mouseup', e => { if (e.button === 2) mouseBlock = false; });
 addEventListener('contextmenu', e => e.preventDefault());
 
-function wearMask(on) {   // swap the face without losing your place
+function wearMask(on) {
   choice.mask = on;
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(choice)); } catch (e) { /* private window */ }
+  redress();
+}
+function redress() {   // change your gear or face without losing your place
   const old = player.model;
   player.model = makeFighter(heroLook());
   player.model.root.position.copy(old.root.position);
@@ -237,34 +178,43 @@ function wearMask(on) {   // swap the face without losing your place
 function startGame() {
   Net.endDuel();
   Sound.start();
+  Homes.leave();
   removeFighter(player.model);
   Quests.close();
   if (over) {
-    Quests.restart();
-    storyDone = false;
-    spawnFoe(0);
+    if (!Net.guest) {   // a companion's world belongs to the leader
+      Quests.restart();
+      Story.restart();
+      Battle.hunt.reset();
+    }
     over = false;
   }
   player = newPlayer();
+  Net.regroup();
   Shop.reset();
-  yaw = EAST;
+  yaw = player.model.root.rotation.y;
+  camPos.copy(player.model.root.position).add(new THREE.Vector3(-Math.sin(yaw) * 5.6, 3.4, -Math.cos(yaw) * 5.6));
+  camLook.copy(player.model.root.position).setY(player.model.root.position.y + 1.5);
   duel = false;
   $('panel').style.display = 'none';
   wantAttack = wantDodge = false;
   running = true;
   say('Jerusalem', 2);
 }
-let created = false;
+let created = !!localStorage.getItem(SAVE_KEY);   // a knight made before is waiting
+if (created) {
+  $('go').textContent = 'Enter Jerusalem';
+  $('change').style.display = '';
+}
 function keepExploring() {
   over = false;
   running = true;
-  foe.model.root.visible = false;
   $('panel').style.display = 'none';
 }
 $('go').addEventListener('click', () => {
   $('go').blur();
   if (!created) openCreator();
-  else if (storyDone && player.state !== 'dead') keepExploring();
+  else if (over && Battle.hunt.done && player.state !== 'dead') keepExploring();
   else startGame();
 });
 $('change').addEventListener('click', () => { $('change').blur(); openCreator(); });
@@ -293,9 +243,9 @@ function animate(f, dt) {
     f.target = {};
     for (const key in to) f.target[key] = f.from[key] + (to[key] - f.from[key]) * s;
     f.snap = true;
-    const other = f === player ? foe : player;
-    if (k < 1) move(f, gap(f, other) > 1.35 ? dirTo(f, other) : new THREE.Vector3(), 2.6, dt);
-    if (!f.landed && k >= 0.6) { f.landed = true; resolveHit(f, other); }
+    const other = f === player ? foe : f.aim || player;
+    if (k < 1 && other.state !== 'dead') move(f, gap(f, other) > 1.35 ? dirTo(f, other) : new THREE.Vector3(), 2.6, dt);
+    if (!f.landed && k >= 0.6) { f.landed = true; f === player ? Battle.playerStrikes() : Battle.strikes(f); }
     if (f.state === 'strike' && f.t >= 0.17) set(f, 'recover');
   } else if (f.state === 'recover') {
     f.target = POSE[cut];
@@ -339,11 +289,11 @@ function updatePlayer(dt) {
   const blocking = keys.KeyK || mouseBlock;
   p.blockAge += dt;
 
-  if (p.state === 'dead') return;
+  if (p.state === 'dead') { p.t += dt; return; }
   if (Shop.mounted) {   // no sword work from the saddle
     const gallop = keys.ShiftLeft || keys.ShiftRight;
     set(p, 'idle');
-    move(p, dir, gallop ? 15 : 7.5, dt);
+    move(p, dir, (gallop ? 15 : 7.5) * Shop.pace, dt);
     p.stam = Math.min(100, p.stam + 30 * dt);
     return;
   }
@@ -361,65 +311,17 @@ function updatePlayer(dt) {
   if (p.state === 'block' && !blocking) set(p, 'idle');
 
   const run = !duel && (keys.ShiftLeft || keys.ShiftRight);
-  if (p.state === 'idle') move(p, dir, duel ? 3.4 : run ? 9 : 4.8, dt);
+  if (p.state === 'idle') move(p, dir, duel ? 3.4 : (run ? 9 : 4.8) * Gear.run(), dt);
   else if (p.state === 'block') move(p, dir, 1.4, dt);
-  if (p.state === 'idle' || p.state === 'dodge') p.stam = Math.min(100, p.stam + 30 * dt);
-  if (p.state === 'block') p.stam = Math.min(100, p.stam + 8 * dt);
-}
-
-function updateFoe(dt) {
-  const f = foe, d = f.data;
-  if (d.pvp) return Net.watchDuel();
-  if (f.state === 'dead') {
-    f.next -= dt;
-    if (f.next <= 0 && !over) {
-      if (d.quest) return Quests.foeDown();
-      spawnFoe(foeIndex + 1);
-      player.hp = Math.min(player.maxHp, player.hp + 45);
-      say(foe.data.name, 2);
-    }
-    return;
-  }
-  if (player.state === 'dead') return;
-  const dist = gap(f, player), to = dirTo(f, player);
-  if (!duel) {
-    f.hp = f.maxHp;
-    const home = new THREE.Vector3(d.at[0], 0, d.at[1]).sub(f.model.root.position);
-    if (dist < 9 && clearBetween(f, player)) { duel = true; aiWait = 1.2; say(d.name, 1.6); }
-    else if (home.length() > 0.3 && f.state === 'idle') move(f, home, d.speed, dt);
-    return;
-  }
-  if (dist > 20) { duel = false; say('You got away', 1.2); return; }
-
-  if (f.state === 'block' && f.t > 0.55) set(f, 'idle');
-  if (f.state !== 'idle') return;
-
-  // react to the player's swing by raising the shield
-  if (player.state === 'wind' && player.t < dt * 1.5 && dist < 2.4 && Math.random() < d.guard) return set(f, 'block');
-
-  aiWait -= dt;
-  if (dist > 1.75) move(f, to, d.speed, dt);
-  else if (dist < 1.05) move(f, to.negate(), d.speed * 0.7, dt);
-  else {
-    if (Math.random() < dt * 0.6) strafe = -strafe;
-    move(f, new THREE.Vector3(to.z * strafe, 0, -to.x * strafe), d.speed * 0.35, dt);
-  }
-  if (aiWait <= 0 && dist < 1.95) {
-    f.combo = Math.floor(rand(0, d.combo));
-    attack(f, Math.floor(rand(0, 3)));
-    aiWait = rand(d.pause[0], d.pause[1]);
-  }
+  if (p.state === 'idle' || p.state === 'dodge') p.stam = Math.min(100, p.stam + 30 * Gear.recover() * dt);
+  if (p.state === 'block') p.stam = Math.min(100, p.stam + 8 * Gear.recover() * dt);
 }
 
 function keepApart() {
-  const a = player.model.root.position, b = foe.model.root.position;
-  if (foe.state !== 'dead' && player.state !== 'dead') {
-    const d = new THREE.Vector3().subVectors(a, b).setY(0), len = d.length();
-    if (len < 0.85 && len > 0.001) { d.multiplyScalar((0.85 - len) / len / 2); a.add(d); b.sub(d); }
-  }
-  pushOut(a, 0.36);
-  pushOut(b, 0.36);
-  for (const p of [a, b]) { p.x = clamp(p.x, -215, 215); p.z = clamp(p.z, -215, 215); p.y = height(p.x, p.z); }
+  const p = player.model.root.position;
+  pushOut(p, 0.36);
+  if (!Homes.inside) { p.x = clamp(p.x, -LIMIT, LIMIT); p.z = clamp(p.z, -LIMIT, LIMIT); }
+  p.y = height(p.x, p.z);
 }
 function clearBetween(f, g) {
   const a = f.model.root.position, b = g.model.root.position, p = new THREE.Vector3();
@@ -429,16 +331,12 @@ function clearBetween(f, g) {
 
 function face(f, other, dt) {
   if (f.state === 'dead' || f.state === 'strike') return;
-  let d;
-  if (duel) d = dirTo(f, other);
-  else if (f === player) d = f.heading;
-  else d = gap(f, other) < 14 ? dirTo(f, other) : new THREE.Vector3(Math.sin(f.data.yaw), 0, Math.cos(f.data.yaw));
+  const d = duel ? dirTo(f, other) : f.heading;
   if (!d) return;
   const want = Math.atan2(d.x, d.z);
   let diff = want - f.model.root.rotation.y;
   diff = Math.atan2(Math.sin(diff), Math.cos(diff));
-  const turn = f === player ? 14 : f.state === 'wind' ? 3 : 8;
-  f.model.root.rotation.y += diff * Math.min(1, turn * dt);
+  f.model.root.rotation.y += diff * Math.min(1, 14 * dt);
 }
 
 /* ---------- the streak a blade leaves ---------- */
@@ -455,7 +353,7 @@ function makeTrail() {
   scene.add(m);
   return { mesh: m, points: [] };
 }
-const trails = [makeTrail(), makeTrail()];
+const myTrail = makeTrail();
 function updateTrail(tr, f) {
   const live = f.state === 'strike' || (f.state === 'recover' && f.t < 0.05);
   if (live) {
@@ -503,8 +401,8 @@ function star(g, x, y, r) {
   g.fill(); g.stroke();
 }
 const VIEWS = {   // left, top, size in world units, and the names to show
-  1: { x: -112, z: -106, size: 208, title: 'Jerusalem', names: ["David's Gate", 'Tower of David', 'Church of the Holy Sepulchre', "Patriarch's Pool", 'Triple Market', 'Dome of the Rock', 'Al-Aqsa Mosque', 'Golden Gate', "St Stephen's Gate", 'Jehoshaphat Gate', 'Zion Gate'] },
-  2: { x: -220, z: -220, size: 440, title: 'Around Jerusalem', names: ['Mamilla Pool', 'Caravanserai', "St Stephen's Church", 'Gethsemane', 'Tomb of the Virgin', 'Mount of Olives', "Absalom's Pillar", 'Pool of Siloam', 'Mount Zion'] },
+  1: { x: -205, z: -215, size: 325, title: 'Jerusalem', names: ["David's Gate", 'Tower of David', 'Church of the Holy Sepulchre', "Patriarch's Pool", 'Triple Market', 'Dome of the Rock', 'Al-Aqsa Mosque', 'Golden Gate', "St Stephen's Gate", 'Jehoshaphat Gate', 'Zion Gate', 'Bezetha', 'Armenian Quarter'] },
+  2: { x: -500, z: -500, size: 1000, title: 'The Kingdom', names: ['Mount of Olives', 'Caravanserai', 'Bethlehem', 'Bethany', 'Red Ascent', 'Jericho', 'River Jordan', 'Ein Karem', 'Belmont Castle', 'Northern Inn', 'Horns of Hattin', "Saladin's Camp", 'Desert Monastery'] },
 };
 const NUDGE = {
   "David's Gate": [62, -22], 'Golden Gate': [-42, 40], 'Dome of the Rock': [-10, -62], 'Triple Market': [62, 26], 'Church of the Holy Sepulchre': [-6, -14], "Patriarch's Pool": [0, 30], "St Stephen's Gate": [0, 34], 'Jehoshaphat Gate': [-62, -26], 'Zion Gate': [0, -18],
@@ -521,14 +419,22 @@ function label(m, text, x, y, size = 19) {
   m.strokeText(text, x, y);
   m.fillText(text, x, y);
 }
+function storyMark(g, x, y, r) {
+  g.fillStyle = '#2c5f9e'; g.strokeStyle = '#ffe2a0'; g.lineWidth = r * 0.18;
+  g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = '#fff'; g.font = `bold ${r * 1.35}px Georgia`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('S', x, y + r * 0.08);
+}
 function drawMaps() {
-  const p = player.model.root.position, f = foe.model.root.position, heading = player.model.root.rotation.y;
-  const [px, py] = toMap(p.x, p.z), [fx, fy] = toMap(f.x, f.z);
+  const p = player.model.root.position, heading = player.model.root.rotation.y;
+  const [px, py] = toMap(p.x, p.z);
+  const enemies = Battle.list.filter(f => f.state !== 'dead').map(f => f.model.root.position);
   const g = mini.getContext('2d'), view = 70 * MAP.scale, s = mini.width / view;
   g.fillStyle = '#c9ae80';
   g.fillRect(0, 0, mini.width, mini.height);
   g.drawImage(mapImage, -(px - view / 2) * s, -(py - view / 2) * s, mapImage.width * s, mapImage.height * s);
-  if (foe.state !== 'dead') {
+  for (const f of enemies) {
+    const [fx, fy] = toMap(f.x, f.z);
     const dx = (fx - px) * s, dy = (fy - py) * s, far = Math.hypot(dx, dy), max = mini.width / 2 - 12;
     const k = far > max ? max / far : 1;   // pin to the rim when out of view
     dot(g, mini.width / 2 + dx * k, mini.height / 2 + dy * k, 7);
@@ -543,10 +449,17 @@ function drawMaps() {
     const k = far > max ? max / far : 1;
     friend(g, mini.width / 2 + dx * k, mini.height / 2 + dy * k, 7);
   }
+  const story = Story.marker();
+  if (story) {
+    const [qx, qy] = toMap(...story), dx = (qx - px) * s, dy = (qy - py) * s, far = Math.hypot(dx, dy), max = mini.width / 2 - 14;
+    const k = far > max ? max / far : 1;
+    storyMark(g, mini.width / 2 + dx * k, mini.height / 2 + dy * k, 12);
+  }
   marker(g, mini.width / 2, mini.height / 2, 11, heading);
 
   full.style.display = mapOpen ? 'block' : 'none';
-  mini.style.visibility = $('msg').style.visibility = mapOpen ? 'hidden' : 'visible';
+  $('msg').style.visibility = mapOpen ? 'hidden' : 'visible';
+  mini.style.visibility = mapOpen || Homes.inside ? 'hidden' : 'visible';
   if (!mapOpen) return;
   const v = VIEWS[mapOpen], m = full.getContext('2d'), k = full.width / v.size;
   const on = (x, z) => [(x - v.x) * k, (z - v.z) * k];
@@ -557,12 +470,23 @@ function drawMaps() {
     const [x, y] = on(...l.at), [ox, oy] = NUDGE[l.name] || [0, 0];
     label(m, l.name, x + ox, y + oy);
   }
-  if (mapOpen === 2) label(m, 'JERUSALEM', ...on(-4, -4), 30);
-  if (foe.state !== 'dead') dot(m, ...on(f.x, f.z), 11);
+  if (mapOpen === 2) label(m, 'JERUSALEM', ...on(-30, -40), 30);
+  for (const h of Homes.houses) {
+    const [x, y] = on(h.x, h.z), own = !!Homes.mine(h.id), s = own ? 12 : 9;
+    m.fillStyle = own ? '#2f7a3a' : '#c8901c';
+    m.strokeStyle = '#2a1a08'; m.lineWidth = 2.5;
+    m.beginPath();   // a little house
+    m.moveTo(x - s, y - s * 0.1); m.lineTo(x, y - s); m.lineTo(x + s, y - s * 0.1); m.lineTo(x + s * 0.7, y - s * 0.1);
+    m.lineTo(x + s * 0.7, y + s * 0.8); m.lineTo(x - s * 0.7, y + s * 0.8); m.lineTo(x - s * 0.7, y - s * 0.1);
+    m.closePath(); m.fill(); m.stroke();
+    if (own) label(m, 'Home', x, y + 24, 16);
+  }
+  for (const f of enemies) dot(m, ...on(f.x, f.z), 11);
   for (const at of Quests.offers()) label(m, '!', ...on(...at).map((v, i) => v + (i ? -14 : 0)), 34);
   for (const at of Quests.targets()) star(m, ...on(...at), 17);
   if (mapOpen === 1) label(m, 'Horse dealer', ...on(PEOPLE.dealer.at[0] + 4, PEOPLE.dealer.at[1] + 7), 17);
-  if (Shop.has('horse') && !Shop.mounted) label(m, 'Horse', ...on(Shop.horse.root.position.x, Shop.horse.root.position.z), 17);
+  if (Shop.hasMount && !Shop.mounted) label(m, 'Horse', ...on(Shop.horse.root.position.x, Shop.horse.root.position.z), 17);
+  if (story) storyMark(m, ...on(...story), 19);
   for (const at of Net.positions()) friend(m, ...on(at.x, at.z), 12);
   marker(m, ...on(p.x, p.z), 18, heading);
   label(m, v.title, full.width / 2, full.height - 20, 28);
@@ -575,6 +499,7 @@ function drawMaps() {
 let placeNow = null, placeTimer = 0;
 function updatePlace(dt) {
   const p = player.model.root.position;
+  if (Homes.inside) { $('place').style.opacity = 0; return; }
   let best = null, bd = 1;
   for (const l of LANDMARKS) {
     const d = Math.hypot(p.x - l.at[0], p.z - l.at[1]) / l.r;
@@ -598,16 +523,18 @@ function step(dt) {
   if (msgTimer > 0 && (msgTimer -= dt) <= 0) $('msg').style.opacity = 0;
 
   if (running && !mapOpen && !Quests.talking) {
-    player.moving = 0; foe.moving = 0;
+    player.moving = 0;
+    Battle.target();
+    Gear.tick(dt);
     updatePlayer(dt);
-    updateFoe(dt);
     animate(player, dt);
-    if (!foe.data.pvp) animate(foe, dt);
     face(player, foe, dt);
-    if (!foe.data.pvp) face(foe, player, dt);
+    Battle.update(dt);
+    Net.watchDuel();
     keepApart();
     updatePlace(dt);
     Quests.update(dt);
+    Story.update(dt);
     wantAttack = wantDodge = false;
   }
   if (!mapOpen) {
@@ -618,17 +545,10 @@ function step(dt) {
     pushOut(p, 0.36);
     p.y = height(p.x, p.z);
   }
-  for (const f of foe.data.pvp ? [player] : [player, foe]) {
-    applyPose(f, dt);
-    const b = f.model.body;
-    if (f.state === 'dead') {
-      const k = Math.min(1, f.t / 0.7);
-      b.rotation.x = -1.5 * k * k;
-      b.position.y = 0.2 * k * k;
-    }
-  }
-  updateTrail(trails[0], player);
-  updateTrail(trails[1], foe);
+  if (player.state === 'dead') { if (!running || mapOpen) player.t += dt; fall(player); }
+  applyPose(player, dt);
+  updateTrail(myTrail, player);
+  Battle.draw(dt);
 
   for (let i = sparks.length - 1; i >= 0; i--) {
     const s = sparks[i];
@@ -640,7 +560,8 @@ function step(dt) {
   const a = player.model.root.position, b = foe.model.root.position;
   let want, look;
   const tall = camera.aspect < 1;
-  if (duel) {
+  if (Homes.inside) ({ want, look } = Homes.view(a));
+  else if (duel) {
     const fwd = new THREE.Vector3().subVectors(b, a).setY(0).normalize();
     const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
     want = a.clone().addScaledVector(fwd, tall ? -5.8 : -3.9).addScaledVector(right, 1.5).setY(a.y + 2.8);
@@ -660,7 +581,7 @@ function step(dt) {
   // never let a wall get between you and the camera
   const head = a.clone().setY(a.y + 1.7), probe = new THREE.Vector3();
   let reach = 1;
-  for (let i = 1; i <= 20; i++) {
+  for (let i = 1; i <= 20 && !Homes.inside; i++) {
     if (insideSolid(probe.copy(head).lerp(want, i / 20), 0.35)) { reach = Math.max(0.2, (i - 1) / 20); break; }
   }
   if (reach < 1) { want.lerpVectors(head, want, reach); want.y += (1 - reach) * 1.2; }
@@ -680,9 +601,14 @@ function step(dt) {
   $('youHp').style.width = 100 * player.hp / player.maxHp + '%';
   $('youSt').style.width = player.stam + '%';
   $('foeHp').style.width = 100 * foe.hp / foe.maxHp + '%';
+  const others = duel && !Net.dueling ? Battle.engaged - 1 : 0;
+  const label = foe.data.name + (others > 0 ? `  (+${others} more, Tab to switch)` : '');
+  if ($('foeName').textContent !== label) $('foeName').textContent = label;
   $('foeHud').style.display = duel ? 'block' : 'none';
   if (!mapOpen && !Quests.talking) Shop.update(dt);
+  Homes.update();
   Quests.draw(dt);
+  Story.draw();
   Sound.update(dt);
   Net.update(dt);
   drawMaps();
@@ -693,7 +619,7 @@ function frame(now) {
   const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
   last = now;
   step(dt);
+  sky.position.copy(camera.position);
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);

@@ -1,8 +1,8 @@
 'use strict';
 /* RailMaps Studio accounts: the same name and PIN as the Play Chip Casino, which keeps them.
    Signing in is optional. When signed in, your character and quests follow you to any computer. */
-(() => {
-  const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
+const Studio = (() => {
+  const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname) || location.hostname.endsWith('.localhost');
   const STUDIO = LOCAL ? 'http://127.0.0.1:8797' : 'https://casino-game-x5ud.onrender.com';
   const ACCOUNT = 'railmaps-account';   // { name, key, synced, owner }
   const el = id => document.getElementById(id);
@@ -30,6 +30,15 @@
     if (!session && a.name && !el('accUser').value) el('accUser').value = a.name;
   }
 
+  function nameKnight() {
+    const name = accountName();
+    if (!name) return;
+    choice.name = name;
+    if (localStorage.getItem(SAVE_KEY)) localStorage.setItem(SAVE_KEY, JSON.stringify(choice));
+    el('youName').textContent = name;
+    if (creating) { el('name').value = name; el('name').readOnly = true; }
+  }
+
   async function signIn(name, pin) {
     if (busy) return;
     busy = true;
@@ -51,6 +60,7 @@
       a.synced = keep ? (server ? text(server) : null) : text(progress());
       write(a);
       if (reload) { session = null; return location.reload(); }
+      nameKnight();
       show(data.kept || LOCAL ? '' : 'The server is not keeping accounts permanently yet.');
       await save();
     } catch {
@@ -79,6 +89,16 @@
     location.reload();
   }
 
+  // playing together: who is online, friends and invitations
+  async function call(body) {
+    if (!session) return null;
+    try {
+      const reply = await post('/api/studio/play', { session, game: 'jerusalem', ...body });
+      if (reply.status === 401) { session = null; signIn(read().name, ''); return null; }   // the server restarted
+      return reply;
+    } catch { return null; }
+  }
+
   el('accForm').addEventListener('submit', e => { e.preventDefault(); signIn(el('accUser').value, el('accPin').value); });
   el('accOut').onclick = signOut;
   for (const id of ['accUser', 'accPin']) el(id).addEventListener('keydown', e => e.stopPropagation());   // typing is not playing
@@ -87,4 +107,5 @@
   show();
   const a = read();
   if (a.name && a.key) signIn(a.name, '');
+  return { call, get signedIn() { return !!session; } };
 })();

@@ -10,13 +10,13 @@ const PEOPLE = {
   thomas: { name: 'Brother Thomas', at: [-38, -6], face: 0, role: 'scholar', faith: 'christian' },
   marta:  { name: 'Marta the shepherd', at: [-37, 112], face: Math.PI / 2, role: 'woman', faith: 'christian' },
   keeper: { name: 'The keeper of the tomb', at: [110, -50.5], face: 0, role: 'scholar', faith: 'christian' },
-  yusuf:  { name: 'Yusuf the caravan master', at: [-148, 41], face: Math.PI, role: 'merchant', faith: 'muslim' },
+  yusuf:  { name: 'Yusuf the caravan master', at: [-233, 41], face: Math.PI, role: 'merchant', faith: 'muslim' },
   hadiya: { name: 'Hadiya', at: [40, 25], face: -Math.PI / 2, role: 'woman', faith: 'muslim' },
   miriam: { name: 'Miriam the healer', at: [18.5, 22], face: -Math.PI / 2, role: 'woman', faith: 'jewish' },
   natan:  { name: 'Natan the baker', at: [-9, 30], face: -Math.PI / 2, role: 'merchant', faith: 'jewish' },
-  agnes:  { name: 'Sister Agnes', at: [10, -126], face: 0, role: 'scholar', faith: 'christian' },
+  agnes:  { name: 'Sister Agnes', at: [10, -226], face: 0, role: 'scholar', faith: 'christian' },
   aymar:  { name: 'Aymar the king’s chamberlain', at: [-80, 6], face: 0, role: 'merchant', faith: 'christian' },
-  idris:  { name: 'Idris the miller', at: [-46, -116], face: Math.PI / 2, role: 'townsman', faith: 'muslim' },
+  idris:  { name: 'Idris the miller', at: [-46, -216], face: Math.PI / 2, role: 'townsman', faith: 'muslim' },
   eli:    { name: 'Eli the scribe', at: [18.5, 38], face: -Math.PI / 2, role: 'scholar', faith: 'jewish' },
 };
 for (const p of Object.values(PEOPLE)) p.body = folkAt(p.at[0], p.at[1], p.face, p.role, p.faith);
@@ -54,7 +54,7 @@ const QUESTS = [
   { id: 'thieves', from: 'yusuf', title: 'Thieves on the Jaffa road', pay: 60,
     offer: 'Two thieves wait on the western road and strip every traveller who comes up from Jaffa. My camels cannot go until they are gone. You look as if you can use that sword.',
     stages: [
-      { fight: [thief(-184, 7, 'Road Thief'), thief(-196, 2, 'Second Thief')], goal: 'Drive off the thieves far along the Jaffa road' },
+      { fight: [thief(-290, 12, 'Road Thief'), thief(-301, 4, 'Second Thief')], goal: 'Drive off the thieves far along the Jaffa road' },
       { talk: 'yusuf', goal: 'Return to Yusuf at the caravanserai', say: 'The road is open! My caravan leaves at dawn, and you have earned your share.' },
     ] },
   { id: 'herbs', from: 'miriam', title: 'Herbs from the mountain', pay: 35,
@@ -72,19 +72,19 @@ const QUESTS = [
   { id: 'wax', from: 'thomas', title: 'Candles for Easter', pay: 35,
     offer: 'Easter comes and the Sepulchre is short of candles. The hives in the northern fields should give us wax. Bring me three combs.',
     stages: [
-      { take: [[40, -108], [62, -112], [55, -137]], kind: 'sack', goal: 'Collect wax in the fields north of the city', say: 'You wrapped up a comb of wax.' },
+      { take: [[40, -208], [62, -212], [55, -237]], kind: 'sack', goal: 'Collect wax in the fields north of the city', say: 'You wrapped up a comb of wax.' },
       { talk: 'thomas', goal: 'Bring the wax to Brother Thomas', say: 'Enough to light the whole rotunda. Thank you.' },
     ] },
   { id: 'ring', from: 'hadiya', title: 'The ring at Mamilla', pay: 30,
     offer: 'I washed linen at the Mamilla Pool and came home without my wedding ring. It must be lying by the water, west of the walls.',
     stages: [
-      { take: [[-150, -6]], kind: 'ring', goal: 'Search the south bank of the Mamilla Pool', say: 'A ring, half hidden in the dust.' },
+      { take: [[-240, -14]], kind: 'ring', goal: 'Search the south bank of the Mamilla Pool', say: 'A ring, half hidden in the dust.' },
       { talk: 'hadiya', goal: 'Return the ring to Hadiya', say: 'My ring! I had given up hope. You are an honest one.' },
     ] },
   { id: 'bales', from: 'yusuf', title: 'Bales along the road', pay: 35,
     offer: 'A camel broke its straps and scattered my cloth along the Jaffa road. Three bales. Gather them before someone else does.',
     stages: [
-      { take: [[-178, 14], [-201, -7], [-162, -1]], kind: 'sack', goal: 'Gather the bales along the Jaffa road', say: 'You shouldered a bale.' },
+      { take: [[-268, 16], [-300, -7], [-246, -1]], kind: 'sack', goal: 'Gather the bales along the Jaffa road', say: 'You shouldered a bale.' },
       { talk: 'yusuf', goal: 'Bring the bales back to Yusuf', say: 'All three, and dry. You save me a month of profit.' },
     ] },
   { id: 'medicine', from: 'miriam', title: 'Medicine for two doors', pay: 35,
@@ -97,7 +97,7 @@ const QUESTS = [
     offer: 'My oven is hot and my bins are empty. Idris grinds barley and wheat north of the walls. Ask him for my order.',
     stages: [
       { talk: 'idris', goal: 'Ask Idris for flour, north of the city', say: 'Natan’s order? Two sacks. I left them drying at the edge of the field.' },
-      { take: [[-52, -112], [-86, -110]], kind: 'sack', goal: 'Pick up the flour at the edge of the western field', say: 'A heavy sack of flour.' },
+      { take: [[-52, -212], [-86, -210]], kind: 'sack', goal: 'Pick up the flour at the edge of the western field', say: 'A heavy sack of flour.' },
       { talk: 'natan', goal: 'Carry the flour to Natan', say: 'Now the street will smell as it should.' },
     ] },
   { id: 'rustlers', from: 'marta', title: 'Rustlers in the night', pay: 55,
@@ -109,7 +109,7 @@ const QUESTS = [
   { id: 'barley', from: 'idris', title: 'Swords in the barley', pay: 70,
     offer: 'Three brigands camp beyond my western field and take a sack in every four. My sons want to fight them. Better you than my sons.',
     stages: [
-      { fight: [foeLike(-84, -137, 'Field Brigand'), foeLike(-94, -126, 'Second Brigand'), foeLike(-100, -142, 'Brigand Captain', 1)], goal: 'Clear the brigands west of the northern fields' },
+      { fight: [foeLike(-84, -237, 'Field Brigand'), foeLike(-94, -226, 'Second Brigand'), foeLike(-100, -242, 'Brigand Captain', 1)], goal: 'Clear the brigands west of the northern fields' },
       { talk: 'idris', goal: 'Return to Idris', say: 'My sons are disappointed and my wife is delighted. Here.' },
     ] },
   { id: 'pilgrims', from: 'agnes', title: 'Lost pilgrims', pay: 55,
@@ -168,13 +168,14 @@ function makeLamb(x, z) {
 }
 
 /* ---------- progress ---------- */
+const spotSources = [];   // other things F can do: each returns [{ x, z, r, label, act }]
 const Quests = (() => {
-  let done = [], silver = 0, owned = [];
-  try { ({ done = [], silver = 0, owned = [] } = JSON.parse(localStorage.getItem(QUEST_KEY)) || {}); } catch (e) { /* fresh start */ }
-  let quest = null, stage = 0, items = [], followers = [], given = [], fights = 0, stash = null;
+  let done = [], silver = 0, owned = [], store = {};   // store: what you wear and carry, your houses, the story
+  try { ({ done = [], silver = 0, owned = [], store = {} } = JSON.parse(localStorage.getItem(QUEST_KEY)) || {}); } catch (e) { /* fresh start */ }
+  let quest = null, stage = 0, items = [], followers = [], given = [], fights = 0, fighting = false;
   let talking = false, near = null, spin = 0, shown = '';
 
-  const save = () => { try { localStorage.setItem(QUEST_KEY, JSON.stringify({ done, silver, owned })); } catch (e) { /* private window */ } };
+  const save = () => { try { localStorage.setItem(QUEST_KEY, JSON.stringify({ done, silver, owned, store })); } catch (e) { /* private window */ } };
   const now = () => quest && quest.stages[stage];
   const found = () => followers.filter(l => l.following).length;
   const nextFrom = id => QUESTS.find(q => q.from === id && !done.includes(q.id));   // one errand at a time from each person
@@ -186,15 +187,7 @@ const Quests = (() => {
     for (const l of followers) scene.remove(l.mesh);
     items = []; followers = [];
   }
-  function endFight() {   // put the hunted swordsman back
-    if (!stash) return;
-    scene.remove(foe.model.root);
-    ({ foe } = stash);
-    foe.model.root.visible = stash.visible;
-    $('foeName').textContent = foe.data.name;
-    stash = null;
-    duel = false;
-  }
+  function endFight() { Battle.clear('quest'); fighting = false; }
   function begin(n) {
     stage = n;
     const s = now();
@@ -216,10 +209,17 @@ const Quests = (() => {
   }
   function drop() { endFight(); clearThings(); quest = null; }
   function restart() { endFight(); clearThings(); if (quest) begin(stage); }   // after a fall, try the step again
+  function hide() { endFight(); clearThings(); }   // while you help somebody else with theirs
+  function extras() {   // what companions need to see of this errand
+    const s = now();
+    return [...items.map(it => ({ id: `q:${quest.id}.${stage}.${it.at}`, k: 'item', kind: s.kind, x: it.at[0], z: it.at[1] })),
+      ...followers.map((l, i) => ({ id: `q:${quest.id}.${stage}.f${i}`, k: l.person ? 'person' : 'lamb', role: 'pilgrim', faith: 'christian', x: l.mesh.position.x, z: l.mesh.position.z, ry: l.mesh.rotation.y }))];
+  }
   function advance() {
     if (stage + 1 < quest.stages.length) return begin(stage + 1);
     done.push(quest.id);
     silver += quest.pay;
+    Net.reward(quest.pay);
     player.hp = player.maxHp;
     say(done.length === QUESTS.length ? 'Every errand is done' : `${quest.title}: done  +${quest.pay} silver`, 3);
     save();
@@ -251,6 +251,7 @@ const Quests = (() => {
     t.rotation.y = Math.atan2(player.model.root.position.x - t.position.x, player.model.root.position.z - t.position.z);
     if (s && s.talk === id) {
       if (s.needFollowers && followers.some(l => l.mesh.position.distanceTo(t.position) > 9)) return show(who.name, 'I do not see all three yet. Give them a moment to catch up.', [['Wait for them']]);
+      Net.tell(who.name, s.say);
       return show(who.name, s.say, [['Farewell', advance]]);
     }
     if (s && s.each && s.each[id] && !given.includes(id)) {
@@ -267,20 +268,21 @@ const Quests = (() => {
       : later ? `I have a weighty matter, but not for a stranger. Serve the people of this city first. (${done.length} of ${later.needs} errands done.)`
       : 'Peace be with you, traveller.', [['Farewell']]);
   }
-  const canTalk = id => (now() && (now().talk === id || (now().each && now().each[id] && !given.includes(id)))) || open(id) || locked(id) || (quest && quest.from === id) || !!PEOPLE[id].stock;
+  const canTalk = id => Net.guest ? !!PEOPLE[id].stock : (now() && (now().talk === id || (now().each && now().each[id] && !given.includes(id)))) || open(id) || locked(id) || (quest && quest.from === id) || !!PEOPLE[id].stock;
 
   /* ---------- where to go ---------- */
   function targets() {   // places for the gold markers
+    if (Net.guest) return Net.gold;
     const s = now();
     if (!s) return [];
     if (s.talk) return [PEOPLE[s.talk].at];
     if (s.each) return Object.keys(s.each).filter(id => !given.includes(id)).map(id => PEOPLE[id].at);
     if (s.take) return items.map(i => i.at);
     if (s.follow) return followers.filter(l => !l.following).map(l => [l.mesh.position.x, l.mesh.position.z]);
-    if (s.fight) return stash ? [] : [s.fight[fights].at];
+    if (s.fight) return fighting ? [] : [s.fight[0].at];
     return [];
   }
-  const offers = () => Object.keys(PEOPLE).filter(id => open(id)).map(id => PEOPLE[id].at);
+  const offers = () => Net.guest ? [] : Object.keys(PEOPLE).filter(id => open(id)).map(id => PEOPLE[id].at);
 
   function goal() {
     const s = now();
@@ -294,16 +296,17 @@ const Quests = (() => {
 
   /* ---------- every frame ---------- */
   function update(dt) {
+    if (Net.guest) return;
     const p = player.model.root.position, s = now();
     // pick things up
     if (s && s.take) for (let i = items.length - 1; i >= 0; i--) {
-      if (Math.hypot(p.x - items[i].at[0], p.z - items[i].at[1]) < 2.2) {
+      if (Net.near(...items[i].at, 2.2)) {
         scene.remove(items[i].mesh); items.splice(i, 1); say(s.say, 1.5);
         if (!items.length) { advance(); break; }
       }
     }
     // lambs and pilgrims walking home with you
-    for (let i = 0; i < followers.length; i++) {
+    for (let i = 0; i < followers.length && !Homes.inside; i++) {
       const l = followers[i], at = l.mesh.position;
       let d = Math.hypot(p.x - at.x, p.z - at.z), moving = 0;
       if (!l.following && d < 3) { l.following = true; say(l.person ? 'A pilgrim follows you' : 'A lamb follows you', 1.2); l.person ? Sound.talk() : Sound.bleat(); }
@@ -323,25 +326,17 @@ const Quests = (() => {
       if (l.person) swing(l.person, dt, moving * 0.45);
     }
     if (s && s.follow && followers.length && found() === followers.length) begin(stage + 1);
-    // quest fights take the place of the hunted swordsman for a while
-    if (s && s.fight && !stash && !duel && (foe.state !== 'dead' || storyDone)) {
-      const d = s.fight[fights];
-      if (Math.hypot(p.x - d.at[0], p.z - d.at[1]) < 22) {
-        stash = { foe, visible: foe.model.root.visible };
-        foe.model.root.visible = false;
-        foe = newFighter(d.look, d.hp, d.at[0], d.at[1]);
-        foe.data = d;
-        foe.model.root.rotation.y = d.yaw;
-        $('foeName').textContent = d.name;
-        aiWait = 1.5;
+    // the whole band is waiting when you get close
+    if (s && s.fight && !fighting && fights < s.fight.length) {
+      const first = s.fight[0];
+      if (Net.near(...first.at, 24)) {
+        fighting = true;
+        for (const d of s.fight.slice(fights)) Battle.spawn(d, { tag: 'quest', onDie: () => {
+          player.hp = Math.min(player.maxHp, player.hp + 25);
+          if (++fights >= s.fight.length) { fighting = false; advance(); }
+        } });
       }
     }
-  }
-  function foeDown() {
-    const s = now();
-    endFight();
-    player.hp = Math.min(player.maxHp, player.hp + 35);
-    if (s && s.fight && ++fights >= s.fight.length) advance();
   }
 
   function draw(dt) {   // gold markers, the talk prompt and the goal line
@@ -357,28 +352,36 @@ const Quests = (() => {
     });
     near = null;
     if (running && !duel && !talking && !mapOpen) {
+      let best = Infinity;
       for (const id in PEOPLE) {
-        const t = PEOPLE[id].body.root.position;
-        if (canTalk(id) && Math.hypot(t.x - p.x, t.z - p.z) < 3.4) near = id;
+        const t = PEOPLE[id].body.root.position, d = Math.hypot(t.x - p.x, t.z - p.z);
+        if (canTalk(id) && d < 3.4 && d < best) { best = d; near = { label: 'F: talk to ' + PEOPLE[id].name.replace(/^The /, 'the '), act: () => talk(id) }; }
+      }
+      for (const source of spotSources) for (const s of source()) {
+        const d = Math.hypot(s.x - p.x, s.z - p.z);
+        if (d < s.r && d < best) { best = d; near = s; }
       }
     }
     $('prompt').style.display = near ? 'block' : 'none';
-    if (near) $('prompt').textContent = 'F: talk to ' + PEOPLE[near].name.replace(/^The /, 'the ');
-    const hunt = storyDone ? 'The city is safe. Look for the gold markers.' : `Find the ${foe.data && !foe.data.quest && !foe.data.pvp ? foe.data.name.replace(/^The /, '') : FOES[foeIndex].name} ${FOES[foeIndex].where}`;
-    const text = goal() || hunt + (storyDone || done.length === QUESTS.length ? '' : '. Gold markers have work for you.');
+    if (near && $('prompt').textContent !== near.label) $('prompt').textContent = near.label;
+    const { hunt } = Battle;
+    const chase = hunt.done ? 'The city is safe. Look for the gold markers.' : `Find the ${hunt.def.name.replace(/^The /, '')} ${hunt.def.where}`;
+    const text = Net.goal || Story.goal() || goal() || chase + (hunt.done || done.length === QUESTS.length ? '' : '. Gold markers have work for you.');
     if (text !== shown) $('goal').textContent = shown = text;
     $('purse').textContent = silver ? silver + ' silver' : '';
   }
 
   return {
-    update, draw, foeDown, restart, close, show,
-    owns: k => owned.includes(k),
-    give(k) { owned.push(k); save(); },
+    update, draw, restart, close, show, hide, extras,
+    owns: k => owned.includes(k), save,
+    get store() { return store; },
+    give(k) { if (!owned.includes(k)) owned.push(k); save(); },
+    drop(k) { const i = owned.indexOf(k); if (i >= 0) owned.splice(i, 1); save(); },
     spend(n) { if (silver < n) return false; silver -= n; save(); return true; },
     earn(n) { silver += n; save(); }, targets, offers,
     get talking() { return talking; },
     get state() { return { quest: quest && quest.id, stage, done: [...done], silver }; },
-    interact() { if (near) talk(near); },
+    interact() { if (near && !talking) near.act(); },
   };
 })();
 

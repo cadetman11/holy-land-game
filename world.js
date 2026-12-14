@@ -19,7 +19,7 @@ renderer.toneMappingExposure = 1.05;
 document.body.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 900);
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 1500);
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
@@ -54,8 +54,11 @@ function makeSky() {
       }`,
   }));
 }
-scene.add(makeSky());
-scene.fog = new THREE.Fog(new THREE.Color(0.72, 0.5, 0.32), 70, 560);
+const sky = makeSky();
+sky.frustumCulled = false;
+sky.renderOrder = -1;   // drawn first, and kept around the camera
+scene.add(sky);
+scene.fog = new THREE.Fog(new THREE.Color(0.72, 0.5, 0.32), 90, 720);
 const pmrem = new THREE.PMREMGenerator(renderer);
 const envScene = new THREE.Scene();
 envScene.add(makeSky());
@@ -173,12 +176,16 @@ const KINDS = {
   gold:   { rough: 0.25, metal: 1 },
   water:  { rough: 0.08, metal: 0.7 },
 };
-const bins = {};
+const bins = {}, TILE = 170;
 function add(kind, geo, x, y, z, color = 0xffffff, ry = 0) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   if (ry) g.rotateY(ry);
   g.translate(x, y, z);
-  const b = bins[kind] || (bins[kind] = { pos: [], nor: [], uv: [], col: [] });
+  // one mesh per material per patch of land, so what is behind you is not drawn
+  g.computeBoundingBox();
+  const bb = g.boundingBox, tile = Math.floor((bb.min.x + bb.max.x) / 2 / TILE) + ',' + Math.floor((bb.min.z + bb.max.z) / 2 / TILE);
+  const key = kind + '|' + tile;
+  const b = bins[key] || (bins[key] = { kind, pos: [], nor: [], uv: [], col: [] });
   const p = g.attributes.position, n = g.attributes.normal, s = KINDS[kind].scale || 1, c = linear(color);
   for (let i = 0; i < p.count; i++) {
     const px = p.getX(i), py = p.getY(i), pz = p.getZ(i), nx = n.getX(i), ny = n.getY(i), nz = n.getZ(i);
@@ -192,15 +199,15 @@ function add(kind, geo, x, y, z, color = 0xffffff, ry = 0) {
   }
 }
 function finishGeometry() {
-  for (const kind in bins) {
-    const b = bins[kind], k = KINDS[kind], g = new THREE.BufferGeometry();
+  for (const key in bins) {
+    const b = bins[key], kind = b.kind, k = KINDS[kind], g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(b.nor, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
     g.setAttribute('color', new THREE.Float32BufferAttribute(b.col, 3));
     const opts = { vertexColors: true, roughness: k.rough, metalness: k.metal || 0, envMapIntensity: k.metal ? 1 : 0.25 };
     if (k.map) { opts.map = TEX[k.map]; opts.bumpMap = TEX[k.map]; opts.bumpScale = 0.04; }
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial(opts));
+    const m = new THREE.Mesh(g, k.material || (k.material = new THREE.MeshStandardMaterial(opts)));
     m.receiveShadow = true;
     m.castShadow = !['earth', 'paving', 'water'].includes(kind);
     scene.add(m);
@@ -213,11 +220,23 @@ const domeGeo = (r, n = 24) => new THREE.SphereGeometry(r, n, 12, 0, Math.PI * 2
 
 /* ---------- the lie of the land ---------- */
 const OLIVET = { x: 185, z: -15, r: 70, top: 14, h: 16 };
+const HILLS = [
+  OLIVET,
+  { x: 345, z: -405, r: 55, top: 10, h: 13 },    // the two Horns of Hattin
+  { x: 425, z: -385, r: 60, top: 12, h: 15 },
+  { x: -400, z: -235, r: 75, top: 26, h: 11 },   // the mound under Belmont castle
+];
 function height(x, z) {
-  const d = Math.hypot(x - OLIVET.x, (z - OLIVET.z) * 0.75);
-  const t = clamp((OLIVET.r - d) / (OLIVET.r - OLIVET.top), 0, 1);
-  return OLIVET.h * t * t * (3 - 2 * t);
+  let y = 0;
+  for (const o of HILLS) {
+    const d = Math.hypot(x - o.x, (z - o.z) * 0.75);
+    if (d >= o.r) continue;
+    const t = clamp((o.r - d) / (o.r - o.top), 0, 1);
+    y = Math.max(y, o.h * t * t * (3 - 2 * t));
+  }
+  return y;
 }
+const LIMIT = 495;   // the edge of the land you can walk
 
 /* ---------- solid things you cannot walk through ---------- */
 const solids = [];
@@ -248,22 +267,26 @@ function block(kind, x, z, w, h, d, color, ry = 0) {
 }
 
 /* ---------- the plan of the city ---------- */
-const WALL = [[-90, -60], [-8, -92], [80, -80], [84, 58], [30, 66], [-40, 90], [-74, 88], [-88, 2]];
+const WALL = [[-170, -70], [-170, -180], [-60, -200], [80, -178], [84, 58], [30, 66], [-40, 90], [-150, 92], [-176, 2]];
 function along(seg, t) {
   const a = WALL[seg], b = WALL[(seg + 1) % WALL.length];
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 }
 const GATES = [
-  { seg: 6, t: 0.88, name: "David's Gate", open: true },
-  { seg: 0, t: 0.93, name: "St Stephen's Gate", open: true },
-  { seg: 2, t: 0.28, name: 'Jehoshaphat Gate', open: true },
-  { seg: 2, t: 0.55, name: 'Golden Gate' },
-  { seg: 3, t: 0.75, name: "Tanners' Gate", open: true },
-  { seg: 4, t: 0.85, name: 'Zion Gate', open: true },
+  { seg: 7, t: 0.889, name: "David's Gate", open: true },
+  { seg: 2, t: 0.33, name: "St Stephen's Gate", open: true },
+  { seg: 3, t: 0.576, name: 'Jehoshaphat Gate', open: true },
+  { seg: 3, t: 0.737, name: 'Golden Gate' },
+  { seg: 4, t: 0.75, name: "Tanners' Gate", open: true },
+  { seg: 5, t: 0.85, name: 'Zion Gate', open: true },
 ];
 const STREETS = [
-  { from: [-90, 12.2], to: [20, 12], w: 7, name: 'David Street' },
-  { from: [-14, -90], to: [-14, 52], w: 7, name: 'Cardo' },
+  { from: [-174, 12.2], to: [20, 12], w: 7, name: 'David Street' },
+  { from: [-14, -192], to: [-14, 52], w: 7, name: 'Cardo' },
+  { from: [-110, -184], to: [-110, 84], w: 6, name: 'Street of the Armenians' },
+  { from: [-168, -112], to: [80, -112], w: 6, name: 'Bezetha Street' },
+  { from: [-168, -38], to: [-58, -38], w: 5, name: '' },
+  { from: [-168, 52], to: [-30, 52], w: 5, name: 'Smiths Street' },
   { from: [-14, -42], to: [81, -42], w: 6, name: "Jehoshaphat Street" },
   { from: [-30, 86], to: [-30, 12], w: 6, name: 'Zion Street' },
   { from: [-30, 52], to: [43, 52], w: 5, name: 'Tanners Street' },
@@ -271,7 +294,7 @@ const STREETS = [
   { from: [-60, -38], to: [-14, -38], w: 5, name: 'Patriarch Street' },
 ];
 const LANDMARKS = [
-  { name: "David's Gate", at: [-86, 12], r: 9, note: 'The pilgrim road from Jaffa enters the city here.' },
+  { name: "David's Gate", at: [-170, 12], r: 9, note: 'The pilgrim road from Jaffa enters the city here.' },
   { name: 'Tower of David', at: [-70, 27], r: 15, note: 'The citadel that guards the western wall.' },
   { name: 'Church of the Holy Sepulchre', at: [-38, -12], r: 20, note: 'Enlarged by the Crusaders and consecrated in 1149.' },
   { name: "Patriarch's Pool", at: [-62, -4], r: 10, note: 'A reservoir that waters the Christian quarter.' },
@@ -279,20 +302,33 @@ const LANDMARKS = [
   { name: 'Dome of the Rock', at: [50, -4], r: 24, note: 'Built about 691. The Crusaders call it the Temple of the Lord.' },
   { name: 'Al-Aqsa Mosque', at: [50, 37], r: 19, note: 'Headquarters of the Knights Templar in these years.' },
   { name: 'Golden Gate', at: [80, -4], r: 9, note: 'The sealed gate in the eastern wall.' },
-  { name: "St Stephen's Gate", at: [-14, -87], r: 9, note: 'The north road to Nablus and Damascus. Today, Damascus Gate.' },
+  { name: "St Stephen's Gate", at: [-14, -189], r: 9, note: 'The north road to Nablus and Damascus. Today, Damascus Gate.' },
   { name: 'Jehoshaphat Gate', at: [79, -42], r: 9, note: 'The way down to the Mount of Olives. Today, the Lions Gate.' },
   { name: 'Zion Gate', at: [-30, 83], r: 9, note: 'The southern way to Mount Zion.' },
 ];
 LANDMARKS.push(
-  { name: 'Mamilla Pool', at: [-150, -22], r: 24, note: 'A great reservoir on the road west of the city.' },
-  { name: 'Caravanserai', at: [-150, 46], r: 22, note: 'Caravans water their camels here before they enter.' },
-  { name: "St Stephen's Church", at: [8, -133], r: 17, note: 'Where Stephen, the first Christian martyr, is said to have died.' },
+  { name: 'Bezetha', at: [20, -140], r: 40, note: 'The new northern quarter, crowded with craftsmen.' },
+  { name: 'Armenian Quarter', at: [-130, 40], r: 34, note: 'Gardens and workshops in the western city.' },
+  { name: 'Mamilla Pool', at: [-240, -30], r: 24, note: 'A great reservoir on the road west of the city.' },
+  { name: 'Caravanserai', at: [-235, 46], r: 22, note: 'Caravans water their camels here before they enter.' },
+  { name: "St Stephen's Church", at: [8, -233], r: 17, note: 'Where Stephen, the first Christian martyr, is said to have died.' },
   { name: 'Gethsemane', at: [118, -27], r: 15, note: 'An olive garden at the foot of the Mount of Olives.' },
   { name: 'Tomb of the Virgin', at: [110, -55], r: 13, note: 'A church in the valley, kept by monks.' },
   { name: 'Mount of Olives', at: [185, -15], r: 28, note: 'Look back from the summit over the whole city.' },
   { name: "Absalom's Pillar", at: [110, 30], r: 18, note: 'Ancient tombs cut from the rock of the Kidron Valley.' },
   { name: 'Pool of Siloam', at: [58, 99], r: 15, note: 'Fed by a spring through an ancient tunnel.' },
   { name: 'Mount Zion', at: [-55, 116], r: 20, note: 'The Church of Saint Mary stands on the southern hill.' },
+  { name: 'Bethlehem', at: [-40, 345], r: 55, note: 'The Church of the Nativity draws pilgrims from every land.' },
+  { name: 'Bethany', at: [330, 35], r: 40, note: 'A village beyond the Mount of Olives, on the road to Jericho.' },
+  { name: 'Red Ascent', at: [420, -45], r: 40, note: 'A desert pass where robbers wait for travellers.' },
+  { name: 'Jericho', at: [430, 105], r: 45, note: 'The city of palms, below the hills.' },
+  { name: 'River Jordan', at: [478, 40], r: 30, note: 'Pilgrims bathe here.' },
+  { name: 'Ein Karem', at: [-400, 115], r: 45, note: 'A green village of springs and terraces.' },
+  { name: 'Belmont Castle', at: [-400, -235], r: 45, note: 'A Frankish fortress watching the western road.' },
+  { name: 'Northern Inn', at: [-35, -385], r: 35, note: 'The last water on the road to Nablus.' },
+  { name: 'Horns of Hattin', at: [385, -395], r: 75, note: 'Two dry hills above Galilee. Here the kingdom was lost in 1187.' },
+  { name: "Saladin's Camp", at: [255, -295], r: 45, note: 'The tents of the sultan of Egypt and Syria.' },
+  { name: 'Desert Monastery', at: [270, 320], r: 40, note: 'Monks have held these cliffs for seven hundred years.' },
 );
 const mapShapes = { houses: [], big: [], fields: [] };
 
@@ -313,7 +349,7 @@ function insideWalls(x, z) {
 const STONE = 0xe6cfa0, STONE2 = 0xd4b886, WOOD = 0x8a5c34;
 
 function buildGround() {
-  const land = new THREE.PlaneGeometry(900, 900);
+  const land = new THREE.PlaneGeometry(2000, 2000);
   land.rotateX(-Math.PI / 2);
   add('earth', land, 0, -0.03, 0, 0xc9a46c);
   // the beaten earth inside the walls
@@ -375,7 +411,7 @@ function buildWalls() {
     }
     piece(start, len);
     tower(p[0], p[1], 5.5, 11, a);
-    for (let d = 24; d < len - 16; d += 30) {
+    for (let d = 26; d < len - 16; d += 34) {
       const t = d / len;
       if (GATES.every(g => g.seg !== i || Math.abs(g.t - t) * len > 11)) tower(p[0] + dx * t, p[1] + dz * t, 4.2, 10, a);
     }
@@ -534,28 +570,44 @@ function house(x, z, w, d) {
   else if (roll < 0.5) add(kind, box(w * 0.45, 2, d * 0.45), x - w * 0.2, h + 1, z - d * 0.2, color);
   else if (roll < 0.62) add('cloth', box(w * 0.6, 0.06, d * 0.35), x, h + 1.5, z, [0xb8432f, 0xd8c9a0, 0x55707f][Math.floor(srand(0, 3))]);
   // doors, windows and shutters on every side
+  const doors = [];
   for (const [nx, nz, a, span, out] of [[0, 1, 0, w, d / 2], [0, -1, Math.PI, w, d / 2], [1, 0, Math.PI / 2, d, w / 2], [-1, 0, -Math.PI / 2, d, w / 2]]) {
     const put = (kindName, geo, off, y, depth, c) => add(kindName, geo, x + nx * (out + depth) + nz * off, y, z + nz * (out + depth) - nx * off, c, a);
     const at = srand(-span * 0.25, span * 0.25);
+    doors.push([x + nx * out + nz * at, z + nz * out - nx * at, nx, nz]);
     put('wood', box(1.1, 2, 0.12), at, 1, 0.02, 0x7a4c2a);
     put('stone', new THREE.TorusGeometry(0.66, 0.14, 5, 10, Math.PI), at, 2, 0.04, STONE2);
+    for (const k of [-1, 1]) put('stone', box(0.18, 2, 0.2), at + k * 0.66, 1, 0.05, STONE2);   // door posts
+    put('stone', box(1.5, 0.14, 0.45), at, 0.07, 0.2, STONE2);                                  // step
+    for (const y of [0.55, 1.45]) put('plain', box(1.02, 0.07, 0.03), at, y, 0.09, 0x2e2620);    // iron bands
+    put('gold', new THREE.TorusGeometry(0.08, 0.018, 5, 10), at + 0.3, 1.05, 0.11, 0x8a6a30);    // ring handle
+    if (srand() < 0.2) {   // a water jar by the door
+      put('plain', new THREE.SphereGeometry(0.24, 9, 7).scale(1, 1.3, 1), at + 1.15, 0.31, 0.3, 0xb0643a);
+      put('plain', cyl(0.11, 0.09, 0.14, 9), at + 1.15, 0.66, 0.3, 0x9a5430);
+    }
     for (let k = -1; k <= 1; k += 2) {
       if (srand() < 0.25) continue;
       const wx = k * span * 0.3, y = h - 1.3;
       put('plain', box(0.6, 0.85, 0.08), wx, y, 0.01, 0x2b1d14);
       put('stone', box(0.9, 0.14, 0.24), wx, y - 0.5, 0.08, STONE2);
+      put('stone', box(0.82, 0.16, 0.14), wx, y + 0.5, 0.05, STONE2);                            // lintel
+      put('wood', box(0.05, 0.85, 0.05), wx, y, 0.06, 0x6a4424);                                 // lattice
+      put('wood', box(0.6, 0.05, 0.05), wx, y, 0.06, 0x6a4424);
       if (srand() < 0.35) put('wood', box(0.3, 0.85, 0.07), wx + 0.47, y, 0.05, [0x3f6a6a, 0x8a4a2a, 0x5a7a3a][Math.floor(srand(0, 3))]);
     }
   }
-  mapShapes.houses.push({ x, z, w, d });
+  // corner stones, and the ends of the roof beams
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add('stone', box(0.34, h, 0.34), x + sx * (w / 2 - 0.13), h / 2, z + sz * (d / 2 - 0.13), STONE2);
+  for (let k = -w / 2 + 0.8; k < w / 2 - 0.5; k += 1.3) add('wood', box(0.16, 0.16, 0.34), x + k, h - 0.35, z + d / 2 + 0.12, 0x6a4424);
+  mapShapes.houses.push({ x, z, w, d, doors });
 }
 
 function buildHouses() {
   const reserved = [ // x1, z1, x2, z2
     [-54, -30, -20, 2], [-81, 16, -61, 38], [-70, -13, -54, 5], [16, -38, 84, 54],
-    [-24, -48, -4, 8],
+    [-24, -48, -4, 8], [-96, -2, -66, 24], [-150, -100, -122, -74], [30, -165, 62, -135],
   ];
-  for (let gx = -84; gx <= 80; gx += 8.6) for (let gz = -88; gz <= 86; gz += 8.6) {
+  for (let gx = -170; gx <= 80; gx += 8.6) for (let gz = -196; gz <= 88; gz += 8.6) {
     const x = gx + srand(-0.8, 0.8), z = gz + srand(-0.8, 0.8), w = srand(5.2, 7.6), d = srand(5.2, 7.6);
     const hw = w / 2, hd = d / 2;
     const corners = [[x - hw, z - hd], [x + hw, z - hd], [x - hw, z + hd], [x + hw, z + hd]];
@@ -565,6 +617,9 @@ function buildHouses() {
     if (STREETS.some(s => segDist(x, z, s.from, s.to) < s.w / 2 + Math.max(hw, hd) * 1.08)) continue;
     house(x, z, w, d);
   }
+  // gardens and a market square in the new quarters
+  for (const [x, z] of [[-142, -92], [-130, -82], [-144, -78], [-126, -94], [36, -158], [54, -142], [40, -140], [58, -160]]) olive(x, z, 1.3);
+  for (let x = -100; x <= -30; x += 8) { stall(x, -108.2, 1); }
   // market stalls on both sides of the two main streets
   for (let z = -46; z <= 4; z += 5) { if (Math.abs(z + 38) < 5 || Math.abs(z + 42) < 4) continue; stall(-18.4, z, 1); stall(-9.6, z, -1); }
   for (let z = 19; z <= 46; z += 7) { stall(-18.4, z, 1); stall(-9.6, z, -1); }
@@ -608,8 +663,8 @@ function olive(x, z, size) {
 
 function buildCountry() {
   // hills on the horizon, beyond where you can walk
-  for (let i = 0; i < 56; i++) {
-    const a = i / 56 * Math.PI * 2 + srand(-0.06, 0.06), r = srand(355, 430), size = srand(55, 100);
+  for (let i = 0; i < 90; i++) {
+    const a = i / 90 * Math.PI * 2 + srand(-0.04, 0.04), r = srand(740, 860), size = srand(90, 170);
     const hill = new THREE.SphereGeometry(size, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2);
     hill.scale(1, srand(0.14, 0.3), 1);
     add('earth', hill, Math.cos(a) * r, -1, Math.sin(a) * r, i % 2 ? 0xb89762 : 0xa89060);
@@ -619,16 +674,17 @@ function buildCountry() {
     && !WALL.some((p, k) => segDist(x, z, p, WALL[(k + 1) % WALL.length]) < 5)
     && !mapShapes.fields.some(f => Math.abs(x - f.x) < f.w / 2 + 2 && Math.abs(z - f.z) < f.d / 2 + 2)
     && !mapShapes.big.some(b => Math.hypot(x - b.x, z - b.z) < Math.max(b.w, b.d) / 2 + 4)
-    && !ROADS.some(r => segDist(x, z, r[0], r[1]) < 6);
-  for (let i = 0; i < 620; i++) {
-    const x = srand(-215, 215), z = srand(-215, 215);
+    && !ROADS.some(r => segDist(x, z, r[0], r[1]) < 6) && !(x > -202 && x < -176 && z > 28 && z < 45);
+  for (let i = 0; i < 2600; i++) {
+    const x = srand(-490, 490), z = srand(-490, 490);
+    if (x > 330 && z > -120 && i % 7) continue;   // the desert toward Jericho is bare
     if (!clearOf(x, z)) continue;
     if (i % 2) olive(x, z);
     else add('stone', new THREE.DodecahedronGeometry(srand(0.2, 0.9)), x, height(x, z) + 0.15, z, 0xbfa478);
   }
   for (let i = 0; i < 110; i++) { const x = srand(115, 210), z = srand(-85, 55); if (clearOf(x, z) && Math.hypot(x - OLIVET.x, z - OLIVET.z) > 17) olive(x, z); }
   for (const [x, z] of [[-95, 19], [-97, 4], [-106, 20], [-78, 8], [-54, -8], [-70, -15], [24, -28], [26, 22], [28, 44], [74, 24], [72, -28], [30, -30], [76, 44], [-28, -4], [-22, -10],
-    [-136, -6], [-166, -8], [-134, 34], [-170, 62], [50, 108], [70, 94], [-46, 130]]) palm(x, z);
+    [-221, -6], [-251, -8], [-219, 34], [-255, 62], [50, 108], [70, 94], [-46, 130]]) palm(x, z);
 }
 
 buildGround();

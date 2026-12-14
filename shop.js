@@ -1,42 +1,138 @@
 'use strict';
-/* Three merchants, and a horse to ride. Gear is earned with silver, never tied to faith or homeland. */
+/* The merchants, what they sell, your pack, and your horse.
+   Gear is earned with silver, never tied to faith or homeland. */
 const GOODS = {
-  sword:  { name: 'Damascus blade', price: 70, about: 'your cuts do a third more harm' },
-  mail:   { name: 'Mail shirt', price: 80, about: 'blows hurt you a third less' },
-  shield: { name: 'Braced shield', price: 45, about: 'blocking tires you far less' },
-  remedy: { name: 'Healing salve', price: 15, about: 'restores all your health, used at once', again: true },
-  horse:  { name: 'Arabian horse', price: 110, about: 'press H to mount, dismount or call it' },
+  arming:    { name: 'Arming sword', slot: 'weapon', kind: 'arming', dmg: 1.18, price: 40, about: 'a sound blade, a little more harm' },
+  sword:     { name: 'Damascus blade', slot: 'weapon', kind: 'damascus', dmg: 1.35, price: 70, about: 'your cuts do a third more harm' },
+  mace:      { name: 'Flanged mace', slot: 'weapon', kind: 'mace', dmg: 1.2, breaks: true, price: 95, about: 'any blow breaks a raised shield' },
+  sabre:     { name: 'Curved sabre', slot: 'weapon', kind: 'sabre', dmg: 1.2, quick: 0.72, price: 110, about: 'strikes noticeably faster' },
+  axe:       { name: 'Bearded axe', slot: 'weapon', kind: 'axe', dmg: 1.55, quick: 1.25, breaks: true, price: 140, about: 'heavy and slower, breaks guards' },
+  great:     { name: 'Great sword', slot: 'weapon', kind: 'great', dmg: 1.8, quick: 1.4, price: 220, about: 'the hardest hit, and the slowest' },
+  padded:    { name: 'Padded coat', slot: 'armour', gear: 'padded', harm: 0.85, price: 35, about: 'quilted linen, blows hurt a little less' },
+  mail:      { name: 'Mail shirt', slot: 'armour', gear: 'mail', harm: 0.67, price: 80, about: 'blows hurt you a third less' },
+  lamellar:  { name: 'Lamellar cuirass', slot: 'armour', gear: 'lamellar', harm: 0.6, price: 150, about: 'laced plates, stronger than mail' },
+  hauberk:   { name: 'Long hauberk', slot: 'armour', gear: 'hauberk', harm: 0.5, price: 260, about: 'mail to the knee, blows hurt half as much' },
+  shield:    { name: 'Braced shield', slot: 'shield', block: 0.55, size: 0.29, price: 45, about: 'blocking tires you far less' },
+  tower:     { name: 'Great shield', slot: 'shield', block: 0.35, size: 0.37, price: 115, about: 'blocking hardly tires you at all' },
+  horse:     { name: 'Arabian horse', slot: 'mount', speed: 1, coat: [0x8a4f28, 0x2a1a10], price: 110, about: 'press H to mount, dismount or call it' },
+  courser:   { name: 'Grey courser', slot: 'mount', speed: 1.3, coat: [0xb9b4ac, 0x3c3a3a], price: 240, about: 'much faster than any other horse' },
+  boots:     { name: 'Riding boots', slot: 'boots', price: 50, about: 'you run faster on foot' },
+  waterskin: { name: 'Waterskin', slot: 'pack', price: 35, about: 'your stamina returns faster' },
+  redcloak:  { name: 'Crimson cloak', slot: 'cloak', cape: 0x8a2a24, price: 30, about: 'dyed with care' },
+  bluecloak: { name: 'Indigo cloak', slot: 'cloak', cape: 0x243a63, price: 30, about: 'indigo from the Jordan valley' },
+  greencloak:{ name: 'Olive cloak', slot: 'cloak', cape: 0x4a5a2c, price: 25, about: 'good on the road' },
+  whitecloak:{ name: 'Undyed cloak', slot: 'cloak', cape: 0xd9d0bc, price: 20, about: 'plain wool' },
+  remedy:    { name: 'Healing salve', stack: 5, heal: 100, price: 15, about: 'restores all your health (R)' },
+  bread:     { name: 'Bread and dates', stack: 8, heal: 25, price: 4, about: 'restores some health (R)' },
+  draught:   { name: 'Honey and mint draught', stack: 3, rush: 60, price: 25, about: 'full stamina, returning twice as fast for a minute (T)' },
 };
 Object.assign(PEOPLE, {
-  smith:    { name: 'Karim the swordsmith', at: [-11.4, -18.5], face: -Math.PI / 2, role: 'merchant', faith: 'muslim', stock: ['sword', 'remedy'], greet: 'Good steel, folded and tested. Look, but mind the edge.' },
-  armourer: { name: 'Vartan the armourer', at: [-11.4, -3.5], face: -Math.PI / 2, role: 'merchant', faith: 'christian', stock: ['mail', 'shield', 'remedy'], greet: 'The roads are not safe. Better to carry the weight than the wound.' },
-  dealer:   { name: 'Shimon the horse dealer', at: [-80, 17.5], face: Math.PI, role: 'merchant', faith: 'jewish', stock: ['horse'], greet: 'Look at those legs. To the Mount of Olives and back before your bread cools.' },
+  smith:    { name: 'Karim the swordsmith', at: [-11.4, -18.5], face: -Math.PI / 2, role: 'merchant', faith: 'muslim', stock: ['arming', 'sword', 'mace', 'sabre', 'axe', 'great'], greet: 'Good steel, folded and tested. Look, but mind the edge.' },
+  armourer: { name: 'Vartan the armourer', at: [-11.4, -3.5], face: -Math.PI / 2, role: 'merchant', faith: 'christian', stock: ['padded', 'mail', 'lamellar', 'hauberk', 'shield', 'tower'], greet: 'The roads are not safe. Better to carry the weight than the wound.' },
+  dealer:   { name: 'Shimon the horse dealer', at: [-80, 17.5], face: Math.PI, role: 'merchant', faith: 'jewish', stock: ['horse', 'courser'], greet: 'Look at those legs. To the Mount of Olives and back before your bread cools.' },
+  herbalist:{ name: 'Maryam the herbalist', at: [-11.4, -28.5], face: -Math.PI / 2, role: 'woman', faith: 'christian', stock: ['remedy', 'bread', 'draught'], greet: 'Eat first, then be brave. In that order.' },
+  tailor:   { name: 'Yitzhak the leatherworker', at: [-16.6, -8.5], face: Math.PI / 2, role: 'merchant', faith: 'jewish', stock: ['boots', 'waterskin', 'redcloak', 'bluecloak', 'greencloak', 'whitecloak'], greet: 'Stitched to last longer than the man wearing it, God forbid.' },
 });
-for (const id of ['smith', 'armourer', 'dealer']) PEOPLE[id].body = folkAt(...PEOPLE[id].at, PEOPLE[id].face, PEOPLE[id].role, PEOPLE[id].faith);
+for (const id of ['smith', 'armourer', 'dealer', 'herbalist', 'tailor']) PEOPLE[id].body = folkAt(...PEOPLE[id].at, PEOPLE[id].face, PEOPLE[id].role, PEOPLE[id].faith);
+
+/* ---------- what you wear and carry ---------- */
+const Gear = (() => {
+  const data = () => { const s = Quests.store; s.equipped ||= {}; s.bag ||= {}; return s; };
+  function worn(slot) {
+    let k = data().equipped[slot];
+    if (k === undefined) k = Object.keys(GOODS).filter(g => GOODS[g].slot === slot && Quests.owns(g)).pop();
+    return k && GOODS[k] && Quests.owns(k) ? { id: k, ...GOODS[k] } : null;
+  }
+  function wear(slot, id) { data().equipped[slot] = id; Quests.save(); redress(); }
+  const count = k => data().bag[k] || 0;
+  function put(k, n) { data().bag[k] = Math.max(0, count(k) + n); Quests.save(); }
+
+  let rest = 0, rush = 0;
+  function use(k) {
+    const g = GOODS[k];
+    if (!count(k) || player.state === 'dead') return false;
+    if (rest > 0) { say('Catch your breath first', 0.9); return false; }
+    if (g.heal) {
+      if (player.hp >= player.maxHp) { say('You are not hurt', 1); return false; }
+      player.hp = Math.min(player.maxHp, player.hp + g.heal);
+    } else { player.stam = 100; rush = g.rush; }
+    put(k, -1);
+    rest = 5;
+    say(`${g.name}  (${count(k)} left)`, 1.4);
+    return true;
+  }
+  const heal = () => {
+    const k = count('bread') && player.hp > 70 ? 'bread' : count('remedy') ? 'remedy' : 'bread';
+    if (!count(k)) return say('Nothing to eat or bind a wound with. Try the herbalist.', 1.6);
+    use(k);
+  };
+
+  return {
+    worn, wear, count, put, use, heal,
+    tick(dt) { rest -= dt; rush -= dt; },
+    damage: swing => [13, 15, 24][swing] * (worn('weapon')?.dmg || 1),
+    speed: () => worn('weapon')?.quick || 1,
+    harm: () => worn('armour')?.harm || 1,
+    blockCost: () => worn('shield')?.block || 1,
+    breaksGuard: () => !!worn('weapon')?.breaks,
+    run: () => worn('boots') ? 1.18 : 1,
+    recover: () => (worn('pack') ? 1.3 : 1) * (rush > 0 ? 2 : 1),
+    dress(look) {   // what you have on shows on your knight
+      const w = worn('weapon'), a = worn('armour'), s = worn('shield'), c = worn('cloak');
+      if (w) look.weapon = w.kind;
+      if (a) look.gear = a.gear;
+      if (s) look.shieldSize = s.size;
+      if (c) look.cape = c.cape;
+      if (worn('boots')) look.boots = true;
+      return look;
+    },
+  };
+})();
 
 /* ---------- the horse ---------- */
-function makeHorse() {
-  const root = new THREE.Group(), coat = 0x8a4f28, dark = 0x2a1a10;
-  mesh(new THREE.CylinderGeometry(0.3, 0.31, 1.0, 16), coat, root, 0, 1.0, 0).rotation.x = Math.PI / 2;
-  mesh(ball(0.33, 14), coat, root, 0, 1.02, 0.48);
-  mesh(ball(0.33, 14), coat, root, 0, 1.02, -0.48);
-  mesh(cyl(0.12, 0.21, 0.72, 10), coat, root, 0, 1.38, 0.78).rotation.x = 0.7;
-  mesh(cyl(0.085, 0.15, 0.5, 10), coat, root, 0, 1.6, 1.16).rotation.x = 1.95;
+function makeHorse(coat = 0x8a4f28, dark = 0x2a1a10, rug = 0x8d2f24) {
+  const root = new THREE.Group();
+  const put = (geo, c, x = 0, y = 0, z = 0, parent = root) => mesh(geo, c, parent, x, y, z);
+  put(ball(0.33, 24), coat, 0, 1.04, 0).scale.set(0.94, 0.98, 1.75);      // barrel
+  put(ball(0.33, 22), coat, 0, 1.08, 0.44).scale.set(0.9, 1.06, 0.92);    // chest and shoulders
+  put(ball(0.33, 22), coat, 0, 1.11, -0.46).scale.set(1, 1.02, 0.98);     // hindquarters
+  put(taper([[0, 1.14, 0.5], [0, 1.45, 0.82], [0, 1.73, 0.98]], 0.23, 0.11, 16, 16), coat);
+  put(ball(0.13, 18), coat, 0, 1.73, 1.0).scale.set(0.9, 1, 1.1);
+  put(taper([[0, 1.74, 1.02], [0, 1.6, 1.22], [0, 1.47, 1.37]], 0.12, 0.066, 12, 14), coat);
+  put(ball(0.07, 14), 0x4a2a1a, 0, 1.465, 1.375).scale.set(1.02, 0.95, 1);
   for (const s of [-1, 1]) {
-    mesh(new THREE.ConeGeometry(0.045, 0.14, 6), coat, root, s * 0.08, 1.85, 1.0);
-    mesh(ball(0.022, 6), 0x100a06, root, s * 0.105, 1.69, 1.13);
+    const ear = put(new THREE.ConeGeometry(0.04, 0.15, 10), coat, s * 0.075, 1.89, 0.96);
+    ear.rotation.z = -s * 0.22;
+    put(ball(0.026, 10), 0x100a06, s * 0.104, 1.73, 1.09);
+    put(ball(0.016, 8), 0x100a06, s * 0.038, 1.49, 1.432);
+    put(taper([[s * 0.07, 1.5, 1.34], [s * 0.2, 1.55, 0.8], [s * 0.12, 1.45, 0.25]], 0.009, 0.009, 14, 6), 0x3a2010);   // reins
+    put(taper([[s * 0.29, 1.3, 0.02], [s * 0.34, 1.02, 0.05], [s * 0.34, 0.86, 0.06]], 0.011, 0.011, 8, 6), 0x3a2010);  // stirrup leather
+    put(new THREE.TorusGeometry(0.055, 0.012, 8, 14), 0x9aa0a8, s * 0.34, 0.8, 0.06).rotation.y = Math.PI / 2;
   }
-  mesh(box(0.06, 0.62, 0.16), dark, root, 0, 1.54, 0.7).rotation.x = 0.7;       // mane
-  mesh(cyl(0.05, 0.13, 0.75, 8), dark, root, 0, 0.88, -0.86).rotation.x = 0.35;  // tail
-  mesh(box(0.66, 0.06, 0.62), 0x8d2f24, root, 0, 1.31, -0.02);                   // saddle cloth
-  mesh(box(0.34, 0.1, 0.46), dark, root, 0, 1.37, -0.02);                        // saddle
+  put(new THREE.TorusGeometry(0.084, 0.013, 8, 20), 0x3a2010, 0, 1.53, 1.29).rotation.x = 0.85;   // noseband
+  for (let i = 0; i < 9; i++) {   // mane
+    const t = i / 8, lock = put(ball(0.07, 8), dark, 0, 1.3 + t * 0.55, 0.45 + t * 0.48);
+    lock.scale.set(0.5, 1.5, 1);
+    lock.rotation.x = 0.75;
+  }
+  put(ball(0.055, 8), dark, 0, 1.83, 1.07).scale.set(0.9, 1.4, 1);        // forelock
+  put(taper([[0, 1.26, -0.74], [0, 1.16, -0.98], [0, 0.82, -1.04]], 0.065, 0.11, 12, 12), dark);
+  put(taper([[0, 0.82, -1.04], [0, 0.6, -1.02], [0, 0.45, -0.96]], 0.11, 0.015, 8, 12), dark);
+  put(new THREE.CylinderGeometry(0.338, 0.338, 0.6, 24, 1, true, Math.PI * 0.55, Math.PI * 0.9), rug, 0, 1.04, -0.03).rotation.x = Math.PI / 2;
+  root.children[root.children.length - 1].material = mat(rug, { side: THREE.DoubleSide });
+  put(ball(0.2, 16), 0x4a2c16, 0, 1.36, -0.02).scale.set(0.85, 0.42, 1.35);   // saddle
+  put(ball(0.075, 10), 0x3a2010, 0, 1.45, 0.22).scale.set(1.1, 1, 0.8);       // pommel
+  put(ball(0.1, 10), 0x3a2010, 0, 1.43, -0.27).scale.set(1.5, 0.9, 0.6);      // cantle
+  put(new THREE.TorusGeometry(0.325, 0.015, 8, 30), 0x3a2010, 0, 1.05, 0.04);  // girth
   const legs = [[-0.2, 0.46], [0.2, 0.46], [-0.2, -0.46], [0.2, -0.46]].map(([x, z]) => {
-    const leg = new THREE.Group();
+    const leg = new THREE.Group(), back = z < 0 ? -1 : 1;
     leg.position.set(x, 0.92, z);
     root.add(leg);
-    mesh(cyl(0.095, 0.06, 0.5, 8), coat, leg, 0, -0.22, 0);
-    mesh(cyl(0.055, 0.05, 0.42, 8), coat, leg, 0, -0.65, 0);
-    mesh(cyl(0.07, 0.085, 0.1, 8), dark, leg, 0, -0.86, 0);
+    put(taper([[0, 0.14, 0], [0, -0.14, 0.02 * back], [0, -0.42, 0.04 * back]], 0.13, 0.056, 10, 12), coat, 0, 0, 0, leg);
+    put(ball(0.062, 10), coat, 0, -0.43, 0.04 * back, leg);
+    put(taper([[0, -0.43, 0.04 * back], [0, -0.66, 0], [0, -0.82, 0.01]], 0.052, 0.042, 10, 10), coat, 0, 0, 0, leg);
+    put(ball(0.052, 10), dark, 0, -0.81, 0.012, leg);
+    put(cyl(0.055, 0.082, 0.1, 14), 0x1c120a, 0, -0.87, 0.025, leg);
     return leg;
   });
   scene.add(root);
@@ -44,29 +140,51 @@ function makeHorse() {
 }
 
 const Shop = (() => {
-  const horse = makeHorse();
+  let horse = makeHorse(), coat = 'horse';
   let mounted = false, coming = false;
   const last = new THREE.Vector3(), moved = new THREE.Vector3();
   const has = id => Quests.owns(id);
+  const mount = () => Gear.worn('mount');
 
+  function status(k) {
+    const g = GOODS[k];
+    if (g.stack) return Gear.count(k) ? ` — you carry ${Gear.count(k)}` : '';
+    return Gear.worn(g.slot)?.id === k ? ' — in use' : has(k) ? ' — in your pack' : '';
+  }
   function open(id) {
     const who = PEOPLE[id];
-    const lines = who.stock.map(k => `${GOODS[k].name}: ${GOODS[k].about}${has(k) ? ' (yours)' : ''}`);
-    const buttons = who.stock.filter(k => !has(k)).map(k => [`${GOODS[k].name} (${GOODS[k].price})`, () => buy(id, k)]);
-    Quests.show(who.name, `${who.greet}\n\n${lines.join('\n')}\n\nYou carry ${Quests.state.silver} silver.`, [...buttons, ['Leave']]);
+    const lines = who.stock.map(k => `${GOODS[k].name} (${GOODS[k].price}): ${GOODS[k].about}${status(k)}`);
+    const buttons = who.stock.filter(k => GOODS[k].stack ? Gear.count(k) < GOODS[k].stack : !has(k))
+      .map(k => [`Buy ${GOODS[k].name}`, () => buy(id, k)]);
+    Quests.show(who.name, `${who.greet}\n\n${lines.join('\n')}\n\nYou carry ${Quests.state.silver} silver.`, [...buttons, ['Your pack', pack], ['Leave']]);
   }
   function buy(id, k) {
     const g = GOODS[k];
-    if (k === 'remedy' && player.hp >= player.maxHp) say('You are not hurt', 1.2);
-    else if (!Quests.spend(g.price)) say('Not enough silver', 1.2);
+    if (!Quests.spend(g.price)) say('Not enough silver', 1.2);
     else {
-      if (k === 'remedy') player.hp = player.maxHp;
-      else Quests.give(k);
-      if (k === 'horse') horse.root.position.set(PEOPLE.dealer.at[0] + 2.5, 0, PEOPLE.dealer.at[1] - 2);
+      if (g.stack) Gear.put(k, 1);
+      else { Quests.give(k); Gear.wear(g.slot, k); }
+      if (g.slot === 'mount') { horse.root.position.set(PEOPLE.dealer.at[0] + 2.5, 0, PEOPLE.dealer.at[1] - 2); }
       say(`You bought: ${g.name}`, 1.8);
       Sound.coin();
     }
     open(id);
+  }
+
+  function pack() {   // everything you own, to wear, put away or use
+    const lines = [], buttons = [];
+    for (const [k, g] of Object.entries(GOODS)) {
+      if (g.stack) {
+        if (!Gear.count(k)) continue;
+        lines.push(`${g.name}: ${Gear.count(k)}`);
+        buttons.push([`Use ${g.name}`, () => { Gear.use(k); pack(); }]);
+      } else if (has(k)) {
+        const on = Gear.worn(g.slot)?.id === k;
+        lines.push(`${g.name}${on ? ' — in use' : ''}`);
+        buttons.push([`${on ? 'Put away' : 'Use'} ${g.name}`, () => { Gear.wear(g.slot, on ? '' : k); pack(); }]);
+      }
+    }
+    Quests.show('Your pack', (lines.join('\n') || 'Nothing yet but your own sword and the clothes you stand in.') + `\n\n${Quests.state.silver} silver.`, [...buttons, ['Close']]);
   }
 
   function seat(on) {   // put the rider on the horse, or back on their feet
@@ -78,7 +196,7 @@ const Shop = (() => {
     if (on) { horse.root.position.copy(player.model.root.position); set(player, 'idle'); }
   }
   function toggle() {
-    if (!has('horse') || !running || duel || Quests.talking || player.state === 'dead') return;
+    if (!mount() || !running || duel || Quests.talking || Homes.inside || player.state === 'dead') return;
     const p = player.model.root.position;
     if (mounted) {
       seat(false);
@@ -90,13 +208,23 @@ const Shop = (() => {
   function reset() {   // a new start: the horse waits beside you
     if (mounted) seat(false);
     coming = false;
-    horse.root.position.set(START[0], 0, START[1] + 3);
-    horse.root.rotation.y = EAST;
+    const p = player.model.root.position;
+    horse.root.position.set(p.x, 0, p.z + 3);
+    horse.root.rotation.y = player.model.root.rotation.y;
   }
 
   function update(dt) {
-    horse.root.visible = has('horse');
-    if (!has('horse')) return;
+    const mine = mount();
+    horse.root.visible = !!mine;
+    if (!mine) { if (mounted) seat(false); return; }
+    if (mine.id !== coat) {   // a different horse from the stable
+      const old = horse;
+      coat = mine.id;
+      horse = makeHorse(...mine.coat);
+      horse.root.position.copy(old.root.position);
+      horse.root.rotation.copy(old.root.rotation);
+      removeFighter(old);
+    }
     const p = player.model.root.position, at = horse.root.position;
     if (mounted && (duel || player.state === 'dead')) {   // jump down to fight
       seat(false);
@@ -127,14 +255,20 @@ const Shop = (() => {
     const swingAmount = (speed > 9 ? 0.75 : 0.45) * horse.pace;
     horse.legs.forEach((leg, i) => { leg.rotation.x = Math.sin(horse.step + (i === 0 || i === 3 ? 0 : Math.PI)) * swingAmount; });
     if (mounted) {   // the rider sits, whatever the walking pose says
-      player.model.legs.forEach(leg => { leg.rotation.x = -0.55; });
+      player.model.legs.forEach(leg => { leg.rotation.x = -0.75; });
+      player.model.knees.forEach(knee => { knee.rotation.x = 1.15; });
       player.model.body.position.y = 0.55 + Math.abs(Math.sin(horse.step)) * 0.07 * horse.pace;
     }
   }
 
-  return { open, update, toggle, reset, horse, has, reseat: () => { if (mounted) seat(true); }, get mounted() { return mounted; } };
+  return { open, pack, update, toggle, reset, has, dress: look => Gear.dress(look), get horse() { return horse; }, get hasMount() { return !!mount(); }, get pace() { return mount()?.speed || 1; },
+    reseat: () => { if (mounted) seat(true); }, get mounted() { return mounted; } };
 })();
 
 addEventListener('keydown', e => {
-  if (!creating && !e.repeat && e.target.tagName !== 'INPUT' && e.code === 'KeyH') Shop.toggle();
+  if (creating || e.repeat || e.target.tagName === 'INPUT') return;
+  if (e.code === 'KeyH') Shop.toggle();
+  if (e.code === 'KeyI' && running) Quests.talking ? Quests.close() : Shop.pack();
+  if (e.code === 'KeyR' && running) Gear.heal();
+  if (e.code === 'KeyT' && running) Gear.count('draught') ? Gear.use('draught') : say('No draught in your pack', 1);
 });

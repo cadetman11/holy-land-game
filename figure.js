@@ -8,6 +8,7 @@ function mat(color, o = {}) {
   const m = new THREE.MeshStandardMaterial({ color: linear(color), roughness: o.rough ?? 0.85, metalness: o.metal || 0,
     side: o.side ?? THREE.FrontSide, envMapIntensity: o.metal ? 1.1 : 0.3 });
   if (o.map) { m.map = TEX[o.map]; m.bumpMap = TEX[o.map]; m.bumpScale = 0.012; }
+  if (o.glow) m.emissive = linear(o.glow);
   return (mats[key] = m);
 }
 const CLOTH = { map: 'cloth', rough: 1 }, MAIL = { map: 'mail', metal: 0.75, rough: 0.45 }, STEEL = { metal: 0.9, rough: 0.28 };
@@ -18,6 +19,36 @@ function mesh(geo, color, parent, x = 0, y = 0, z = 0, o) {
   m.castShadow = m.receiveShadow = true;
   parent.add(m);
   return m;
+}
+
+/* ---------- shapes ---------- */
+// a turned shape from [radius, height] pairs; folds ripple the cloth, more toward the hem
+function lathe(points, seg = 24, folds = 0, depth = 0, from = 0, sweep = Math.PI * 2) {
+  const g = new THREE.LatheGeometry(points.map(([r, y]) => new THREE.Vector2(r, y)), seg, from, sweep);
+  if (folds) {
+    const p = g.attributes.position;
+    const ys = points.map(q => q[1]), lo = Math.min(...ys), hi = Math.max(...ys);
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i), k = 1 + depth * (1 - (p.getY(i) - lo) / (hi - lo || 1)) * Math.sin(Math.atan2(x, z) * folds);
+      p.setX(i, x * k); p.setZ(i, z * k);
+    }
+    g.computeVertexNormals();
+  }
+  return g;
+}
+// a tube through some points that thins from one end to the other
+function taper(points, from, to, along = 14, around = 10) {
+  const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
+  const g = new THREE.TubeGeometry(curve, along, 1, around, false), p = g.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i <= along; i++) {
+    const c = curve.getPointAt(i / along), r = from + (to - from) * i / along;
+    for (let j = 0; j <= around; j++) {
+      const k = i * (around + 1) + j;
+      v.fromBufferAttribute(p, k).sub(c).multiplyScalar(r).add(c);
+      p.setXYZ(k, v.x, v.y, v.z);
+    }
+  }
+  return g;
 }
 
 /* ---------- emblems ---------- */
@@ -94,21 +125,34 @@ function buildShield(group, look) {
 const halfBall = r => new THREE.SphereGeometry(r, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2);
 function buildHead(torso, look) {
   const skin = look.skin ?? 0xb98460, hair = look.beard, cloth = look.cloth, head = look.head;
-  mesh(cyl(0.072, 0.088, 0.12, 12), skin, torso, 0, 0.68, 0);
-  mesh(ball(0.155, 20), skin, torso, 0, 0.83, 0).scale.set(look.woman ? 0.91 : 0.95, 1.08, 0.98);
-  if (!look.mask) for (const x of [-0.055, 0.055]) {   // the mask covers the face
-    mesh(ball(0.028, 10), 0xf0e8dc, torso, x, 0.853, 0.13).scale.set(1.15, 0.7, 0.6);
-    mesh(ball(0.015, 8), 0x2a190c, torso, x, 0.853, 0.147);
-    mesh(box(0.065, look.woman ? 0.012 : 0.018, 0.02), hair, torso, x, 0.89, 0.147);
+  mesh(cyl(0.068, 0.084, 0.14, 16), skin, torso, 0, 0.69, 0);
+  mesh(ball(0.152, 28), skin, torso, 0, 0.835, 0).scale.set(look.woman ? 0.9 : 0.95, 1.08, 0.98);
+  mesh(ball(0.1, 20), skin, torso, 0, 0.768, 0.04).scale.set(look.woman ? 0.82 : 1, 0.72, 0.98);   // jaw and chin
+  for (const s of [-1, 1]) {
+    mesh(ball(0.032, 10), skin, torso, s * 0.146, 0.832, -0.005).scale.set(0.45, 1.15, 0.75);      // ears
+    if (look.mask) continue;                                                                       // the mask covers the face
+    mesh(ball(0.026, 12), 0xf2ebe0, torso, s * 0.053, 0.853, 0.128).scale.set(1.2, 0.68, 0.6);
+    mesh(ball(0.0135, 10), 0x4a2c14, torso, s * 0.053, 0.853, 0.143);
+    mesh(ball(0.007, 8), 0x0c0703, torso, s * 0.053, 0.853, 0.156);
+    mesh(taper([[-0.033, 0, 0], [0, 0.008, 0.008], [0.033, 0, 0]], 0.008, 0.007, 8, 6), skin, torso, s * 0.053, 0.869, 0.14);   // lid
+    mesh(taper([[-0.036, -0.004, 0], [0, 0.009, 0.01], [0.036, -0.002, -0.004]], look.woman ? 0.006 : 0.01, 0.005, 8, 6), hair, torso, s * 0.055, 0.893, 0.138);
   }
-  if (!look.mask) mesh(new THREE.ConeGeometry(0.026, 0.075, 8), skin, torso, 0, 0.815, 0.16).rotation.x = 0.35;
-  if (!look.mask) mesh(box(0.055, 0.016, 0.012), look.woman ? 0x9a4a42 : 0x7a4236, torso, 0, 0.765, 0.146);
+  if (!look.mask) {
+    mesh(taper([[0, 0.86, 0.14], [0, 0.82, 0.162], [0, 0.803, 0.172]], 0.012, 0.022, 8, 8), skin, torso);
+    mesh(ball(0.022, 10), skin, torso, 0, 0.804, 0.162).scale.set(1.35, 0.85, 1);
+    const lip = look.woman ? 0x9a4a42 : 0x7a4236;
+    mesh(taper([[-0.032, 0.768, 0.138], [0, 0.772, 0.152], [0.032, 0.768, 0.138]], 0.0065, 0.0065, 8, 6), lip, torso);
+    mesh(ball(0.02, 10), lip, torso, 0, 0.757, 0.138).scale.set(1.4, 0.45, 0.6);
+  }
 
   const style = look.woman || look.mask ? 'none' : look.beardStyle || 'short';
   if (style !== 'none') {
-    mesh(ball(0.1, 14), hair, torso, 0, 0.735, 0.068).scale.set(1.12, style === 'short' ? 0.68 : 0.95, 0.76);
-    mesh(box(0.11, 0.022, 0.02), hair, torso, 0, 0.782, 0.152);
-    if (style === 'long') mesh(new THREE.ConeGeometry(0.085, 0.22, 12), hair, torso, 0, 0.63, 0.11).rotation.x = Math.PI - 0.18;
+    mesh(ball(0.1, 18), hair, torso, 0, 0.732, 0.062).scale.set(1.14, style === 'short' ? 0.66 : 0.95, 0.8);
+    for (const s of [-1, 1]) {
+      mesh(taper([[s * 0.133, 0.86, 0.02], [s * 0.118, 0.775, 0.07], [s * 0.05, 0.73, 0.118]], 0.014, 0.032, 10, 8), hair, torso);   // cheeks
+      mesh(taper([[0, 0.787, 0.156], [s * 0.035, 0.779, 0.15], [s * 0.062, 0.756, 0.132]], 0.012, 0.004, 8, 6), hair, torso);        // moustache
+    }
+    if (style === 'long') mesh(new THREE.ConeGeometry(0.085, 0.24, 14), hair, torso, 0, 0.62, 0.108).rotation.x = Math.PI - 0.18;
   }
   const covered = ['hood', 'veil', 'headcloth'].includes(head);
   if (!covered) {   // hair showing beneath or without a hat
@@ -185,6 +229,73 @@ function buildMask(torso) {
   line(rim, 0.0045, gold, STEEL);
 }
 
+/* ---------- weapons ---------- */
+function buildWeapon(sword, look) {
+  const kind = look.weapon || look.sword || 'straight';
+  const gold = 0xc9a45c, blade = 0xdfe5ea, wood = 0x5a3a1c;
+  const tip = new THREE.Object3D(), mid = new THREE.Object3D();
+  let reach = 1.04, rise = 0;
+  const grip = () => {
+    mesh(cyl(0.024, 0.027, 0.2, 12), 0x3a2414, sword, 0, 0, 0.01).rotation.x = Math.PI / 2;
+    for (let i = -3; i <= 3; i++) mesh(new THREE.TorusGeometry(0.026, 0.005, 6, 14), 0x23150a, sword, 0, 0, 0.01 + i * 0.027);
+    mesh(ball(0.043, 14), gold, sword, 0, 0, -0.115, STEEL).scale.z = 0.7;
+  };
+  if (kind === 'axe' || kind === 'mace') {
+    mesh(cyl(0.022, 0.028, 0.86, 12), wood, sword, 0, 0, 0.3, { map: 'wood' }).rotation.x = Math.PI / 2;
+    for (const z of [-0.1, 0.62]) mesh(cyl(0.033, 0.033, 0.05, 12), 0x6a6e74, sword, 0, 0, z, STEEL).rotation.x = Math.PI / 2;
+    if (kind === 'axe') {
+      const s = new THREE.Shape();
+      s.moveTo(0, -0.05); s.lineTo(0.09, -0.04); s.quadraticCurveTo(0.2, -0.16, 0.24, -0.15);
+      s.quadraticCurveTo(0.29, 0.02, 0.23, 0.17); s.quadraticCurveTo(0.16, 0.08, 0.08, 0.05); s.lineTo(0, 0.05);
+      const head = mesh(new THREE.ExtrudeGeometry(s, { depth: 0.018, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 1 }), 0xb9c0c6, sword, 0.009, 0, 0.66, STEEL);
+      head.rotation.set(0, 0, -Math.PI / 2);
+      head.rotateX(Math.PI / 2);
+      mesh(new THREE.ConeGeometry(0.03, 0.1, 8), 0xaab0b6, sword, 0, 0.075, 0.66, STEEL);
+      rise = -0.2; reach = 0.74;
+    } else {
+      mesh(cyl(0.055, 0.055, 0.14, 12), 0x7d828a, sword, 0, 0, 0.72, STEEL).rotation.x = Math.PI / 2;
+      for (let i = 0; i < 6; i++) {
+        const a = i / 6 * Math.PI * 2;
+        mesh(box(0.014, 0.09, 0.15), 0x8f959c, sword, Math.sin(a) * 0.075, Math.cos(a) * 0.075, 0.72, STEEL).rotation.z = -a;
+      }
+      mesh(new THREE.ConeGeometry(0.03, 0.09, 8), 0x8f959c, sword, 0, 0, 0.83, STEEL).rotation.x = Math.PI / 2;
+      reach = 0.82;
+    }
+  } else if (kind === 'sabre' || kind === 'nomad') {
+    grip();
+    mesh(box(0.2, 0.03, 0.035), gold, sword, 0, 0, 0.12, STEEL);
+    let y = 0, z = 0.12;
+    for (let i = 0; i < 12; i++) {
+      const bend = i * i * 0.0036, len = 0.078;
+      const piece = mesh(box(0.016, 0.068 - i * 0.0022, len * 1.08), kind === 'nomad' ? 0xc4ccd4 : blade, sword, 0, y + Math.sin(bend) * len / 2, z + Math.cos(bend) * len / 2, STEEL);
+      piece.rotation.x = -bend;
+      y += Math.sin(bend) * len * 0.95; z += Math.cos(bend) * len * 0.95;
+    }
+    rise = 0.14; reach = 0.98;
+  } else {
+    grip();
+    const broad = kind === 'broad' || kind === 'great' ? 1.45 : 1;
+    const long = kind === 'great' ? 1.22 : kind === 'arming' ? 1.06 : 1;
+    const metal = kind === 'damascus' ? 0xa9b4c2 : blade;
+    mesh(box(kind === 'great' ? 0.34 : 0.26, 0.032, 0.042), gold, sword, 0, 0, 0.12, STEEL);
+    for (const s of [-1, 1]) mesh(ball(0.026, 10), gold, sword, s * (kind === 'great' ? 0.17 : 0.13), 0, 0.12, STEEL);
+    const steel = mesh(box(0.018, 0.068 * broad, 0.76), metal, sword, 0, 0, 0.14 + 0.38 * long, STEEL);
+    steel.scale.z = long;
+    mesh(box(0.023, 0.013, 0.6 * long), 0x848c95, sword, 0, 0, 0.14 + 0.31 * long, STEEL);
+    if (kind === 'damascus') for (let i = 0; i < 9; i++) {
+      mesh(box(0.0245, 0.012, 0.035), 0x66707e, sword, 0, i % 2 ? 0.021 : -0.021, 0.2 + i * 0.07, STEEL).rotation.x = i % 2 ? 0.7 : -0.7;
+    }
+    const point = mesh(new THREE.ConeGeometry(0.035 * broad, 0.15, 4), metal, sword, 0, 0, 0.14 + 0.76 * long + 0.075, STEEL);
+    point.rotation.x = Math.PI / 2;
+    point.scale.x = 0.3;
+    reach = 0.14 + 0.76 * long + 0.14;
+  }
+  tip.position.set(0, rise, reach);
+  mid.position.z = 0.4;
+  sword.add(tip, mid);
+  return { tip, mid };
+}
+
 /* ---------- the whole figure ---------- */
 function makeFighter(look) {
   const root = new THREE.Group(), body = new THREE.Group();
@@ -196,49 +307,86 @@ function makeFighter(look) {
   const torso = new THREE.Group();
   hips.add(torso);
 
-  const leather = 0x4a3018, skin = look.skin ?? 0xb98460;
+  const leather = 0x4a3018, skin = look.skin ?? 0xb98460, gear = look.gear;
   const outfit = look.outfit || 'surcoat', wide = look.woman ? 0.9 : 1;
   const long = outfit === 'robe' || look.woman;
-  mesh(cyl(0.25 * wide, 0.2 * wide, 0.56, 18), look.tunic, torso, 0, 0.3, 0, CLOTH).scale.z = 0.8;
-  mesh(ball(0.25 * wide, 18), look.tunic, torso, 0, 0.55, 0, CLOTH).scale.set(1.05, 0.55, 0.8);
-  const drop = long ? 0.74 : 0.52;
-  mesh(new THREE.CylinderGeometry(0.2 * wide, long ? 0.4 : 0.34, drop, 18, 1, true), look.tunic, hips, 0, 0.06 - drop / 2, 0, BOTH).scale.z = 0.85;
-  if (outfit === 'lamellar') {   // rows of small plates
-    for (let i = 0; i < 6; i++) mesh(new THREE.CylinderGeometry((0.262 - i * 0.009) * wide, (0.268 - i * 0.009) * wide, 0.082, 22, 1, true), i % 2 ? 0x9a8a68 : 0x857555, torso, 0, 0.48 - i * 0.076, 0, { metal: 0.7, rough: 0.4, side: THREE.DoubleSide }).scale.z = 0.82;
+  const trim = look.trim ?? 0xd8b050, sash = look.sash ?? 0x6a3a2a;
+
+  // chest and waist
+  const chest = [[0.001, -0.02], [0.192, 0], [0.187, 0.08], [0.205, 0.18], [0.248, 0.34], [0.268, 0.45], [0.25, 0.54], [0.17, 0.62], [0.085, 0.65], [0.001, 0.66]];
+  mesh(lathe(chest.map(([r, y]) => [r * wide, y]), 28), look.tunic, torso, 0, 0, 0, CLOTH).scale.z = 0.76;
+  // the skirt of the tunic, rippled toward the hem
+  const drop = long ? 0.76 : 0.52;
+  const skirt = [[long ? 0.4 : 0.33, 0.07 - drop], [long ? 0.33 : 0.29, 0.07 - drop * 0.66], [0.235, 0.07 - drop * 0.3], [0.2, 0.07]];
+  mesh(lathe(skirt.map(([r, y]) => [r * wide, y]), 36, 9, 0.07), look.tunic, hips, 0, 0, 0, BOTH).scale.z = 0.84;
+  mesh(new THREE.TorusGeometry((long ? 0.4 : 0.33) * wide, 0.014, 6, 40), trim, hips, 0, 0.07 - drop, 0).rotation.x = Math.PI / 2;
+  hips.children[hips.children.length - 1].scale.y = 0.84;
+
+  if (outfit === 'lamellar' || gear === 'lamellar') {   // rows of small plates
+    for (let i = 0; i < 7; i++) {
+      const r = (0.272 - Math.max(0, i - 2) * 0.012) * wide;
+      mesh(new THREE.CylinderGeometry(r, r + 0.006, 0.07, 28, 1, true), i % 2 ? 0x9a8a68 : 0x857555, torso, 0, 0.47 - i * 0.064, 0, { metal: 0.7, rough: 0.4, side: THREE.DoubleSide }).scale.z = 0.79;
+    }
+    for (let i = 0; i < 26; i++) {
+      const a = i / 26 * Math.PI * 2;
+      mesh(ball(0.009, 6), 0xd8c088, torso, Math.sin(a) * 0.27 * wide, 0.47 - (i % 3) * 0.128, Math.cos(a) * 0.213 * wide, STEEL);
+    }
   }
+  if (gear === 'mail' || gear === 'hauberk') {   // a shirt of rings over the tunic
+    mesh(lathe(chest.slice(1, 8).map(([r, y]) => [(r + 0.012) * wide, y]), 28), 0x9aa0a8, torso, 0, 0, 0, MAIL).scale.z = 0.77;
+    const low = gear === 'hauberk' ? 0.38 : 0.17;
+    mesh(lathe([[0.3 * wide, 0.06 - low], [0.212 * wide, 0.08]], 36, 9, 0.05), 0x9aa0a8, hips, 0, 0, 0, { ...MAIL, side: THREE.DoubleSide }).scale.z = 0.86;
+    if (gear === 'hauberk') mesh(new THREE.CylinderGeometry(0.11, 0.2, 0.12, 20, 1, true), 0x9aa0a8, torso, 0, 0.66, 0, { ...MAIL, side: THREE.DoubleSide });
+  }
+  if (gear === 'padded') {   // quilted linen
+    mesh(lathe(chest.slice(1, 8).map(([r, y]) => [(r + 0.016) * wide, y]), 28), 0xcbb98e, torso, 0, 0, 0, CLOTH).scale.z = 0.78;
+    for (let i = -4; i <= 4; i++) for (const front of [1, -1]) {
+      mesh(box(0.008, 0.46, 0.008), 0x8a7654, torso, i * 0.047 * wide, 0.29, front * 0.2 * wide * Math.cos(i * 0.19), CLOTH);
+    }
+  }
+  if (outfit === 'surcoat' || outfit === 'tunic') mesh(new THREE.TorusGeometry(0.098, 0.016, 8, 24), trim, torso, 0, 0.645, 0).rotation.x = Math.PI / 2;
   if (outfit === 'robe') {       // open coat with a trimmed front
-    mesh(box(0.035, 0.52, 0.02), look.trim ?? 0xd8b050, torso, 0, 0.31, 0.205 * wide, CLOTH);
-    mesh(box(0.035, 0.6, 0.02), look.trim ?? 0xd8b050, hips, 0, -0.3, 0.285, CLOTH).rotation.x = -0.24;
-    for (const x of [-0.13, 0.13]) mesh(box(0.05, 0.54, 0.02), look.sash ?? 0x6a3a2a, torso, x, 0.31, 0.19 * wide, CLOTH);
+    mesh(box(0.035, 0.52, 0.02), trim, torso, 0, 0.31, 0.198 * wide, CLOTH);
+    mesh(box(0.035, 0.6, 0.02), trim, hips, 0, -0.3, 0.285, CLOTH).rotation.x = -0.24;
+    for (const x of [-0.13, 0.13]) mesh(box(0.05, 0.54, 0.02), sash, torso, x, 0.31, 0.18 * wide, CLOTH);
   }
-  mesh(cyl(0.215 * wide, 0.215 * wide, 0.09, 18), outfit === 'robe' ? look.sash ?? 0x6a3a2a : leather, torso, 0, 0.04, 0).scale.z = 0.84;
-  mesh(box(0.08, 0.075, 0.03), 0xc9a45c, torso, 0, 0.04, 0.18 * wide, STEEL);
-  mesh(box(0.11, 0.14, 0.08), leather, torso, 0.17, -0.06, 0.13);
+  mesh(cyl(0.212 * wide, 0.212 * wide, 0.085, 24), outfit === 'robe' ? sash : leather, torso, 0, 0.04, 0).scale.z = 0.83;
+  mesh(new THREE.TorusGeometry(0.034, 0.009, 8, 18), 0xc9a45c, torso, 0, 0.04, 0.182 * wide, STEEL);
+  mesh(taper([[0.02, 0.02, 0.19], [0.05, -0.08, 0.215], [0.045, -0.19, 0.23]], 0.016, 0.012, 8, 6), outfit === 'robe' ? sash : leather, torso);   // belt end
+  mesh(box(0.11, 0.13, 0.075), leather, torso, 0.17, -0.06, 0.128);
+  mesh(box(0.118, 0.05, 0.082), 0x3a2414, torso, 0.17, -0.005, 0.128);
   if (look.cross) {
-    mesh(box(0.07, 0.3, 0.02), look.cross, torso, 0, 0.36, 0.203, CLOTH);
-    mesh(box(0.2, 0.07, 0.022), look.cross, torso, 0, 0.41, 0.203, CLOTH);
+    mesh(box(0.07, 0.3, 0.02), look.cross, torso, 0, 0.36, 0.2, CLOTH);
+    mesh(box(0.2, 0.07, 0.022), look.cross, torso, 0, 0.41, 0.2, CLOTH);
   }
-  if (look.cape) {
-    const cape = mesh(new THREE.CylinderGeometry(0.24, 0.42, 1.05, 16, 4, true, Math.PI * 0.6, Math.PI * 0.8), look.cape, torso, 0, 0.08, -0.04, BOTH);
+  if (look.cape != null) {
+    const cape = mesh(lathe([[0.46, -0.58], [0.36, -0.2], [0.29, 0.2], [0.255, 0.5], [0.19, 0.62]], 30, 14, 0.09, Math.PI * 0.62, Math.PI * 0.76), look.cape, torso, 0, 0, -0.045, BOTH);
     cape.rotation.x = 0.1;
+    for (const x of [-0.16, 0.16]) mesh(ball(0.028, 10), 0xc9a45c, torso, x, 0.575, 0.13, STEEL);
   }
   buildHead(torso, look);
   if (look.mask) buildMask(torso);
 
-  const sleeve = outfit === 'robe' ? look.tunic : look.armor, sleeveLook = outfit === 'robe' ? CLOTH : MAIL;
+  const armoured = gear === 'mail' || gear === 'hauberk';
+  const sleeve = armoured ? 0x9aa0a8 : outfit === 'robe' ? look.tunic : gear === 'padded' ? 0xcbb98e : look.armor;
+  const sleeveLook = armoured ? MAIL : outfit === 'robe' || gear === 'padded' ? CLOTH : MAIL;
   const arm = side => {
     const shoulder = new THREE.Group();
-    shoulder.position.set(0.3 * side * wide, 0.54, 0);
+    shoulder.position.set(0.29 * side * wide, 0.53, 0);
     torso.add(shoulder);
-    mesh(ball(0.1 * wide), sleeve, shoulder, 0, 0, 0, sleeveLook);
-    mesh(cyl(0.082 * wide, 0.066 * wide, 0.32, 12), sleeve, shoulder, 0, -0.16, 0, sleeveLook);
+    mesh(ball(0.098 * wide, 18), sleeve, shoulder, -0.012 * side, 0, 0, sleeveLook).scale.set(1.05, 0.95, 1);
+    mesh(lathe([[0.062, -0.32], [0.072, -0.22], [0.088, -0.1], [0.08, 0]].map(([r, y]) => [r * wide, y]), 18), sleeve, shoulder, 0, 0, 0, sleeveLook);
+    if (gear === 'hauberk' || gear === 'lamellar') mesh(halfBall(0.115), 0x8a9098, shoulder, 0.008 * side, 0.015, 0, STEEL).scale.y = 0.8;
     const elbow = new THREE.Group();
     elbow.position.y = -0.32;
     shoulder.add(elbow);
-    mesh(ball(0.066 * wide), sleeve, elbow, 0, 0, 0, sleeveLook);
-    mesh(cyl(0.068 * wide, 0.05 * wide, 0.28, 12), look.tunic, elbow, 0, -0.13, 0, CLOTH);
-    mesh(cyl(0.062 * wide, 0.056 * wide, 0.13, 12), leather, elbow, 0, -0.22, 0);
-    mesh(ball(0.055), skin, elbow, 0, -0.31, 0);
+    mesh(ball(0.064 * wide, 14), sleeve, elbow, 0, 0, 0, sleeveLook);
+    mesh(lathe([[0.043, -0.27], [0.058, -0.16], [0.07, -0.06], [0.062, 0]].map(([r, y]) => [r * wide, y]), 16), look.tunic, elbow, 0, 0, 0, CLOTH);
+    mesh(cyl(0.058 * wide, 0.049 * wide, 0.13, 16), leather, elbow, 0, -0.205, 0);
+    for (const y of [-0.155, -0.255]) mesh(new THREE.TorusGeometry(y > -0.2 ? 0.059 * wide : 0.05 * wide, 0.006, 6, 18), 0x2a1a0c, elbow, 0, y, 0).rotation.x = Math.PI / 2;
+    mesh(ball(0.05, 12), skin, elbow, 0, -0.305, 0).scale.set(0.82, 1.12, 1);                  // palm
+    mesh(ball(0.038, 10), skin, elbow, 0, -0.342, 0.02).scale.set(1, 0.75, 1.05);              // curled fingers
+    mesh(taper([[-0.035 * side, -0.29, 0.01], [-0.042 * side, -0.315, 0.04], [-0.02 * side, -0.335, 0.048]], 0.017, 0.012, 6, 6), skin, elbow);
     return { shoulder, elbow };
   };
   const right = arm(-1), left = arm(1);
@@ -246,48 +394,36 @@ function makeFighter(look) {
   const sword = new THREE.Group();
   sword.position.y = -0.31;
   right.elbow.add(sword);
-  mesh(cyl(0.024, 0.024, 0.2, 10), 0x3a2414, sword, 0, 0, 0.01).rotation.x = Math.PI / 2;
-  mesh(cyl(0.042, 0.042, 0.03, 14), 0xc9a45c, sword, 0, 0, -0.11, STEEL).rotation.x = Math.PI / 2;
-  mesh(box(0.25, 0.035, 0.04), 0xc9a45c, sword, 0, 0, 0.12, STEEL);
-  if (look.sword === 'sabre') {   // a gently curved blade, in short pieces
-    let y = 0, z = 0.12;
-    for (let i = 0; i < 9; i++) {
-      const bend = i * i * 0.0065, len = 0.103;
-      const piece = mesh(box(0.018, 0.064 - i * 0.003, len), 0xdfe5ea, sword, 0, y + Math.sin(bend) * len / 2, z + Math.cos(bend) * len / 2, STEEL);
-      piece.rotation.x = -bend;
-      y += Math.sin(bend) * len * 0.94; z += Math.cos(bend) * len * 0.94;
-    }
-  } else {
-    const broad = look.sword === 'broad' ? 1.45 : 1;
-    mesh(box(0.02, 0.068 * broad, 0.76), 0xdfe5ea, sword, 0, 0, 0.52, STEEL);
-    mesh(box(0.024, 0.014, 0.62), 0x8a9098, sword, 0, 0, 0.46, STEEL);
-    const point = mesh(new THREE.ConeGeometry(0.035 * broad, 0.15, 4), 0xdfe5ea, sword, 0, 0, 0.975, STEEL);
-    point.rotation.x = Math.PI / 2;
-    point.scale.x = 0.3;
-  }
-  const tip = new THREE.Object3D(), mid = new THREE.Object3D();
-  tip.position.set(0, look.sword === 'sabre' ? 0.14 : 0, look.sword === 'sabre' ? 0.98 : 1.04);
-  mid.position.z = 0.4;
-  sword.add(tip, mid);
+  const { tip, mid } = buildWeapon(sword, look);
 
   const shield = new THREE.Group();
   shield.position.set(0.03, -0.27, 0);
   left.elbow.add(shield);
   buildShield(shield, look);
 
+  const knees = [];
   const legs = [-1, 1].map(side => {
     const leg = new THREE.Group();
-    leg.position.set(0.13 * side * wide, 0.9, 0);
+    leg.position.set(0.118 * side * wide, 0.9, 0);
     body.add(leg);
-    mesh(cyl(0.1 * wide, 0.072 * wide, 0.48, 12), look.trousers, leg, 0, -0.24, 0, CLOTH);
-    mesh(ball(0.072 * wide), look.trousers, leg, 0, -0.47, 0, CLOTH);
-    mesh(cyl(0.078 * wide, 0.062 * wide, 0.38, 12), 0x503620, leg, 0, -0.65, 0);
-    mesh(cyl(0.088 * wide, 0.088 * wide, 0.05, 12), 0x3a2414, leg, 0, -0.48, 0);
-    mesh(ball(0.085, 12), 0x3a2414, leg, 0, -0.85, 0.05).scale.set(0.9, 0.62, 1.7);
+    mesh(lathe([[0.068, -0.46], [0.088, -0.3], [0.108, -0.12], [0.1, 0], [0.001, 0.04]].map(([r, y]) => [r * wide, y]), 18), look.trousers, leg, 0, 0, 0, CLOTH);
+    const knee = new THREE.Group();
+    knee.position.y = -0.45;
+    leg.add(knee);
+    knees.push(knee);
+    mesh(ball(0.069 * wide, 14), look.trousers, knee, 0, 0, 0, CLOTH);
+    const tall = look.boots ? 0.02 : -0.12, hide = look.boots ? 0x3a2212 : 0x503620;
+    mesh(lathe([[0.05, -0.38], [0.06, -0.2], [0.073, -0.06], [0.066, 0.01]].map(([r, y]) => [r * wide, y]), 18), look.trousers, knee, 0, 0, 0, CLOTH);
+    mesh(lathe([[0.058, -0.39], [0.066, -0.24], [0.08, tall]].map(([r, y]) => [r * wide, y]), 18), hide, knee, 0, 0, 0, { side: THREE.DoubleSide });
+    mesh(new THREE.TorusGeometry(0.08 * wide, 0.012, 8, 20), 0x3a2414, knee, 0, tall, 0).rotation.x = Math.PI / 2;
+    mesh(ball(0.07, 14), hide, knee, 0, -0.392, 0.005);                                              // heel
+    mesh(taper([[0, -0.395, 0], [0, -0.41, 0.09], [0, -0.418, 0.17]], 0.068, 0.047, 8, 12), hide, knee).scale.y = 1;
+    mesh(ball(0.047, 12), hide, knee, 0, -0.418, 0.17);
+    mesh(box(0.11, 0.025, 0.27), 0x241408, knee, 0, -0.45, 0.065);                                    // sole
     return leg;
   });
 
-  return { root, body, hips, torso, right, left, shield, tip, mid, legs };
+  return { root, body, hips, torso, right, left, shield, tip, mid, legs, knees };
 }
 function removeFighter(model) {
   scene.remove(model.root);
