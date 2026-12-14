@@ -171,11 +171,33 @@ function town(spec) {
     taken.push([px, pz, spec.great && !i ? 14 : 12, 10]);
   });
   const square = corners[(spec.pray || []).length] || corners[3];
-  well(x + Math.sign(square[0] - x) * 9, z + Math.sign(square[1] - z) * 9);
+  const water = [x + Math.sign(square[0] - x) * 9, z + Math.sign(square[1] - z) * 9];
+  well(...water);
+  taken.push([...water, 2.5, 2.5]);
   for (let i = 0; i < (spec.stalls || 0); i++) {
     const px = x + (i % 2 ? 9 : -9), pz = z - 12 + Math.floor(i / 2) * 6;
-    if (fromRoad(px, pz) > 3 && clearOf(px, pz, 2)) stall(px, pz, i % 2 ? -1 : 1);
+    if (fromRoad(px, pz) > 3 && clearOf(px, pz, 2)) { stall(px, pz, i % 2 ? -1 : 1); taken.push([px, pz, 2.2, 2.2]); }
   }
+  // shops and rooms to let come next, facing into the town
+  const free = (px, pz, hw, hd, fx, fz) => {
+    if (Math.hypot(px - x, pz - z) + Math.hypot(hw, hd) > r - (spec.walled ? 6 : 1)) return false;
+    // nothing already standing on the doorstep, or in the way up to it
+    if (insideSolid(new THREE.Vector3(fx, height(fx, fz) + 0.5, fz), 1) || inHouse(fx, fz, 1)) return false;
+    if (!clearOf(px, pz, Math.max(hw, hd) + 1) || !clearOf(fx, fz, 1)) return false;
+    for (const i of [-1, 0, 1]) for (const k of [-1, 0, 1]) {
+      const qx = px + i * hw, qz = pz + k * hd;
+      if (fromRoad(qx, qz) < 4.5 || Terrain.wet(qx, qz)) return false;
+    }
+    return true;
+  };
+  const lay = (across, deep, build) => {
+    const at = plot(x, z, 14, r, across, deep, free);
+    if (!at) return;
+    build(at);
+    taken.push([at.x, at.z, at.hw + 0.5, at.hd + 0.5], [at.front[0], at.front[1], 1.6, 1.6]);
+  };
+  lay(15, 7, at => apartmentBlock(at.x, at.z, at.way, spec.name));
+  for (const kind of spec.shops || ['provisions']) lay(7, 6, at => shopRoom(at.x, at.z, at.way, kind, spec.name));
   // houses, in rows with lanes between them
   let built = 0;
   const spots = [];
@@ -208,23 +230,40 @@ function shrine(name, x, z, r, note, build, people = 2, faiths) {
   lift = 0;
 }
 
+// Jerusalem is crowded: look about for open ground among what already stands
+function cityPlots() {
+  const clearGround = (px, pz) => !inHouse(px, pz, 1) && !insideSolid(new THREE.Vector3(px, height(px, pz) + 0.5, pz), 1)
+    && !STREETS.some(s => segDist(px, pz, s.from, s.to) < s.w / 2 + 0.5) && !ROADS.some(([a, b, w]) => segDist(px, pz, a, b) < w / 2 + 0.5)
+    && !LANDMARKS.some(l => Math.hypot(px - l.at[0], pz - l.at[1]) < 6);
+  const free = (px, pz, hw, hd, fx, fz) => {
+    for (let i = -hw - 1; i <= hw + 1; i += 1.5) for (let k = -hd - 1; k <= hd + 1; k += 1.5) if (!clearGround(px + i, pz + k)) return false;
+    return clearGround(fx, fz) && !shells.some(s => Math.abs(px - s.x) < s.w / 2 + hw + 1 && Math.abs(pz - s.z) < s.d / 2 + hd + 1);
+  };
+  const lay = (cx, cz, across, deep, build) => { const at = plot(cx, cz, 4, 130, across, deep, free); if (at) build(at); };
+  lay(-95, -30, 15, 7, at => apartmentBlock(at.x, at.z, at.way, 'Jerusalem'));
+  lay(-60, 45, 15, 7, at => apartmentBlock(at.x, at.z, at.way, 'Jerusalem'));
+  lay(-30, -20, 7, 6, at => shopRoom(at.x, at.z, at.way, 'clothier', 'Jerusalem'));
+  lay(-70, -5, 7, 6, at => shopRoom(at.x, at.z, at.way, 'provisions', 'Jerusalem'));
+}
+
 function buildTowns() {
+  cityPlots();
   for (const way of HIGHWAYS) road(way, 5.5);
   for (const [x, z] of BANDIT_CAMPS) camp(x, z, 0x3a2a22, 5);
-  town({ site: 'jaffa', name: 'Jaffa', walled: true, pray: ['church'], houses: 22, stalls: 6, people: 12, palms: true, camels: 2,
+  town({ site: 'jaffa', shops: ['provisions', 'clothier', 'smith'], name: 'Jaffa', walled: true, pray: ['church'], houses: 22, stalls: 6, people: 12, palms: true, camels: 2,
     note: 'The port of Jerusalem, where pilgrims come ashore.' });
   harbour(-60);
-  town({ site: 'acre', name: 'Acre', walled: true, great: true, pray: ['church', 'synagogue', 'mosque'], houses: 26, stalls: 8, people: 14, palms: true, camels: 2,
+  town({ site: 'acre', shops: ['provisions', 'smith', 'armourer', 'clothier'], name: 'Acre', walled: true, great: true, pray: ['church', 'synagogue', 'mosque'], houses: 26, stalls: 8, people: 14, palms: true, camels: 2,
     note: 'The great port of the Kingdom, loud with merchants of every tongue.' });
   harbour(-1500);
-  town({ site: 'lydda', name: 'Lydda', pray: ['church'], houses: 16, stalls: 4, note: 'Saint George is honoured here, among olive groves.' });
-  town({ site: 'ascalon', name: 'Ascalon', walled: true, pray: ['mosque'], houses: 18, stalls: 4, palms: true, note: 'A walled city by the sea, taken by the Franks only in 1153.' });
-  town({ site: 'gaza', name: 'Gaza', walled: true, pray: ['mosque', 'church'], houses: 18, stalls: 6, palms: true, camels: 3, note: 'Where the road from Egypt comes in, under Templar watch.' });
-  town({ site: 'hebron', name: 'Hebron', walled: true, great: true, pray: ['mosque', 'synagogue'], houses: 24, stalls: 6, people: 11,
+  town({ site: 'lydda', shops: ['provisions', 'clothier'], name: 'Lydda', pray: ['church'], houses: 16, stalls: 4, note: 'Saint George is honoured here, among olive groves.' });
+  town({ site: 'ascalon', shops: ['provisions', 'armourer'], name: 'Ascalon', walled: true, pray: ['mosque'], houses: 18, stalls: 4, palms: true, note: 'A walled city by the sea, taken by the Franks only in 1153.' });
+  town({ site: 'gaza', shops: ['provisions', 'smith'], name: 'Gaza', walled: true, pray: ['mosque', 'church'], houses: 18, stalls: 6, palms: true, camels: 3, note: 'Where the road from Egypt comes in, under Templar watch.' });
+  town({ site: 'hebron', shops: ['provisions', 'clothier', 'armourer'], name: 'Hebron', walled: true, great: true, pray: ['mosque', 'synagogue'], houses: 24, stalls: 6, people: 11,
     note: 'Abraham, honoured by Jews, Christians and Muslims, is said to lie here.' });
-  town({ site: 'nablus', name: 'Nablus', great: true, pray: ['mosque', 'church'], houses: 24, stalls: 6, people: 11, note: 'Between Mount Gerizim and Mount Ebal, famous for oil and soap.' });
-  town({ site: 'nazareth', name: 'Nazareth', great: true, pray: ['church'], houses: 16, stalls: 3, note: 'Pilgrims come to the church of the Annunciation.' });
-  town({ site: 'tiberias', name: 'Tiberias', walled: true, pray: ['synagogue', 'mosque'], houses: 16, stalls: 4, palms: true, note: 'On the Sea of Galilee, where sages of Israel are buried.' });
+  town({ site: 'nablus', shops: ['provisions', 'smith', 'clothier'], name: 'Nablus', great: true, pray: ['mosque', 'church'], houses: 24, stalls: 6, people: 11, note: 'Between Mount Gerizim and Mount Ebal, famous for oil and soap.' });
+  town({ site: 'nazareth', shops: ['provisions', 'smith'], name: 'Nazareth', great: true, pray: ['church'], houses: 16, stalls: 3, note: 'Pilgrims come to the church of the Annunciation.' });
+  town({ site: 'tiberias', shops: ['provisions', 'clothier'], name: 'Tiberias', walled: true, pray: ['synagogue', 'mosque'], houses: 16, stalls: 4, palms: true, note: 'On the Sea of Galilee, where sages of Israel are buried.' });
   for (const [dz, turn] of [[-40, 0.5], [30, -1.1], [90, 2]]) { const was = lift; add('wood', box(1.6, 0.7, 5), 572, -19.8, -1450 + dz, 0x6a4424, turn); lift = was; }
 
   // two castles of the Franks
@@ -275,4 +314,96 @@ function buildTowns() {
     for (const a of [0.8, 2.4, 4, 5.5]) tower(150 + Math.sin(a) * 15, 720 + Math.cos(a) * 15, 4.5, a > 3 ? 4 : 7, a, DUSK);
   }, 0);
   shrine('Masada', 700, 1370, 55, 'A fortress on a crag, silent since the Romans took it.', () => { ruins(700, 1370, 44, 40, 14); ruins(690, 1360, 16, 12, 4); }, 0);
+}
+
+/* ---------- apartments and shops ---------- */
+// where the rooms to let and the shops have been put: homes.js sells the one, frontier.js mans the other
+const APARTMENTS = [], SHOPS = [];
+
+// one walk-in room with its door on the side `way`; `at` turns (across, back) from its middle into the world
+function cell(x, z, across, depth, h, way, color) {
+  const [nx, nz] = way, T = 0.3, flat = nx === 0;
+  const at = (a, b) => [x + nz * a - nx * b, z - nx * a - nz * b];
+  const piece = (a, b, wide, deep, y0, y1, blocks = true) => {
+    const [px, pz] = at(a, b), lx = flat ? wide : deep, lz = flat ? deep : wide;
+    add('plaster', box(lx, y1 - y0, lz), px, (y0 + y1) / 2, pz, color);
+    if (blocks) solid(px, pz, lx, lz, y1).wall = true;
+  };
+  const half = across / 2, out = depth / 2, gap = (across - DOORWAY * 2) / 2;
+  piece(0, out - T / 2, across, T, 0, h);                                   // the back
+  for (const s of [-1, 1]) {
+    piece(s * (half - T / 2), 0, T, depth - T * 2, 0, h);                   // the sides
+    piece(s * (DOORWAY + gap / 2), -(out - T / 2), gap, T, 0, h);           // either side of the door
+  }
+  piece(0, -(out - T / 2), DOORWAY * 2, T, 2.14, h, false);                 // over it
+  const w = flat ? across : depth, d = flat ? depth : across;
+  add('paving', box(w - T * 2, 0.05, d - T * 2), x, 0.03, z, 0xc9b48a);
+  add('wood', box(w, 0.2, d), x, h, z, 0x8a6a42);
+  const face = Math.atan2(nx, nz), put = (k, geo, a, b, y, c) => { const [px, pz] = at(a, b); add(k, geo, px, y, pz, c, face); };
+  put('stone', new THREE.TorusGeometry(0.66, 0.13, 5, 10, Math.PI), 0, -out - 0.04, 2.14, STONE2);
+  for (const s of [-1, 1]) put('stone', box(0.18, 2.14, 0.2), s * 0.72, -out - 0.04, 1.07, STONE2);
+  shells.push({ x, z, w, d, h, kind: 'plaster', color, sides: [], way: { nx, nz, at: 0, out }, base: lift });
+  mapShapes.big.push({ x, z, w, d, c: '#9a8a78' });
+  return { at, put, door: at(0, -out) };
+}
+
+// three doors on the street and a floor of rooms above
+function apartmentBlock(x, z, way, town) {
+  const [nx, nz] = way, flat = nx === 0, color = [0xeed9ae, 0xe2c490, 0xd9b788, 0xf2e4c2][Math.floor(srand(0, 4))];
+  for (const k of [-1, 0, 1]) {
+    const c = cell(x + nz * k * 5, z - nx * k * 5, 5, 6, 3.2, way, color);
+    furnishing = true;
+    c.put('cloth', box(1.1, 0.3, 2), 1.5, 1.4, 0.2, 0x7a2a2a);      // a bed
+    c.put('cloth', box(1.8, 0.02, 1.4), -0.4, 0.4, 0.07, 0x243a63);   // a rug
+    c.put('plain', new THREE.SphereGeometry(0.28, 9, 7).scale(1, 1.3, 1), -1.8, 2.2, 0.38, 0xb0643a);
+    furnishing = false;
+    APARTMENTS.push({ town, x: c.door[0], z: c.door[1], nx, nz });
+  }
+  const put = (kind, geo, a, b, y, c) => add(kind, geo, x + nz * a - nx * b, y, z - nx * a - nz * b, c, Math.atan2(nx, nz));
+  put('plaster', box(15, 3, 6), 0, 0, 4.8, color);
+  put('stone', box(15.4, 0.4, 6.4), 0, 0, 6.5, STONE2);
+  put('wood', box(14.6, 0.16, 1), 0, -3.4, 3.35, 0x6a4424);          // a balcony along the front
+  put('wood', box(14.6, 0.1, 0.1), 0, -3.86, 4.25, 0x6a4424);
+  for (let a = -7; a <= 7; a += 1.4) put('wood', box(0.08, 0.9, 0.08), a, -3.86, 3.8, 0x6a4424);
+  for (const a of [-5, 0, 5]) {
+    put('plain', box(0.9, 1.7, 0.1), a, -3.02, 4.3, 0x2b1d14);
+    for (const s of [-1, 1]) put('wood', box(0.45, 1.7, 0.08), a + s * 0.72, -3.05, 4.3, [0x3f6a6a, 0x8a4a2a, 0x5a7a3a][(a + 5) / 5]);
+  }
+}
+
+// a shop you walk into: an awning, a sign, a counter and the keeper behind it
+function shopRoom(x, z, way, kind, town) {
+  const c = cell(x, z, 7, 6, 3.6, way, [0xf2e4c2, 0xe8cfa6, 0xeed9ae][SHOPS.length % 3]);
+  const tint = { provisions: 0x5a7a3a, smith: 0x55555c, armourer: 0x2f4a7a, clothier: 0x8a2a24 }[kind];
+  const awning = [x + way[0] * 3.7, z + way[1] * 3.7];
+  add('cloth', box(way[0] ? 1.4 : 5, 0.1, way[0] ? 5 : 1.4), awning[0], 2.75, awning[1], tint);
+  c.put('wood', box(1.9, 0.6, 0.1), 0, -3.12, 3.2, 0x8a5c34);
+  c.put('cloth', box(1.5, 0.3, 0.12), 0, -3.14, 3.2, tint);
+  furnishing = true;
+  const [bx, bz] = c.at(0, 0.6), flat = way[0] === 0;
+  add('wood', box(flat ? 3.6 : 0.7, 1, flat ? 0.7 : 3.6), bx, 0.5, bz, 0x7a5030);
+  solid(bx, bz, flat ? 3.6 : 0.7, flat ? 0.7 : 3.6, 1);
+  for (let i = 0; i < 7; i++) {
+    const a = -2.4 + i * 0.8;
+    c.put('wood', box(0.8, 0.07, 0.4), a, 2.5, 1.6, 0x6a4424);
+    if (kind === 'smith') c.put('plain', box(0.07, 1, 0.04), a, 2.6, 2.2, 0xb8bcc4);
+    else if (kind === 'armourer') c.put('plain', cyl(0.3, 0.3, 0.07, 12).rotateX(Math.PI / 2), a, 2.6, 2.2, i % 2 ? 0x8a2a24 : 0x9aa0a8);
+    else if (kind === 'clothier') c.put('cloth', box(0.5, 1.1, 0.08), a, 2.6, 2.1, [0x8a2a24, 0x243a63, 0x4a5a2c, 0xd9d0bc][i % 4]);
+    else c.put('plain', new THREE.SphereGeometry(0.2, 9, 7).scale(1, 1.3, 1), a, 2.5, 1.85, [0xb0643a, 0x9a5430, 0xc07a48][i % 3]);
+  }
+  furnishing = false;
+  const [px, pz] = c.at(0, 1.7);
+  SHOPS.push({ kind, town, x: px, z: pz, face: Math.atan2(way[0], way[1]) });
+}
+
+/* Find open ground for a building `across` wide and `deep` deep, near (cx, cz) and facing it. */
+function plot(cx, cz, from, to, across, deep, free) {
+  for (let out = from; out <= to; out += 3) for (let i = 0; i < 24; i++) {
+    const a = i * 2.4, x = Math.round(cx + Math.sin(a) * out), z = Math.round(cz + Math.cos(a) * out);
+    const way = Math.abs(x - cx) > Math.abs(z - cz) ? [x < cx ? 1 : -1, 0] : [0, z < cz ? 1 : -1];
+    const hw = (way[0] ? deep : across) / 2, hd = (way[0] ? across : deep) / 2;
+    const front = [x + way[0] * (hw + 1.8), z + way[1] * (hd + 1.8)];
+    if (free(x, z, hw, hd, ...front)) return { x, z, way, hw, hd, front };
+  }
+  return null;
 }

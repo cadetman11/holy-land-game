@@ -138,6 +138,13 @@ const Homes = (() => {
       break;
     }
   }
+  // rooms to let in every city
+  const doors = {};
+  for (const a of APARTMENTS) {
+    const n = doors[a.town] = (doors[a.town] || 0) + 1;
+    houses.push({ id: `apt-${a.town.toLowerCase()}-${n}`, name: `Apartment ${n} in ${a.town}`, size: 0, price: { Jerusalem: 240, Acre: 200, Jaffa: 170 }[a.town] || 130,
+      x: a.x, z: a.z, nx: a.nx, nz: a.nz, step: [a.x + a.nx * 1.3, a.z + a.nz * 1.3], yaw: Math.atan2(a.nx, a.nz) });
+  }
   const byId = id => houses.find(h => h.id === id);
 
   // a little board by each door
@@ -293,7 +300,7 @@ const Homes = (() => {
           if (!Quests.spend(h.price)) return say('Not enough silver', 1.4);
           data().homes[h.id] = { paid: h.price, items: [], chest: [], stable: [] };
           if (!data().home) data().home = h.id;
-          Quests.save(); Sound.coin(); say('The house is yours', 2.2); doorstep(h);
+          Quests.save(); Sound.coin(); say(h.id.startsWith('apt') ? 'The apartment is yours' : 'The house is yours', 2.2); doorstep(h);
         }]]);
     }
     const buttons = [['Go inside', () => enter(h)]];
@@ -310,7 +317,7 @@ const Homes = (() => {
     const worth = Math.round(home.paid * 0.7);
     buttons.push([`Sell for ${worth}`, () => menu('Sell this house?', `You will get ${worth} silver. Your furnishings, arms and horses come back to you.`,
       [[`Yes, sell it`, () => sell(h, worth)]])]);
-    menu(h.name, `Your house.${data().home === h.id ? ' You start your days here.' : ''}${home.stable.length ? `\nIn the yard: ${home.stable.map(k => GOODS[k].name).join(', ')}.` : ''}`, buttons);
+    menu(h.name, `Your ${h.id.startsWith('apt') ? 'apartment' : 'house'}.${data().home === h.id ? ' You start your days here.' : ''}${home.stable.length ? `\nIn the yard: ${home.stable.map(k => GOODS[k].name).join(', ')}.` : ''}`, buttons);
   }
   function sell(h, worth) {
     const home = mine(h.id);
@@ -390,7 +397,7 @@ const Homes = (() => {
   /* ---------- what F does here ---------- */
   spotSources.push(() => {
     if (!inside) return houses.flatMap(h => [
-      { x: h.step[0], z: h.step[1], r: 1.8, label: mine(h.id) ? 'F: your house' : `F: ${h.name.toLowerCase()}, for sale`, act: () => doorstep(h) },
+      { x: h.step[0], z: h.step[1], r: 1.8, label: mine(h.id) ? `F: your ${h.id.startsWith('apt') ? 'apartment' : 'house'}` : `F: ${h.name.toLowerCase()}, for sale`, act: () => doorstep(h) },
       ...mine(h.id) ? [{ x: h.x, z: h.z, r: 1.1, through: h.yaw + Math.PI, act: () => enter(h) }] : [],
     ]);
     const s = spotsInRoom();

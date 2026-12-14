@@ -85,6 +85,23 @@ QUESTS.push(
     ] },
 );
 
+/* ---------- the shopkeepers ---------- */
+(() => {
+  const keepers = { christian: ['Agnes', 'Baldwin', 'Sargis', 'Theodora'], muslim: ['Yusuf', 'Amina', 'Daoud', 'Zainab'], jewish: ['Miriam', 'Eliahu', 'Dalia', 'Menahem'] };
+  const trade = {
+    provisions: ['the grocer', ['bread', 'remedy', 'draught'], 'Fresh this morning. Take something for the road.'],
+    smith: ['the swordsmith', ['arming', 'sword', 'mace', 'sabre', 'axe', 'great'], 'Feel the balance of that one. No charge for looking.'],
+    armourer: ['the armourer', ['padded', 'mail', 'lamellar', 'hauberk', 'shield', 'tower'], 'Ring by ring, every one of them closed.'],
+    clothier: ['the clothier', ['boots', 'waterskin', 'redcloak', 'bluecloak', 'greencloak', 'whitecloak'], 'Good wool and good leather. The roads are long.'],
+  };
+  const faiths = Object.keys(keepers);
+  SHOPS.forEach((s, i) => {
+    const faith = faiths[i % 3], name = keepers[faith][Math.floor(i / 3) % 4], [title, stock, greet] = trade[s.kind];
+    const w = PEOPLE['keeper' + i] = { name: `${name} ${title}`, at: [s.x, s.z], face: s.face, role: /Agnes|Theodora|Amina|Zainab|Miriam|Dalia/.test(name) ? 'woman' : 'merchant', faith, stock, greet };
+    w.body = folkAt(s.x, s.z, s.face, w.role, faith);
+  });
+})();
+
 /* ---------- people in the towns ---------- */
 (() => {
   const crowd = ['townsman', 'woman', 'merchant', 'townsman', 'woman', 'pilgrim', 'child', 'scholar'];
