@@ -115,6 +115,7 @@ const Net = (() => {
         strideHorse(o.horse, dt, o.pacing);
         if (o.mounted) ride(o.model, o.horse);
       }
+      Swim.other(o);
       if (o.boat && !o.ship) o.ship = Boats.build(0x8d2f24);
       if (o.ship) {
         o.ship.visible = !!o.boat && here(o);

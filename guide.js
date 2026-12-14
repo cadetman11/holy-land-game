@@ -1,13 +1,34 @@
 'use strict';
-/* The guide (press ?): every key, and everything you can own with where to get it. */
+/* The guide (press ?): how to play, where everything is, every key and everything you can own, all searchable. */
 const Guide = (() => {
-  const TABS = [['keys', 'Keys'], ['weapon', 'Weapons'], ['armour', 'Armour'], ['clothes', 'Cloaks and boots'], ['mount', 'Horses'], ['food', 'Food and drink'], ['home', 'Houses and furniture'], ['silver', 'Earning silver']];
+  const TABS = [['now', 'Start here'], ['how', 'How to play'], ['places', 'Places'], ['keys', 'Keys'], ['weapon', 'Weapons'], ['armour', 'Armour'], ['clothes', 'Cloaks and boots'], ['mount', 'Horses'], ['food', 'Food and drink'], ['home', 'Houses and furniture'], ['silver', 'Earning silver'], ['secrets', 'Rumours']];
   const WHERE = {
     smith: 'in the Triple Market, on the Cardo', armourer: 'in the Triple Market, on the Cardo', herbalist: 'in the Triple Market, on the Cardo',
     tailor: 'just west of the Cardo, by the Triple Market', dealer: 'on David Street, by the Tower of David',
   };
+  const HOW = [
+    ['Getting about', 'W A S D to walk, Shift to run, Space to jump. Drag the mouse to look, or press L to lock it. Doors stand open: just walk in.'],
+    ['Finding your way', 'M opens the great map. Click anywhere to set a waypoint, then follow the blue line. X walks there for you. The Places tab here can set one too.'],
+    ['Fighting', 'Click or J to slash, three in a row. Right click or K to block, and block as the blow lands to parry. Space dodges. Tab changes whom you face. R heals.'],
+    ['The bow and the lance', 'Once you own them, Z changes weapon. With the bow, hold the button to draw and let go to loose. The lance is for the saddle.'],
+    ['Riding', 'Buy a horse from the dealer on David Street, then press H to mount it or call it to you.'],
+    ['Swimming', 'Walk or jump into deep water. W A S D to swim, Shift to swim hard. Your arms are put away until your feet find the bottom. Walk up the shore to come out.'],
+    ['Sailing', 'Walk to the end of a harbour pier and press F to board your boat. W and S work the sail, A and D steer, F goes ashore. Harbours: Jaffa, Acre, Alexandria, Damietta and Cairo.'],
+    ['Pirates', 'They hunt the open sea. Press Z for your bow, or lay alongside and press F to board them for their silver.'],
+    ['Homes', 'Press F at a door with a little board to buy or rent. Inside your own house, P sets out furniture.'],
+    ['With friends', 'O opens your party: invite others, travel together, and duel with G.'],
+  ];
+  const SECRETS = [
+    ['A second door', 'Old men at Giza say the Great Pyramid keeps a door the robbers never found. Walk its north face and look for a stone darker than its neighbours, scratched with an eye.', 'tomb', 'You have found it, and taken what was there.'],
+    ['The silver mask', 'They say the king’s chamberlain has a task for one who has proved themself on eight errands, and a strange reward.', 'mask', 'The mask is yours. V puts it on.'],
+    ['The sea wolves', 'Pirates carry their takings with them. A bold sailor who boards one comes home heavier.'],
+    ['Above the monastery', 'At Mount Sinai the monks cut steps up the mountain east of their walls. Few pilgrims climb to the little chapel at the end.'],
+    ['The hermits of Carmel', 'Lamps burn before the caves where Elijah is said to have prayed, on the western side of the mountain.'],
+  ];
   const group = g => g.stack ? 'food' : g.slot === 'weapon' || g.slot === 'bow' || g.slot === 'lance' ? 'weapon' : g.slot === 'armour' || g.slot === 'shield' ? 'armour' : g.slot === 'mount' ? 'mount' : 'clothes';
-  let tab = 'keys', open_ = false;
+  const region = ([x, z]) => x < -1900 ? 'Egypt and Sinai' : x > -260 && x < 130 && z > -240 && z < 140 ? 'In Jerusalem'
+    : z < -900 ? 'North: Acre and Galilee' : z > 450 ? 'South: Hebron and the desert' : 'Around Jerusalem';
+  let tab = 'now', open_ = false, find = '';
 
   function el(tag, props, parent) {
     const node = Object.assign(document.createElement(tag), props);
@@ -25,42 +46,99 @@ const Guide = (() => {
       say(`Follow the blue line to ${way[1]}. X walks there.`, 3);
     } }, el('div', { className: 'do' }, li));
   }
+  const heading = (list, text) => el('li', { className: 'head', textContent: text }, list);
 
-  function rows(list) {
-    if (tab === 'keys') {   // the same table as on the start screen, so the two never disagree
-      for (const tr of document.querySelectorAll('#panel table tr')) item(list, tr.cells[0].textContent, [['span', tr.cells[1].textContent]]);
-      return;
+  // everything one tab has to say, as [name, lines, way] rows and plain heading strings
+  function entries(id) {
+    const out = [], add = (name, lines, way) => out.push([name, lines, way]), p = player.model.root.position;
+    const far = at => `${Math.max(10, Math.round(Math.hypot(at[0] - p.x, at[1] - p.z) / 10) * 10)} paces away`;
+    if (id === 'now') {
+      const story = Story.marker(), goal = Story.goal(), errands = Quests.state.done.length;
+      add('Your story', [['span', goal || (Story.state.on ? 'Follow the S on your map.' : 'It waits at the S on your map. Press Y there.')]], story && [story, 'your story']);
+      add('Errands', [['span', `You have finished ${errands}. Look for a ! on the map and talk to whoever stands under it.`]]);
+      const nearest = LANDMARKS.filter(l => l.town).sort((a, b) => Math.hypot(a.at[0] - p.x, a.at[1] - p.z) - Math.hypot(b.at[0] - p.x, b.at[1] - p.z))[0];
+      if (nearest) add(`Nearest town: ${nearest.name}`, [['span', nearest.note], ['em', far(nearest.at)]], [nearest.at, nearest.name]);
+      add('New to all this?', [['span', 'Read "How to play", then buy bread from Maryam in the Triple Market before you go beyond the walls.']], [PEOPLE.herbalist?.at || [-11.4, -28.5], 'Maryam the herbalist']);
+      return out;
     }
-    if (tab === 'silver') {
-      item(list, 'Errands', [['span', 'Talk to anyone under a ! on the map. Finishing their errand pays silver.']]);
-      item(list, 'Your story', [['span', 'Follow the S on the map. Each chapter pays well. Y shows where you are.']], Story.marker() && [Story.marker(), 'your story']);
-      item(list, 'Winning fights', [['span', 'Beaten enemies drop silver.']]);
-      item(list, 'Selling', [['span', 'A merchant buys your gear back for half: open "Your pack and selling" at any stall. A house sells back from its door.']]);
-      return;
+    if (id === 'how') { for (const [name, text] of HOW) add(name, [['span', text]]); return out; }
+    if (id === 'keys') {   // the same table as on the start screen, so the two never disagree
+      for (const tr of document.querySelectorAll('#panel table tr')) add(tr.cells[0].textContent, [['span', tr.cells[1].textContent]]);
+      return out;
     }
-    if (tab === 'home') {
-      el('li', { textContent: 'Press F at the door with the little board to buy a house. Inside your own house, press P to buy furniture and set it out.' }, list);
-      for (const h of Homes.houses) item(list, h.name, [['span', `${h.price} silver  ·  ${['one snug room', 'a good room', 'a large hall'][h.size]}`], ['em', Homes.mine(h.id) ? 'yours' : '']], [h.step, h.name]);
-      for (const [k, f] of Object.entries(FURNITURE)) item(list, f.name, [['span', `${f.price} silver  ·  press P inside your house`], ['em', Quests.store.furniture?.[k] ? `${Quests.store.furniture[k]} waiting to be set out` : '']]);
-      return;
+    if (id === 'places') {
+      const dist = at => Math.hypot(at[0] - p.x, at[1] - p.z);
+      out.push('Harbours');
+      for (const q of QUAYS) add(`${q.name} harbour`, [['span', 'A pier, and your boat waiting at it.'], ['em', far(q.end)]], [q.end, `${q.name} harbour`]);
+      for (const name of ['In Jerusalem', 'Around Jerusalem', 'North: Acre and Galilee', 'South: Hebron and the desert', 'Egypt and Sinai']) {
+        out.push(name);
+        for (const l of LANDMARKS.filter(l => region(l.at) === name).sort((a, b) => dist(a.at) - dist(b.at))) add(l.name, [['span', l.note], ['em', far(l.at)]], [l.at, l.name]);
+      }
+      return out;
+    }
+    if (id === 'secrets') {
+      for (const [name, text, key, found] of SECRETS) {
+        const done = key === 'tomb' ? Quests.store.tomb : key === 'mask' ? Quests.owns('mask') : false;
+        add(name, [['span', text], ['em', done ? found : '']]);
+      }
+      return out;
+    }
+    if (id === 'silver') {
+      add('Errands', [['span', 'Talk to anyone under a ! on the map. Finishing their errand pays silver.']]);
+      add('Your story', [['span', 'Follow the S on the map. Each chapter pays well. Y shows where you are.']], Story.marker() && [Story.marker(), 'your story']);
+      add('Winning fights', [['span', 'Beaten enemies drop silver.']]);
+      add('Selling', [['span', 'A merchant buys your gear back for half: open "Your pack and selling" at any stall. A house sells back from its door.']]);
+      return out;
+    }
+    if (id === 'home') {
+      add('Buying a house', [['span', 'Press F at the door with the little board. Inside your own house, press P to buy furniture and set it out.']]);
+      for (const h of Homes.houses) add(h.name, [['span', `${h.price} silver  ·  ${['one snug room', 'a good room', 'a large hall'][h.size]}`], ['em', Homes.mine(h.id) ? 'yours' : '']], [h.step, h.name]);
+      for (const [k, f] of Object.entries(FURNITURE)) add(f.name, [['span', `${f.price} silver  ·  press P inside your house`], ['em', Quests.store.furniture?.[k] ? `${Quests.store.furniture[k]} waiting to be set out` : '']]);
+      return out;
     }
     for (const [k, g] of Object.entries(GOODS)) {
-      if (group(g) !== tab) continue;
-      const [id, who] = Object.entries(PEOPLE).find(([, w]) => w.stock?.includes(k));
+      if (group(g) !== id) continue;
+      const [who_, who] = Object.entries(PEOPLE).find(([, w]) => w.stock?.includes(k));
       const have = g.stack ? (Gear.count(k) ? `you carry ${Gear.count(k)} of ${g.stack}` : '') : Quests.owns(k) ? 'you own this' : '';
-      item(list, g.name, [['span', g.about], ['span', `${g.price} silver from ${who.name}, ${WHERE[id]}`], ['em', have]], [who.at, who.name]);
+      add(g.name, [['span', g.about], ['span', `${g.price} silver from ${who.name}, ${WHERE[who_]}`], ['em', have || (Quests.state.silver >= g.price ? 'you can afford this' : '')]], [who.at, who.name]);
     }
-    if (tab === 'clothes') {
+    if (id === 'clothes') {
       const at = PEOPLE.aymar.at, done = Quests.state.done.length;
-      item(list, 'Silver mask', [['span', 'Not for sale. After eight other errands, Aymar the king’s chamberlain at the Tower of David asks for your help. Finish his errand to win it, then press V.'],
+      add('Silver mask', [['span', 'Not for sale. After eight other errands, Aymar the king’s chamberlain at the Tower of David asks for your help. Finish his errand to win it, then press V.'],
         ['em', Quests.owns('mask') ? 'you own this' : `errands finished: ${done} (you need 8)`]], [at, 'Aymar']);
     }
+    return out;
+  }
+
+  function rows(list) {
+    list.replaceChildren();
+    const want = find.trim().toLowerCase();
+    if (!want) {
+      for (const e of entries(tab)) typeof e === 'string' ? heading(list, e) : item(list, ...e);
+      return;
+    }
+    // searching looks through every tab at once
+    let any = false;
+    for (const [id, label] of TABS) {
+      if (id === 'now') continue;
+      const found = entries(id).filter(e => typeof e !== 'string' && `${e[0]} ${e[1].map(l => l[1]).join(' ')}`.toLowerCase().includes(want));
+      if (!found.length) continue;
+      heading(list, label);
+      for (const e of found) item(list, ...e);
+      any = true;
+    }
+    if (!any) heading(list, 'Nothing by that name.');
   }
 
   function draw() {
-    const body = document.createDocumentFragment(), tabs = el('div', { className: 'tabs' }, body);
-    for (const [id, label] of TABS) el('button', { type: 'button', textContent: label, onclick: () => { tab = id; draw(); } }, tabs).setAttribute('aria-pressed', String(tab === id));
-    const list = el('ul', {}, body);
+    const body = document.createDocumentFragment();
+    const list = document.createElement('ul');
+    const search = el('input', { type: 'search', className: 'find', placeholder: 'Search the guide: a place, an item, a key', value: find, ariaLabel: 'Search the guide' }, body);
+    search.oninput = () => { find = search.value; rows(list); };
+    search.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') { find = ''; Quests.close(); } };   // typing is not playing
+    const tabs = el('div', { className: 'tabs' }, body);
+    for (const [id, label] of TABS) el('button', { type: 'button', textContent: label, onclick: () => { tab = id; find = ''; draw(); } }, tabs).setAttribute('aria-pressed', String(tab === id && !find));
+    body.append(list);
     rows(list);
     $('talkText').textContent = `You have ${Quests.state.silver} silver.`;
     $('talkBody').replaceChildren(body);
@@ -68,6 +146,7 @@ const Guide = (() => {
   function open() {
     Quests.show('Guide', '', [['Close']]);
     $('talk').classList.add('pack');
+    find = '';
     draw();
     open_ = true;
   }

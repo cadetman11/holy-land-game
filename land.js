@@ -177,19 +177,7 @@ const Land = (() => {
     return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t);
   }
 
-  // still water: a flat sheet wherever the bed lies below it
-  function water(x, z, w, d, y) {
-    const g = new THREE.PlaneGeometry(w, d);
-    g.rotateX(-Math.PI / 2);
-    add('water', g, x, y, z, 0x3f7f86);
-  }
-  water(-4170, 200, 4900, 7000, SEA.level);   // the Great Sea, and the Nile where the ground is cut below it
-  for (const l of LAKES) {
-    const g = new THREE.CircleGeometry(1, 48);
-    g.scale(l.rx * 1.12, l.rz * 1.12, 1);
-    g.rotateX(-Math.PI / 2);
-    add('water', g, l.x, l.level, l.z, l.name === 'Dead Sea' ? 0x5f9a94 : 0x3f7f86);
-  }
+  // the sea and the lakes move: sea.js lays them
   // the Jordan, running in its bed, and the walls of water that stop you crossing but at the fords
   for (const reach of REACHES) {
     for (let k = 0; k < reach.length - 1; k++) {

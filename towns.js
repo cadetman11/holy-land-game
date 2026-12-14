@@ -87,7 +87,7 @@ function minaret(x, z, h) {
 }
 // a church, mosque or synagogue with what stands outside it
 function holyHouse(x, z, way, kind, w = 13, d = 15, h = 7) {
-  (mapShapes.pray ||= []).push({ x, z, kind });
+  (mapShapes.pray ||= []).push({ x, z, kind, way, w, d, h });
   hall(x, z, w, d, h, way, kind);
   if (kind === 'church') { bellTower(x - w / 2 - 2.2, z, h + 5); dome('lead', x, h, z, Math.min(w, d) * 0.25, 0x8d97a0); }
   else if (kind === 'mosque') { minaret(x - w / 2 - 2, z, h + 7); dome('lead', x, h, z, Math.min(w, d) * 0.32, 0x6f9a90); }
@@ -116,17 +116,19 @@ function ruins(x, z, r, n, columns = 0) {   // what is left of older work
 }
 function townWall(x, z, r) {
   const n = 18;
+  // a water gate wherever a harbour's pier comes in from the west, or at Alexandria from the north
+  const wet = (px, pz, pad) => (px < x && [-60, -1500, 1460, 2500].some(q => Math.abs(pz - q) < pad)) || (pz < z && Math.abs(px + 4800) < pad);
   for (let i = 0; i < n; i++) {
     const a = i / n * Math.PI * 2, b = (i + 1) / n * Math.PI * 2;
     const ax = x + Math.sin(a) * r, az = z + Math.cos(a) * r, bx = x + Math.sin(b) * r, bz = z + Math.cos(b) * r;
     const len = Math.hypot(bx - ax, bz - az), turn = Math.atan2(az - bz, bx - ax), parts = 5;
     for (let k = 0; k < parts; k++) {   // left open wherever a road comes through
       const t = (k + 0.5) / parts, px = ax + (bx - ax) * t, pz = az + (bz - az) * t;
-      if (fromRoad(px, pz) < 7 || Terrain.wet(px, pz)) continue;
+      if (fromRoad(px, pz) < 7 || Terrain.wet(px, pz) || wet(px, pz, 7)) continue;
       block('stone', px, pz, len / parts + 0.3, 5.5, 1.8, STONE2, turn);
       merlons(px, pz, len / parts, turn, 5.5, 1.8, STONE);
     }
-    if (i % 2 === 0 && fromRoad(ax, az) > 9) tower(ax, az, 4, 8, a);
+    if (i % 2 === 0 && fromRoad(ax, az) > 9 && !wet(ax, az, 9)) tower(ax, az, 4, 8, a);
   }
 }
 // a ship lying at anchor, or with `small` below one, a fishing boat
@@ -345,11 +347,9 @@ function sphinx(x, z) {   // lying with its face to the east
   block('stone', x - 12, z, 6, 7.5, 9.6, c);                                    // the haunches
   for (const s of [-1, 1]) block('stone', x + 12, z + s * 3.2, 12, 1.8, 2.4, c); // the paws
   add('stone', box(6, 6, 6), x + 8, 8, z, c);                                   // the neck and breast
-  add('stone', box(5, 5.4, 5.2), x + 9.5, 13, z, 0xd4b478);                     // the head
-  add('stone', box(3.6, 6.4, 8), x + 8.2, 12.2, z, 0xbd9a60);                   // the headcloth
-  add('stone', box(5.4, 1.2, 5.6), x + 9.2, 16, z, 0xbd9a60);
-  for (const s of [-1, 1]) add('plain', box(0.2, 0.5, 1), x + 12.05, 13.8, z + s * 1.2, 0x3a2a1a);
-  add('plain', box(0.2, 0.4, 2), x + 12.05, 11.6, z, 0x6a4a30);
+  add('stone', ball(2.9, 18).scale(0.92, 1.08, 0.95), x + 9.5, 13.2, z, 0xd4b478);   // the head
+  add('stone', ball(3.1, 18).scale(0.85, 1.05, 1.3), x + 8.4, 13.6, z, 0xbd9a60);   // the headcloth
+  add('stone', cyl(3.5, 4.6, 4.6, 14).scale(0.7, 1, 1), x + 7.6, 10.8, z, 0xbd9a60);
 }
 function pharos(x, z) {   // the lighthouse of Alexandria, still standing in part
   block('stone', x, z, 15, 20, 15, PALE);

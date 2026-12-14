@@ -170,7 +170,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Tab' && running) { e.preventDefault(); Battle.nextTarget(); }
   if (e.code === 'KeyV' && running && player.state !== 'dead' && Quests.owns('mask')) wearMask(!choice.mask);
   if (e.code === 'KeyM' && !Homes.inside) mapOpen = mapOpen ? 0 : 1;
-  if (e.code === 'Space') { wantDodge = true; e.preventDefault(); }
+  if (e.code === 'Space') { if (duel) wantDodge = true; else Swim.jump(); e.preventDefault(); }
   if (e.code === 'KeyL' && running) toggleLock();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -383,6 +383,12 @@ function updatePlayer(dt) {
   p.blockAge += dt;
 
   if (p.state === 'dead') { p.t += dt; return; }
+  if (Swim.wet) {   // swimming: no sword work, just strokes
+    if (p.state !== 'stagger') set(p, 'idle');
+    move(p, dir, keys.ShiftLeft || keys.ShiftRight ? 5.4 : 3.2, dt);
+    p.stam = Math.min(100, p.stam + 12 * dt);
+    return;
+  }
   if (Boats.aboard) {   // the keys work the ship
     p.heading = null;
     if (p.state !== 'stagger') set(p, 'idle');
@@ -430,9 +436,10 @@ function keepApart() {
   if (!Homes.inside) {
     p.x = inX(p.x); p.z = inZ(p.z);
     if (!Terrain.wet(p.x, p.z)) dry.set(p.x, 0, p.z);
-    else if (Math.hypot(dry.x - p.x, dry.z - p.z) < 6) { p.x = dry.x; p.z = dry.z; }   // the water is too deep
+    // you can swim, but not on horseback or in the middle of a fight
+    else if ((duel || Shop.mounted) && Math.hypot(dry.x - p.x, dry.z - p.z) < 6) { p.x = dry.x; p.z = dry.z; }
   }
-  p.y = height(p.x, p.z);
+  p.y = Swim.y(p.x, p.z);
 }
 function clearBetween(f, g) {
   const a = f.model.root.position, b = g.model.root.position, p = new THREE.Vector3();
@@ -524,6 +531,7 @@ function step(dt) {
     face(player, foe, dt);
     Battle.update(dt);
     Net.watchDuel();
+    Swim.update(dt);
     keepApart();
     updatePlace(dt);
     Quests.update(dt);
@@ -537,17 +545,19 @@ function step(dt) {
     const fight = duel && player.state !== 'dead' && foe.state !== 'dead'
       ? player.model.root.position.clone().lerp(foe.model.root.position, 0.5) : null;
     updateCrowd(dt, player.model.root.position, fight);
+    Life.update(dt, player.model.root.position);
     Doors.update(dt, player.model.root.position);
     Camps.update(dt);
     const p = player.model.root.position;
     if (!Boats.aboard) {
       pushOut(p, 0.36);
-      p.y = height(p.x, p.z);
+      p.y = Swim.y(p.x, p.z);
     }
   }
   Arms.pose();
   if (player.state === 'dead') { if (!running || mapOpen) player.t += dt; fall(player); }
   applyPose(player, dt);
+  Swim.pose();
   updateTrail(myTrail, player);
   Battle.draw(dt);
 
@@ -590,9 +600,9 @@ function step(dt) {
     }
     const fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
     want = a.clone().addScaledVector(fwd, (tall ? -7.5 : -5.6) * zoom).setY(a.y + Math.max(1.4, 3.4 * zoom + tilt));
-    want.y = Math.max(want.y, height(want.x, want.z) + 1.6);
+    want.y = Math.max(want.y, height(want.x, want.z) + 1.6, (Sea.level(want.x, want.z) ?? -1e9) + 1.6);
     look = a.clone().addScaledVector(fwd, 3);
-    look.y = height(look.x, look.z) * 0.5 + a.y * 0.5 + 1.7;
+    look.y = Math.max(height(look.x, look.z), Sea.level(look.x, look.z) ?? -1e9) * 0.5 + a.y * 0.5 + 1.7;
   }
   // never let a wall get between you and the camera
   const head = a.clone().setY(a.y + 1.7), probe = new THREE.Vector3();
@@ -646,6 +656,7 @@ function frame(now) {
   shapeRidges(camera.position);
   for (const r of ridges) r.position.set(camera.position.x, camera.position.y - 6, camera.position.z);
   Land.update(player.model.root.position);
+  Sea.update(dt);
   Rays.render();
   requestAnimationFrame(frame);
 }

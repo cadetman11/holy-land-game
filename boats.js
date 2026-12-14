@@ -20,6 +20,14 @@ const Boats = (() => {
     scene.add(g);
     return g;
   }
+  // set a hull on the water, pitching and rolling with the waves under its ends and sides
+  function ride(ship, px, pz, pa, rolling) {
+    const fx = Math.sin(pa), fz = Math.cos(pa), at = (f, s) => (Sea.height(px + fx * f + fz * s, pz + fz * f - fx * s) ?? SEA.level) - SEA.level;
+    const bow = rolling ? at(5.5, 0) : 0, aft = rolling ? at(-5.5, 0) : 0, port = rolling ? at(0, 2) : 0, star = rolling ? at(0, -2) : 0;
+    ship.rotation.order = 'YXZ';
+    ship.position.set(px, SEA.level + (bow + aft + port + star) / 4, pz);
+    ship.rotation.set((aft - bow) / 11 * 0.8, pa, (port - star) / 4 * 0.35);
+  }
   const mine = build(0xe8dcc0);
 
   const saved = Quests.store.boat;
@@ -28,8 +36,7 @@ const Boats = (() => {
   const keep = () => { Quests.store.boat = { x: Math.round(x), z: Math.round(z), a: +a.toFixed(2) }; Quests.save(); };
   function place() {
     const t = performance.now() / 1000;
-    mine.position.set(x, SEA.level + Math.sin(t * 1.3 + x) * 0.07, z);
-    mine.rotation.set(Math.sin(t * 0.9) * 0.012, a, Math.sin(t * 1.1) * 0.018);
+    ride(mine, x, z, a, !boarding);
   }
   place();
 
@@ -69,7 +76,7 @@ const Boats = (() => {
   }
   function seat() {
     const [px, pz] = stern();
-    player.model.root.position.set(px, DECK, pz);
+    player.model.root.position.set(px, DECK + mine.position.y - SEA.level, pz);
   }
   function ashore() {
     const to = shore();
@@ -176,13 +183,12 @@ const Boats = (() => {
       const nx = s.x + Math.sin(s.a) * v * dt, nz = s.z + Math.cos(s.a) * v * dt;
       if (afloat(nx, nz, s.a) && Math.hypot(x - nx, z - nz) > 9) { s.x = nx; s.z = nz; }
     }
-    s.ship.position.set(s.x, SEA.level, s.z);
-    s.ship.rotation.y = s.a;
+    ride(s.ship, s.x, s.z, s.a, !boarding);
     if (!boarding) s.ship.userData.oars.position.z = Math.sin(performance.now() / 260) * 0.3;   // the pull of the oars
     s.men.forEach((m, i) => {
       if (m.hp <= 0 || m.gone) return;
       const [px, pz] = crewSpot(i);
-      m.model.root.position.set(px, DECK, pz);
+      m.model.root.position.set(px, DECK + s.ship.position.y - SEA.level, pz);
       m.model.root.rotation.y = Math.atan2(player.model.root.position.x - px, player.model.root.position.z - pz);
       if (boarding || far > 48 || (m.wait -= dt) > 0) return;
       m.wait = rand(2.6, 4.6);

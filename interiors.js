@@ -327,7 +327,8 @@ const Interiors = (() => {
   function view(a) {   // the camera keeps within the walls; drag up to look into the vaults
     const p = inside, [ox, oz] = p.origin, fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
     const want = a.clone().addScaledVector(fwd, -4.6 * zoom).setY(a.y + clamp(3 + tilt * 0.6, 1.6, 5));
-    if (p.round) {
+    if (p.clamp) p.clamp(want, ox, oz);
+    else if (p.round) {
       const d = Math.hypot(want.x - ox, want.z - oz), most = p.round - 0.6;
       if (d > most) { want.x = ox + (want.x - ox) * most / d; want.z = oz + (want.z - oz) * most / d; }
     } else {
@@ -340,10 +341,12 @@ const Interiors = (() => {
   spotSources.push(() => {
     if (!inside) {
       if (Homes.inside) return [];
-      return PLACES.flatMap(p => p.at.map(([x, z, facing], side) => ({ x, z, r: p.round ? 3.3 : 2.2, through: facing + Math.PI, act: () => enter(p.id, side) })));
+      return PLACES.flatMap(p => p.at.map(([x, z, facing], side) => p.label   // a hidden door waits to be tried; the rest you just walk into
+        ? { x, z, r: 1.6, label: p.label, act: () => enter(p.id, side) }
+        : { x, z, r: p.round ? 3.3 : 2.2, through: facing + Math.PI, act: () => enter(p.id, side) }));
     }
     const [ox, oz] = inside.origin, p = inside;
-    return [{ x: ox, z: oz + depth(p) - 0.7, r: 1, through: 0, act: leave }];
+    return [{ x: ox, z: oz + depth(p) - 0.7, r: 1, through: 0, act: leave }, ...p.spots?.(ox, oz) || []];
   });
 
   return { places: PLACES, enter, leave, view, get inside() { return inside; } };
