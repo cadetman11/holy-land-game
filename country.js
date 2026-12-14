@@ -246,6 +246,7 @@ function buildPlaces() {
   };
   buildPlaces();
   buildCountry();
+  buildShells();   // the village houses get their walls and doors too
   finishGeometry();
 })();
 

@@ -31,14 +31,26 @@ function applyPose(f, dt) {
   m.left.shoulder.rotation.set(p.ls, 0, 0.12);
   m.left.elbow.rotation.x = p.le;
   m.shield.rotation.x = -(p.ls + p.le);   // keep the shield facing forward
-  m.torso.rotation.set(p.lean, p.twist, 0);
-  m.hips.position.y = 0.9 - p.crouch;
-  const stride = Math.sin(f.walk) * 0.55 * f.moving, lift = Math.cos(f.walk) * 1.05 * f.moving;
+  // ease in and out of walking, and breathe when standing
+  f.gait = HD ? (f.gait || 0) + ((f.moving || 0) - (f.gait || 0)) * Math.min(1, 9 * dt) : 0;
+  f.clock = (f.clock || 0) + dt;
+  const gait = f.gait, still = HD ? 1 - gait : 0, sway = Math.sin(f.walk), rise = Math.abs(Math.cos(f.walk)) * 0.05 * gait;
+  const breath = Math.sin(f.clock * 1.9) * still;
+  m.torso.rotation.set(p.lean + 0.09 * gait + breath * 0.012, p.twist + sway * 0.13 * gait, -Math.cos(f.walk) * 0.03 * gait);
+  m.hips.position.y = 0.9 - p.crouch + rise;
+  m.hips.rotation.y = -sway * 0.07 * gait;
+  m.left.shoulder.rotation.x = p.ls + sway * 0.24 * gait - breath * 0.02;
+  m.right.shoulder.rotation.x = p.rs - sway * 0.2 * gait + breath * 0.02;
+  m.right.elbow.rotation.x = p.re - Math.max(0, sway) * 0.2 * gait;
+  const stride = sway * (HD ? 0.62 * gait : 0.55 * f.moving), lift = Math.cos(f.walk) * (HD ? 1.15 * gait : 1.05 * f.moving);
   m.legs[0].rotation.x = stride - p.crouch * 0.9;
   m.legs[1].rotation.x = -stride + p.crouch * 0.5;
   m.knees[0].rotation.x = Math.max(0, -lift) + p.crouch * 1.7;   // a knee bends as its foot swings forward
   m.knees[1].rotation.x = Math.max(0, lift) + p.crouch * 0.9;
-  for (const leg of m.legs) leg.position.y = 0.9 - p.crouch * 0.3;
+  for (const leg of m.legs) leg.position.y = 0.9 - p.crouch * 0.3 + rise;
+  const legs = [0, 1].map(i => [m.legs[i].rotation.x, m.knees[i].rotation.x]);
+  const none = [[0, 0], [0, 0]];
+  if (HD) for (const r of m.robes) flutter(r.mesh, r.free ? none : legs, gait, f.walk, gait * r.trail, 0.01);
 }
 
 /* ---------- sound and sparks ---------- */
@@ -589,6 +601,7 @@ function updatePlace(dt) {
 /* ---------- loop ---------- */
 const camPos = new THREE.Vector3(START[0] - 6, 4, START[1]), camLook = new THREE.Vector3(START[0], 1.5, START[1]);
 function step(dt) {
+  Daylight.update();
   if (creating) { Sound.update(dt); Net.update(dt); return creatorFrame(dt); }
   if (msgTimer > 0 && (msgTimer -= dt) <= 0) $('msg').style.opacity = 0;
 
@@ -612,6 +625,7 @@ function step(dt) {
     const fight = duel && player.state !== 'dead' && foe.state !== 'dead'
       ? player.model.root.position.clone().lerp(foe.model.root.position, 0.5) : null;
     updateCrowd(dt, player.model.root.position, fight);
+    Doors.update(dt, player.model.root.position);
     const p = player.model.root.position;
     pushOut(p, 0.36);
     p.y = height(p.x, p.z);
@@ -631,8 +645,17 @@ function step(dt) {
   const a = player.model.root.position, b = foe.model.root.position;
   let want, look;
   const tall = camera.aspect < 1;
+  const room = !Homes.inside && Doors.around(a);
   if (Homes.inside) ({ want, look } = Homes.view(a));
-  else if (duel) {
+  else if (room) {   // in a house off the street the camera stays within its walls
+    if (duel) { const fwd = new THREE.Vector3().subVectors(b, a); yaw = Math.atan2(fwd.x, fwd.z); }
+    else if (player.heading && !dragging) yaw += Math.atan2(Math.sin(Math.atan2(player.heading.x, player.heading.z) - yaw), Math.cos(Math.atan2(player.heading.x, player.heading.z) - yaw)) * Math.min(1, 0.7 * dt);
+    const fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+    want = a.clone().addScaledVector(fwd, -3).setY(a.y + clamp(2.7 + tilt * 0.5, 1.7, room.h - 0.45));
+    want.x = clamp(want.x, room.x - room.w / 2 + 0.5, room.x + room.w / 2 - 0.5);
+    want.z = clamp(want.z, room.z - room.d / 2 + 0.5, room.z + room.d / 2 - 0.5);
+    look = a.clone().addScaledVector(fwd, 1.3).setY(a.y + 1.1);
+  } else if (duel) {
     const fwd = new THREE.Vector3().subVectors(b, a).setY(0).normalize();
     const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
     want = a.clone().addScaledVector(fwd, tall ? -5.8 : -3.9).addScaledVector(right, 1.5).setY(a.y + 2.8);
@@ -653,7 +676,7 @@ function step(dt) {
   // never let a wall get between you and the camera
   const head = a.clone().setY(a.y + 1.7), probe = new THREE.Vector3();
   let reach = 1;
-  for (let i = 1; i <= 20 && !Homes.inside; i++) {
+  for (let i = 1; i <= 20 && !Homes.inside && !room; i++) {
     if (insideSolid(probe.copy(head).lerp(want, i / 20), 0.35)) { reach = Math.max(0.2, (i - 1) / 20); break; }
   }
   if (reach < 1) { want.lerpVectors(head, want, reach); want.y += (1 - reach) * 1.2; }
@@ -687,13 +710,17 @@ function step(dt) {
   drawMaps();
 }
 
-let last = performance.now();
+let last = performance.now(), shadowTurn = false;
 function frame(now) {
   const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
   last = now;
   step(dt);
   sky.position.copy(camera.position);
   for (const r of ridges) r.position.set(camera.position.x, 0, camera.position.z);
-  renderer.render(scene, camera);
+  if (HD) {   // shadows are redrawn every other frame, which the eye does not catch
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = (shadowTurn = !shadowTurn);
+  }
+  Rays.render();
   requestAnimationFrame(frame);
 }

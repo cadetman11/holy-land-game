@@ -122,7 +122,7 @@ const Homes = (() => {
 
   /* ---------- finding the houses ---------- */
   const houses = [], used = new Set();
-  const clear = (x, z) => !insideSolid(new THREE.Vector3(x, height(x, z) + 0.5, z), 0.2);
+  const clear = (x, z) => !insideSolid(new THREE.Vector3(x, height(x, z) + 0.5, z), 0.2) && !inHouse(x, z, 0.2);
   for (const [id, name, at, size, price] of FOR_SALE) {
     const near = mapShapes.houses.filter(h => !used.has(h) && h.doors)
       .sort((a, b) => Math.hypot(a.x - at[0], a.z - at[1]) - Math.hypot(b.x - at[0], b.z - at[1]));

@@ -33,22 +33,26 @@ const SUN_DIR = new THREE.Vector3(-0.55, 0.55, 0.42).normalize();
 function makeSky() {
   return new THREE.Mesh(new THREE.SphereGeometry(600, 32, 20), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { sun: { value: SUN_DIR } },
+    uniforms: { sun: { value: SUN_DIR }, horizon: { value: new THREE.Color(0.82, 0.6, 0.4) }, middle: { value: new THREE.Color(0.34, 0.48, 0.68) },
+      top: { value: new THREE.Color(0.09, 0.18, 0.40) }, cloud: { value: new THREE.Color(0.93, 0.80, 0.66) }, stars: { value: 0 } },
     vertexShader: `varying vec3 d; void main(){ d = normalize(position);
       gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `uniform vec3 sun; varying vec3 d;
+    fragmentShader: `uniform vec3 sun, horizon, middle, top, cloud; uniform float stars; varying vec3 d;
       float h(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
       float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
         return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
       void main(){
         float y = max(d.y, 0.0);
-        vec3 c = mix(vec3(0.82,0.60,0.40), vec3(0.34,0.48,0.68), pow(y, 0.45));
-        c = mix(c, vec3(0.09,0.18,0.40), smoothstep(0.3, 1.0, y));
+        vec3 c = mix(horizon, middle, pow(y, 0.45));
+        c = mix(c, top, smoothstep(0.3, 1.0, y));
         vec2 p = d.xz / (y + 0.18) * 1.6;
         float cl = n(p) * 0.6 + n(p * 2.7) * 0.28 + n(p * 6.3) * 0.12;
-        c = mix(c, vec3(0.93,0.80,0.66), smoothstep(0.55, 0.82, cl) * smoothstep(0.02, 0.2, y) * 0.7);
+        c = mix(c, cloud, smoothstep(0.55, 0.82, cl) * smoothstep(0.02, 0.2, y) * 0.7);
         float s = max(dot(d, sun), 0.0);
-        c += vec3(1.0,0.72,0.4) * (pow(s, 8.0) * 0.25 + pow(s, 900.0) * 4.0);
+        c += mix(vec3(1.0,0.72,0.4) * (pow(s, 8.0) * 0.25 + pow(s, 900.0) * 4.0),
+          vec3(0.75,0.82,1.0) * (pow(s, 60.0) * 0.12 + smoothstep(0.99955, 0.9997, s) * 0.9), stars);   // sun, or moon
+        vec3 q = floor(d * 220.0);
+        c += vec3(step(0.9975, fract(sin(dot(q, vec3(12.99, 78.23, 37.72))) * 43758.5))) * stars * smoothstep(0.02, 0.25, d.y) * 0.8;
         gl_FragColor = vec4(pow(c, vec3(2.2)), 1.0);
         #include <encodings_fragment>
       }`,
@@ -79,7 +83,8 @@ const envScene = new THREE.Scene();
 envScene.add(makeSky());
 scene.environment = pmrem.fromScene(envScene, 0, 1, 900).texture;   // reflections for steel and gold
 
-scene.add(new THREE.HemisphereLight(linear(0xbfd4f2), linear(0x8a6a48), 0.55));
+const hemi = new THREE.HemisphereLight(linear(0xbfd4f2), linear(0x8a6a48), 0.55);
+scene.add(hemi);
 const sun = new THREE.DirectionalLight(linear(0xffd8a4), 2.1);
 sun.castShadow = true;
 sun.shadow.mapSize.setScalar(HD ? Math.min(4096, renderer.capabilities.maxTextureSize) : 2048);
@@ -197,17 +202,20 @@ const KINDS = {
   gold:   { rough: 0.25, metal: 1 },
   water:  { rough: 0.08, metal: 0.7 },
   grass:  { rough: 1 },
+  lamp:   { material: new THREE.MeshStandardMaterial({ color: 0x3a2410, emissive: 0xffa838 }) },
 };
-const bins = {}, TILE = 170;
+const bins = {}, TILE = HD ? 60 : 170;   // smaller patches in the download, so less is drawn each frame
+const furniture = [];   // meshes of things inside houses
+let furnishing = false;
 function add(kind, geo, x, y, z, color = 0xffffff, ry = 0) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   if (ry) g.rotateY(ry);
   g.translate(x, y, z);
   // one mesh per material per patch of land, so what is behind you is not drawn
   g.computeBoundingBox();
-  const bb = g.boundingBox, tile = Math.floor((bb.min.x + bb.max.x) / 2 / TILE) + ',' + Math.floor((bb.min.z + bb.max.z) / 2 / TILE);
-  const key = kind + '|' + tile;
-  const b = bins[key] || (bins[key] = { kind, pos: [], nor: [], uv: [], col: [] });
+  const bb = g.boundingBox, size = furnishing ? 24 : TILE, tile = Math.floor((bb.min.x + bb.max.x) / 2 / size) + ',' + Math.floor((bb.min.z + bb.max.z) / 2 / size);
+  const key = kind + '|' + tile + (furnishing ? '|in' : '');
+  const b = bins[key] || (bins[key] = { kind, indoor: furnishing, pos: [], nor: [], uv: [], col: [] });
   const p = g.attributes.position, n = g.attributes.normal, s = KINDS[kind].scale || 1, c = linear(color);
   for (let i = 0; i < p.count; i++) {
     const px = p.getX(i), py = p.getY(i), pz = p.getZ(i), nx = n.getX(i), ny = n.getY(i), nz = n.getZ(i);
@@ -232,7 +240,9 @@ function finishGeometry() {
     const m = new THREE.Mesh(g, k.material || (k.material = new THREE.MeshStandardMaterial(opts)));
     m.receiveShadow = true;
     m.castShadow = !['earth', 'paving', 'water', 'grass'].includes(kind);
+    if (b.indoor) { g.computeBoundingSphere(); m.castShadow = false; furniture.push(m); }
     scene.add(m);
+    delete bins[key];
   }
 }
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
@@ -640,7 +650,7 @@ function house(x, z, w, d) {
   const h = srand(3.2, 6.6);
   const kind = srand() < 0.55 ? 'plaster' : 'stone';
   const color = [0xeed9ae, 0xe2c490, 0xf2e4c2, 0xd9b788, 0xe8cfa6, 0xcfae82][Math.floor(srand(0, 6))];
-  block(kind, x, z, w, h, d, color);
+  const sides = [];
   for (const [dx, dz, lw, ld] of [[0, d / 2 - 0.15, w, 0.3], [0, -d / 2 + 0.15, w, 0.3], [w / 2 - 0.15, 0, 0.3, d], [-w / 2 + 0.15, 0, 0.3, d]]) {
     add(kind, box(lw, 0.55, ld), x + dx, h + 0.27, z + dz, color);
   }
@@ -654,12 +664,14 @@ function house(x, z, w, d) {
     const put = (kindName, geo, off, y, depth, c) => add(kindName, geo, x + nx * (out + depth) + nz * off, y, z + nz * (out + depth) - nx * off, c, a);
     const at = srand(-span * 0.25, span * 0.25);
     doors.push([x + nx * out + nz * at, z + nz * out - nx * at, nx, nz]);
-    put('wood', box(1.1, 2, 0.12), at, 1, 0.02, 0x7a4c2a);
+    sides.push({ nx, nz, at, span, out, paint() {   // a door that is only painted on the wall
+      put('wood', box(1.1, 2, 0.12), at, 1, 0.02, 0x7a4c2a);
+      for (const y of [0.55, 1.45]) put('plain', box(1.02, 0.07, 0.03), at, y, 0.09, 0x2e2620);    // iron bands
+      put('gold', new THREE.TorusGeometry(0.08, 0.018, 5, 10), at + 0.3, 1.05, 0.11, 0x8a6a30);    // ring handle
+    } });
     put('stone', new THREE.TorusGeometry(0.66, 0.14, 5, 10, Math.PI), at, 2, 0.04, STONE2);
     for (const k of [-1, 1]) put('stone', box(0.18, 2, 0.2), at + k * 0.66, 1, 0.05, STONE2);   // door posts
     put('stone', box(1.5, 0.14, 0.45), at, 0.07, 0.2, STONE2);                                  // step
-    for (const y of [0.55, 1.45]) put('plain', box(1.02, 0.07, 0.03), at, y, 0.09, 0x2e2620);    // iron bands
-    put('gold', new THREE.TorusGeometry(0.08, 0.018, 5, 10), at + 0.3, 1.05, 0.11, 0x8a6a30);    // ring handle
     if (srand() < 0.2) {   // a water jar by the door
       put('plain', new THREE.SphereGeometry(0.24, 9, 7).scale(1, 1.3, 1), at + 1.15, 0.31, 0.3, 0xb0643a);
       put('plain', cyl(0.11, 0.09, 0.14, 9), at + 1.15, 0.66, 0.3, 0x9a5430);
@@ -680,6 +692,81 @@ function house(x, z, w, d) {
   for (let k = -w / 2 + 0.8; k < w / 2 - 0.5; k += 1.3) add('wood', box(0.16, 0.16, 0.34), x + k, h - 0.35, z + d / 2 + 0.12, 0x6a4424);
   if (HD) houseDetail(x, z, w, d, h, kind, color, doors);
   mapShapes.houses.push({ x, z, w, d, doors });
+  shells.push({ x, z, w, d, h, kind, color, sides });
+}
+
+/* ---------- walk-in houses ---------- */
+const shells = [], WALL_T = 0.3, DOORWAY = 0.6;   // half the width of the way in
+const inHouse = (x, z, pad = 0) => shells.find(s => Math.abs(x - s.x) < s.w / 2 + pad && Math.abs(z - s.z) < s.d / 2 + pad);
+function buildShells() {
+  const open = (x, z) => !inHouse(x, z, 0.2) && !insideSolid(new THREE.Vector3(x, 0.5, z), 0.2);
+  const todo = shells.filter(s => !s.way);
+  const ways = todo.map(s => {   // choose the side with room to walk up to it
+    const first = Math.abs(Math.round(s.x * 7 + s.z * 13)) % 4;
+    const order = [0, 1, 2, 3].map(i => s.sides[(first + i) % 4]);
+    return order.find(a => {
+      const dx = s.x + a.nx * a.out + a.nz * a.at, dz = s.z + a.nz * a.out - a.nx * a.at;
+      return open(dx + a.nx * 0.7, dz + a.nz * 0.7) && open(dx + a.nx * 1.5, dz + a.nz * 1.5);
+    }) || order[0];
+  });
+  todo.forEach((s, i) => {
+    const way = ways[i];
+    s.way = way;
+    for (const side of s.sides) if (side !== way) side.paint();
+    for (const side of s.sides) {
+      const { nx, nz } = side, flat = nx === 0;   // a wall running east to west
+      const half = (flat ? s.w : s.d - WALL_T * 2) / 2, depth = side.out - WALL_T / 2;
+      // a stretch of this wall, measured along it from the middle
+      const piece = (from, to, y0, y1, blocks = true) => {
+        const mid = (from + to) / 2, len = to - from, px = s.x + nx * depth + nz * mid, pz = s.z + nz * depth - nx * mid;
+        const lx = flat ? len : WALL_T, lz = flat ? WALL_T : len;
+        add(s.kind, box(lx, y1 - y0, lz), px, (y0 + y1) / 2, pz, s.color);
+        if (blocks) { solid(px, pz, lx, lz, y1); solids[solids.length - 1].wall = true; }
+      };
+      if (side !== way) { piece(-half, half, 0, s.h); continue; }
+      piece(-half, side.at - DOORWAY, 0, s.h);
+      piece(side.at + DOORWAY, half, 0, s.h);
+      piece(side.at - DOORWAY, side.at + DOORWAY, 2.14, s.h, false);   // over the door
+    }
+    furnishShell(s, way);
+  });
+}
+function furnishShell(s, way) {
+  add(s.kind, box(s.w, 0.2, s.d), s.x, s.h - 0.1, s.z, s.color);   // the roof
+  add('wood', box(s.w - 0.6, 0.05, s.d - 0.6), s.x, 0.025, s.z, 0x9a7650);
+  for (let t = -s.d / 2 + 1; t < s.d / 2 - 0.6; t += 1.2) add('wood', box(s.w - 0.6, 0.16, 0.18), s.x, s.h - 0.28, s.z + t, 0x5a3a1c);
+  furnishing = true;
+  // everything inside is placed looking in from the door: across to the right, deep away from it
+  const { nx, nz } = way, wide = (nx ? s.d : s.w) / 2 - 0.35, deep = (nx ? s.w : s.d) / 2 - 0.35;
+  const pick = Math.abs(Math.round(s.x * 31 + s.z * 17)), rugs = [0x9b3224, 0x2f5573, 0xb08030, 0x5a7a4a];
+  const at = (across, back) => [s.x + nz * across - nx * back, s.z - nx * across - nz * back];
+  const thing = (kind, lx, h, lz, across, back, y, c) => { const [x, z] = at(across, back); add(kind, box(nx ? lz : lx, h, nx ? lx : lz), x, y, z, c); };
+  const round = (kind, geo, across, back, y, c) => { const [x, z] = at(across, back); add(kind, geo, x, y, z, c); };
+  const block_ = (lx, lz, across, back, h) => { const [x, z] = at(across, back); solid(x, z, nx ? lz : lx, nx ? lx : lz, h); };
+  const side = pick % 2 ? 1 : -1;
+  thing('cloth', 2.2, 0.02, 1.6, 0, 0.1, 0.065, rugs[pick % 4]);
+  thing('cloth', 1.8, 0.022, 1.2, 0, 0.1, 0.067, rugs[(pick + 1) % 4]);
+  // a bed in one far corner
+  const bx = side * (wide - 0.55), bz = deep - 1;
+  thing('wood', 1, 0.35, 1.9, bx, bz, 0.22, 0x6a4424);
+  thing('cloth', 0.92, 0.14, 1.8, bx, bz, 0.46, 0xe4d6b4);
+  thing('cloth', 0.96, 0.08, 1.1, bx, bz - 0.36, 0.56, rugs[(pick + 2) % 4]);
+  thing('cloth', 0.7, 0.14, 0.35, bx, bz + 0.62, 0.58, 0xf2ead8);
+  block_(1, 1.9, bx, bz, 0.7);
+  // a table and stools in the other
+  const tx = -side * (wide - 0.8), tz = deep - 0.75;
+  thing('wood', 1.2, 0.08, 0.8, tx, tz, 0.78, 0x7a5030);
+  for (const a of [-0.5, 0.5]) for (const b of [-0.3, 0.3]) thing('wood', 0.08, 0.74, 0.08, tx + a, tz + b, 0.38, 0x5a3a1c);
+  for (const a of [-0.85, 0.85]) round('wood', cyl(0.2, 0.16, 0.44, 10), tx + a * 0.9, tz - 0.3, 0.24, 0x7a5030);
+  round('plain', sphereG(0.13, 10, 8), tx - 0.3, tz, 0.92, 0xb0643a);
+  round('plain', cyl(0.16, 0.09, 0.07, 12), tx + 0.2, tz + 0.1, 0.86, 0x9a5430);
+  round('lamp', coneG(0.035, 0.12, 8), tx + 0.45, tz - 0.15, 0.93, 0xffffff);
+  block_(1.2, 0.8, tx, tz, 0.85);
+  // a shelf of pots on the far wall, and jars by the door
+  thing('wood', 1.3, 0.06, 0.26, 0, deep - 0.1, 1.55, 0x6a4424);
+  for (let i = 0; i < 4; i++) round('plain', cyl(0.09, 0.11, 0.2 + (i % 2) * 0.08, 10), -0.45 + i * 0.3, deep - 0.1, 1.7, i % 2 ? 0xb0643a : 0x6f8a8a);
+  for (let i = 0; i < 2; i++) round('plain', sphereG(0.24 - i * 0.05, 10, 8).scale(1, 1.3, 1), side * (wide - 0.3), -deep + 0.35 + i * 0.5, 0.33 - i * 0.05, 0xb0643a);
+  furnishing = false;
 }
 
 function buildHouses() {
@@ -714,6 +801,7 @@ function buildHouses() {
       for (let i = -1; i <= 1; i++) add('plain', domeGeo(0.3, 10), x + i * 0.8, 0.95, z, [0xc8562a, 0xe0a82c, 0x7a9a3a][i + 1]);
     }
   }
+  buildShells();   // last, so that no door opens onto a stall
 }
 
 function palm(x, z) {

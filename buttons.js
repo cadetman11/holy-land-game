@@ -58,7 +58,7 @@ const Buttons = (() => {
   function menu() {
     const { music, sound } = Sound.state.prefs;
     const flip = what => () => { Sound.toggle(what); menu(); };
-    Quests.show('Menu', '', [[`Music: ${music ? 'on' : 'off'}`, flip('music')], [`Sound: ${sound ? 'on' : 'off'}`, flip('sound')], ['Close']]);
+    Quests.show('Menu', '', [[`Music: ${music ? 'on' : 'off'}`, flip('music')], [`Sound: ${sound ? 'on' : 'off'}`, flip('sound')], [Rays.label(), Rays.toggle], ['Close']]);
     const label = document.createElement('label'), slider = $('camSpeed').cloneNode();
     label.className = 'camera'; label.style.display = 'block';
     slider.removeAttribute('id'); slider.value = $('camSpeed').value;

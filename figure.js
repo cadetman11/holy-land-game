@@ -331,9 +331,12 @@ function makeFighter(look) {
   // the skirt of the tunic, rippled toward the hem
   const drop = long ? 0.76 : 0.52;
   const skirt = [[long ? 0.4 : 0.33, 0.07 - drop], [long ? 0.33 : 0.29, 0.07 - drop * 0.66], [0.235, 0.07 - drop * 0.3], [0.2, 0.07]];
-  mesh(lathe(skirt.map(([r, y]) => [r * wide, y]), 36, 9, 0.07), look.tunic, hips, 0, 0, 0, BOTH).scale.z = 0.84;
-  mesh(torusG((long ? 0.4 : 0.33) * wide, 0.014, 6, 40), trim, hips, 0, 0.07 - drop, 0).rotation.x = Math.PI / 2;
-  hips.children[hips.children.length - 1].scale.y = 0.84;
+  const robes = [];
+  const tunic = mesh(lathe(skirt.map(([r, y]) => [r * wide, y]), 36, 9, 0.07), look.tunic, hips, 0, 0, 0, BOTH);
+  tunic.scale.z = 0.84;
+  robes.push({ mesh: garment(tunic, 0, drop), trail: 0.55 });
+  const band = mesh(torusG((long ? 0.4 : 0.33) * wide, 0.014, 6, 40).rotateX(Math.PI / 2).scale(1, 1, 0.84), trim, hips, 0, 0.07 - drop, 0);
+  robes.push({ mesh: garment(band, drop - 0.07, drop), trail: 0.55 });
 
   if (outfit === 'lamellar' || gear === 'lamellar') {   // rows of small plates
     for (let i = 0; i < 7; i++) {
@@ -375,6 +378,7 @@ function makeFighter(look) {
   if (look.cape != null) {
     const cape = mesh(lathe([[0.46, -0.58], [0.36, -0.2], [0.29, 0.2], [0.255, 0.5], [0.19, 0.62]], 30, 14, 0.09, Math.PI * 0.62, Math.PI * 0.76), look.cape, torso, 0, 0, -0.045, BOTH);
     cape.rotation.x = 0.1;
+    robes.push({ mesh: garment(cape, 0.55, 1.1), trail: 2.1, free: true });   // hangs clear of the legs
     for (const x of [-0.16, 0.16]) mesh(ball(0.028, 10), 0xc9a45c, torso, x, 0.575, 0.13, STEEL);
   }
   buildHead(torso, look);
@@ -478,7 +482,7 @@ function makeFighter(look) {
     return leg;
   });
 
-  return { root, body, hips, torso, right, left, shield, tip, mid, legs, knees };
+  return { root, body, hips, torso, right, left, shield, tip, mid, legs, knees, robes };
 }
 function removeFighter(model) {
   scene.remove(model.root);

@@ -22,7 +22,7 @@ const Story = (() => {
     const p = new THREE.Vector3();
     for (let r = 0; r <= 14; r += 1) for (let a = 0; a < Math.PI * 2; a += r ? 1 / r : 7) {
       const qx = x + Math.cos(a) * r, qz = z + Math.sin(a) * r;
-      if (!insideSolid(p.set(qx, height(qx, qz) + 0.5, qz), 0.6)) return [qx, qz];
+      if (!insideSolid(p.set(qx, height(qx, qz) + 0.5, qz), 0.6) && !inHouse(qx, qz, 0.6)) return [qx, qz];
     }
     return [x, z];
   }

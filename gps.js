@@ -20,6 +20,9 @@ const GPS = (() => {
       each(Math.min(a[0], b[0]) - h, Math.min(a[1], b[1]) - h, Math.max(a[0], b[0]) + h, Math.max(a[1], b[1]) + h,
         (c, x, z) => { if (segDist(x, z, a, b) < h) grid[c] = 1; });
     }
+    for (const h of shells) each(h.x - h.w / 2, h.z - h.d / 2, h.x + h.w / 2, h.z + h.d / 2, (c, x, z) => {   // routes never cut through a house
+      if (Math.abs(x - h.x) < h.w / 2 && Math.abs(z - h.z) < h.d / 2) grid[c] = 0;
+    });
     for (const s of solids) {
       if (s.x > 600) continue;   // the inside of a house is not on the map
       const r = Math.hypot(s.hx, s.hz) + 0.5;
