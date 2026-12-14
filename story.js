@@ -14,8 +14,18 @@ const Story = (() => {
     captain:  { name: 'Captain', hp: 170, dmg: 20, wind: 0.54, guard: 0.55, combo: 3, speed: 2.7, look: { tunic: 0x2c3a2c, armor: 0x9aa0a8, trousers: 0x2a2a2a, head: 'helm', cloth: 0x2c3a2c, shield: 0x3a4a3a, shieldSize: 0.3, cape: 0x4a2a22, shieldShape: 'kite', sword: 'broad' } },
     champion: { name: 'Champion', hp: 260, dmg: 23, wind: 0.5, guard: 0.6, combo: 3, speed: 2.8, look: { tunic: 0x2a2020, armor: 0x707680, trousers: 0x222022, head: 'helm', cloth: 0x2a2020, shield: 0x2a1c18, shieldSize: 0.31, cape: 0x6a1c14, shieldShape: 'kite', sword: 'broad', beard: 0x8a3a1a } },
   };
-  const fresh = () => ({ c: 0, s: 0, peace: 0, flags: {}, on: false, ending: '', faith: '' });
-  const data = () => { const st = Quests.store; return (st.story ||= fresh()); };
+  // Raise VERSION whenever the chapters change, so an old save cannot land in the wrong chapter.
+  const VERSION = 2;   // 1 was the ten-chapter "Road to 1187"; its saves carry no number at all
+  const fresh = () => ({ c: 0, s: 0, peace: 0, flags: {}, on: false, ending: '', faith: '', ver: VERSION });
+  const data = () => {
+    const st = Quests.store;
+    if (!st.story) return (st.story = fresh());
+    if (st.story.ver !== VERSION) {   // a save from an older story starts the new road cleanly
+      st.story = fresh();
+      Quests.save();
+    }
+    return st.story;
+  };
   const save = () => Quests.save();
 
   const chapter = () => road()[data().c];
