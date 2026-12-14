@@ -84,6 +84,7 @@ const Net = (() => {
     scene.remove(o.tag.sprite);
     o.tag.tex.dispose(); o.tag.sprite.material.dispose();
     if (o.horse) scene.remove(o.horse.root);
+    if (o.ship) scene.remove(o.ship);
     others.delete(id);
     if (asked === id) asked = null;
     if (asking === id) asking = null;
@@ -113,6 +114,11 @@ const Net = (() => {
         o.horse.root.rotation.y = o.model.root.rotation.y;
         strideHorse(o.horse, dt, o.pacing);
         if (o.mounted) ride(o.model, o.horse);
+      }
+      if (o.boat && !o.ship) o.ship = Boats.build(0x8d2f24);
+      if (o.ship) {
+        o.ship.visible = !!o.boat && here(o);
+        if (o.boat) { o.ship.position.set(o.boat[0], SEA.level, o.boat[1]); o.ship.rotation.y = o.boat[2]; }
       }
       if (o.wordsFor > 0 && (o.wordsFor -= dt) <= 0) o.words = '';
       writeTag(o.tag, o.name, o.words);
@@ -163,6 +169,7 @@ const Net = (() => {
       KEYS.forEach((k, i) => { o.pose[k] = num(msg.pose[i], -4, 4, POSE.guard[k]); });
       const state = among(msg.st, STATES, 'idle');
       if (state !== o.state) { o.state = state; o.t = 0; if (state === 'strike' && at3(o) < 20) sfx.swish(); }
+      o.boat = Array.isArray(msg.bt) ? [num(msg.bt[0], -7500, 7500), num(msg.bt[1], -7500, 7500), num(msg.bt[2], -100, 100)] : null;
       o.moving = msg.mv ? 1 : 0; o.mounted = !!msg.m; o.inside = text(msg.in, 16); o.hp = num(msg.hp, 0, 100, o.hp);
     } else if (msg.t === 'say') {
       o.words = SAYINGS[Math.round(num(msg.i, 0, SAYINGS.length - 1))];
@@ -258,7 +265,7 @@ const Net = (() => {
       g: $('goal').textContent, m: Story.marker(), y: Quests.targets().slice(0, 10) });
   }
   function world(msg) {
-    const point = v => Array.isArray(v) ? [num(v[0], -LIMIT - 10, LIMIT + 10), num(v[1], -LIMIT - 10, LIMIT + 10)] : null;
+    const point = v => Array.isArray(v) ? [num(v[0], BOUNDS.x0 - 10, BOUNDS.x1 + 10), num(v[1], BOUNDS.z0 - 10, BOUNDS.z1 + 10)] : null;
     leading = { goal: text(msg.g, 200), mark: point(msg.m), gold: (Array.isArray(msg.y) ? msg.y.slice(0, 10) : []).map(point).filter(Boolean) };
     Story.follow(leading);
     const seen = new Set();
@@ -270,12 +277,12 @@ const Net = (() => {
       let f = puppets.get(id);
       if (f && !Battle.list.includes(f)) f = null;
       if (!f) {
-        f = Battle.spawn({ name: def.name, look: def.look, hp: num(max, 1, 999, 100), dmg: 0, yaw: 0, eid: id }, { x: num(x, -LIMIT - 10, LIMIT + 10), z: num(z, -LIMIT - 10, LIMIT + 10), tag: 'party', puppet: true, scale: def.scale });
+        f = Battle.spawn({ name: def.name, look: def.look, hp: num(max, 1, 999, 100), dmg: 0, yaw: 0, eid: id }, { x: num(x, BOUNDS.x0 - 10, BOUNDS.x1 + 10), z: num(z, BOUNDS.z0 - 10, BOUNDS.z1 + 10), tag: 'party', puppet: true, scale: def.scale });
         f.to = f.model.root.position.clone();
         f.aimAt = { ...POSE.guard };
         puppets.set(id, f);
       }
-      f.to.set(num(x, -LIMIT - 10, LIMIT + 10), 0, num(z, -LIMIT - 10, LIMIT + 10));
+      f.to.set(num(x, BOUNDS.x0 - 10, BOUNDS.x1 + 10), 0, num(z, BOUNDS.z0 - 10, BOUNDS.z1 + 10));
       f.to.y = height(f.to.x, f.to.z);
       f.ry = num(r, -100, 100);
       const next = among(state, STATES, 'idle');
@@ -297,7 +304,7 @@ const Net = (() => {
       seen.add(id);
       let p = props.get(id);
       if (!p) {
-        const px = num(x.x, -LIMIT - 10, LIMIT + 10), pz = num(x.z, -LIMIT - 10, LIMIT + 10);
+        const px = num(x.x, BOUNDS.x0 - 10, BOUNDS.x1 + 10), pz = num(x.z, BOUNDS.z0 - 10, BOUNDS.z1 + 10);
         const made = k === 'person' ? makePerson(among(x.role, ['merchant', 'woman', 'scholar', 'templar', 'townsman', 'pilgrim', 'child'], 'townsman'), among(x.faith, ['christian', 'muslim', 'jewish'], 'christian'))
           : k === 'item' ? makeItem(among(x.kind, ['sack', 'ring', 'scroll', 'herb', 'jar'], 'sack'))
           : k === 'lamb' ? makeLamb(px, pz) : k === 'camel' ? makeCamel(false) : Story.makeCart();
@@ -305,7 +312,7 @@ const Net = (() => {
         p.root.position.set(px, height(px, pz), pz);
         props.set(id, p);
       }
-      p.to = new THREE.Vector3(num(x.x, -LIMIT - 10, LIMIT + 10), 0, num(x.z, -LIMIT - 10, LIMIT + 10));
+      p.to = new THREE.Vector3(num(x.x, BOUNDS.x0 - 10, BOUNDS.x1 + 10), 0, num(x.z, BOUNDS.z0 - 10, BOUNDS.z1 + 10));
       p.ry = num(x.ry, -100, 100);
     }
     for (const [id, p] of props) if (!seen.has(id)) { scene.remove(p.root); props.delete(id); }
@@ -567,7 +574,7 @@ const Net = (() => {
       }
     }
     const p = player.model.root.position;
-    send({ t: 's', p: [flat(p.x), flat(p.y), flat(p.z)], r: flat(player.model.root.rotation.y), pose: KEYS.map(k => flat(player.pose[k])), st: player.state, w: flat(player.walk), mv: player.moving, m: Shop.mounted, hp: Math.round(player.hp), in: Homes.inside?.id || '' });
+    send({ t: 's', p: [flat(p.x), flat(p.y), flat(p.z)], r: flat(player.model.root.rotation.y), pose: KEYS.map(k => flat(player.pose[k])), st: player.state, w: flat(player.walk), mv: player.moving, m: Shop.mounted, bt: Boats.aboard ? [flat(Boats.x), flat(Boats.z), flat(Boats.heading)] : 0, hp: Math.round(player.hp), in: Homes.inside?.id || '' });
   }
   function greet(i) {
     if (!links.size) return;

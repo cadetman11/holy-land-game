@@ -14,6 +14,8 @@ const GOODS = {
   hauberk:   { name: 'Long hauberk', slot: 'armour', gear: 'hauberk', harm: 0.5, price: 260, about: 'mail to the knee, blows hurt half as much' },
   shield:    { name: 'Braced shield', slot: 'shield', block: 0.55, size: 0.29, price: 45, about: 'blocking tires you far less' },
   tower:     { name: 'Great shield', slot: 'shield', block: 0.35, size: 0.37, price: 115, about: 'blocking hardly tires you at all' },
+  hornbow:   { name: 'Horn bow', slot: 'bow', dmg: 1.4, price: 130, about: 'horn and sinew, arrows bite much deeper' },
+  lance:     { name: 'Cavalry lance', slot: 'lance', dmg: 1, price: 60, about: 'mount, press Z and gallop at them' },
   horse:     { name: 'Arabian horse', slot: 'mount', speed: 1, coat: [0x8a4f28, 0x2a1a10], price: 110, about: 'press H to mount, dismount or call it' },
   courser:   { name: 'Grey courser', slot: 'mount', speed: 1.3, coat: [0xb9b4ac, 0x3c3a3a], price: 240, about: 'much faster than any other horse' },
   boots:     { name: 'Riding boots', slot: 'boots', price: 50, about: 'you run faster on foot' },
@@ -27,7 +29,7 @@ const GOODS = {
   draught:   { name: 'Honey and mint draught', stack: 3, rush: 60, price: 25, about: 'full stamina, returning twice as fast for a minute (T)' },
 };
 Object.assign(PEOPLE, {
-  smith:    { name: 'Karim the swordsmith', at: [-11.4, -18.5], face: -Math.PI / 2, role: 'merchant', faith: 'muslim', stock: ['arming', 'sword', 'mace', 'sabre', 'axe', 'great'], greet: 'Good steel, folded and tested. Look, but mind the edge.' },
+  smith:    { name: 'Karim the swordsmith', at: [-11.4, -18.5], face: -Math.PI / 2, role: 'merchant', faith: 'muslim', stock: ['arming', 'sword', 'mace', 'sabre', 'axe', 'great', 'lance', 'hornbow'], greet: 'Good steel, folded and tested. Look, but mind the edge.' },
   armourer: { name: 'Vartan the armourer', at: [-11.4, -3.5], face: -Math.PI / 2, role: 'merchant', faith: 'christian', stock: ['padded', 'mail', 'lamellar', 'hauberk', 'shield', 'tower'], greet: 'The roads are not safe. Better to carry the weight than the wound.' },
   dealer:   { name: 'Shimon the horse dealer', at: [-80, 17.5], face: Math.PI, role: 'merchant', faith: 'jewish', stock: ['horse', 'courser'], greet: 'Look at those legs. To the Mount of Olives and back before your bread cools.' },
   herbalist:{ name: 'Maryam the herbalist', at: [-11.4, -28.5], face: -Math.PI / 2, role: 'woman', faith: 'christian', stock: ['remedy', 'bread', 'draught'], greet: 'Eat first, then be brave. In that order.' },
@@ -227,7 +229,7 @@ const Shop = (() => {
     if (on) { horse.root.position.copy(player.model.root.position); set(player, 'idle'); }
   }
   function toggle() {
-    if (!mount() || !running || duel || Quests.talking || Homes.inside || player.state === 'dead') return;
+    if (!mount() || !running || duel || Quests.talking || Homes.inside || Boats.aboard || Boats.boarding || player.state === 'dead') return;
     const p = player.model.root.position;
     if (mounted) {
       seat(false);
@@ -257,7 +259,7 @@ const Shop = (() => {
       removeFighter(old);
     }
     const p = player.model.root.position, at = horse.root.position;
-    if (mounted && (duel || player.state === 'dead')) {   // jump down to fight
+    if (mounted && player.state === 'dead') {
       seat(false);
       at.set(p.x - 2, p.y, p.z - 2);
     }

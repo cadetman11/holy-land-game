@@ -3,7 +3,7 @@
    Opened from a merchant, you can also sell gear back for half its price. */
 const Pack = (() => {
   const TABS = [['all', 'All'], ['weapon', 'Weapons'], ['armour', 'Armour'], ['clothes', 'Cloaks and boots'], ['mount', 'Horses'], ['food', 'Food and drink']];
-  const group = g => g.stack ? 'food' : g.slot === 'weapon' ? 'weapon' : g.slot === 'armour' || g.slot === 'shield' ? 'armour' : g.slot === 'mount' ? 'mount' : 'clothes';
+  const group = g => g.stack ? 'food' : g.slot === 'weapon' || g.slot === 'bow' || g.slot === 'lance' ? 'weapon' : g.slot === 'armour' || g.slot === 'shield' ? 'armour' : g.slot === 'mount' ? 'mount' : 'clothes';
   const worth = g => Math.floor(g.price / 2);
   const percent = v => Math.round(v * 100);
   let tab = 'all', selling = false, sure = '';

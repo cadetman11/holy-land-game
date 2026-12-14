@@ -2,7 +2,17 @@
 /* The lie of the whole land, from the sea to the hills of Moab. A grid of heights is worked out once as the
    game loads: the broad shape of the country, hills and wadis over it, then level ground for the towns,
    graded roads and the beds of the waters. Everywhere something already stood stays at height nought. */
-const LIMIT = 1990;   // the edge of the land you can walk
+const BOUNDS = { x0: -5400, x1: 1990, z0: -1990, z1: 3300 };   // the edges of the land you can walk
+const inX = v => Math.max(BOUNDS.x0, Math.min(BOUNDS.x1, v)), inZ = v => Math.max(BOUNDS.z0, Math.min(BOUNDS.z1, v));
+// bridges of boats and the decks of ships: firm footing over water
+const PLATFORMS = [];
+const platformAt = (x, z) => {
+  for (const p of PLATFORMS) {
+    const dx = x - p.x, dz = z - p.z, c = Math.cos(p.a || 0), n = Math.sin(p.a || 0);
+    if (Math.abs(dx * c - dz * n) < p.hx && Math.abs(dx * n + dz * c) < p.hz) return p;
+  }
+  return null;
+};
 
 // ground already in use round Jerusalem, one bit to each eight paces
 const KEEP = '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';
@@ -13,6 +23,10 @@ const SITES = {
   latrun: [-800, -75, 50], hebron: [-100, 1100, 90], beersheba: [-500, 1650, 55], nablus: [-50, -1560, 75], nazareth: [190, -1790, 60],
   tiberias: [485, -1450, 60], kerak: [1310, 900, 70], nebo: [1290, 100, 45], rachel: [-78, 470, 22], jacob: [-16, -1440, 22],
   engedi: [560, 900, 40], qumran: [515, 500, 30],
+  // Egypt and Sinai
+  arish: [-2500, 1620, 55], pelusium: [-3100, 1620, 55], damietta: [-3400, 1460, 55], bilbeis: [-3600, 2120, 60],
+  cairo: [-3855, 2500, 112], fustat: [-3870, 2765, 75], giza: [-4125, 2765, 45], alexandria: [-4870, 1720, 100],
+  sinai: [-2500, 2800, 55], pyramids: [-4330, 2720, 160],
 };
 const HIGHWAYS = [
   [[-490, -40], [-640, -60], [-800, -20], [-950, -110], [-1100, -200], [-1400, -130], [-1700, -60]],   // to Jaffa
@@ -23,7 +37,28 @@ const HIGHWAYS = [
   [[-100, 1100], [-900, 1220], [-1650, 1300]],                                                       // Hebron to Gaza
   [[468, 40], [520, 40], [800, 60], [1100, 90], [1290, 100], [1350, 450], [1310, 900]],              // over Jordan to Kerak
   [[440, 40], [450, 250], [515, 500], [560, 900], [580, 1150], [680, 1340]],                         // down the Dead Sea shore
+  [[-1650, 1300], [-1900, 1590], [-2500, 1620], [-3100, 1620], [-3350, 1850], [-3600, 2120], [-3760, 2360], [-3855, 2500]],   // the way to Egypt
+  [[-3855, 2500], [-3870, 2765], [-3930, 2765], [-4060, 2765], [-4125, 2765], [-4220, 2740]],       // over the Nile to the pyramids
+  [[-4125, 2765], [-4250, 2500], [-4380, 2150], [-4620, 1880], [-4870, 1720]],                      // to Alexandria
+  [[-3100, 1620], [-3400, 1460]],                                                                   // to Damietta
+  [[-2500, 1620], [-2420, 2200], [-2500, 2800]],                                                    // to Mount Sinai
 ];
+// the Nile: the river from the south, parting below Cairo into the two mouths of the delta
+const NILE = [
+  [[-3990, 3560], [-4010, 3050], [-3985, 2765], [-4005, 2500], [-4000, 2250]],
+  [[-4000, 2250], [-3840, 2000], [-3640, 1750], [-3500, 1480], [-3490, 1180]],
+  [[-4000, 2250], [-4230, 1960], [-4470, 1650], [-4570, 1400], [-4580, 1180]],
+];
+const nileDist = (x, z) => {
+  let best = 1e9;
+  if (x > -3300 || x < -4800) return best;
+  for (const way of NILE) for (let k = 1; k < way.length; k++) {
+    const a = way[k - 1], b = way[k], dx = b[0] - a[0], dz = b[1] - a[1];
+    const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)));
+    best = Math.min(best, Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t));
+  }
+  return best;
+};
 // the Jordan below and above the old stretch of river by Jericho
 const REACHES = [
   [[700, -1270], [690, -1100], [640, -900], [530, -640], [485, -500]],
@@ -35,10 +70,26 @@ const LAKES = [
   { name: 'Dead Sea', x: 800, z: 800, rx: 175, rz: 520, level: -27, bed: -36 },
   { name: 'Sea of Galilee', x: 725, z: -1450, rx: 180, rz: 240, level: -20, bed: -30 },
 ];
-const SEA = { level: -15, bed: -24, edge: z => -1810 + Math.sin(z * 0.006) * 22 + Math.sin(z * 0.017) * 9 };
+/* The Great Sea lies west of the Holy Land and north of Egypt: `edge` is the west coast, `north` the coast of
+   Sinai and the delta. `inland` is how far a place is from the water, less than nought out at sea. */
+const COAST = [[-5600, 1850], [-4900, 1600], [-4560, 1340], [-4000, 1300], [-3480, 1340], [-3100, 1500], [-2500, 1530], [-1700, 1480]];
+const SEA = {
+  level: -15, bed: -24,
+  edge: z => -1810 + Math.sin(z * 0.006) * 22 + Math.sin(z * 0.017) * 9,
+  north(x) {
+    let k = 1;
+    while (k < COAST.length - 1 && x > COAST[k][0]) k++;
+    const [ax, az] = COAST[k - 1], [bx, bz] = COAST[k], t = Math.max(0, Math.min(1, (x - ax) / (bx - ax)));
+    return az + (bz - az) * t + Math.sin(x * 0.011) * 16 + Math.sin(x * 0.029) * 7;
+  },
+  inland(x, z) {
+    const a = x - SEA.edge(z);
+    return a >= 90 ? a : Math.max(a, z - SEA.north(x));
+  },
+};
 
 const Terrain = (() => {
-  const CELL = 4, MIN = -2200, N = 1101, H = new Float32Array(N * N);
+  const CELL = 4, MINX = -5600, MINZ = -2200, NX = 1951, NZ = 1441, H = new Float32Array(NX * NZ);
   const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
   const mix = (a, b, t) => a + (b - a) * t;
   const hash = (i, j) => { let n = Math.imul(i, 374761393) + Math.imul(j, 668265263); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
@@ -70,11 +121,25 @@ const Terrain = (() => {
     return (hills * amp + Math.max(0, hills) * amp * 0.35) - wadi(x, z) * 5 * Math.max(desert, moab) * (1 - coast);
   }
 
+  // Sinai and Egypt: flat by the sea and along the river, mountains in Sinai, dunes in the western desert
+  const egypt = (x, z) => smooth(-1850, -2150, x) * smooth(1350, 1650, z);
+  function south(x, z, h) {
+    const e = egypt(x, z);
+    if (!e) return h;
+    const peaks = smooth(2050, 2750, z) * (1 - smooth(-2900, -3350, x)), rough = rolls(x * 1.3, z * 1.3);
+    let y = -13 + value(x / 60, z / 60) * 0.3;
+    y += peaks * (16 + rough * 20 + Math.max(0, rough) * 24);
+    y += smooth(-4350, -4700, x) * smooth(1900, 2300, z) * (2 + Math.abs(value(x / 40, z / 130)) * 5);
+    return mix(h, Math.max(y, -13), e);
+  }
+
   // how far each point is from ground already in use
   function spare() {
-    const far = new Float32Array(N * N).fill(1e6), abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-    const cell = v => Math.round((v - MIN) / CELL);
-    const take = (x0, z0, x1, z1) => { for (let j = cell(z0); j <= cell(z1); j++) for (let i = cell(x0); i <= cell(x1); i++) far[j * N + i] = 0; };
+    const far = new Float32Array(NX * NZ).fill(1e6), abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+    const take = (x0, z0, x1, z1) => {
+      for (let j = Math.round((z0 - MINZ) / CELL); j <= Math.round((z1 - MINZ) / CELL); j++)
+        for (let i = Math.round((x0 - MINX) / CELL); i <= Math.round((x1 - MINX) / CELL); i++) far[j * NX + i] = 0;
+    };
     for (let n = 0; n < KEEP.length; n++) {
       const v = abc.indexOf(KEEP[n]);
       for (let k = 0; k < 6; k++) {
@@ -84,56 +149,58 @@ const Terrain = (() => {
       }
     }
     take(-190, -220, 100, 110);   // the city itself
-    const sweep = (from, to, step) => {
-      for (let j = from; j !== to; j += step) for (let i = from; i !== to; i += step) {
-        const c = j * N + i;
+    const sweep = step => {
+      const fromX = step > 0 ? 0 : NX - 1, fromZ = step > 0 ? 0 : NZ - 1;
+      for (let j = fromZ; j >= 0 && j < NZ; j += step) for (let i = fromX; i >= 0 && i < NX; i += step) {
+        const c = j * NX + i, back = i - step >= 0 && i - step < NX, ahead = i + step >= 0 && i + step < NX;
         let d = far[c];
-        if (i - step >= 0 && i - step < N) d = Math.min(d, far[c - step] + CELL);
-        if (j - step >= 0 && j - step < N) {
-          d = Math.min(d, far[c - step * N] + CELL);
-          if (i - step >= 0 && i - step < N) d = Math.min(d, far[c - step * N - step] + CELL * 1.414);
-          if (i + step >= 0 && i + step < N) d = Math.min(d, far[c - step * N + step] + CELL * 1.414);
+        if (back) d = Math.min(d, far[c - step] + CELL);
+        if (j - step >= 0 && j - step < NZ) {
+          d = Math.min(d, far[c - step * NX] + CELL);
+          if (back) d = Math.min(d, far[c - step * NX - step] + CELL * 1.414);
+          if (ahead) d = Math.min(d, far[c - step * NX + step] + CELL * 1.414);
         }
         far[c] = d;
       }
     };
-    sweep(0, N, 1);
-    sweep(N - 1, -1, -1);
+    sweep(1);
+    sweep(-1);
     return far;
   }
 
   // visit every grid point within a distance of a line
   function along(a, b, reach, fn) {
-    const lo = v => Math.max(0, Math.ceil((v - MIN) / CELL)), hi = v => Math.min(N - 1, Math.floor((v - MIN) / CELL));
+    const lo = (v, min) => Math.max(0, Math.ceil((v - min) / CELL)), hi = (v, min, n) => Math.min(n - 1, Math.floor((v - min) / CELL));
     const dx = b[0] - a[0], dz = b[1] - a[1], len2 = dx * dx + dz * dz || 1;
-    for (let j = lo(Math.min(a[1], b[1]) - reach); j <= hi(Math.max(a[1], b[1]) + reach); j++) {
-      for (let i = lo(Math.min(a[0], b[0]) - reach); i <= hi(Math.max(a[0], b[0]) + reach); i++) {
-        const x = MIN + i * CELL, z = MIN + j * CELL;
+    for (let j = lo(Math.min(a[1], b[1]) - reach, MINZ); j <= hi(Math.max(a[1], b[1]) + reach, MINZ, NZ); j++) {
+      for (let i = lo(Math.min(a[0], b[0]) - reach, MINX); i <= hi(Math.max(a[0], b[0]) + reach, MINX, NX); i++) {
+        const x = MINX + i * CELL, z = MINZ + j * CELL;
         const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / len2));
         const d = Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t);
-        if (d < reach) fn(j * N + i, d, t);
+        if (d < reach) fn(j * NX + i, d, t);
       }
     }
   }
 
   function build() {
     const far = spare();
-    for (let j = 0; j < N; j++) {
-      const z = MIN + j * CELL;
-      for (let i = 0; i < N; i++) {
-        const x = MIN + i * CELL, c = j * N + i, m = smooth(6, 90, far[c]);
+    for (let j = 0; j < NZ; j++) {
+      const z = MINZ + j * CELL, edge = SEA.edge(z);
+      for (let i = 0; i < NX; i++) {
+        const x = MINX + i * CELL, c = j * NX + i, m = smooth(6, 90, far[c]);
         if (!m) continue;
-        H[c] = (broad(x, z) + relief(x, z)) * m;
-        const shore = SEA.edge(z);
-        if (x < shore + 90) H[c] = mix(Math.min(H[c], SEA.level + 1.2 + (x - shore) * 0.03), H[c], smooth(shore + 20, shore + 90, x));
-        if (x < shore) H[c] = mix(SEA.bed, SEA.level + 0.4, smooth(shore - 60, shore, x));
+        const d = x - edge >= 90 ? x - edge : Math.max(x - edge, z - SEA.north(x));
+        if (d < -60) { H[c] = SEA.bed; continue; }   // open water
+        H[c] = south(x, z, broad(x, z) + relief(x, z)) * m;
+        if (d < 90) H[c] = mix(Math.min(H[c], SEA.level + 1.2 + d * 0.03), H[c], smooth(20, 90, d));
+        if (d < 0) H[c] = mix(SEA.bed, SEA.level + 0.4, smooth(-60, 0, d));
       }
     }
     for (const l of LAKES) {
-      for (let j = Math.floor((l.z - l.rz * 1.5 - MIN) / CELL); j <= (l.z + l.rz * 1.5 - MIN) / CELL; j++) {
-        for (let i = Math.floor((l.x - l.rx * 1.5 - MIN) / CELL); i <= (l.x + l.rx * 1.5 - MIN) / CELL; i++) {
-          if (i < 0 || j < 0 || i >= N || j >= N) continue;
-          const x = MIN + i * CELL, z = MIN + j * CELL, c = j * N + i;
+      for (let j = Math.floor((l.z - l.rz * 1.5 - MINZ) / CELL); j <= (l.z + l.rz * 1.5 - MINZ) / CELL; j++) {
+        for (let i = Math.floor((l.x - l.rx * 1.5 - MINX) / CELL); i <= (l.x + l.rx * 1.5 - MINX) / CELL; i++) {
+          if (i < 0 || j < 0 || i >= NX || j >= NZ) continue;
+          const x = MINX + i * CELL, z = MINZ + j * CELL, c = j * NX + i;
           const d = Math.hypot((x - l.x) / l.rx, (z - l.z) / l.rz) + value(x / 70, z / 70) * 0.07;
           // the land round a lake stands above its surface, even down in the rift
           const dry = mix(Math.max(H[c], l.level + 0.6), H[c], smooth(1.22, 1.45, d));
@@ -168,19 +235,28 @@ const Terrain = (() => {
         along(a, b, 30, (c, d, t) => { if (far[c] > 4) H[c] = Math.min(H[c], mix(mix(ya, yb, t) - 1.3, H[c], smooth(8, 30, d))); });
       }
     }
+    // the Nile runs level with the sea, so a ship can go up it from either mouth
+    for (const way of NILE) for (let k = 0; k < way.length - 1; k++) {
+      along(way[k], way[k + 1], 100, (c, d) => {
+        H[c] = Math.min(H[c], mix(SEA.level + 1.6, H[c], smooth(46, 100, d)));
+        H[c] = Math.min(H[c], mix(SEA.bed + 2, H[c], smooth(22, 40, d)));
+      });
+    }
   }
 
   function sample(x, z) {
-    const u = Math.max(0, Math.min(N - 1.001, (x - MIN) / CELL)), v = Math.max(0, Math.min(N - 1.001, (z - MIN) / CELL));
-    const i = u | 0, j = v | 0, fu = u - i, fv = v - j, c = j * N + i;
-    return mix(mix(H[c], H[c + 1], fu), mix(H[c + N], H[c + N + 1], fu), fv);
+    const u = Math.max(0, Math.min(NX - 1.001, (x - MINX) / CELL)), v = Math.max(0, Math.min(NZ - 1.001, (z - MINZ) / CELL));
+    const i = u | 0, j = v | 0, fu = u - i, fv = v - j, c = j * NX + i;
+    return mix(mix(H[c], H[c + 1], fu), mix(H[c + NX], H[c + NX + 1], fu), fv);
   }
   const inLake = (l, x, z) => Math.hypot((x - l.x) / l.rx, (z - l.z) / l.rz) < 1.14;   // as far as its water is drawn
   // is there water over your head here?
   function wet(x, z) {
-    if (x < SEA.edge(z) && sample(x, z) < SEA.level - 0.6) return true;
+    if (platformAt(x, z)) return false;
+    // nothing in the west lies this low but the sea and the river
+    if (x < -1700 && sample(x, z) < SEA.level - 0.6) return true;
     return LAKES.some(l => inLake(l, x, z) && sample(x, z) < l.level - 0.6);
   }
   build();
-  return { sample, wet, inLake, noise: value, hash, smooth, mix };
+  return { sample, wet, inLake, noise: value, hash, smooth, mix, nileDist };
 })();

@@ -135,16 +135,22 @@ function ship(x, z, turn) {
   add('wood', cyl(0.14, 0.18, 9, 8), x, SEA.level + 5.5, z, 0x7a5030);
   add('cloth', box(5.4, 4.6, 0.12), x, SEA.level + 6.6, z, 0xe8dcc0, turn);
 }
-function harbour(z) {   // stone quays, a wooden pier and ships lying off
-  const x = SEA.edge(z), was = lift;
+/* Every harbour has a pier you can walk out along, ships lying off, and a berth where your own boat waits.
+   (x, z) is the shore, `way` the direction out over the water. */
+const QUAYS = [];
+function quay(name, x, z, way, river = false) {
+  const [ux, uz] = way, at = (u, v) => [x + ux * u - uz * v, z + uz * u + ux * v], was = lift;
+  const turn = Math.atan2(ux, uz), y = SEA.level + 1.35;
   lift = 0;
-  for (let k = 0; k < 12; k++) add('wood', box(2.2, 0.3, 3), x + 8 - k * 2.2, SEA.level + 1.2, z, 0x8a6a42);
-  for (let k = 0; k < 6; k++) for (const s of [-1.3, 1.3]) add('wood', cyl(0.18, 0.18, 3, 6), x + 6 - k * 4.4, SEA.level, z + s, 0x5a3a1c);
-  ship(x - 24, z + 16, 0.4);
-  ship(x - 38, z - 22, -0.9);
-  ship(x - 16, z - 48, 0.15);
+  for (let k = 0; k < 13; k++) { const [px, pz] = at(-10 + k * 2.2, 0); add('wood', box(3, 0.3, 2.2), px, y - 0.15, pz, 0x8a6a42, turn); }
+  for (let k = 0; k < 6; k++) for (const s of [-1.3, 1.3]) { const [px, pz] = at(-6 + k * 4.4, s); add('wood', cyl(0.18, 0.18, 3, 6), px, SEA.level, pz, 0x5a3a1c); }
+  const [mx, mz] = at(3.5, 0);
+  PLATFORMS.push({ x: mx, z: mz, a: turn, hx: 1.6, hz: 14.4, y });
+  for (const [u, v, spin] of river ? [[14, -34, 0.1]] : [[36, 28, 0.4], [46, -24, -0.9], [18, -48, 0.15]]) ship(...at(u, v), turn + Math.PI / 2 + spin);
+  QUAYS.push({ name, end: at(15.5, 0), berth: at(20, river ? 3 : 4), turn: turn + Math.PI / 2 });
   lift = was;
 }
+const harbour = (name, z) => quay(name, SEA.edge(z), z, [-1, 0]);
 function fort(x, z) {   // a castle: curtain walls, towers, a gate to the south and the lord's hall within
   const W = 44, D = 38;
   const wall = (px, pz, w, d) => { block('stone', px, pz, w, 8, d, STONE2); merlons(px, pz, Math.max(w, d), w > d ? 0 : Math.PI / 2, 8, Math.min(w, d), STONE); };
@@ -196,7 +202,7 @@ function town(spec) {
     build(at);
     taken.push([at.x, at.z, at.hw + 0.5, at.hd + 0.5], [at.front[0], at.front[1], 1.6, 1.6]);
   };
-  lay(15, 7, at => apartmentBlock(at.x, at.z, at.way, spec.name));
+  for (let i = 0; i < (spec.blocks || 1); i++) lay(15, 7, at => apartmentBlock(at.x, at.z, at.way, spec.name));
   for (const kind of spec.shops || ['provisions']) lay(7, 6, at => shopRoom(at.x, at.z, at.way, kind, spec.name));
   // houses, in rows with lanes between them
   let built = 0;
@@ -252,10 +258,10 @@ function buildTowns() {
   for (const [x, z] of BANDIT_CAMPS) camp(x, z, 0x3a2a22, 5);
   town({ site: 'jaffa', shops: ['provisions', 'clothier', 'smith'], name: 'Jaffa', walled: true, pray: ['church'], houses: 22, stalls: 6, people: 12, palms: true, camels: 2,
     note: 'The port of Jerusalem, where pilgrims come ashore.' });
-  harbour(-60);
+  harbour('Jaffa', -60);
   town({ site: 'acre', shops: ['provisions', 'smith', 'armourer', 'clothier'], name: 'Acre', walled: true, great: true, pray: ['church', 'synagogue', 'mosque'], houses: 26, stalls: 8, people: 14, palms: true, camels: 2,
     note: 'The great port of the Kingdom, loud with merchants of every tongue.' });
-  harbour(-1500);
+  harbour('Acre', -1500);
   town({ site: 'lydda', shops: ['provisions', 'clothier'], name: 'Lydda', pray: ['church'], houses: 16, stalls: 4, note: 'Saint George is honoured here, among olive groves.' });
   town({ site: 'ascalon', shops: ['provisions', 'armourer'], name: 'Ascalon', walled: true, pray: ['mosque'], houses: 18, stalls: 4, palms: true, note: 'A walled city by the sea, taken by the Franks only in 1153.' });
   town({ site: 'gaza', shops: ['provisions', 'smith'], name: 'Gaza', walled: true, pray: ['mosque', 'church'], houses: 18, stalls: 6, palms: true, camels: 3, note: 'Where the road from Egypt comes in, under Templar watch.' });
@@ -314,6 +320,98 @@ function buildTowns() {
     for (const a of [0.8, 2.4, 4, 5.5]) tower(150 + Math.sin(a) * 15, 720 + Math.cos(a) * 15, 4.5, a > 3 ? 4 : 7, a, DUSK);
   }, 0);
   shrine('Masada', 700, 1370, 55, 'A fortress on a crag, silent since the Romans took it.', () => { ruins(700, 1370, 44, 40, 14); ruins(690, 1360, 16, 12, 4); }, 0);
+  buildEgypt();
+}
+
+/* ---------- Egypt and Sinai, in the last years of the Fatimids ---------- */
+function pyramid(x, z, side, h) {
+  // courses of stone stepping in, under a smooth cap that still kept its casing at the top
+  const courses = 16;
+  for (let i = 0; i < courses; i++) {
+    const w = side * (1 - i / courses * 0.82);
+    add('stone', box(w, h * 0.82 / courses, w), x, h * 0.82 / courses * (i + 0.5), z, i % 2 ? 0xd2b57e : 0xc9ab74);
+  }
+  add('plaster', coneG(side * 0.18 * 0.7071, h * 0.18, 4).rotateY(Math.PI / 4), x, h * 0.91, z, 0xf0e2c4);
+  solid(x, z, side, side, h);
+  mapShapes.big.push({ x, z, w: side, d: side, c: '#b89a62' });
+}
+function sphinx(x, z) {   // lying with its face to the east
+  const c = 0xc9a86c;
+  block('stone', x - 3, z, 22, 6, 9, c);                                        // the body
+  block('stone', x - 12, z, 6, 7.5, 9.6, c);                                    // the haunches
+  for (const s of [-1, 1]) block('stone', x + 12, z + s * 3.2, 12, 1.8, 2.4, c); // the paws
+  add('stone', box(6, 6, 6), x + 8, 8, z, c);                                   // the neck and breast
+  add('stone', box(5, 5.4, 5.2), x + 9.5, 13, z, 0xd4b478);                     // the head
+  add('stone', box(3.6, 6.4, 8), x + 8.2, 12.2, z, 0xbd9a60);                   // the headcloth
+  add('stone', box(5.4, 1.2, 5.6), x + 9.2, 16, z, 0xbd9a60);
+  for (const s of [-1, 1]) add('plain', box(0.2, 0.5, 1), x + 12.05, 13.8, z + s * 1.2, 0x3a2a1a);
+  add('plain', box(0.2, 0.4, 2), x + 12.05, 11.6, z, 0x6a4a30);
+}
+function pharos(x, z) {   // the lighthouse of Alexandria, still standing in part
+  block('stone', x, z, 15, 20, 15, PALE);
+  add('stone', box(16.4, 1, 16.4), x, 20.5, z, SAND);
+  add('stone', cyl(5.4, 5.8, 13, 8), x, 27.5, z, PALE);
+  add('stone', cyl(6.4, 6.4, 0.8, 8), x, 34.4, z, SAND);
+  add('stone', cyl(3, 3.2, 7, 14), x, 38.3, z, PALE);
+  dome('gold', x, 41.8, z, 3.2, 0xd8b25a);
+  add('lamp', ball(1.4, 10), x, 46.5, z, 0xffc060);
+  door(x, z + 7.55, 0, 3, 4);
+  mapShapes.big.push({ x, z, w: 15, d: 15, c: '#e8d8b0' });
+}
+// the bridge of boats over the Nile, from Fustat to the Giza bank
+function boatBridge(x0, x1, z) {
+  const was = lift, y = SEA.level + 1.8, mid = (x0 + x1) / 2, len = x1 - x0;
+  lift = 0;
+  add('wood', box(len, 0.3, 9), mid, y - 0.15, z, 0x8a6a42);
+  for (const s of [-1, 1]) {
+    add('wood', box(len, 0.12, 0.14), mid, y + 0.95, z + s * 4.4, 0x6a4424);
+    for (let x = x0; x <= x1; x += 4) add('wood', box(0.14, 1, 0.14), x, y + 0.45, z + s * 4.4, 0x6a4424);
+  }
+  for (let x = x0 + 8; x < x1 - 4; x += 9) add('wood', box(3.4, 1.4, 12.5), x, SEA.level + 0.5, z, 0x5a3a1c);
+  PLATFORMS.push({ x: mid, z, hx: len / 2, hz: 4.4, y });
+  lift = was;
+}
+function buildEgypt() {
+  town({ site: 'arish', name: 'El Arish', pray: ['mosque'], houses: 10, stalls: 3, palms: true, camels: 3, note: 'Palms and wells on the long sand road to Egypt.' });
+  town({ site: 'pelusium', name: 'Pelusium', shops: ['provisions'], pray: ['church'], houses: 10, stalls: 3, palms: true, camels: 2, note: 'The old eastern gate of Egypt, half buried by the sands.' });
+  town({ site: 'damietta', name: 'Damietta', shops: ['provisions', 'clothier'], walled: true, pray: ['mosque', 'church'], houses: 16, stalls: 5, palms: true, note: 'A walled port on the eastern mouth of the Nile.' });
+  quay('Damietta', nileX(1, 1460) + 37, 1460, [-1, 0], true);
+  town({ site: 'bilbeis', name: 'Bilbeis', shops: ['provisions', 'smith'], walled: true, pray: ['mosque'], houses: 16, stalls: 5, palms: true, camels: 2, note: 'The fortress town that guards the road into Cairo.' });
+  town({ site: 'cairo', name: 'Cairo', shops: ['provisions', 'smith', 'armourer', 'clothier'], walled: true, great: true, blocks: 3, pray: ['mosque', 'mosque'], houses: 60, stalls: 12, people: 18, palms: true, camels: 3, trees: 24,
+    note: 'The palace city of the Fatimid caliphs. Saladin is now its vizier. Scholars gather at the mosque of al-Azhar.' });
+  quay('Cairo', nileX(0, 2500) + 37, 2500, [-1, 0], true);
+  town({ site: 'fustat', name: 'Fustat', shops: ['provisions', 'clothier'], great: true, pray: ['synagogue', 'church', 'mosque'], houses: 22, stalls: 8, people: 14, palms: true, camels: 2,
+    note: 'The old city on the Nile. Maimonides lives here, and the Ben Ezra synagogue and the Hanging Church stand close together.' });
+  town({ site: 'giza', name: 'Giza', pray: ['mosque'], houses: 9, stalls: 2, palms: true, camels: 3, note: 'A village of farmers within sight of the pyramids.' });
+  boatBridge(-4034, -3938, 2765);
+  town({ site: 'alexandria', name: 'Alexandria', shops: ['provisions', 'smith', 'armourer', 'clothier'], walled: true, great: true, blocks: 2, pray: ['mosque', 'church', 'synagogue'], houses: 40, stalls: 9, people: 16, palms: true, camels: 2,
+    note: 'Alexander founded it. Ships from Genoa, Pisa and Venice trade in its harbour.' });
+  quay('Alexandria', -4800, SEA.north(-4800) + 2, [0, -1]);
+  { const x = -4930, z = SEA.north(-4930) + 16; lift = height(x, z); pharos(x, z); LANDMARKS.push({ name: 'Lighthouse of Alexandria', at: [x, z], r: 24, note: 'The Pharos, a wonder of the old world, cracked by earthquakes but still standing.' }); lift = 0; }
+
+  shrine('The Pyramids', -4330, 2760, 130, 'Raised for the kings of Egypt nearly four thousand years ago.', () => {
+    pyramid(-4280, 2700, 68, 44);
+    pyramid(-4370, 2780, 64, 41);
+    pyramid(-4440, 2860, 34, 22);
+    for (let i = 0; i < 3; i++) pyramid(-4228, 2668 + i * 18, 11, 7);
+  }, 4);
+  shrine('The Sphinx', -4200, 2790, 26, 'A lion with the face of a king, sunk to its shoulders in the sand.', () => sphinx(-4200, 2812), 2);
+  shrine('Mount Sinai', ...SITES.sinai.slice(0, 2), 45, 'Where Moses received the Law. Monks keep the monastery of Saint Catherine at its foot.', () => {
+    const [x, z] = SITES.sinai;
+    holyHouse(x - 8, z - 6, [0, -1], 'church', 14, 15, 8);
+    townWall(x, z, 30);
+    well(x + 10, z + 6);
+    for (let i = 0; i < 8; i++) olive(x + srand(4, 20), z + srand(-18, 4));
+  }, 4, ['christian']);
+}
+// how far west or east the river runs at a given northing
+function nileX(n, z) {
+  const way = NILE[n];
+  for (let k = 1; k < way.length; k++) {
+    const [ax, az] = way[k - 1], [bx, bz] = way[k];
+    if ((z - az) * (z - bz) <= 0) return ax + (bx - ax) * (z - az) / (bz - az || 1);
+  }
+  return way[0][0];
 }
 
 /* ---------- apartments and shops ---------- */

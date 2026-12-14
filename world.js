@@ -75,9 +75,30 @@ const ridges = [[1150, 75, 150, 0.55, 3], [960, 30, 85, 0.75, 11]].map(([r, low,
   const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.82 - 0.27 * shade, 0.6 - 0.22 * shade, 0.4 - 0.1 * shade),
     side: THREE.BackSide, fog: false, transparent: true, opacity: 0.6, depthWrite: false }));
   m.frustumCulled = false;
+  // where each point of the range stands, and how high it rises when there is land under it
+  m.userData.peaks = [];
+  for (let i = 0; i < p.count; i++) if (p.getY(i) > -120) m.userData.peaks.push([i, p.getX(i), p.getZ(i), p.getY(i)]);
   scene.add(m);
   return m;
 });
+/* No hills stand in the sea: each point of a range sinks out of sight where it, or the way to it, is water.
+   Over the flat land of Egypt they are only low dunes. */
+let ridgesAt = null;
+function shapeRidges(eye) {
+  if (ridgesAt && Math.hypot(eye.x - ridgesAt.x, eye.z - ridgesAt.z) < 16) return;
+  ridgesAt = { x: eye.x, z: eye.z };
+  const { smooth } = Terrain;
+  for (const m of ridges) {
+    const p = m.geometry.attributes.position;
+    for (const [i, dx, dz, top] of m.userData.peaks) {
+      let dry = 1;
+      for (const k of [0.45, 0.75, 1, 1.5]) dry = Math.min(dry, smooth(-60, 260, SEA.inland(eye.x + dx * k, eye.z + dz * k)));
+      const x = eye.x + dx, z = eye.z + dz, flat = smooth(-2900, -3400, x) * smooth(1300, 1800, z);
+      p.setY(i, Terrain.mix(-120, top * (1 - 0.75 * flat), dry));
+    }
+    p.needsUpdate = true;
+  }
+}
 const pmrem = new THREE.PMREMGenerator(renderer);
 const envScene = new THREE.Scene();
 envScene.add(makeSky());
@@ -275,9 +296,13 @@ const HILLS = [
   { x: 1180, z: -520, r: 320, top: 60, h: 30 },   // the heights of Gilead
   { x: -520, z: 760, r: 250, top: 50, h: 26 },
   { x: 260, z: 1560, r: 280, top: 40, h: 28 },
+  { x: -2500, z: 3080, r: 175, top: 28, h: 56 },   // Mount Sinai
+  { x: -2180, z: 2880, r: 240, top: 30, h: 34 },
+  { x: -2860, z: 2960, r: 210, top: 25, h: 38 },
 ];
-function height(x, z) {
+function height(x, z, bare) {   // bare: the ground itself, under any bridge
   if (x > 5000) return 0;   // the rooms indoors are built flat, far off the edge of the land
+  if (!bare) { const deck = platformAt(x, z); if (deck) return deck.y; }
   let y = 0;
   for (const o of HILLS) {
     const d = Math.hypot(x - o.x, (z - o.z) * 0.75);

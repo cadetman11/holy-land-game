@@ -21,6 +21,7 @@ const Buttons = (() => {
     slash: 'M19 4l-10 10M19 4v4M19 4h-4M6 13l5 5M5 19l3-3',
     block: 'M4 5l8-2 8 2v7c0 5-4 8-8 9-4-1-8-4-8-9z',
     dodge: 'M4 7h9M4 12h6M4 17h9M13 6l6 6-6 6',
+    weapon: 'M7 3c9 3 9 15 0 18M7 3v18M3 12h18M17 9l4 3-4 3',
     next: 'M12 4a8 8 0 108 8M12 4v3M12 12h.1M17 3l4 4-4 1',
   };
   const key = (type, code) => dispatchEvent(new KeyboardEvent(type, { code }));
@@ -37,6 +38,7 @@ const Buttons = (() => {
     ['block', 'Block', 'K', () => walking() && duel],
     ['dodge', 'Dodge', 'Space', () => walking() && duel, () => tap('Space')],
     ['next', 'Switch', 'Tab', () => walking() && duel, () => tap('Tab')],
+    ['weapon', 'Weapon', 'Z', () => walking() && Arms.choices().length > 1, () => tap('KeyZ')],
     ['heal', 'Heal', 'R', () => walking() && (duel || meals() > 0), () => tap('KeyR')],
     ['drink', 'Drink', 'T', () => walking() && Gear.count('draught') > 0, () => tap('KeyT')],
     ['map', 'Map', 'M', () => out() && !Homes.inside, () => tap('KeyM')],

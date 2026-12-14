@@ -2,7 +2,8 @@
 /* The ground you see. It is laid in square patches, each made when you first come near it, coloured by the
    kind of country it is. Far patches and far buildings are left undrawn: the haze hides them anyway. */
 const Land = (() => {
-  const SIZE = 160, STEP = 4, HALF = 2240, QUADS = SIZE / STEP;
+  const SIZE = 160, STEP = 4, QUADS = SIZE / STEP;
+  const beyond = (x, z, by) => x < BOUNDS.x0 - by || x > BOUNDS.x1 + by || z < BOUNDS.z0 - by || z > BOUNDS.z1 + by;
   const { smooth, noise } = Terrain;
   const paintOf = c => linear(c);
   const sand = paintOf(0xc4a068), green = paintOf(0x7f8a46), upland = paintOf(0xa68a55), waste = paintOf(0xd0a96c),
@@ -11,6 +12,7 @@ const Land = (() => {
   const patches = new Map(), tone = new THREE.Color();
 
   function colourAt(x, z, y, steep) {
+    if (x < -1850 && z > SEA.north(x) - 40) return colourSouth(x, z, y, steep);
     tone.copy(sand);
     const away = smooth(230, 520, Math.hypot(x + 40, z + 40));
     const lush = Math.max(smooth(-450, -900, x) * (1 - smooth(700, 1300, z)), smooth(-900, -1400, z));
@@ -29,13 +31,26 @@ const Land = (() => {
     return tone.multiplyScalar(1 + noise(x / 17, z / 17) * 0.09 + noise(x / 130 + 3, z / 130) * 0.07);
   }
 
+  // Sinai and Egypt: desert, but green wherever the river reaches
+  function colourSouth(x, z, y, steep) {
+    tone.copy(sand).lerp(waste, 0.75);
+    const near = Terrain.nileDist(x, z), delta = smooth(2300, 2000, z) * smooth(-4560, -4300, x) * smooth(-3350, -3600, x);
+    const lush = Math.max(smooth(150, 55, near), delta * 0.9);
+    tone.lerp(green, lush);
+    if (noise(x / 46 + 9, z / 46 + 4) > 0.15) tone.lerp(lush > 0.4 ? upland : rock, 0.2);
+    tone.lerp(rock, Math.max(smooth(0.3, 0.7, steep), smooth(-6, 18, y) * 0.8));
+    const beach = SEA.inland(x, z);
+    if (beach < 75) tone.lerp(shore, smooth(75, 30, beach));
+    return tone.multiplyScalar(1 + noise(x / 17, z / 17) * 0.09 + noise(x / 130 + 3, z / 130) * 0.07);
+  }
+
   function make(i, j) {
     const x0 = i * SIZE, z0 = j * SIZE, n = QUADS + 1;
     const pos = new Float32Array(n * n * 3), nor = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3), uv = new Float32Array(n * n * 2), index = [];
     let low = 1e9, high = -1e9;
     for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) {
-      const x = x0 + a * STEP, z = z0 + b * STEP, v = b * n + a, y = height(x, z);
-      const gx = (height(x + 2, z) - height(x - 2, z)) / 4, gz = (height(x, z + 2) - height(x, z - 2)) / 4, len = Math.hypot(gx, 1, gz);
+      const x = x0 + a * STEP, z = z0 + b * STEP, v = b * n + a, y = height(x, z, true);
+      const gx = (height(x + 2, z, true) - height(x - 2, z, true)) / 4, gz = (height(x, z + 2, true) - height(x, z - 2, true)) / 4, len = Math.hypot(gx, 1, gz);
       pos.set([x, y - 0.03, z], v * 3);
       nor.set([-gx / len, 1 / len, -gz / len], v * 3);
       uv.set([x / 9, z / 9], v * 2);
@@ -110,7 +125,7 @@ const Land = (() => {
       for (let k = 0; k < count; k++) {
         const x = x0 + roll() * SIZE, z = z0 + roll() * SIZE, odds = roll(), size = roll(), turn = roll();
         if (Math.abs(x) < 505 && Math.abs(z) < 505) continue;   // round the city everything is planted by hand
-        if (Math.abs(x) > LIMIT + 120 || Math.abs(z) > LIMIT + 120) continue;
+        if (beyond(x, z, 120)) continue;
         const y = height(x, z);
         if (odds > chance(x, z, y) || Terrain.wet(x, z)) continue;
         if (Object.values(SITES).some(([sx, sz, r]) => Math.hypot(x - sx, z - sz) < r)) continue;
@@ -118,12 +133,14 @@ const Land = (() => {
         spots[name].push([x, y, z, 0.7 + size * 0.7, turn * 6.3]);
       }
     };
-    const green = (x, z) => Math.max(smooth(-450, -900, x) * (1 - smooth(700, 1300, z)), smooth(-900, -1400, z));
-    const dry = (x, z) => Math.max(smooth(340, 560, x) * smooth(-500, 0, z), smooth(1100, 1600, z));
+    const south = (x, z) => x < -1850 && z > SEA.north(x);
+    const river = (x, z) => smooth(110, 45, Terrain.nileDist(x, z));
+    const green = (x, z) => south(x, z) ? river(x, z) * 0.6 : Math.max(smooth(-450, -900, x) * (1 - smooth(700, 1300, z)), smooth(-900, -1400, z));
+    const dry = (x, z) => south(x, z) ? 1 - river(x, z) : Math.max(smooth(340, 560, x) * smooth(-500, 0, z), smooth(1100, 1600, z));
     const grove = (x, z) => smooth(0.05, 0.45, noise(x / 75 + 40, z / 75 + 8));
-    const waterside = (x, z, y) => x < SEA.edge(z) + 140 || LAKES.some(l => Math.abs(x - l.x) < l.rx * 1.6 && Math.abs(z - l.z) < l.rz * 1.6 && y < l.level + 7) ? 1 : 0;
+    const waterside = (x, z, y) => SEA.inland(x, z) < 140 || Terrain.nileDist(x, z) < 90 || LAKES.some(l => Math.abs(x - l.x) < l.rx * 1.6 && Math.abs(z - l.z) < l.rz * 1.6 && y < l.level + 7) ? 1 : 0;
     tries('olive', 130, (x, z) => (0.12 + green(x, z) * 0.45) * grove(x, z) * (1 - dry(x, z)) + 0.02);
-    tries('cypress', 26, (x, z) => smooth(-900, -1500, z) * grove(x, z) * 0.7 + smooth(-900, -1500, x) * 0.08);
+    tries('cypress', 26, (x, z) => south(x, z) ? 0 : smooth(-900, -1500, z) * grove(x, z) * 0.7 + smooth(-900, -1500, x) * 0.08);
     tries('palm', 30, (x, z, y) => waterside(x, z, y) * 0.55);
     tries('rock', 46, (x, z) => 0.18 + smooth(0.25, 0.7, flat(x, z)) * 0.6 + dry(x, z) * 0.2);
     tries('scrub', 90, (x, z) => 0.35 * (1 - dry(x, z) * 0.6));
@@ -164,7 +181,7 @@ const Land = (() => {
     g.rotateX(-Math.PI / 2);
     add('water', g, x, y, z, 0x3f7f86);
   }
-  water(-2040, 0, 520, 4480, SEA.level);
+  water(-4200, 150, 4840, 6700, SEA.level);   // the Great Sea, and the Nile where the ground is cut below it
   for (const l of LAKES) {
     const g = new THREE.CircleGeometry(1, 48);
     g.scale(l.rx * 1.12, l.rz * 1.12, 1);
@@ -210,7 +227,7 @@ const Land = (() => {
       for (const q of m.plants) q.visible = far < (q.userData.thin ? SIZE * 1.1 : reach * 0.75);
     }
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
-      if (Math.abs((i + 0.5) * SIZE) > HALF || Math.abs((j + 0.5) * SIZE) > HALF || patches.has(i + ',' + j)) continue;
+      if (beyond((i + 0.5) * SIZE, (j + 0.5) * SIZE, 500) || patches.has(i + ',' + j)) continue;
       if (Math.hypot((i + 0.5) * SIZE - hero.x, (j + 0.5) * SIZE - hero.z) < reach + SIZE * 0.75) {
         const made = { ground: make(i, j), plants: [] };
         plant(i, j, made.plants);

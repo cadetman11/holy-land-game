@@ -275,27 +275,28 @@ const toMap = (x, z) => [(x - MAP.min) * MAP.scale, (z - MAP.min) * MAP.scale];
 })();
 
 /* the whole land on one broad sheet, drawn under the detailed one */
-const BROAD = { min: -2000, span: 4000, scale: 0.5 };
+const BROAD = { x: -5600, z: -3200, span: 8000, scale: 0.3 };
 const broadImage = document.createElement('canvas');
 (function drawBroad() {
-  const n = 1000, cell = BROAD.span / n;   // the lie of the land is worked out coarsely, then drawn up large
+  const n = 1500, cell = BROAD.span / n;   // the lie of the land is worked out coarsely, then drawn up large
   const small = document.createElement('canvas');
   small.width = small.height = n;
   broadImage.width = broadImage.height = BROAD.span * BROAD.scale;
   const g = broadImage.getContext('2d'), pen = small.getContext('2d'), img = pen.createImageData(n, n);
-  const water = (x, z) => x < SEA.edge(z) ? Terrain.sample(x, z) < SEA.level
+  const water = (x, z) => x < -1700 ? Terrain.sample(x, z) < SEA.level
     : LAKES.some(l => Terrain.inLake(l, x, z) && Terrain.sample(x, z) < l.level);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    const x = BROAD.min + i * cell, z = BROAD.min + j * cell, h = Terrain.sample(x, z);
+    const x = BROAD.x + i * cell, z = BROAD.z + j * cell, h = Terrain.sample(x, z);
     // the hills are lit from the north-west, so that their shape shows
-    const lit = Math.max(-28, Math.min(28, (h - Terrain.sample(x - 9, z - 9)) * 7));
+    const mapped = x > -5590 && x < 2190 && z > -2190 && z < 3490;   // beyond the edge there is only flat colour
+    const lit = mapped ? Math.max(-28, Math.min(28, (h - Terrain.sample(x - 9, z - 9)) * 7)) : 0;
     const c = water(x, z) ? [126, 160, 170] : [216 + lit, 192 + lit, 148 + lit];
     img.data.set([c[0], c[1], c[2], 255], (j * n + i) * 4);
   }
   pen.putImageData(img, 0, 0);
   g.drawImage(small, 0, 0, broadImage.width, broadImage.height);
   g.scale(BROAD.scale, BROAD.scale);
-  g.translate(-BROAD.min, -BROAD.min);
+  g.translate(-BROAD.x, -BROAD.z);
   paintWays(g, 2);
 })();
 // rivers, roads and houses, drawn straight from the world (also used close up, far from the city)

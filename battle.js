@@ -78,11 +78,13 @@ const Battle = (() => {
 
   function playerStrikes() {
     if (Net.dueling) return Net.swing(player.swing);
-    const hit = list.filter(f => reach(player, f)).sort((a, b) => (a === foe ? -1 : b === foe ? 1 : gap(player, a) - gap(player, b)));
+    // from the saddle you reach further and to the side, and speed is weight behind the blade
+    const saddle = Shop.mounted, weight = saddle ? 1 + Math.min(Arms.pace, 22) / 18 : 1;
+    const hit = list.filter(f => saddle ? f.state !== 'dead' && gap(player, f) <= 3.3 && facing(player, f) >= -0.6 : reach(player, f)).sort((a, b) => (a === foe ? -1 : b === foe ? 1 : gap(player, a) - gap(player, b)));
     if (!hit.length) return;
     for (const f of hit.slice(0, player.swing === 2 ? 2 : 1)) {   // an overhead cut can catch two
       if (f.puppet) Net.hitEnemy(f, player.swing);
-      else land(player, f, Gear.damage(player.swing));
+      else land(player, f, Gear.damage(player.swing) * weight);
     }
   }
   // a blow from a or an ally of ours arriving on d
@@ -222,7 +224,7 @@ const Battle = (() => {
         }
       }
       pushOut(at, 0.36);
-      at.x = clamp(at.x, -LIMIT, LIMIT); at.z = clamp(at.z, -LIMIT, LIMIT); at.y = height(at.x, at.z);
+      at.x = inX(at.x); at.z = inZ(at.z); at.y = height(at.x, at.z);
     }
   }
 
@@ -231,7 +233,8 @@ const Battle = (() => {
     if (Net.dueling) return;
     const live = list.filter(f => f.state !== 'dead').sort((a, b) => gap(player, a) - gap(player, b));
     const near = live.filter(f => f.engaged && gap(player, f) < 22);
-    duel = near.length > 0 && player.state !== 'dead';
+    // on a horse or at the helm you are free to ride past and turn away
+    duel = near.length > 0 && player.state !== 'dead' && !Shop.mounted && !Boats.aboard;
     if (!duel) { foe = live[0] || (foe.state === 'dead' && list.includes(foe) ? foe : nobody); return; }
     if (!near.includes(foe) || (player.state === 'idle' && gap(player, near[0]) < gap(player, foe) - 1.5)) foe = near[0];
   }

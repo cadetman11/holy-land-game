@@ -4,22 +4,33 @@
 const GPS = (() => {
   const MOST = 8, ARRIVE = 5, NEAR = 492;
   // a fine grid round the city for its gates and alleys, and a coarser one for the whole land
-  const CITY = { CELL: 2, MIN: -496, N: 496, pad: 0.45, hurry: 1, grid: null };
-  const LAND = { CELL: 4, MIN: -1992, N: 996, pad: 1.1, hurry: 1.2, grid: null };
+  const CITY = { CELL: 2, MINX: -496, MINZ: -496, NX: 496, NZ: 496, pad: 0.45, hurry: 1, grid: null };
+  const LAND = { CELL: 4, MINX: -5408, MINZ: -1992, NX: 1850, NZ: 1324, pad: 1.1, hurry: 1.2, grid: null };
+  // the water a ship can use, for sailing to a waypoint
+  const WATER = { CELL: 6, MINX: -5600, MINZ: -2196, NX: 700, NZ: 918, hurry: 1.1, grid: null };
   // where the high roads leave the city's grid
   const GATEWAYS = [[-488, -40], [-40, 330], [-12, -488], [440, 40]];
   const points = () => (Quests.store.waypoints ||= []);
-  let CELL, MIN, N, grid, path = [], made = '', wait = 0, auto = false, stuck = 0, last = null;
-  const use = sheet => { ({ CELL, MIN, N } = sheet); if (!sheet.grid) sheet.grid = build(sheet); grid = sheet.grid; };
+  let CELL, MINX, MINZ, NX, NZ, grid, path = [], made = '', wait = 0, auto = false, stuck = 0, last = null;
+  const use = sheet => { ({ CELL, MINX, MINZ, NX, NZ } = sheet); if (!sheet.grid) sheet.grid = sheet === WATER ? sea() : build(sheet); grid = sheet.grid; };
 
   /* ---------- finding a way ---------- */
-  const cellOf = v => clamp(Math.floor((v - MIN) / CELL), 0, N - 1);
-  const mid = i => MIN + (i + 0.5) * CELL;
+  const col = x => clamp(Math.floor((x - MINX) / CELL), 0, NX - 1), row = z => clamp(Math.floor((z - MINZ) / CELL), 0, NZ - 1);
+  const midX = i => MINX + (i + 0.5) * CELL, midZ = j => MINZ + (j + 0.5) * CELL;
+  function sea() {   // 0 too shallow or narrow for a hull, 1 open water, 2 close to a bank
+    const grid = new Uint8Array(NX * NZ);
+    const room = (x, z, r) => Terrain.wet(x - r, z) && Terrain.wet(x + r, z) && Terrain.wet(x, z - r) && Terrain.wet(x, z + r);
+    for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
+      const x = midX(i), z = midZ(j);
+      if (x < -1600 && Terrain.wet(x, z) && room(x, z, 3)) grid[j * NX + i] = room(x, z, 14) ? 1 : 2;
+    }
+    return grid;
+  }
   function build(sheet) {   // 0 blocked, 1 road, 2 open ground
-    const grid = new Uint8Array(N * N).fill(2), pad = sheet.pad;
+    const grid = new Uint8Array(NX * NZ).fill(2), pad = sheet.pad;
     const roads = [...ROADS.map(([a, b, w]) => [a, b, w]), ...STREETS.map(s => [s.from, s.to, s.w])];
     const each = (x0, z0, x1, z1, fn) => {
-      for (let j = cellOf(z0); j <= cellOf(z1); j++) for (let i = cellOf(x0); i <= cellOf(x1); i++) fn(j * N + i, mid(i), mid(j));
+      for (let j = row(z0); j <= row(z1); j++) for (let i = col(x0); i <= col(x1); i++) fn(j * NX + i, midX(i), midZ(j));
     };
     for (const [a, b, w] of roads) {
       const h = w / 2;
@@ -29,7 +40,7 @@ const GPS = (() => {
     for (const h of shells) each(h.x - h.w / 2, h.z - h.d / 2, h.x + h.w / 2, h.z + h.d / 2, (c, x, z) => {   // routes never cut through a house
       if (Math.abs(x - h.x) < h.w / 2 && Math.abs(z - h.z) < h.d / 2) grid[c] = 0;
     });
-    if (sheet === LAND) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (Terrain.wet(mid(i), mid(j))) grid[j * N + i] = 0;
+    if (sheet === LAND) for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) if (Terrain.wet(midX(i), midZ(j))) grid[j * NX + i] = 0;
     for (const s of solids) {
       if (s.x > 5000) continue;   // the inside of a house is not on the map
       const r = Math.hypot(s.hx, s.hz) + pad;
@@ -41,13 +52,13 @@ const GPS = (() => {
     return grid;
   }
   function nearestOpen(x, z) {
-    const ci = cellOf(x), cj = cellOf(z);
+    const ci = col(x), cj = row(z);
     for (let r = 0; r < 20; r++) {
       let best = -1, bd = Infinity;
       for (let j = cj - r; j <= cj + r; j++) for (let i = ci - r; i <= ci + r; i++) {
-        if (i < 0 || j < 0 || i >= N || j >= N || Math.max(Math.abs(i - ci), Math.abs(j - cj)) !== r || !grid[j * N + i]) continue;
-        const d = Math.hypot(mid(i) - x, mid(j) - z);
-        if (d < bd) { bd = d; best = j * N + i; }
+        if (i < 0 || j < 0 || i >= NX || j >= NZ || Math.max(Math.abs(i - ci), Math.abs(j - cj)) !== r || !grid[j * NX + i]) continue;
+        const d = Math.hypot(midX(i) - x, midZ(j) - z);
+        if (d < bd) { bd = d; best = j * NX + i; }
       }
       if (best >= 0) return best;
     }
@@ -56,12 +67,13 @@ const GPS = (() => {
   function clearLine(a, b) {   // can you walk straight from one to the other?
     const d = Math.hypot(b[0] - a[0], b[1] - a[1]), steps = Math.ceil(d);
     for (let i = 1; i < steps; i++) {
-      const c = grid[cellOf(a[1] + (b[1] - a[1]) * i / steps) * N + cellOf(a[0] + (b[0] - a[0]) * i / steps)];
+      const c = grid[row(a[1] + (b[1] - a[1]) * i / steps) * NX + col(a[0] + (b[0] - a[0]) * i / steps)];
       if (!c) return false;
     }
     return true;
   }
   function route(from, to) {
+    if (Boats.aboard) return search(WATER, from, to);
     const near = p => Math.abs(p[0]) < NEAR && Math.abs(p[1]) < NEAR;
     if (near(from) && near(to)) return search(CITY, from, to);
     if (!near(from) && !near(to)) return search(LAND, from, to);
@@ -75,7 +87,7 @@ const GPS = (() => {
     use(sheet);
     const start = nearestOpen(...from), goal = nearestOpen(...to);
     if (start < 0 || goal < 0) return [from, to];
-    const cost = new Float32Array(N * N).fill(Infinity), parent = new Int32Array(N * N).fill(-1), done = new Uint8Array(N * N);
+    const cost = new Float32Array(NX * NZ).fill(Infinity), parent = new Int32Array(NX * NZ).fill(-1), done = new Uint8Array(NX * NZ);
     const heap = [], rank = [];   // the cells still to look at, best first
     const push = (c, f) => {
       let i = heap.length;
@@ -96,28 +108,28 @@ const GPS = (() => {
       }
       return top;
     };
-    const gi = goal % N, gj = (goal / N) | 0;
+    const gi = goal % NX, gj = (goal / NX) | 0;
     const guess = (i, j) => { const dx = Math.abs(i - gi), dz = Math.abs(j - gj); return (dx + dz - 0.586 * Math.min(dx, dz)) * sheet.hurry; };
     cost[start] = 0;
-    push(start, guess(start % N, (start / N) | 0));
+    push(start, guess(start % NX, (start / NX) | 0));
     while (heap.length) {
       const c = pop();
       if (c === goal) break;
       if (done[c]) continue;
       done[c] = 1;
-      const i = c % N, j = (c / N) | 0;
+      const i = c % NX, j = (c / NX) | 0;
       for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
         const x = i + di, z = j + dj;
-        if ((!di && !dj) || x < 0 || z < 0 || x >= N || z >= N) continue;
-        const n = z * N + x, kind = grid[n];
-        if (!kind || done[n] || (di && dj && (!grid[j * N + x] || !grid[z * N + i]))) continue;   // no squeezing past corners
+        if ((!di && !dj) || x < 0 || z < 0 || x >= NX || z >= NZ) continue;
+        const n = z * NX + x, kind = grid[n];
+        if (!kind || done[n] || (di && dj && (!grid[j * NX + x] || !grid[z * NX + i]))) continue;   // no squeezing past corners
         const g = cost[c] + (di && dj ? 1.414 : 1) * (kind === 1 ? 1 : 1.35);
         if (g < cost[n]) { cost[n] = g; parent[n] = c; push(n, g + guess(x, z)); }
       }
     }
     if (parent[goal] < 0 && goal !== start) return [from, to];
     const cells = [];
-    for (let c = goal; c >= 0; c = parent[c]) cells.push([mid(c % N), mid((c / N) | 0)]);
+    for (let c = goal; c >= 0; c = parent[c]) cells.push([midX(c % NX), midZ((c / NX) | 0)]);
     cells.reverse();
     // pull the line taut, but only a little at a time so it still follows the road
     const out = [from];
@@ -154,10 +166,10 @@ const GPS = (() => {
       const d = segDist(p.x, p.z, path[i], path[i + 1]);
       if (d < bd) { bd = d; best = i; }
     }
-    if (bd > 7) return false;
+    if (bd > (Boats.aboard ? 20 : 7)) return false;
     path.splice(0, best + 1, [p.x, p.z]);
     // if the next corner is behind you, leave it out
-    while (path.length > 2 && Math.hypot(path[1][0] - p.x, path[1][1] - p.z) < 1.8) path.splice(1, 1);
+    while (path.length > 2 && Math.hypot(path[1][0] - p.x, path[1][1] - p.z) < (Boats.aboard ? 9 : 1.8)) path.splice(1, 1);
     return true;
   }
 
@@ -167,7 +179,9 @@ const GPS = (() => {
     // a spot you have just marked is not somewhere to go until you have walked away from it
     for (const w of list) if (w.fresh && Math.hypot(p.x - w.x, p.z - w.z) > ARRIVE + 3) { delete w.fresh; Quests.save(); }
     let next = list.findIndex(w => !w.fresh);
-    if (next >= 0 && !Homes.inside && Math.hypot(p.x - list[next].x, p.z - list[next].z) < ARRIVE) {
+    const shipEnd = Boats.aboard && made && path.length > 1 && path[path.length - 2];
+    if (next >= 0 && !Homes.inside && (Math.hypot(p.x - list[next].x, p.z - list[next].z) < (Boats.aboard ? 16 : ARRIVE) ||
+        (shipEnd && made === list[next].x + ',' + list[next].z + ',1' && Math.hypot(p.x - shipEnd[0], p.z - shipEnd[1]) < 18))) {
       const [at] = list.splice(next, 1);
       Quests.save();
       say(`You have reached ${at.name}`, 2);
@@ -177,7 +191,7 @@ const GPS = (() => {
     }
     const goal = list[next];
     if (!goal || Homes.inside) { path = []; made = ''; return; }
-    const key = goal.x + ',' + goal.z;
+    const key = goal.x + ',' + goal.z + (Boats.aboard ? ',1' : '');
     wait -= dt;
     if (key !== made || (wait <= 0 && !follow(p))) {
       path = route([p.x, p.z], [goal.x, goal.z]);
@@ -208,14 +222,14 @@ const GPS = (() => {
     }
     $('gpsArrow').style.transform = `rotate(${turn.toFixed(2)}rad)`;
     $('gpsText').textContent = words;
-    $('gpsHint').textContent = auto ? 'X: stop walking' : 'X: walk there';
+    $('gpsHint').textContent = auto ? (Boats.aboard ? 'X: stop sailing' : 'X: stop walking') : Boats.aboard ? 'X: sail there' : 'X: walk there';
   }
 
   /* ---------- waypoints ---------- */
   function add(x, z, name = 'Waypoint') {
     const list = points();
     if (list.length >= MOST) return say(`${MOST} waypoints is the most`, 1.4);
-    list.push({ x: Math.round(clamp(x, -LIMIT, LIMIT) * 10) / 10, z: Math.round(clamp(z, -LIMIT, LIMIT) * 10) / 10, name });
+    list.push({ x: Math.round(inX(x) * 10) / 10, z: Math.round(inZ(z) * 10) / 10, name });
     Quests.save();
     made = '';
     return list[list.length - 1];
@@ -285,7 +299,7 @@ const GPS = (() => {
     if (!running || Quests.talking || mapOpen || duel) return;
     auto = !auto;
     stuck = 0; last = null;
-    say(auto ? (points().some(w => !w.fresh) ? 'Walking to your waypoint' : 'Walking ahead') : 'You stop', 1.2);
+    say(auto ? (points().some(w => !w.fresh) ? (Boats.aboard ? 'Sailing to your waypoint' : 'Walking to your waypoint') : Boats.aboard ? 'Sailing ahead' : 'Walking ahead') : 'You stop', 1.2);
   }
 
   addEventListener('keydown', e => {
@@ -321,7 +335,7 @@ const GPS = (() => {
     steer() {
       const p = player.model.root.position;
       if (!points().length) return null;
-      const to = ahead(Math.min(1.8, length()));
+      const to = ahead(Math.min(Boats.aboard ? 22 : 1.8, length()));
       return to && new THREE.Vector3(to.x - p.x, 0, to.z - p.z);
     },
   };

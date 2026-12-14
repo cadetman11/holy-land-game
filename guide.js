@@ -6,7 +6,7 @@ const Guide = (() => {
     smith: 'in the Triple Market, on the Cardo', armourer: 'in the Triple Market, on the Cardo', herbalist: 'in the Triple Market, on the Cardo',
     tailor: 'just west of the Cardo, by the Triple Market', dealer: 'on David Street, by the Tower of David',
   };
-  const group = g => g.stack ? 'food' : g.slot === 'weapon' ? 'weapon' : g.slot === 'armour' || g.slot === 'shield' ? 'armour' : g.slot === 'mount' ? 'mount' : 'clothes';
+  const group = g => g.stack ? 'food' : g.slot === 'weapon' || g.slot === 'bow' || g.slot === 'lance' ? 'weapon' : g.slot === 'armour' || g.slot === 'shield' ? 'armour' : g.slot === 'mount' ? 'mount' : 'clothes';
   let tab = 'keys', open_ = false;
 
   function el(tag, props, parent) {
