@@ -14,6 +14,8 @@ Then open http://localhost:8795. It needs the internet for the 3D and online-pla
 - A GPS: click the map for waypoints, follow the route, or press X to walk it.
 - Go inside the landmarks: the Dome of the Rock, Al-Aqsa, the Holy Sepulchre and more.
 - A guide (press ?) to every key and item, with where to get it.
+- A button bar for everything that has a key, so you can play by clicking.
+- Mouse lock (L): look around just by moving the mouse.
 - Touchpad controls: two fingers to look, pinch to zoom, two-finger tap to guard.
 - Playing together: sign in, press O and invite someone. Up to four ride together and join the leader's errands and story.
 

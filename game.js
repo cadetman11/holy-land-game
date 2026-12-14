@@ -151,6 +151,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyV' && running && player.state !== 'dead' && Quests.owns('mask')) wearMask(!choice.mask);
   if (e.code === 'KeyM' && !Homes.inside) mapOpen = (mapOpen + 1) % 3;
   if (e.code === 'Space') { wantDodge = true; e.preventDefault(); }
+  if (e.code === 'KeyL' && running) toggleLock();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouseBlock = false; });
@@ -158,7 +159,28 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouseBlo
    swings your sword. Two fingers look around, a pinch zooms, and a two-finger tap raises your guard for a moment. */
 let dragging = false, press = null, guardAt = 0;
 const look = (turn, lift) => { yaw += turn * camSpeed; tilt = clamp(tilt + lift * camSpeed, -1.8, 3.5); };
+/* Mouse lock: the pointer is hidden and caught, and moving the mouse looks around without holding a button.
+   It lets go whenever a window or the map opens, and a click on the game catches it again. */
+let lockOn = false;
+const locked = () => document.pointerLockElement === renderer.domElement;
+const lockFree = () => running && !creating && !mapOpen && !Quests.talking && player.state !== 'dead' &&
+  $('online').style.display !== 'block' && $('invite').style.display !== 'block';
+function catchMouse() {
+  if (!lockFree() || locked()) return;
+  try { renderer.domElement.requestPointerLock()?.catch(() => {}); } catch (e) { /* the browser said no; the next click tries again */ }
+}
+function toggleLock() {
+  lockOn = !lockOn;
+  if (lockOn) catchMouse();
+  else if (locked()) document.exitPointerLock();
+  say(lockOn ? 'Mouse lock on  (L turns it off, Esc frees the mouse)' : 'Mouse lock off', 2.2);
+}
+setInterval(() => { if (locked() && !lockFree()) document.exitPointerLock(); }, 100);
 addEventListener('mousemove', e => {
+  if (locked()) {
+    if (!duel) look(-clamp(e.movementX, -120, 120) * 0.003, clamp(e.movementY, -120, 120) * 0.006);
+    return;
+  }
   if (!dragging || duel) return;
   if (press && (press.moved += Math.abs(e.movementX) + Math.abs(e.movementY)) <= 6) return;
   look(-e.movementX * 0.006, e.movementY * 0.012);
@@ -177,7 +199,8 @@ addEventListener('mouseup', e => {
 renderer.domElement.addEventListener('mousedown', e => {
   if (e.button === 2 || (e.button === 0 && e.ctrlKey)) { mouseBlock = true; guardAt = performance.now(); return; }
   if (e.button !== 0) return;
-  if (duel) { wantAttack = true; return; }   // in a fight, strike the moment you press
+  if (lockOn && !locked()) { catchMouse(); return; }   // this click only takes hold of the mouse
+  if (duel || locked()) { wantAttack = true; return; }   // in a fight, strike the moment you press
   dragging = true;
   press = { moved: 0 };
 });

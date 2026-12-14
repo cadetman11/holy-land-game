@@ -79,6 +79,6 @@ const Guide = (() => {
     e.preventDefault();   // some browsers search the page on /
     toggle();
   });
-  for (const id of ['guideOpen', 'guideHud']) $(id).onclick = () => { $(id).blur(); toggle(); };
+  $('guideOpen').onclick = () => { $('guideOpen').blur(); toggle(); };
   return { open, toggle };
 })();

@@ -147,14 +147,18 @@ const GPS = (() => {
   function stop(words) { if (auto && words) say(words, 1.4); auto = false; }
   function update(dt) {
     const p = player.model.root.position, list = points();
-    if (list.length && !Homes.inside && Math.hypot(p.x - list[0].x, p.z - list[0].z) < ARRIVE) {
-      const at = list.shift();
+    // a spot you have just marked is not somewhere to go until you have walked away from it
+    for (const w of list) if (w.fresh && Math.hypot(p.x - w.x, p.z - w.z) > ARRIVE + 3) { delete w.fresh; Quests.save(); }
+    let next = list.findIndex(w => !w.fresh);
+    if (next >= 0 && !Homes.inside && Math.hypot(p.x - list[next].x, p.z - list[next].z) < ARRIVE) {
+      const [at] = list.splice(next, 1);
       Quests.save();
       say(`You have reached ${at.name}`, 2);
       Sound.accept();
-      if (!list.length) stop();
+      next = list.findIndex(w => !w.fresh);
+      if (next < 0) stop();
     }
-    const goal = list[0];
+    const goal = list[next];
     if (!goal || Homes.inside) { path = []; made = ''; return; }
     const key = goal.x + ',' + goal.z;
     wait -= dt;
@@ -203,6 +207,7 @@ const GPS = (() => {
     list.push({ x: Math.round(clamp(x, -LIMIT, LIMIT) * 10) / 10, z: Math.round(clamp(z, -LIMIT, LIMIT) * 10) / 10, name });
     Quests.save();
     made = '';
+    return list[list.length - 1];
   }
   function remove(i) { points().splice(i, 1); if (!points().length) stop(); Quests.save(); made = ''; }
   function clear() { points().length = 0; stop(); Quests.save(); made = ''; path = []; }
@@ -269,7 +274,7 @@ const GPS = (() => {
     if (!running || Quests.talking || mapOpen || duel) return;
     auto = !auto;
     stuck = 0; last = null;
-    say(auto ? (points().length ? 'Walking to your waypoint' : 'Walking ahead') : 'You stop', 1.2);
+    say(auto ? (points().some(w => !w.fresh) ? 'Walking to your waypoint' : 'Walking ahead') : 'You stop', 1.2);
   }
 
   addEventListener('keydown', e => {
@@ -277,8 +282,8 @@ const GPS = (() => {
     if (e.code === 'KeyX') toggleWalk();
     if (e.code === 'KeyC' && running && !mapOpen && !Homes.inside) {
       const p = player.model.root.position;
-      add(p.x, p.z, 'your mark');
-      say('Waypoint marked here', 1.4);
+      const mark = add(p.x, p.z, 'your mark');
+      if (mark) { mark.fresh = true; Quests.save(); say('Waypoint marked here', 1.4); }
     }
     // any step of your own takes over again
     if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown'].includes(e.code)) stop();
