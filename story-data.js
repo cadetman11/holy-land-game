@@ -60,7 +60,7 @@ const STORY = [
       { talk: 'elder', at: [-402, 122], goal: 'Speak with the village elder', lines: [
         'They wanted our oil and they would have had our roofs as well.',
         'Fever root? Take what you need from the spring terraces. Take it and tell the physician we remember her father.'] },
-      { take: 'herb', spots: [[-386, 135], [-414, 140], [-424, 100], [-380, 90], [-430, 122]], goal: 'Gather fever root by the springs', say: 'Fever root, still wet' },
+      { take: 'herb', spots: [[-393, 133], [-414, 140], [-424, 100], [-380, 90], [-430, 122]], goal: 'Gather fever root by the springs', say: 'Fever root, still wet' },
       { talk: 'miriam', at: [-28, 55], goal: 'Carry the roots to Miriam', lines: [
         'This is enough for the whole street. Sit. You look worse than my patients.',
         'There is a Frankish widow among the sick, a Syrian potter, and a man who will not tell me his name. I will treat them in the order the fever wants, not the order their neighbours want.'],
