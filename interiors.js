@@ -286,7 +286,7 @@ const Interiors = (() => {
         k.person('scholar', 'christian', -5, -4, -Math.PI / 2); k.person('scholar', 'christian', 1.6, -5.6, Math.PI);
       } },
   ];
-  PLACES.forEach((p, i) => { p.origin = [900 + i * 90, 900]; });
+  PLACES.forEach((p, i) => { p.origin = [6300 + i * 90, 6000]; });
 
   /* ---------- coming and going ---------- */
   function move(x, z, facing) {
@@ -340,10 +340,10 @@ const Interiors = (() => {
   spotSources.push(() => {
     if (!inside) {
       if (Homes.inside) return [];
-      return PLACES.flatMap(p => p.at.map(([x, z], side) => ({ x, z, r: 2.6, label: `F: go into ${/^(Al-|Belmont)/.test(p.name) ? '' : 'the '}${p.name.split(',')[0]}`, act: () => enter(p.id, side) })));
+      return PLACES.flatMap(p => p.at.map(([x, z, facing], side) => ({ x, z, r: p.round ? 3.3 : 2.2, through: facing + Math.PI, act: () => enter(p.id, side) })));
     }
     const [ox, oz] = inside.origin, p = inside;
-    return [{ x: ox, z: oz + depth(p) - 0.9, r: 1.8, label: 'F: go outside', act: leave }];
+    return [{ x: ox, z: oz + depth(p) - 0.7, r: 1, through: 0, act: leave }];
   });
 
   return { places: PLACES, enter, leave, view, get inside() { return inside; } };

@@ -615,8 +615,11 @@ const want = new THREE.Vector3();
 // fight: the middle of a duel, or null. hero: where the player stands.
 function updateCrowd(dt, hero, fight) {
   for (const p of folk) {
-    const at = p.root.position;
-    p.root.visible = Math.hypot(at.x - hero.x, at.z - hero.z) < (HD ? 65 : 95);   // the finer people cost more to draw
+    const at = p.root.position, off = Math.hypot(at.x - hero.x, at.z - hero.z);
+    p.root.visible = off < (HD ? 65 : 95);   // the finer people cost more to draw
+    // those a long way off are taken out of the scene altogether, so they cost nothing
+    if (off > 220) { if (p.root.parent) scene.remove(p.root); continue; }
+    if (!p.root.parent) scene.add(p.root);
     want.set(0, 0, 0);
     let speed = p.speed, look = null;
     const scare = fight ? Math.hypot(at.x - fight.x, at.z - fight.z) : 99;
@@ -663,7 +666,10 @@ function updateCrowd(dt, hero, fight) {
 
   for (const c of camels) {
     const at = c.root.position;
-    c.root.visible = Math.hypot(at.x - hero.x, at.z - hero.z) < 120;
+    const off = Math.hypot(at.x - hero.x, at.z - hero.z);
+    c.root.visible = off < 120;
+    if (off > 260) { if (c.root.parent) { scene.remove(c.root); if (c.lead) scene.remove(c.lead.root); } continue; }
+    if (!c.root.parent) { scene.add(c.root); if (c.lead) scene.add(c.lead.root); }
     c.step += dt;
     // camels cannot be walked through
     const gx = hero.x - at.x, gz = hero.z - at.z;

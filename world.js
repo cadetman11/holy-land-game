@@ -63,14 +63,14 @@ sky.frustumCulled = false;
 sky.renderOrder = -1;   // drawn first, and kept around the camera
 scene.add(sky);
 // haze the colour of the horizon, so the far country fades into the sky and seems to go on
-scene.fog = new THREE.Fog(new THREE.Color(0.82, 0.6, 0.4), HD ? 45 : 32, HD ? 430 : 330);
+scene.fog = new THREE.Fog(new THREE.Color(0.82, 0.6, 0.4), HD ? 70 : 50, HD ? 640 : 470);
 /* ranges of hills beyond the edge of the land, that travel with you and are never reached */
-const ridges = [[540, 34, 62, 0.55, 3], [470, 12, 34, 0.75, 11]].map(([r, low, high, shade, turn]) => {
+const ridges = [[1150, 75, 150, 0.55, 3], [960, 30, 85, 0.75, 11]].map(([r, low, high, shade, turn]) => {
   const g = new THREE.CylinderGeometry(r, r, 1, 144, 1, true), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const a = Math.atan2(p.getX(i), p.getZ(i)) + turn;
     const k = 0.5 + 0.25 * Math.sin(a * 5) + 0.17 * Math.sin(a * 11 + turn) + 0.08 * Math.sin(a * 23);
-    p.setY(i, p.getY(i) > 0 ? low + (high - low) * k : -30);
+    p.setY(i, p.getY(i) > 0 ? low + (high - low) * k : -120);
   }
   const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.82 - 0.27 * shade, 0.6 - 0.22 * shade, 0.4 - 0.1 * shade),
     side: THREE.BackSide, fog: false, transparent: true, opacity: 0.6, depthWrite: false }));
@@ -212,11 +212,13 @@ const KINDS = {
 };
 const bins = {}, TILE = HD ? 60 : 170;   // smaller patches in the download, so less is drawn each frame
 const furniture = [];   // meshes of things inside houses
+const scenery = [];     // meshes of everything else built, to be left out when far off
 let furnishing = false;
+let lift = 0;   // how high the ground stands under whatever is being built
 function add(kind, geo, x, y, z, color = 0xffffff, ry = 0) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   if (ry) g.rotateY(ry);
-  g.translate(x, y, z);
+  g.translate(x, y + lift, z);
   // one mesh per material per patch of land, so what is behind you is not drawn
   g.computeBoundingBox();
   const bb = g.boundingBox, size = furnishing ? 24 : TILE, tile = Math.floor((bb.min.x + bb.max.x) / 2 / size) + ',' + Math.floor((bb.min.z + bb.max.z) / 2 / size);
@@ -230,7 +232,7 @@ function add(kind, geo, x, y, z, color = 0xffffff, ry = 0) {
     if (Math.abs(ny) > 0.7) b.uv.push(px / s, pz / s);
     else b.uv.push((Math.abs(nx) > Math.abs(nz) ? pz : px) / s, py / s);
     // a little darkening where walls meet the street
-    const shade = Math.abs(ny) > 0.7 ? 1 : 0.72 + 0.28 * clamp(py / 2.2, 0, 1);
+    const shade = Math.abs(ny) > 0.7 ? 1 : 0.72 + 0.28 * clamp((py - lift) / 2.2, 0, 1);
     b.col.push(c.r * shade, c.g * shade, c.b * shade);
   }
 }
@@ -246,7 +248,8 @@ function finishGeometry() {
     const m = new THREE.Mesh(g, k.material || (k.material = new THREE.MeshStandardMaterial(opts)));
     m.receiveShadow = true;
     m.castShadow = !['earth', 'paving', 'water', 'grass'].includes(kind);
-    if (b.indoor) { g.computeBoundingSphere(); m.castShadow = false; furniture.push(m); }
+    g.computeBoundingSphere();
+    if (b.indoor) { m.castShadow = false; furniture.push(m); } else scenery.push(m);
     scene.add(m);
     delete bins[key];
   }
@@ -263,8 +266,18 @@ const HILLS = [
   { x: 345, z: -405, r: 55, top: 10, h: 13 },    // the two Horns of Hattin
   { x: 425, z: -385, r: 60, top: 12, h: 15 },
   { x: -400, z: -235, r: 75, top: 26, h: 11 },   // the mound under Belmont castle
+  { x: -235, z: -1600, r: 190, top: 35, h: 46 },  // Gerizim and Ebal, either side of Nablus
+  { x: 150, z: -1500, r: 170, top: 30, h: 48 },
+  { x: 470, z: -1790, r: 150, top: 18, h: 44 },   // Tabor
+  { x: -1500, z: -1220, r: 270, top: 80, h: 34 }, // Carmel
+  { x: 150, z: 720, r: 95, top: 16, h: 26 },      // the mound of Herodium
+  { x: 700, z: 1370, r: 125, top: 55, h: 34 },    // Masada
+  { x: 1180, z: -520, r: 320, top: 60, h: 30 },   // the heights of Gilead
+  { x: -520, z: 760, r: 250, top: 50, h: 26 },
+  { x: 260, z: 1560, r: 280, top: 40, h: 28 },
 ];
 function height(x, z) {
+  if (x > 5000) return 0;   // the rooms indoors are built flat, far off the edge of the land
   let y = 0;
   for (const o of HILLS) {
     const d = Math.hypot(x - o.x, (z - o.z) * 0.75);
@@ -272,15 +285,32 @@ function height(x, z) {
     const t = clamp((o.r - d) / (o.r - o.top), 0, 1);
     y = Math.max(y, o.h * t * t * (3 - 2 * t));
   }
-  return y;
+  return Terrain.sample(x, z) + y;
 }
-const LIMIT = 495;   // the edge of the land you can walk
 
 /* ---------- solid things you cannot walk through ---------- */
 const solids = [];
-const solid = (x, z, w, d, h, a = 0) => solids.push({ x, z, hx: w / 2, hz: d / 2, a, h, cos: Math.cos(a), sin: Math.sin(a) });
+// filed by the patch of ground they stand on, so that only the near ones are ever looked at
+const patches = new Map(), PATCH = 16, EDGE = 1.5;
+function eachPatch(x0, z0, x1, z1, fn) {
+  for (let j = Math.floor(z0 / PATCH); j <= Math.floor(z1 / PATCH); j++) for (let i = Math.floor(x0 / PATCH); i <= Math.floor(x1 / PATCH); i++) fn(j * 4096 + i);
+}
+const patchesOf = (s, fn) => { const ex = Math.abs(s.cos) * s.hx + Math.abs(s.sin) * s.hz + EDGE, ez = Math.abs(s.sin) * s.hx + Math.abs(s.cos) * s.hz + EDGE; eachPatch(s.x - ex, s.z - ez, s.x + ex, s.z + ez, fn); };
+function solid(x, z, w, d, h, a = 0) {
+  const s = { x, z, hx: w / 2, hz: d / 2, a, h: h + lift, y0: lift, cos: Math.cos(a), sin: Math.sin(a) };
+  solids.push(s);
+  patchesOf(s, k => { const list = patches.get(k); if (list) list.push(s); else patches.set(k, [s]); });
+  return s;
+}
+function unsolid(s) {
+  const i = solids.indexOf(s);
+  if (i >= 0) solids.splice(i, 1);
+  patchesOf(s, k => { const list = patches.get(k), n = list ? list.indexOf(s) : -1; if (n >= 0) list.splice(n, 1); });
+}
+const NONE = [];
+const solidsAt = (x, z) => patches.get(Math.floor(z / PATCH) * 4096 + Math.floor(x / PATCH)) || NONE;
 function pushOut(p, r) {
-  for (const s of solids) {
+  for (const s of solidsAt(p.x, p.z)) {
     const dx = p.x - s.x, dz = p.z - s.z;
     if (Math.abs(dx) > s.hx + s.hz + r || Math.abs(dz) > s.hx + s.hz + r) continue;
     let lx = dx * s.cos - dz * s.sin, lz = dx * s.sin + dz * s.cos;
@@ -292,14 +322,19 @@ function pushOut(p, r) {
   }
 }
 function insideSolid(p, pad = 0.3, narrow = 0) {   // narrow: ignore things thinner than this
-  return solids.some(s => {
+  const hit = s => {
     if (p.y > s.h || s.hx + s.hz < narrow) return false;
     const dx = p.x - s.x, dz = p.z - s.z;
     return Math.abs(dx * s.cos - dz * s.sin) < s.hx + pad && Math.abs(dx * s.sin + dz * s.cos) < s.hz + pad;
-  });
+  };
+  if (pad <= EDGE) return solidsAt(p.x, p.z).some(hit);
+  let found = false;
+  eachPatch(p.x - pad, p.z - pad, p.x + pad, p.z + pad, k => { found ||= (patches.get(k) || NONE).some(hit); });
+  return found;
 }
+const ground = (x, z) => height(x, z) - lift;   // the lie of the land, as a builder sees it
 function block(kind, x, z, w, h, d, color, ry = 0) {
-  const y = height(x, z);
+  const y = ground(x, z);
   add(kind, box(w, h, d), x, y + h / 2, z, color, ry);
   solid(x, z, w, d, y + h, ry);
 }
@@ -314,7 +349,7 @@ const GATES = [
   { seg: 7, t: 0.889, name: "David's Gate", open: true },
   { seg: 2, t: 0.33, name: "St Stephen's Gate", open: true },
   { seg: 3, t: 0.576, name: 'Jehoshaphat Gate', open: true },
-  { seg: 3, t: 0.737, name: 'Golden Gate' },
+  { seg: 3, t: 0.737, name: 'Golden Gate', open: true },
   { seg: 4, t: 0.75, name: "Tanners' Gate", open: true },
   { seg: 5, t: 0.85, name: 'Zion Gate', open: true },
 ];
@@ -387,9 +422,6 @@ function insideWalls(x, z) {
 const STONE = 0xe6cfa0, STONE2 = 0xd4b886, WOOD = 0x8a5c34;
 
 function buildGround() {
-  const land = new THREE.PlaneGeometry(2000, 2000);
-  land.rotateX(-Math.PI / 2);
-  add('earth', land, 0, -0.03, 0, 0xc9a46c);
   // the beaten earth inside the walls
   const shape = new THREE.Shape(WALL.map(([x, z]) => new THREE.Vector2(x, -z)));
   const floor = new THREE.ShapeGeometry(shape);
@@ -425,9 +457,13 @@ function tower(x, z, w, h, a = 0, color = STONE2) {
     }
   }
 }
-function door(x, z, a, w, h) {
-  add('wood', box(w, h, 0.3), x, h / 2, z, WOOD, a);
-  add('wood', new THREE.CylinderGeometry(w / 2, w / 2, 0.3, 16, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), x, h, z, WOOD, a);
+function door(x, z, a, w, h) {   // standing open: darkness within, a leaf flung back to either side
+  add('plain', box(w, h, 0.3), x, h / 2, z, 0x140d08, a);
+  add('plain', new THREE.CylinderGeometry(w / 2, w / 2, 0.3, 16, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), x, h, z, 0x140d08, a);
+  for (const s of [-1, 1]) {
+    const off = s * w * 0.76;
+    add('wood', box(w / 2, h, 0.38), x + Math.cos(a) * off, h / 2, z - Math.sin(a) * off, WOOD, a);
+  }
 }
 
 function buildWalls() {
@@ -452,7 +488,6 @@ function buildWalls() {
       add('stone', box(5.4, 3, 3), gx, 7, gz, STONE, a);
       merlons(gx, gz, 5.4, a, 8.5, 3, STONE);
       add('stone', new THREE.TorusGeometry(2.6, 0.45, 6, 18, Math.PI), gx, 3.1, gz, STONE2, a);
-      if (!g.open) { door(gx, gz, a, 5.2, 3.2); solid(gx, gz, 6, 1, 8, a); add('stone', box(5.4, 1, 2), gx, 5.2, gz, STONE, a); }
       mapShapes.big.push({ x: gx, z: gz, w: 7, d: 4, a, c: '#8a5a2a' });
     }
     piece(start, len);
@@ -670,14 +705,11 @@ function house(x, z, w, d) {
     const put = (kindName, geo, off, y, depth, c) => add(kindName, geo, x + nx * (out + depth) + nz * off, y, z + nz * (out + depth) - nx * off, c, a);
     const at = srand(-span * 0.25, span * 0.25);
     doors.push([x + nx * out + nz * at, z + nz * out - nx * at, nx, nz]);
-    sides.push({ nx, nz, at, span, out, paint() {   // a door that is only painted on the wall
-      put('wood', box(1.1, 2, 0.12), at, 1, 0.02, 0x7a4c2a);
-      for (const y of [0.55, 1.45]) put('plain', box(1.02, 0.07, 0.03), at, y, 0.09, 0x2e2620);    // iron bands
-      put('gold', new THREE.TorusGeometry(0.08, 0.018, 5, 10), at + 0.3, 1.05, 0.11, 0x8a6a30);    // ring handle
+    sides.push({ nx, nz, at, span, out, frame() {   // the stonework round the way in, on whichever side that is
+      put('stone', new THREE.TorusGeometry(0.66, 0.14, 5, 10, Math.PI), at, 2, 0.04, STONE2);
+      for (const k of [-1, 1]) put('stone', box(0.18, 2, 0.2), at + k * 0.66, 1, 0.05, STONE2);   // door posts
+      put('stone', box(1.5, 0.14, 0.45), at, 0.07, 0.2, STONE2);                                  // step
     } });
-    put('stone', new THREE.TorusGeometry(0.66, 0.14, 5, 10, Math.PI), at, 2, 0.04, STONE2);
-    for (const k of [-1, 1]) put('stone', box(0.18, 2, 0.2), at + k * 0.66, 1, 0.05, STONE2);   // door posts
-    put('stone', box(1.5, 0.14, 0.45), at, 0.07, 0.2, STONE2);                                  // step
     if (srand() < 0.2) {   // a water jar by the door
       put('plain', new THREE.SphereGeometry(0.24, 9, 7).scale(1, 1.3, 1), at + 1.15, 0.31, 0.3, 0xb0643a);
       put('plain', cyl(0.11, 0.09, 0.14, 9), at + 1.15, 0.66, 0.3, 0x9a5430);
@@ -698,14 +730,14 @@ function house(x, z, w, d) {
   for (let k = -w / 2 + 0.8; k < w / 2 - 0.5; k += 1.3) add('wood', box(0.16, 0.16, 0.34), x + k, h - 0.35, z + d / 2 + 0.12, 0x6a4424);
   if (HD) houseDetail(x, z, w, d, h, kind, color, doors);
   mapShapes.houses.push({ x, z, w, d, doors });
-  shells.push({ x, z, w, d, h, kind, color, sides });
+  shells.push({ x, z, w, d, h, kind, color, sides, base: lift });
 }
 
 /* ---------- walk-in houses ---------- */
 const shells = [], WALL_T = 0.3, DOORWAY = 0.6;   // half the width of the way in
 const inHouse = (x, z, pad = 0) => shells.find(s => Math.abs(x - s.x) < s.w / 2 + pad && Math.abs(z - s.z) < s.d / 2 + pad);
 function buildShells() {
-  const open = (x, z) => !inHouse(x, z, 0.2) && !insideSolid(new THREE.Vector3(x, 0.5, z), 0.2);
+  const open = (x, z) => !inHouse(x, z, 0.2) && !insideSolid(new THREE.Vector3(x, height(x, z) + 0.5, z), 0.2);
   const todo = shells.filter(s => !s.way);
   const ways = todo.map(s => {   // choose the side with room to walk up to it
     const first = Math.abs(Math.round(s.x * 7 + s.z * 13)) % 4;
@@ -718,7 +750,8 @@ function buildShells() {
   todo.forEach((s, i) => {
     const way = ways[i];
     s.way = way;
-    for (const side of s.sides) if (side !== way) side.paint();
+    lift = s.base || 0;
+    way.frame();
     for (const side of s.sides) {
       const { nx, nz } = side, flat = nx === 0;   // a wall running east to west
       const half = (flat ? s.w : s.d - WALL_T * 2) / 2, depth = side.out - WALL_T / 2;
@@ -735,6 +768,7 @@ function buildShells() {
       piece(side.at - DOORWAY, side.at + DOORWAY, 2.14, s.h, false);   // over the door
     }
     furnishShell(s, way);
+    lift = 0;
   });
 }
 function furnishShell(s, way) {
@@ -840,7 +874,7 @@ function palm(x, z) {
   }
 }
 function olive(x, z, size) {
-  const s = size || srand(0.8, 1.4), y = height(x, z);
+  const s = size || srand(0.8, 1.4), y = ground(x, z);
   add('wood', cyl(0.16 * s, 0.32 * s, 1.5 * s, 7), x, y + 0.75 * s, z, 0x6a5238);
   for (let i = 0; i < 4; i++) {
     // (the seeded numbers are drawn in this order in both versions)
@@ -868,13 +902,6 @@ function olive(x, z, size) {
 }
 
 function buildCountry() {
-  // hills on the horizon, beyond where you can walk
-  for (let i = 0; i < 90; i++) {
-    const a = i / 90 * Math.PI * 2 + srand(-0.04, 0.04), r = srand(740, 860), size = srand(90, 170);
-    const hill = new THREE.SphereGeometry(size, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2);
-    hill.scale(1, srand(0.14, 0.3), 1);
-    add('earth', hill, Math.cos(a) * r, -1, Math.sin(a) * r, i % 2 ? 0xb89762 : 0xa89060);
-  }
   // olives and stones, kept clear of roads, fields and buildings
   const clearOf = (x, z) => !insideWalls(x, z) && !insideSolid(new THREE.Vector3(x, 0, z), 2.5)
     && !WALL.some((p, k) => segDist(x, z, p, WALL[(k + 1) % WALL.length]) < 5)

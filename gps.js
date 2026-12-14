@@ -2,15 +2,21 @@
 /* The GPS: click the map to drop waypoints, then follow the line. The route goes through the gates
    and round walls and buildings, and prefers roads. X walks you along it. */
 const GPS = (() => {
-  const CELL = 2, MIN = -496, N = 496, MOST = 8, ARRIVE = 5;
+  const MOST = 8, ARRIVE = 5, NEAR = 492;
+  // a fine grid round the city for its gates and alleys, and a coarser one for the whole land
+  const CITY = { CELL: 2, MIN: -496, N: 496, pad: 0.45, hurry: 1, grid: null };
+  const LAND = { CELL: 4, MIN: -1992, N: 996, pad: 1.1, hurry: 1.2, grid: null };
+  // where the high roads leave the city's grid
+  const GATEWAYS = [[-488, -40], [-40, 330], [-12, -488], [440, 40]];
   const points = () => (Quests.store.waypoints ||= []);
-  let grid = null, path = [], made = '', wait = 0, auto = false, stuck = 0, last = null;
+  let CELL, MIN, N, grid, path = [], made = '', wait = 0, auto = false, stuck = 0, last = null;
+  const use = sheet => { ({ CELL, MIN, N } = sheet); if (!sheet.grid) sheet.grid = build(sheet); grid = sheet.grid; };
 
   /* ---------- finding a way ---------- */
   const cellOf = v => clamp(Math.floor((v - MIN) / CELL), 0, N - 1);
   const mid = i => MIN + (i + 0.5) * CELL;
-  function build() {   // 0 blocked, 1 road, 2 open ground
-    grid = new Uint8Array(N * N).fill(2);
+  function build(sheet) {   // 0 blocked, 1 road, 2 open ground
+    const grid = new Uint8Array(N * N).fill(2), pad = sheet.pad;
     const roads = [...ROADS.map(([a, b, w]) => [a, b, w]), ...STREETS.map(s => [s.from, s.to, s.w])];
     const each = (x0, z0, x1, z1, fn) => {
       for (let j = cellOf(z0); j <= cellOf(z1); j++) for (let i = cellOf(x0); i <= cellOf(x1); i++) fn(j * N + i, mid(i), mid(j));
@@ -23,14 +29,16 @@ const GPS = (() => {
     for (const h of shells) each(h.x - h.w / 2, h.z - h.d / 2, h.x + h.w / 2, h.z + h.d / 2, (c, x, z) => {   // routes never cut through a house
       if (Math.abs(x - h.x) < h.w / 2 && Math.abs(z - h.z) < h.d / 2) grid[c] = 0;
     });
+    if (sheet === LAND) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (Terrain.wet(mid(i), mid(j))) grid[j * N + i] = 0;
     for (const s of solids) {
-      if (s.x > 600) continue;   // the inside of a house is not on the map
-      const r = Math.hypot(s.hx, s.hz) + 0.5;
+      if (s.x > 5000) continue;   // the inside of a house is not on the map
+      const r = Math.hypot(s.hx, s.hz) + pad;
       each(s.x - r, s.z - r, s.x + r, s.z + r, (c, x, z) => {
         const dx = x - s.x, dz = z - s.z;
-        if (Math.abs(dx * s.cos - dz * s.sin) < s.hx + 0.45 && Math.abs(dx * s.sin + dz * s.cos) < s.hz + 0.45) grid[c] = 0;
+        if (Math.abs(dx * s.cos - dz * s.sin) < s.hx + pad && Math.abs(dx * s.sin + dz * s.cos) < s.hz + pad) grid[c] = 0;
       });
     }
+    return grid;
   }
   function nearestOpen(x, z) {
     const ci = cellOf(x), cj = cellOf(z);
@@ -54,7 +62,17 @@ const GPS = (() => {
     return true;
   }
   function route(from, to) {
-    if (!grid) build();
+    const near = p => Math.abs(p[0]) < NEAR && Math.abs(p[1]) < NEAR;
+    if (near(from) && near(to)) return search(CITY, from, to);
+    if (!near(from) && !near(to)) return search(LAND, from, to);
+    // one end in the city's grid and one outside: go by way of the nearest high road
+    const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const gate = [...GATEWAYS].sort((a, b) => gap(from, a) + gap(a, to) - gap(from, b) - gap(b, to))[0];
+    const first = search(near(from) ? CITY : LAND, from, gate), then = search(near(to) ? CITY : LAND, gate, to);
+    return [...first, ...then.slice(1)];
+  }
+  function search(sheet, from, to) {
+    use(sheet);
     const start = nearestOpen(...from), goal = nearestOpen(...to);
     if (start < 0 || goal < 0) return [from, to];
     const cost = new Float32Array(N * N).fill(Infinity), parent = new Int32Array(N * N).fill(-1), done = new Uint8Array(N * N);
@@ -79,7 +97,7 @@ const GPS = (() => {
       return top;
     };
     const gi = goal % N, gj = (goal / N) | 0;
-    const guess = (i, j) => { const dx = Math.abs(i - gi), dz = Math.abs(j - gj); return dx + dz - 0.586 * Math.min(dx, dz); };
+    const guess = (i, j) => { const dx = Math.abs(i - gi), dz = Math.abs(j - gj); return (dx + dz - 0.586 * Math.min(dx, dz)) * sheet.hurry; };
     cost[start] = 0;
     push(start, guess(start % N, (start / N) | 0));
     while (heap.length) {
@@ -116,12 +134,8 @@ const GPS = (() => {
   /* ---------- what you see in the world ---------- */
   const glow = new THREE.MeshBasicMaterial({ color: 0x55b8ff, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide, fog: false });
   const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 40, 16, 1, true), glow);
-  const paint = new THREE.MeshBasicMaterial({ color: 0x1b7fe8, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide });
-  const arrow = new THREE.BufferGeometry();
-  arrow.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.55, -0.45, 0, -0.25, 0, 0, 0.02, 0, 0, 0.55, 0, 0, 0.02, 0.45, 0, -0.25], 3));
-  const chevrons = Array.from({ length: 10 }, () => new THREE.Mesh(arrow, paint));
-  for (const m of chevrons) m.scale.setScalar(1.5);
-  for (const m of [beacon, ...chevrons]) { m.visible = false; scene.add(m); }
+  beacon.visible = false;
+  scene.add(beacon);
 
   // the place on the route a given distance ahead of you
   function ahead(dist) {
@@ -182,12 +196,6 @@ const GPS = (() => {
     const show = !!goal && path.length > 1 && running && !duel && !Homes.inside && !mapOpen && !creating;
     beacon.visible = show;
     if (show) beacon.position.set(goal.x, height(goal.x, goal.z) + 20, goal.z);
-    const phase = (performance.now() / 500) % 1;
-    chevrons.forEach((m, i) => {
-      const at = show ? ahead(2.5 + (i + phase) * 3) : null;
-      m.visible = !!at;
-      if (at) { m.position.set(at.x, height(at.x, at.z) + 0.12, at.z); m.rotation.y = at.angle; }
-    });
     const box = $('gps');
     box.style.display = (show || auto) && running && !mapOpen && !Quests.talking ? 'block' : 'none';
     if (box.style.display === 'none') return;

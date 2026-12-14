@@ -158,7 +158,7 @@ const Net = (() => {
     if (!o) return;
     if (role === 'leader' && fromGuest(msg, o)) return;
     if (msg.t === 's' && Array.isArray(msg.p) && Array.isArray(msg.pose)) {
-      o.to.set(num(msg.p[0], -900, 900), num(msg.p[1], -1, 25), num(msg.p[2], -900, 900));
+      o.to.set(num(msg.p[0], -7500, 7500), num(msg.p[1], -45, 90), num(msg.p[2], -7500, 7500));
       o.ry = num(msg.r, -100, 100);
       KEYS.forEach((k, i) => { o.pose[k] = num(msg.pose[i], -4, 4, POSE.guard[k]); });
       const state = among(msg.st, STATES, 'idle');
@@ -258,7 +258,7 @@ const Net = (() => {
       g: $('goal').textContent, m: Story.marker(), y: Quests.targets().slice(0, 10) });
   }
   function world(msg) {
-    const point = v => Array.isArray(v) ? [num(v[0], -500, 500), num(v[1], -500, 500)] : null;
+    const point = v => Array.isArray(v) ? [num(v[0], -LIMIT - 10, LIMIT + 10), num(v[1], -LIMIT - 10, LIMIT + 10)] : null;
     leading = { goal: text(msg.g, 200), mark: point(msg.m), gold: (Array.isArray(msg.y) ? msg.y.slice(0, 10) : []).map(point).filter(Boolean) };
     Story.follow(leading);
     const seen = new Set();
@@ -270,12 +270,12 @@ const Net = (() => {
       let f = puppets.get(id);
       if (f && !Battle.list.includes(f)) f = null;
       if (!f) {
-        f = Battle.spawn({ name: def.name, look: def.look, hp: num(max, 1, 999, 100), dmg: 0, yaw: 0, eid: id }, { x: num(x, -500, 500), z: num(z, -500, 500), tag: 'party', puppet: true, scale: def.scale });
+        f = Battle.spawn({ name: def.name, look: def.look, hp: num(max, 1, 999, 100), dmg: 0, yaw: 0, eid: id }, { x: num(x, -LIMIT - 10, LIMIT + 10), z: num(z, -LIMIT - 10, LIMIT + 10), tag: 'party', puppet: true, scale: def.scale });
         f.to = f.model.root.position.clone();
         f.aimAt = { ...POSE.guard };
         puppets.set(id, f);
       }
-      f.to.set(num(x, -500, 500), 0, num(z, -500, 500));
+      f.to.set(num(x, -LIMIT - 10, LIMIT + 10), 0, num(z, -LIMIT - 10, LIMIT + 10));
       f.to.y = height(f.to.x, f.to.z);
       f.ry = num(r, -100, 100);
       const next = among(state, STATES, 'idle');
@@ -297,7 +297,7 @@ const Net = (() => {
       seen.add(id);
       let p = props.get(id);
       if (!p) {
-        const px = num(x.x, -500, 500), pz = num(x.z, -500, 500);
+        const px = num(x.x, -LIMIT - 10, LIMIT + 10), pz = num(x.z, -LIMIT - 10, LIMIT + 10);
         const made = k === 'person' ? makePerson(among(x.role, ['merchant', 'woman', 'scholar', 'templar', 'townsman', 'pilgrim', 'child'], 'townsman'), among(x.faith, ['christian', 'muslim', 'jewish'], 'christian'))
           : k === 'item' ? makeItem(among(x.kind, ['sack', 'ring', 'scroll', 'herb', 'jar'], 'sack'))
           : k === 'lamb' ? makeLamb(px, pz) : k === 'camel' ? makeCamel(false) : Story.makeCart();
@@ -305,7 +305,7 @@ const Net = (() => {
         p.root.position.set(px, height(px, pz), pz);
         props.set(id, p);
       }
-      p.to = new THREE.Vector3(num(x.x, -500, 500), 0, num(x.z, -500, 500));
+      p.to = new THREE.Vector3(num(x.x, -LIMIT - 10, LIMIT + 10), 0, num(x.z, -LIMIT - 10, LIMIT + 10));
       p.ry = num(x.ry, -100, 100);
     }
     for (const [id, p] of props) if (!seen.has(id)) { scene.remove(p.root); props.delete(id); }

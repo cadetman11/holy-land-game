@@ -16,25 +16,12 @@ function road(points, w, color = 0xe2c48e) {   // a ribbon that follows the lie 
   }
 }
 
-function buildOlivet() {
-  HILLS.forEach((o, i) => {
-    const w = o.r * 2 + 8, d = o.r / 0.75 * 2 + 8;
-    const g = new THREE.PlaneGeometry(w, d, Math.ceil(w / 2), Math.ceil(d / 2));
-    g.rotateX(-Math.PI / 2);
-    g.translate(o.x, 0, o.z);
-    const p = g.attributes.position;
-    for (let k = 0; k < p.count; k++) p.setY(k, height(p.getX(k), p.getZ(k)) - 0.012 - i * 0.002);
-    g.computeVertexNormals();
-    add('earth', g, 0, 0, 0, i && i < 3 ? 0xc4a468 : 0xbfa066);
-  });
-}
-
 function chapel(x, z, w, d, h, roof = 0x8d97a0) {
   block('stone', x, z, w, h, d, STONE);
-  dome('lead', x, height(x, z) + h, z, Math.min(w, d) * 0.34, roof);
-  cross(x, height(x, z) + h + Math.min(w, d) * 0.34 + 0.2, z);
+  dome('lead', x, ground(x, z) + h, z, Math.min(w, d) * 0.34, roof);
+  cross(x, ground(x, z) + h + Math.min(w, d) * 0.34 + 0.2, z);
   door(x, z + d / 2 + 0.05, 0, 2.2, 2.4);
-  for (const s of [-1, 1]) add('plain', box(0.8, 1.4, 0.2), x + s * w * 0.3, height(x, z) + h * 0.6, z + d / 2 + 0.05, 0x2a1d12);
+  for (const s of [-1, 1]) add('plain', box(0.8, 1.4, 0.2), x + s * w * 0.3, ground(x, z) + h * 0.6, z + d / 2 + 0.05, 0x2a1d12);
   mapShapes.big.push({ x, z, w, d, c: '#9a8a78' });
 }
 
@@ -80,7 +67,7 @@ function field(x, z, w, d, color) {   // rows of vines or barley
 }
 
 function tent(x, z, color, s = 1) {
-  const y = height(x, z);
+  const y = ground(x, z);
   add('cloth', new THREE.ConeGeometry(2.6 * s, 2 * s, 8), x, y + 2.6 * s, z, color);
   add('cloth', cyl(2.6 * s, 2.7 * s, 1.6 * s, 8), x, y + 0.8 * s, z, 0xe6d8b4);
   add('plain', box(1 * s, 1.3 * s, 0.1), x, y + 0.65 * s, z + 2.66 * s, 0x2a1d12);
@@ -93,11 +80,11 @@ function camp(x, z, color, n) {
     const a = i / n * Math.PI * 2 + 0.3, r = 12 + (i % 2) * 7;
     tent(x + Math.sin(a) * r, z + Math.cos(a) * r, i % 3 ? 0xe6d8b4 : color, i % 4 ? 1 : 1.35);
   }
-  for (let i = 0; i < 9; i++) add('wood', box(0.2, 0.2, 1.2), x + Math.sin(i * 0.7) * 0.4, height(x, z) + 0.15, z + Math.cos(i * 0.7) * 0.4, 0x4a3420, i * 0.7);
+  for (let i = 0; i < 9; i++) add('wood', box(0.2, 0.2, 1.2), x + Math.sin(i * 0.7) * 0.4, ground(x, z) + 0.15, z + Math.cos(i * 0.7) * 0.4, 0x4a3420, i * 0.7);
   mapShapes.big.push({ x, z, w: 10, d: 10, c: '#b05a3a', round: true });
 }
 function castle(x, z) {
-  const y = height(x, z), W = 36, D = 30;
+  const y = ground(x, z), W = 36, D = 30;
   const wall = (px, pz, w, d) => { add('stone', box(w, 9, d), px, y + 3.5, pz, STONE2); solid(px, pz, w, d, y + 8); };
   wall(x, z - D / 2, W, 2); wall(x - W / 2, z, 2, D); wall(x + W / 2, z, 2, D);
   wall(x - 11, z + D / 2, 14, 2); wall(x + 11, z + D / 2, 14, 2);
@@ -122,12 +109,13 @@ function buildFarCountry() {
   village(405, 135, 3, 3);
   village(452, 125, 3, 3);
   for (let i = 0; i < 60; i++) palm(srand(395, 462), srand(70, 180));
-  const river = new THREE.PlaneGeometry(16, 1000);
+  const river = new THREE.PlaneGeometry(16, 920);
   river.rotateX(-Math.PI / 2);
-  add('water', river, 485, 0.02, 0, 0x3f7f86);
-  solid(485, 0, 16, 1000, 1);
-  for (let z = -480; z <= 480; z += 11) palm(474 + srand(-2, 1), z + srand(-3, 3));
-  mapShapes.big.push({ x: 485, z: 0, w: 16, d: 1000, c: '#3f7f86' });
+  add('water', river, 485, 0.02, -40, 0x3f7f86);
+  solid(485, -237, 16, 526, 1);   // fordable where the Jericho road crosses
+  solid(485, 237, 16, 366, 1);
+  for (let z = -480; z <= 410; z += 11) { const x = 474 + srand(-2, 1), at = z + srand(-3, 3); if (Math.abs(at - 40) > 9) palm(x, at); }
+  mapShapes.big.push({ x: 485, z: -40, w: 16, d: 920, c: '#3f7f86' });
   // west
   village(-430, 130, 4, 3);
   pool(-378, 138, 16, 12);
@@ -152,14 +140,13 @@ function buildFarCountry() {
 }
 
 function sheep(x, z) {
-  const a = srand(0, 6.3), y = height(x, z), fx = Math.sin(a), fz = Math.cos(a);
+  const a = srand(0, 6.3), y = ground(x, z), fx = Math.sin(a), fz = Math.cos(a);
   add('plain', ball(0.36, 10).scale(0.85, 0.8, 1.25), x, y + 0.6, z, 0xece2cc, a);
   add('plain', ball(0.16, 8).scale(0.85, 1, 1.1), x + fx * 0.52, y + 0.72, z + fz * 0.52, 0x4a3a2c, a);
   for (const [lx, lz] of [[-0.18, 0.24], [0.18, 0.24], [-0.18, -0.24], [0.18, -0.24]]) add('plain', cyl(0.045, 0.04, 0.38, 6), x + lx * Math.cos(a) + lz * fx, y + 0.19, z - lx * Math.sin(a) + lz * fz, 0x4a3a2c);
 }
 
 function buildPlaces() {
-  buildOlivet();
   // roads out of every open gate
   road([[-174, 12.2], [-230, 12], [-300, 8], [-390, -30], [-490, -40]], 6);       // to Jaffa
   road([[-235, 12], [-235, 33]], 5);
@@ -246,6 +233,7 @@ function buildPlaces() {
   };
   buildPlaces();
   buildCountry();
+  buildTowns();
   buildShells();   // the village houses get their walls and doors too
   finishGeometry();
 })();
@@ -258,8 +246,6 @@ const toMap = (x, z) => [(x - MAP.min) * MAP.scale, (z - MAP.min) * MAP.scale];
 (function drawMap() {
   mapImage.width = mapImage.height = MAP.span * MAP.scale;
   const g = mapImage.getContext('2d');
-  g.fillStyle = '#d8c094';
-  g.fillRect(0, 0, mapImage.width, mapImage.height);
   g.scale(MAP.scale, MAP.scale);
   g.translate(-MAP.min, -MAP.min);
   for (const o of HILLS) for (let i = 0; i < 6; i++) {   // contour rings for the hills
@@ -287,3 +273,40 @@ const toMap = (x, z) => [(x - MAP.min) * MAP.scale, (z - MAP.min) * MAP.scale];
     g.restore();
   }
 })();
+
+/* the whole land on one broad sheet, drawn under the detailed one */
+const BROAD = { min: -2000, span: 4000, scale: 0.5 };
+const broadImage = document.createElement('canvas');
+(function drawBroad() {
+  const n = 1000, cell = BROAD.span / n;   // the lie of the land is worked out coarsely, then drawn up large
+  const small = document.createElement('canvas');
+  small.width = small.height = n;
+  broadImage.width = broadImage.height = BROAD.span * BROAD.scale;
+  const g = broadImage.getContext('2d'), pen = small.getContext('2d'), img = pen.createImageData(n, n);
+  const water = (x, z) => x < SEA.edge(z) ? Terrain.sample(x, z) < SEA.level
+    : LAKES.some(l => Terrain.inLake(l, x, z) && Terrain.sample(x, z) < l.level);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const x = BROAD.min + i * cell, z = BROAD.min + j * cell, h = Terrain.sample(x, z);
+    // the hills are lit from the north-west, so that their shape shows
+    const lit = Math.max(-28, Math.min(28, (h - Terrain.sample(x - 9, z - 9)) * 7));
+    const c = water(x, z) ? [126, 160, 170] : [216 + lit, 192 + lit, 148 + lit];
+    img.data.set([c[0], c[1], c[2], 255], (j * n + i) * 4);
+  }
+  pen.putImageData(img, 0, 0);
+  g.drawImage(small, 0, 0, broadImage.width, broadImage.height);
+  g.scale(BROAD.scale, BROAD.scale);
+  g.translate(-BROAD.min, -BROAD.min);
+  paintWays(g, 2);
+})();
+// rivers, roads and houses, drawn straight from the world (also used close up, far from the city)
+function paintWays(g, least) {
+  g.save();
+  g.lineCap = g.lineJoin = 'round';
+  g.strokeStyle = '#6f98a8'; g.lineWidth = Math.max(10, least * 4);
+  for (const way of REACHES) { g.beginPath(); way.forEach(([x, z], i) => i ? g.lineTo(x, z) : g.moveTo(x, z)); g.stroke(); }
+  g.strokeStyle = '#f7ecca';
+  for (const [a, b, w] of ROADS) { g.lineWidth = Math.max(w * 0.8, least * 2); g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); }
+  g.fillStyle = '#8a6a44';
+  for (const h of shells) if (h.x < 5000) g.fillRect(h.x - Math.max(h.w, least * 4) / 2, h.z - Math.max(h.d, least * 4) / 2, Math.max(h.w, least * 4), Math.max(h.d, least * 4));
+  g.restore();
+}

@@ -116,7 +116,7 @@ function makeFurnishing(k) {
 }
 
 const Homes = (() => {
-  const ROOM = [800, 800];
+  const ROOM = [6000, 6000];
   const data = () => { const s = Quests.store; s.homes ||= {}; s.furniture ||= {}; return s; };
   const mine = id => data().homes[id];
 
@@ -127,7 +127,10 @@ const Homes = (() => {
     const near = mapShapes.houses.filter(h => !used.has(h) && h.doors)
       .sort((a, b) => Math.hypot(a.x - at[0], a.z - at[1]) - Math.hypot(b.x - at[0], b.z - at[1]));
     for (const h of near) {
-      const door = h.doors.find(([x, z, nx, nz]) => clear(x + nx * 0.9, z + nz * 0.9) && clear(x + nx * 2, z + nz * 2));
+      // the door that stands open, if there is room before it
+      const way = shells.find(s => s.x === h.x && s.z === h.z)?.way;
+      const doors = way ? [...h.doors].sort((a, b) => (b[2] === way.nx && b[3] === way.nz) - (a[2] === way.nx && a[3] === way.nz)) : h.doors;
+      const door = doors.find(([x, z, nx, nz]) => clear(x + nx * 0.9, z + nz * 0.9) && clear(x + nx * 2, z + nz * 2));
       if (!door) continue;
       const [x, z, nx, nz] = door;
       used.add(h);
@@ -170,7 +173,7 @@ const Homes = (() => {
   }
   function tear() {
     if (room) drop(room);
-    for (const s of walls) solids.splice(solids.indexOf(s), 1);
+    for (const s of walls) unsolid(s);
     room = null; walls = []; pieces = [];
   }
   function build() {
@@ -210,7 +213,7 @@ const Homes = (() => {
     refresh();
   }
   function refresh() {   // the furnishings you have set out, and what hangs on the wall
-    for (const p of pieces) { drop(p.group); if (p.solid) { solids.splice(solids.indexOf(p.solid), 1); walls.splice(walls.indexOf(p.solid), 1); } }
+    for (const p of pieces) { drop(p.group); if (p.solid) { unsolid(p.solid); walls.splice(walls.indexOf(p.solid), 1); } }
     pieces = [];
     const s = state(), [hw, hd] = half();
     for (const it of s.items) {
@@ -386,10 +389,13 @@ const Homes = (() => {
 
   /* ---------- what F does here ---------- */
   spotSources.push(() => {
-    if (!inside) return houses.map(h => ({ x: h.step[0], z: h.step[1], r: 1.8, label: mine(h.id) ? 'F: your house' : `F: ${h.name.toLowerCase()}, for sale`, act: () => doorstep(h) }));
+    if (!inside) return houses.flatMap(h => [
+      { x: h.step[0], z: h.step[1], r: 1.8, label: mine(h.id) ? 'F: your house' : `F: ${h.name.toLowerCase()}, for sale`, act: () => doorstep(h) },
+      ...mine(h.id) ? [{ x: h.x, z: h.z, r: 1.1, through: h.yaw + Math.PI, act: () => enter(h) }] : [],
+    ]);
     const s = spotsInRoom();
     const out = [
-      { x: s.door[0], z: s.door[1], r: 1.3, label: 'F: go outside', act: leave },
+      { x: s.door[0], z: s.door[1] + 0.2, r: 0.9, through: 0, act: leave },
       { x: s.bed[0], z: s.bed[1], r: 1.5, label: 'F: sleep', act: sleep },
     ];
     if (!guest) {

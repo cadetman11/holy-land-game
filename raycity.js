@@ -24,11 +24,11 @@ const RayCity = (() => {
       if (!near(s.x, s.z, s.hx + s.hz)) continue;
       if (s.wall && !(inside && Math.abs(s.x - inside.x) <= inside.w / 2 && Math.abs(s.z - inside.z) <= inside.d / 2)) continue;
       if (s.h < 0.4) continue;
-      list.push([s.x, s.z, s.cos, s.sin, s.hx, s.hz, 0, s.h, stone]);
+      list.push([s.x, s.z, s.cos, s.sin, s.hx, s.hz, s.y0, s.h, stone]);
     }
     for (const h of shells) {
       if (!near(h.x, h.z, h.w)) continue;
-      list.push([h.x, h.z, 1, 0, h.w / 2, h.d / 2, h === inside ? h.h - 0.2 : 0, h.h, linear(h.color)]);
+      list.push([h.x, h.z, 1, 0, h.w / 2, h.d / 2, (h.base || 0) + (h === inside ? h.h - 0.2 : 0), (h.base || 0) + h.h, linear(h.color)]);
     }
     return list.slice(0, MOST);
   }

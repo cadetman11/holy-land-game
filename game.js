@@ -109,7 +109,7 @@ function newPlayer() {
 }
 let player = newPlayer(), foe;
 let running = false, over = false, shake = 0;
-let duel = false, yaw = EAST, mapOpen = 0;   // 0 closed, 1 the city, 2 the country around it
+let duel = false, yaw = EAST, mapOpen = 0;   // 0 closed, 1 the city, 2 the country around it, 3 the whole land
 
 let msgTimer = 0;
 function say(text, secs = 1.2) {
@@ -169,7 +169,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyJ') wantAttack = true;
   if (e.code === 'Tab' && running) { e.preventDefault(); Battle.nextTarget(); }
   if (e.code === 'KeyV' && running && player.state !== 'dead' && Quests.owns('mask')) wearMask(!choice.mask);
-  if (e.code === 'KeyM' && !Homes.inside) mapOpen = (mapOpen + 1) % 3;
+  if (e.code === 'KeyM' && !Homes.inside) mapOpen = (mapOpen + 1) % 4;
   if (e.code === 'Space') { wantDodge = true; e.preventDefault(); }
   if (e.code === 'KeyL' && running) toggleLock();
 });
@@ -407,10 +407,15 @@ function updatePlayer(dt) {
   if (p.state === 'block') p.stam = Math.min(100, p.stam + 8 * Gear.recover() * dt);
 }
 
+const dry = new THREE.Vector3();
 function keepApart() {
   const p = player.model.root.position;
   pushOut(p, 0.36);
-  if (!Homes.inside) { p.x = clamp(p.x, -LIMIT, LIMIT); p.z = clamp(p.z, -LIMIT, LIMIT); }
+  if (!Homes.inside) {
+    p.x = clamp(p.x, -LIMIT, LIMIT); p.z = clamp(p.z, -LIMIT, LIMIT);
+    if (!Terrain.wet(p.x, p.z)) dry.set(p.x, 0, p.z);
+    else if (Math.hypot(dry.x - p.x, dry.z - p.z) < 6) { p.x = dry.x; p.z = dry.z; }   // the water is too deep
+  }
   p.y = height(p.x, p.z);
 }
 function clearBetween(f, g) {
@@ -492,11 +497,12 @@ function star(g, x, y, r) {
 }
 const VIEWS = {   // left, top, size in world units, and the names to show
   1: { x: -205, z: -215, size: 325, title: 'Jerusalem', names: ["David's Gate", 'Tower of David', 'Church of the Holy Sepulchre', "Patriarch's Pool", 'Triple Market', 'Dome of the Rock', 'Al-Aqsa Mosque', 'Golden Gate', "St Stephen's Gate", 'Jehoshaphat Gate', 'Zion Gate', 'Bezetha', 'Armenian Quarter'] },
-  2: { x: -500, z: -500, size: 1000, title: 'The Kingdom', names: ['Mount of Olives', 'Caravanserai', 'Bethlehem', 'Bethany', 'Red Ascent', 'Jericho', 'River Jordan', 'Ein Karem', 'Belmont Castle', 'Northern Inn', 'Horns of Hattin', "Saladin's Camp", 'Desert Monastery'] },
+  2: { x: -500, z: -500, size: 1000, title: 'Round Jerusalem', names: ['Mount of Olives', 'Caravanserai', 'Bethlehem', 'Bethany', 'Red Ascent', 'Jericho', 'River Jordan', 'Ein Karem', 'Belmont Castle', 'Northern Inn', 'Horns of Hattin', "Saladin's Camp", 'Desert Monastery'] },
+  3: { x: -2000, z: -2000, size: 4000, title: 'The Kingdom of Jerusalem', names: ['Jaffa', 'Acre', 'Lydda', 'Ascalon', 'Gaza', 'Hebron', 'Nablus', 'Nazareth', 'Tiberias', 'Kerak', 'Toron des Chevaliers', 'Beersheba', 'En Gedi', 'Qumran', 'Mount Tabor', 'Mount Carmel', 'Mount Nebo', 'Masada', 'Bethlehem', 'Jericho'] },
 };
 const NUDGE = {
   "David's Gate": [62, -22], 'Golden Gate': [-42, 40], 'Dome of the Rock': [-10, -62], 'Triple Market': [62, 26], 'Church of the Holy Sepulchre': [-6, -14], "Patriarch's Pool": [0, 30], "St Stephen's Gate": [0, 34], 'Jehoshaphat Gate': [-62, -26], 'Zion Gate': [0, -18],
-  'Tomb of the Virgin': [26, -16], 'Gethsemane': [8, 30], 'Mount of Olives': [-6, -34], "Absalom's Pillar": [34, 24],
+  'Nazareth': [-42, 4], 'Mount Tabor': [40, 24], 'Tiberias': [-46, 0], 'Tomb of the Virgin': [26, -16], 'Gethsemane': [8, 30], 'Mount of Olives': [-6, -34], "Absalom's Pillar": [34, 24],
 };
 function label(m, text, x, y, size = 19) {
   m.font = `bold ${size}px Palatino, Georgia, serif`;
@@ -522,6 +528,15 @@ function drawMaps() {
   const g = mini.getContext('2d'), view = 70 * MAP.scale, s = mini.width / view;
   g.fillStyle = '#c9ae80';
   g.fillRect(0, 0, mini.width, mini.height);
+  const part = mini.width / 70;   // minimap pixels to one pace
+  g.drawImage(broadImage, mini.width / 2 - (p.x - BROAD.min) * part, mini.height / 2 - (p.z - BROAD.min) * part, BROAD.span * part, BROAD.span * part);
+  if (Math.max(Math.abs(p.x), Math.abs(p.z)) > 440) {   // out in the land: draw what is near in full
+    g.save();
+    g.translate(mini.width / 2 - p.x * part, mini.height / 2 - p.z * part);
+    g.scale(part, part);
+    paintWays(g, 0);
+    g.restore();
+  }
   g.drawImage(mapImage, -(px - view / 2) * s, -(py - view / 2) * s, mapImage.width * s, mapImage.height * s);
   for (const f of enemies) {
     const [fx, fy] = toMap(f.x, f.z);
@@ -556,15 +571,23 @@ function drawMaps() {
   const v = VIEWS[mapOpen], m = full.getContext('2d'), k = full.width / v.size;
   const on = (x, z) => [(x - v.x) * k, (z - v.z) * k];
   const [sx, sy] = toMap(v.x, v.z);
-  m.drawImage(mapImage, sx, sy, v.size * MAP.scale, v.size * MAP.scale, 0, 0, full.width, full.height);
+  m.drawImage(broadImage, (v.x - BROAD.min) * BROAD.scale, (v.z - BROAD.min) * BROAD.scale, v.size * BROAD.scale, v.size * BROAD.scale, 0, 0, full.width, full.height);
+  if (mapOpen < 3) m.drawImage(mapImage, sx, sy, v.size * MAP.scale, v.size * MAP.scale, 0, 0, full.width, full.height);
+  else m.drawImage(mapImage, (MAP.min - v.x) * k, (MAP.min - v.z) * k, MAP.span * k, MAP.span * k);
   for (const l of LANDMARKS) {
     if (!v.names.includes(l.name)) continue;
     const [x, y] = on(...l.at), [ox, oy] = NUDGE[l.name] || [0, 0];
     label(m, l.name, x + ox, y + oy);
   }
-  if (mapOpen === 2) label(m, 'JERUSALEM', ...on(-30, -40), 30);
+  if (mapOpen > 1) label(m, 'JERUSALEM', ...on(-30, -40), mapOpen === 2 ? 30 : 24);
+  if (mapOpen === 3) {
+    label(m, 'The Great Sea', ...on(-1900, -600), 24);
+    label(m, 'Dead Sea', ...on(800, 800));
+    label(m, 'Sea of Galilee', ...on(760, -1370));
+  }
   for (const h of Homes.houses) {
     const [x, y] = on(h.x, h.z), own = !!Homes.mine(h.id), s = own ? 12 : 9;
+    if (mapOpen === 3 && !own) continue;   // too small a thing for the map of the whole land
     m.fillStyle = own ? '#2f7a3a' : '#c8901c';
     m.strokeStyle = '#2a1a08'; m.lineWidth = 2.5;
     m.beginPath();   // a little house
@@ -574,7 +597,7 @@ function drawMaps() {
     if (own) label(m, 'Home', x, y + 24, 16);
   }
   for (const f of enemies) dot(m, ...on(f.x, f.z), 11);
-  for (const at of Quests.offers()) label(m, '!', ...on(...at).map((v, i) => v + (i ? -14 : 0)), 34);
+  for (const at of Quests.offers()) if (mapOpen < 3 || Math.max(Math.abs(at[0]), Math.abs(at[1])) > 440) label(m, '!', ...on(...at).map((v, i) => v + (i ? -14 : 0)), 34);
   for (const at of Quests.targets()) star(m, ...on(...at), 17);
   if (mapOpen === 1) label(m, 'Horse dealer', ...on(PEOPLE.dealer.at[0] + 4, PEOPLE.dealer.at[1] + 7), 17);
   if (Shop.hasMount && !Shop.mounted) label(m, 'Horse', ...on(Shop.horse.root.position.x, Shop.horse.root.position.z), 17);
@@ -583,7 +606,7 @@ function drawMaps() {
   GPS.drawMap(m, on, 6);
   marker(m, ...on(p.x, p.z), 18, heading);
   label(m, v.title, full.width / 2, full.height - 20, 28);
-  label(m, mapOpen === 1 ? 'M: surroundings' : 'M: close', 100, 34, 20);
+  label(m, ['M: surroundings', 'M: the whole land', 'M: close'][mapOpen - 1], 110, 34, 20);
   label(m, 'N', 990, 50, 30);
   m.fillStyle = '#3a2410';
   m.beginPath(); m.moveTo(990, 62); m.lineTo(1000, 92); m.lineTo(980, 92); m.fill();
@@ -638,6 +661,7 @@ function step(dt) {
       ? player.model.root.position.clone().lerp(foe.model.root.position, 0.5) : null;
     updateCrowd(dt, player.model.root.position, fight);
     Doors.update(dt, player.model.root.position);
+    Camps.update(dt);
     const p = player.model.root.position;
     pushOut(p, 0.36);
     p.y = height(p.x, p.z);
@@ -734,7 +758,8 @@ function frame(now) {
   last = now;
   step(dt);
   sky.position.copy(camera.position);
-  for (const r of ridges) r.position.set(camera.position.x, 0, camera.position.z);
+  for (const r of ridges) r.position.set(camera.position.x, camera.position.y - 6, camera.position.z);
+  Land.update(player.model.root.position);
   Rays.render();
   requestAnimationFrame(frame);
 }

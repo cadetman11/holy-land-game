@@ -174,6 +174,7 @@ const Quests = (() => {
   try { ({ done = [], silver = 0, owned = [], store = {} } = JSON.parse(localStorage.getItem(QUEST_KEY)) || {}); } catch (e) { /* fresh start */ }
   let quest = null, stage = 0, items = [], followers = [], given = [], fights = 0, fighting = false;
   let talking = false, near = null, spin = 0, shown = '';
+  const was = { x: 0, z: 0 };
 
   const save = () => { try { localStorage.setItem(QUEST_KEY, JSON.stringify({ done, silver, owned, store })); } catch (e) { /* private window */ } };
   const now = () => quest && quest.stages[stage];
@@ -353,6 +354,10 @@ const Quests = (() => {
       b.rotation.y = spin * 2;
     });
     near = null;
+    // which way you are walking, if you are (a leap across the map is not walking)
+    const step = Math.hypot(p.x - was.x, p.z - was.z), heading = step > 0.004 && step < 2 ? Math.atan2(p.x - was.x, p.z - was.z) : null;
+    was.x = p.x; was.z = p.z;
+    let way = null;
     if (running && !duel && !talking && !mapOpen) {
       let best = Infinity;
       for (const id in PEOPLE) {
@@ -361,9 +366,11 @@ const Quests = (() => {
       }
       for (const source of spotSources) for (const s of source()) {
         const d = Math.hypot(s.x - p.x, s.z - p.z);
-        if (d < s.r && d < best) { best = d; near = s; }
+        if (s.through === undefined) { if (d < s.r && d < best) { best = d; near = s; } }
+        else if (d < s.r && heading !== null && Math.cos(heading - s.through) > 0.5) way = s;
       }
     }
+    if (way) way.act();
     $('prompt').style.display = near ? 'block' : 'none';
     if (near && $('prompt').textContent !== near.label) $('prompt').textContent = near.label;
     const { hunt } = Battle;

@@ -1,0 +1,153 @@
+'use strict';
+/* Life in the wider Kingdom: townsfolk, travellers and caravans on the high roads, bandit camps in the wild,
+   and errands from people of all three faiths far from Jerusalem. */
+Object.assign(PEOPLE, (() => {
+  const at = (site, dx = 6, dz = 5) => [SITES[site][0] + dx, SITES[site][1] + dz];
+  const who = (name, place, face, role, faith) => ({ name, at: place, face, role, faith });
+  return {
+    pietro: who('Pietro the sea captain', at('jaffa'), -Math.PI / 2, 'merchant', 'christian'),
+    rivka:  who('Rivka the dyer', at('hebron'), 0, 'woman', 'jewish'),
+    salim:  who('Salim the shepherd', at('hebron', -6, -5), Math.PI, 'townsman', 'muslim'),
+    khalid: who('Umm Khalid the soapmaker', at('nablus'), 0, 'woman', 'muslim'),
+    marie:  who('Sister Marie', at('nazareth'), 0, 'scholar', 'christian'),
+    shlomo: who('Shlomo the fisherman', at('tiberias', 6, 6), Math.PI / 2, 'townsman', 'jewish'),
+    yehuda: who('Yehuda the glassmaker', at('acre'), 0, 'merchant', 'jewish'),
+    hasan:  who('Hasan the salt merchant', at('gaza'), 0, 'merchant', 'muslim'),
+    walter: who('Sir Walter the castellan', [SITES.kerak[0] + 2, SITES.kerak[1] + 11], 0, 'templar', 'christian'),
+    layla:  who('Layla of the wells', [SITES.beersheba[0] + 3, SITES.beersheba[1] + 6], 0, 'woman', 'muslim'),
+  };
+})());
+for (const id of ['pietro', 'rivka', 'salim', 'khalid', 'marie', 'shlomo', 'yehuda', 'hasan', 'walter', 'layla']) {
+  const w = PEOPLE[id];
+  w.body = folkAt(...w.at, w.face, w.role, w.faith);
+}
+
+QUESTS.push(
+  { id: 'cargo', from: 'pietro', title: 'Cargo on the shore', pay: 60,
+    offer: 'A wave took three bales off my boat and laid them along the sand. Bring them in before the tide wants them back.',
+    stages: [
+      { take: [[-1778, -20], [-1792, -75], [-1780, -130]], kind: 'sack', goal: 'Gather the bales on the shore at Jaffa', say: 'You hauled up a wet bale.' },
+      { talk: 'pietro', goal: 'Return to Pietro at Jaffa', say: 'Salt-stained, but cloth is cloth. Here is your share.' },
+    ] },
+  { id: 'glass', from: 'yehuda', title: 'Glass for a captain', pay: 120,
+    offer: 'A captain at Jaffa waits for a crate of my glass, and the coast road is long. You have the look of someone who does not drop things.',
+    stages: [
+      { talk: 'pietro', goal: 'Carry the glass down the coast road to Pietro at Jaffa', say: 'From Yehuda? Not a crack in it. Take him word that it is paid.' },
+      { talk: 'yehuda', goal: 'Return to Yehuda at Acre', say: 'Paid and whole. A rare thing on that road.' },
+    ] },
+  { id: 'dye', from: 'rivka', title: 'Madder on the hill', pay: 60,
+    offer: 'My vats want red. Madder grows on the slope east of the town; bring me four roots.',
+    stages: [
+      { take: [[14, 1085], [28, 1122], [2, 1140], [34, 1062]], kind: 'herb', goal: 'Dig madder on the hill east of Hebron', say: 'You dug up a root.' },
+      { talk: 'rivka', goal: 'Bring the madder to Rivka', say: 'Good deep colour in these. Thank you.' },
+    ] },
+  { id: 'strays', from: 'salim', title: 'The flock at dusk', pay: 65,
+    offer: 'Three of the flock have gone south after green grass. My knees will not follow. Will yours?',
+    stages: [
+      { follow: { kind: 'lamb', at: [[-150, 1225], [-60, 1260], [-190, 1270]] }, goal: 'Find Salim’s lambs south of Hebron' },
+      { talk: 'salim', goal: 'Lead the lambs back to Salim', needFollowers: true, say: 'Every one. Sit, drink something; you have walked far for another man’s sheep.' },
+    ] },
+  { id: 'soap', from: 'khalid', title: 'The oil road', pay: 110,
+    offer: 'Robbers hold the way my oil comes in, north of the two mountains. No oil, no soap, and no bread for my children.',
+    stages: [
+      { fight: [foeLike(70, -1660, 'Oil Thief'), foeLike(84, -1668, 'Second Thief'), foeLike(78, -1680, 'Thief Captain', 1)], goal: 'Drive the robbers off the road north of Nablus' },
+      { talk: 'khalid', goal: 'Return to Umm Khalid at Nablus', say: 'The oil will come. You will not buy soap in Nablus again while I live; it is yours.' },
+    ] },
+  { id: 'tabor', from: 'marie', title: 'Pilgrims below Tabor', pay: 75,
+    offer: 'Three pilgrims set out for the holy mount and have not come back. The road east is the way they went.',
+    stages: [
+      { follow: { kind: 'pilgrim', at: [[360, -1700], [400, -1740], [345, -1765]] }, goal: 'Find the pilgrims below Mount Tabor' },
+      { talk: 'marie', goal: 'Lead the pilgrims to Sister Marie at Nazareth', needFollowers: true, say: 'Here they are, footsore and thankful. God reward you.' },
+    ] },
+  { id: 'nets', from: 'shlomo', title: 'Nets after the storm', pay: 55,
+    offer: 'The storm tore my floats loose and threw them along the shore. Without them the nets lie on the bottom.',
+    stages: [
+      { take: [[530, -1405], [534, -1452], [531, -1505]], kind: 'sack', goal: 'Gather the floats along the Sea of Galilee', say: 'You picked up a bundle of floats.' },
+      { talk: 'shlomo', goal: 'Return to Shlomo at Tiberias', say: 'Now I can fish. The first good one is yours, in silver.' },
+    ] },
+  { id: 'salt', from: 'hasan', title: 'Wolves of the Gaza road', pay: 130,
+    offer: 'Armed men take toll of every load between here and Hebron, and they answer to no lord. Break them.',
+    stages: [
+      { fight: [foeLike(-1330, 1245, 'Road Wolf'), foeLike(-1315, 1232, 'Second Wolf', 1), foeLike(-1340, 1228, 'Wolf of Gaza', 2)], goal: 'Break the robbers on the road east of Gaza' },
+      { talk: 'hasan', goal: 'Return to Hasan at Gaza', say: 'Salt will move again. You have earned this twice over.' },
+    ] },
+  { id: 'raiders', from: 'walter', title: 'Raiders under the walls', pay: 160,
+    offer: 'Outlaws, of no lord and no faith I know, have made a nest south of the castle and prey on pilgrims and traders alike. My men cannot leave the walls.',
+    stages: [
+      { fight: [foeLike(1300, 1030, 'Desert Raider', 1), foeLike(1318, 1038, 'Second Raider', 1), foeLike(1308, 1052, 'Raider Lord', 2)], goal: 'Clear the raiders south of Kerak' },
+      { talk: 'walter', goal: 'Report to Sir Walter at Kerak', say: 'Then the road is the pilgrims’ again. Take this from the castle’s chest.' },
+    ] },
+  { id: 'word', from: 'layla', title: 'Word to my sister', pay: 70,
+    offer: 'My sister married into Hebron and does not know our mother is well again. Carry her the news; ask for Umm Salim’s neighbour, the shepherd.',
+    stages: [
+      { talk: 'salim', goal: 'Take Layla’s news to Salim at Hebron', say: 'I will tell her tonight. She will weep, the good kind. Tell Layla so.' },
+      { talk: 'layla', goal: 'Return to Layla at the wells of Beersheba', say: 'She knows. That is worth more than I can pay, but take this.' },
+    ] },
+);
+
+/* ---------- people in the towns ---------- */
+(() => {
+  const crowd = ['townsman', 'woman', 'merchant', 'townsman', 'woman', 'pilgrim', 'child', 'scholar'];
+  for (const t of TOWNS) {
+    const faiths = t.faiths || ['christian', 'muslim', 'jewish'];
+    for (let i = 0; i < t.people; i++) {
+      const role = faiths.length === 1 && faiths[0] === 'christian' && i < 2 ? 'templar' : crowd[(i + t.x + 9999) % crowd.length | 0];
+      if (i % 2 || t.small) {   // standing about
+        const a = i * 2.4, d = 5 + (i % 3) * 2;
+        addStander(t.x + Math.sin(a) * d, t.z + Math.cos(a) * d, a + Math.PI, role, faiths[i % faiths.length]);
+      } else {
+        const k = 12 + (i % 3);
+        addWalker([[t.x - k, t.z - k], [t.x + k, t.z - k], [t.x + k, t.z + k], [t.x - k, t.z + k], [t.x - k, t.z - k]], 1, role);
+      }
+    }
+    for (let i = 0; i < t.camels; i++) addRestingCamel(t.x - 14 + i * 4, t.z + 14, i * 2);
+  }
+})();
+
+/* ---------- travellers and caravans on the high roads ---------- */
+(() => {
+  const long = way => way.reduce((n, p, i) => i ? n + Math.hypot(p[0] - way[i - 1][0], p[1] - way[i - 1][1]) : 0, 0);
+  for (const way of HIGHWAYS) {
+    const n = Math.max(1, Math.round(long(way) / 230));
+    for (let i = 0; i < n; i++) addWalker(way, 1.6, ['pilgrim', 'pilgrim', 'merchant', 'townsman', 'woman'][i % 5], 1.5);
+    // a caravan sets out from somewhere along it
+    for (let k = 0; k < Math.ceil(long(way) / 900); k++) {
+      const from = (k * 2) % (way.length - 1);
+      addCaravan([...way.slice(from), ...way.slice(0, from).reverse()].slice(0, way.length - from), 1.2);
+    }
+  }
+})();
+
+/* ---------- bandit camps ---------- */
+const Camps = (() => {
+  const list = BANDIT_CAMPS.map(([x, z], i) => ({ x, z, rank: i % 3 === 2 ? 2 : i % 3, up: false, left: 0, rest: 0 }));
+  const names = ['Bandit', 'Cutthroat', 'Bandit Chief'];
+  function strike(c) {   // the camp's men come out
+    c.up = true;
+    c.left = 3;
+    for (let i = 0; i < 3; i++) {
+      const rank = i === 2 ? c.rank : 0;
+      Battle.spawn(foeLike(c.x + (i - 1) * 4, c.z + 4 + (i % 2) * 3, names[i], rank), { tag: 'camp' + c.x, onDie: () => {
+        player.hp = Math.min(player.maxHp, player.hp + 15);
+        if (--c.left) return;
+        const loot = 45 + c.rank * 25;
+        c.rest = 600;   // others move in after a while
+        c.up = false;
+        Quests.earn(loot);
+        Net.reward(loot);
+        say(`The camp is broken  +${loot} silver`, 2.8);
+      } });
+    }
+  }
+  function update(dt) {
+    if (Net.guest) return;
+    const p = player.model.root.position;
+    for (const c of list) {
+      if (c.rest > 0) { c.rest -= dt; continue; }
+      const d = Math.hypot(p.x - c.x, p.z - c.z);
+      if (!c.up && d < 26 && player.state !== 'dead' && !Homes.inside) strike(c);
+      else if (c.up && (d > 90 || player.state === 'dead')) { Battle.clear('camp' + c.x); c.up = false; }
+    }
+  }
+  return { list, update };
+})();
