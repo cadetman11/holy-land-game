@@ -260,6 +260,8 @@ const Homes = (() => {
     camLook.copy(p).setY(p.y + 1.4);
   }
   function enter(h, visiting) {
+    Interiors.leave();
+    GPS.stop();
     if (Shop.mounted) Shop.toggle();
     inside = h;
     guest = visiting || null;
@@ -270,6 +272,7 @@ const Homes = (() => {
     say(h.name, 1.6);
   }
   function leave() {
+    Interiors.leave();
     if (!inside) return;
     const h = inside;
     inside = guest = null;
@@ -413,8 +416,8 @@ const Homes = (() => {
   }
 
   return {
-    houses, enter, leave, furnish, update, view: camera_, spawn, refresh, mine,
-    get inside() { return inside; },
+    houses, enter, leave, furnish, update, view: a => Interiors.inside ? Interiors.view(a) : camera_(a), spawn, refresh, mine,
+    get inside() { return inside || Interiors.inside; },   // any roof over your head
     // what a visitor needs to see the same room
     share() { const home = inside && !guest && mine(inside.id); return home ? { id: inside.id, items: home.items, chest: home.chest } : null; },
     visit(shared) {   // somebody else's house, as they describe it

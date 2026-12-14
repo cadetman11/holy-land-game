@@ -17,6 +17,29 @@
   .bar.stam { height: 6px; }
   .bar.stam i { background: #d8b04a; }
   #foeHud .bar i { margin-left: auto; }
+  #gps { display: none; position: fixed; top: 14px; left: 50%; transform: translateX(-50%); text-align: center; text-shadow: 0 1px 4px #000; pointer-events: none; white-space: nowrap; }
+  #gpsArrow { display: inline-block; font-size: 30px; line-height: 1; color: #8fd0ff; }
+  #gpsText { display: block; font-size: 15px; }
+  #gpsHint { display: block; font-size: 12px; color: #cdb98f; }
+  #mapBar { display: none; position: fixed; z-index: 3; left: 50%; bottom: 8px; transform: translateX(-50%); gap: 8px; align-items: center; padding: 6px 12px; background: #2b1d12; border: 1px solid #c9a45c; font-size: 14px; white-space: nowrap; max-width: 98vw; }
+  #mapBar button { font-size: 14px; padding: 3px 12px; }
+  @media (max-width: 640px) { #mapBar span { display: none; } }
+  #talk.pack { width: min(720px, 94vw); }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+  #talkBody button { font-size: 13px; padding: 4px 10px; }
+  #talkBody .tabs button { background: #4a3420; border-color: #8a7040; }
+  #talkBody .tabs button[aria-pressed="true"] { background: #8d2f24; border-color: #ffe2a0; }
+  #talkBody ul { list-style: none; max-height: 46vh; overflow-y: auto; margin-bottom: 12px; }
+  #talkBody li { display: flex; gap: 10px; align-items: center; padding: 7px 8px; border-bottom: 1px solid #6a5030; }
+  #talkBody li > div:first-child { flex: 1; min-width: 0; }
+  #talkBody li.worn { background: rgba(201,164,92,.18); }
+  #talkBody li b { display: block; color: #ffe2a0; }
+  #talkBody li span, #talkBody li em { display: block; font-size: 13px; }
+  #talkBody li em { color: #a8d8a0; }
+  #talkBody .do { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .camera { margin-bottom: 10px; font-size: 14px; color: #e2bd6c; }
+  .camera input { vertical-align: middle; }
+  #guideHud { position: fixed; right: calc(min(190px, 28vw) + 28px); bottom: 16px; width: 36px; height: 36px; padding: 0; border-radius: 50%; background: #2b1d12; border: 2px solid #c9a45c; }
   #msg { position: fixed; top: 24%; width: 100%; text-align: center; font-size: 34px;
     text-shadow: 0 2px 8px #000; pointer-events: none; opacity: 0; transition: opacity .2s; }
   #panel { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
@@ -60,7 +83,7 @@
   #line { display: none; position: fixed; left: 50%; bottom: 26%; transform: translateX(-50%); width: min(520px, 90vw); padding: 10px 16px; background: rgba(43,29,18,.92); border: 1px solid #e2bd6c; pointer-events: none; }
   #line b { color: #ffe2a0; display: block; }
   #online small { display: block; margin-top: 12px; font-size: 13px; color: #cdb98f; }
-  body.creating #room, body.creating #netPrompt, body.creating #line { display: none !important; }
+  body.creating #room, body.creating #netPrompt, body.creating #line, body.creating #gps { display: none !important; }
   .audio button { font-size: 14px; padding: 3px 12px; background: #4a3420; }
   #purse { float: right; color: #ffd76a; }
   #prompt { display: none; position: fixed; left: 50%; bottom: 20%; transform: translateX(-50%); background: rgba(36,24,14,.92); white-space: nowrap; }
@@ -86,7 +109,7 @@
   #creator button.sw[aria-pressed="true"] { outline: 2px solid #ffe2a0; outline-offset: 1px; }
   .foot { display: flex; flex-wrap: wrap; gap: 6px; }
   #creator #enter { flex: 1 0 100%; font-size: 18px; padding: 8px; background: #8d2f24; border-color: #e2bd6c; }
-  body.creating .hud, body.creating #goal, body.creating #mini, body.creating #place, body.creating #msg { display: none; }
+  body.creating .hud, body.creating #goal, body.creating #mini, body.creating #place, body.creating #msg, body.creating #guideHud { display: none; }
   @media (orientation: portrait) {
     #creator { top: auto; width: 100%; height: 55%; border-right: 0; border-top: 2px solid #c9a45c; }
   }
@@ -106,6 +129,8 @@
 <div id="place"></div>
 <canvas id="mini" width="220" height="220"></canvas>
 <canvas id="map" width="1040" height="1040"></canvas>
+<div id="mapBar"><span>Click to add a waypoint. Click a pin to remove it.</span> <button id="mapUndo" type="button">Undo</button> <button id="mapClear" type="button">Clear</button> <button id="mapClose" type="button">Close map</button></div>
+<div id="gps" role="status"><span id="gpsArrow" aria-hidden="true">&#8593;</span><span id="gpsText"></span><span id="gpsHint"></span></div>
 <div id="creator">
   <h2>Your character</h2>
   <input id="name" maxlength="24" placeholder="Name (optional)" aria-label="Name">
@@ -117,6 +142,7 @@
     <button id="enter" type="button">Enter Jerusalem</button>
   </div>
 </div>
+<button id="guideHud" type="button" aria-label="Guide: keys and items">?</button>
 <div id="msg"></div>
 <div id="room"></div>
 <div id="netPrompt"></div>
@@ -133,7 +159,7 @@
 <button id="prompt" type="button"></button>
 <div id="hint">P: furnish</div>
 <div id="fade"></div>
-<div id="talk" role="dialog" aria-labelledby="talkName"><b id="talkName"></b><p id="talkText"></p><div id="talkButtons"></div></div>
+<div id="talk" role="dialog" aria-labelledby="talkName"><b id="talkName"></b><p id="talkText"></p><div id="talkBody"></div><div id="talkButtons"></div></div>
 <div id="panel">
   <div>
     <h1 id="title">Road to Jerusalem</h1>
@@ -153,9 +179,13 @@
       <summary>Controls</summary>
     <table>
       <tr><td>W A S D</td><td>Walk. Hold Shift to run</td></tr>
+      <tr><td>Arrow keys</td><td>Walk and turn</td></tr>
       <tr><td>Drag, Q or E</td><td>Turn the camera</td></tr>
-      <tr><td>M</td><td>Map: city, then surroundings, then close</td></tr>
-      <tr><td>Left click or J</td><td>Slash (up to three in a row)</td></tr>
+      <tr><td>Touchpad</td><td>Two fingers to look, pinch to zoom, two-finger tap to guard</td></tr>
+      <tr><td>M</td><td>Map: city, then surroundings, then close. Click it to set waypoints</td></tr>
+      <tr><td>C</td><td>Mark the spot you stand on</td></tr>
+      <tr><td>X</td><td>Walk to your waypoint by itself (or straight ahead)</td></tr>
+      <tr><td>Click or J</td><td>Slash (up to three in a row)</td></tr>
       <tr><td>Right click or K</td><td>Block. Block just as a blow lands to parry</td></tr>
       <tr><td>Space</td><td>Dodge</td></tr>
       <tr><td>F</td><td>Talk and trade</td></tr>
@@ -168,9 +198,15 @@
       <tr><td>V</td><td>Wear the silver mask, once you have won it</td></tr>
       <tr><td>B / N</td><td>Music / all sound on and off</td></tr>
       <tr><td>O</td><td>Friends: invite players to your party</td></tr>
+      <tr><td>G</td><td>Duel a companion</td></tr>
+      <tr><td>1 to 4</td><td>Greet others</td></tr>
+      <tr><td>Enter / Backspace</td><td>Accept or refuse an invitation</td></tr>
+      <tr><td>Escape</td><td>Close a window or the map</td></tr>
+      <tr><td>?</td><td>This guide: keys, items and how to get them</td></tr>
     </table>
     </details>
-    <div class="audio"><button id="musicToggle" type="button">Music: on</button> <button id="soundToggle" type="button">Sound: on</button> <button id="netOpen" type="button">Friends</button></div>
+    <div class="camera"><label>Camera speed <input id="camSpeed" type="range" min="0.4" max="2" step="0.1"></label></div>
+    <div class="audio"><button id="musicToggle" type="button">Music: on</button> <button id="soundToggle" type="button">Sound: on</button> <button id="netOpen" type="button">Friends</button> <button id="guideOpen" type="button">Guide (?)</button></div>
     <button id="go">Create your character</button>
     <button id="change" style="display:none">Change character</button>
   </div>
@@ -185,11 +221,15 @@
 <script src="crowd.js"></script>
 <script src="quests.js"></script>
 <script src="shop.js"></script>
+<script src="pack.js"></script>
 <script src="homes.js"></script>
+<script src="interiors.js"></script>
 <script src="story-data.js"></script>
 <script src="story-more.js"></script>
 <script src="story.js"></script>
 <script src="game.js"></script>
+<script src="gps.js"></script>
+<script src="guide.js"></script>
 <script src="battle.js"></script>
 <script src="net.js"></script>
 <script src="account.js"></script>

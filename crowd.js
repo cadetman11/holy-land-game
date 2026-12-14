@@ -136,9 +136,14 @@ function makePerson(role, faith) {
     [ball(0.04, 8).scale(0.8, 1.2, 1), skin, 0.012 * s, -0.56, 0.042],
     [bent([[-0.008 * s, -0.535, 0.055], [-0.022 * s, -0.575, 0.075]], 0.016, 0.01), skin]]));
 
-  let carry = null;
-  if (role === 'pilgrim') frame.add(part([[limb(0.022, 0.028, 1.75), 0x6a4a2a, -0.33, 0.9, 0.12]]));
-  else if (role === 'woman' && Math.random() < 0.45) {
+  let carry = null, staff = null;
+  if (role === 'pilgrim') {   // the staff is held in the hand and plants with each step
+    carry = 'staff';
+    staff = part([[limb(0.022, 0.028, 1.46), 0x6a4a2a, 0, -0.26, 0], [ball(0.042, 8), 0x4a3018, 0, 0.47, 0], [limb(0.033, 0.033, 0.14), 0x3a2414, 0, 0, 0]]);
+    staff.position.set(-0.262, 0.98, 0.35);
+    frame.add(staff);
+    arms[0].rotation.x = -0.6;
+  } else if (role === 'woman' && Math.random() < 0.45) {
     carry = 'jar';
     frame.add(part([[ball(0.16, 12).scale(1, 1.15, 1), 0xb0643a, 0, 2.03, 0], [limb(0.07, 0.09, 0.1), 0xb0643a, 0, 2.24, 0]]));
   } else if (role === 'townsman' && Math.random() < 0.4) {
@@ -147,7 +152,7 @@ function makePerson(role, faith) {
   }
   if (role === 'child') root.scale.setScalar(0.64);
   scene.add(root);
-  return { root, frame, legs, arms, carry, step: rand(0, 6), pace: 0, role, faith, land: landName };
+  return { root, frame, legs, arms, carry, staff, step: rand(0, 6), pace: 0, role, faith, land: landName };
 }
 
 /* ---------- where people go ---------- */
@@ -340,7 +345,12 @@ function swing(p, dt, speed) {
   const a = Math.sin(p.step) * 0.5 * p.pace;
   p.legs[0].rotation.x = a;
   p.legs[1].rotation.x = -a;
-  p.arms[0].rotation.x = p.carry === 'jar' ? -2.9 : -a * 0.7;
+  p.arms[0].rotation.x = p.carry === 'jar' ? -2.9 : p.carry === 'staff' ? -0.6 - a * 0.16 : -a * 0.7;
+  if (p.staff) {   // the grip stays in the hand, wherever the arm has carried it
+    const t = p.arms[0].rotation.x, c = Math.cos(t), s = Math.sin(t);
+    p.staff.position.set(-0.262, 1.42 - 0.56 * c - 0.042 * s, -0.56 * s + 0.042 * c);
+    p.staff.rotation.x = a * 0.36;
+  }
   p.arms[0].rotation.z = p.carry === 'jar' ? 0.12 : 0;
   p.arms[1].rotation.x = p.carry === 'sack' ? -0.5 : a * 0.7;
   p.frame.position.y = Math.abs(Math.cos(p.step)) * 0.035 * p.pace;

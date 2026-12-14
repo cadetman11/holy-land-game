@@ -58,7 +58,22 @@ const sky = makeSky();
 sky.frustumCulled = false;
 sky.renderOrder = -1;   // drawn first, and kept around the camera
 scene.add(sky);
-scene.fog = new THREE.Fog(new THREE.Color(0.72, 0.5, 0.32), 90, 720);
+// haze the colour of the horizon, so the far country fades into the sky and seems to go on
+scene.fog = new THREE.Fog(new THREE.Color(0.82, 0.6, 0.4), 32, 330);
+/* ranges of hills beyond the edge of the land, that travel with you and are never reached */
+const ridges = [[540, 34, 62, 0.55, 3], [470, 12, 34, 0.75, 11]].map(([r, low, high, shade, turn]) => {
+  const g = new THREE.CylinderGeometry(r, r, 1, 144, 1, true), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const a = Math.atan2(p.getX(i), p.getZ(i)) + turn;
+    const k = 0.5 + 0.25 * Math.sin(a * 5) + 0.17 * Math.sin(a * 11 + turn) + 0.08 * Math.sin(a * 23);
+    p.setY(i, p.getY(i) > 0 ? low + (high - low) * k : -30);
+  }
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.82 - 0.27 * shade, 0.6 - 0.22 * shade, 0.4 - 0.1 * shade),
+    side: THREE.BackSide, fog: false, transparent: true, opacity: 0.6, depthWrite: false }));
+  m.frustumCulled = false;
+  scene.add(m);
+  return m;
+});
 const pmrem = new THREE.PMREMGenerator(renderer);
 const envScene = new THREE.Scene();
 envScene.add(makeSky());

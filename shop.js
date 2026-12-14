@@ -156,7 +156,7 @@ const Shop = (() => {
     const lines = who.stock.map(k => `${GOODS[k].name} (${GOODS[k].price}): ${GOODS[k].about}${status(k)}`);
     const buttons = who.stock.filter(k => GOODS[k].stack ? Gear.count(k) < GOODS[k].stack : !has(k))
       .map(k => [`Buy ${GOODS[k].name}`, () => buy(id, k)]);
-    Quests.show(who.name, `${who.greet}\n\n${lines.join('\n')}\n\nYou carry ${Quests.state.silver} silver.`, [...buttons, ['Your pack', pack], ['Leave']]);
+    Quests.show(who.name, `${who.greet}\n\n${lines.join('\n')}\n\nYou carry ${Quests.state.silver} silver.`, [...buttons, ['Your pack and selling', () => Pack.open(true)], ['Leave']]);
   }
   function buy(id, k) {
     const g = GOODS[k];
@@ -171,21 +171,7 @@ const Shop = (() => {
     open(id);
   }
 
-  function pack() {   // everything you own, to wear, put away or use
-    const lines = [], buttons = [];
-    for (const [k, g] of Object.entries(GOODS)) {
-      if (g.stack) {
-        if (!Gear.count(k)) continue;
-        lines.push(`${g.name}: ${Gear.count(k)}`);
-        buttons.push([`Use ${g.name}`, () => { Gear.use(k); pack(); }]);
-      } else if (has(k)) {
-        const on = Gear.worn(g.slot)?.id === k;
-        lines.push(`${g.name}${on ? ' — in use' : ''}`);
-        buttons.push([`${on ? 'Put away' : 'Use'} ${g.name}`, () => { Gear.wear(g.slot, on ? '' : k); pack(); }]);
-      }
-    }
-    Quests.show('Your pack', (lines.join('\n') || 'Nothing yet but your own sword and the clothes you stand in.') + `\n\n${Quests.state.silver} silver.`, [...buttons, ['Close']]);
-  }
+  const pack = () => Pack.open();
 
   function seat(on) {   // put the rider on the horse, or back on their feet
     mounted = on;

@@ -139,6 +139,9 @@ function end(title, text, label) {
 /* ---------- input ---------- */
 const keys = {};
 let wantAttack = false, mouseBlock = false, wantDodge = false;
+let guardUntil = 0, swipedAt = 0, zoom = 1, tilt = 0;
+let camSpeed = 1;
+try { camSpeed = clamp(+localStorage.getItem('holy-land-camera') || 1, 0.4, 2); } catch (e) { /* private window */ }
 addEventListener('keydown', e => {
   if (creating || e.target.tagName === 'INPUT') return;
   keys[e.code] = true;
@@ -151,15 +154,51 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouseBlock = false; });
-let dragging = false;
-addEventListener('mousemove', e => { if (dragging && !duel) yaw -= e.movementX * 0.006; });
-addEventListener('mouseup', () => { dragging = false; });
-renderer.domElement.addEventListener('mousedown', e => {
-  if (!duel) dragging = true;
-  if (e.button === 0) wantAttack = true;
-  if (e.button === 2) mouseBlock = true;
+/* Mouse and touchpad. Dragging looks around and a click that stays put slashes, so turning the camera never
+   swings your sword. Two fingers look around, a pinch zooms, and a two-finger tap raises your guard for a moment. */
+let dragging = false, press = null, guardAt = 0;
+const look = (turn, lift) => { yaw += turn * camSpeed; tilt = clamp(tilt + lift * camSpeed, -1.8, 3.5); };
+addEventListener('mousemove', e => {
+  if (!dragging || duel) return;
+  if (press && (press.moved += Math.abs(e.movementX) + Math.abs(e.movementY)) <= 6) return;
+  look(-e.movementX * 0.006, e.movementY * 0.012);
 });
-addEventListener('mouseup', e => { if (e.button === 2) mouseBlock = false; });
+addEventListener('mouseup', e => {
+  if (e.button === 0) {
+    if (press && press.moved <= 6) wantAttack = true;
+    press = null;
+    dragging = false;
+  }
+  if (mouseBlock && (e.button === 2 || e.button === 0)) {
+    mouseBlock = false;
+    if (performance.now() - guardAt < 250) guardUntil = performance.now() + 900;
+  }
+});
+renderer.domElement.addEventListener('mousedown', e => {
+  if (e.button === 2 || (e.button === 0 && e.ctrlKey)) { mouseBlock = true; guardAt = performance.now(); return; }
+  if (e.button !== 0) return;
+  if (duel) { wantAttack = true; return; }   // in a fight, strike the moment you press
+  dragging = true;
+  press = { moved: 0 };
+});
+renderer.domElement.addEventListener('wheel', e => {
+  e.preventDefault();
+  if (e.ctrlKey) { zoom = clamp(zoom * Math.exp(e.deltaY * 0.012), 0.55, 1.9); return; }   // a pinch
+  if (duel) return;
+  const unit = e.deltaMode === 1 ? 18 : 1;
+  look(clamp(e.deltaX * unit, -80, 80) * 0.0045, clamp(e.deltaY * unit, -80, 80) * 0.01);
+  swipedAt = performance.now();
+}, { passive: false });
+{   // Safari reports a pinch its own way
+  let from = 1;
+  renderer.domElement.addEventListener('gesturestart', e => { e.preventDefault(); from = zoom; });
+  renderer.domElement.addEventListener('gesturechange', e => { e.preventDefault(); zoom = clamp(from / e.scale, 0.55, 1.9); });
+}
+$('camSpeed').value = camSpeed;
+$('camSpeed').addEventListener('input', () => {
+  camSpeed = +$('camSpeed').value;
+  try { localStorage.setItem('holy-land-camera', camSpeed); } catch (e) { /* private window */ }
+});
 addEventListener('contextmenu', e => e.preventDefault());
 
 function wearMask(on) {
@@ -285,8 +324,13 @@ function updatePlayer(dt) {
   if (keys.KeyS || keys.ArrowDown) dir.sub(fwd);
   if (keys.KeyD || (duel && keys.ArrowRight)) dir.add(right);
   if (keys.KeyA || (duel && keys.ArrowLeft)) dir.sub(right);
+  if (GPS.auto && !dir.lengthSq()) {   // walking by itself, until you do something else
+    if (duel || keys.KeyK || mouseBlock || wantAttack) GPS.stop('You stop');
+    else dir.add(GPS.steer() || fwd);
+  }
   p.heading = dir.lengthSq() ? dir.clone().normalize() : null;
-  const blocking = keys.KeyK || mouseBlock;
+  if (wantAttack) guardUntil = 0;
+  const blocking = keys.KeyK || mouseBlock || performance.now() < guardUntil;
   p.blockAge += dt;
 
   if (p.state === 'dead') { p.t += dt; return; }
@@ -455,9 +499,11 @@ function drawMaps() {
     const k = far > max ? max / far : 1;
     storyMark(g, mini.width / 2 + dx * k, mini.height / 2 + dy * k, 12);
   }
+  GPS.drawMap(g, (x, z) => { const [u, w] = toMap(x, z); return [mini.width / 2 + (u - px) * s, mini.height / 2 + (w - py) * s]; }, 4, mini.width);
   marker(g, mini.width / 2, mini.height / 2, 11, heading);
 
   full.style.display = mapOpen ? 'block' : 'none';
+  $('mapBar').style.display = mapOpen ? 'flex' : 'none';
   $('msg').style.visibility = mapOpen ? 'hidden' : 'visible';
   mini.style.visibility = mapOpen || Homes.inside ? 'hidden' : 'visible';
   if (!mapOpen) return;
@@ -488,6 +534,7 @@ function drawMaps() {
   if (Shop.hasMount && !Shop.mounted) label(m, 'Horse', ...on(Shop.horse.root.position.x, Shop.horse.root.position.z), 17);
   if (story) storyMark(m, ...on(...story), 19);
   for (const at of Net.positions()) friend(m, ...on(at.x, at.z), 12);
+  GPS.drawMap(m, on, 6);
   marker(m, ...on(p.x, p.z), 18, heading);
   label(m, v.title, full.width / 2, full.height - 20, 28);
   label(m, mapOpen === 1 ? 'M: surroundings' : 'M: close', 100, 34, 20);
@@ -537,6 +584,7 @@ function step(dt) {
     Story.update(dt);
     wantAttack = wantDodge = false;
   }
+  if (running) GPS.update(dt);
   if (!mapOpen) {
     const fight = duel && player.state !== 'dead' && foe.state !== 'dead'
       ? player.model.root.position.clone().lerp(foe.model.root.position, 0.5) : null;
@@ -568,12 +616,13 @@ function step(dt) {
     look = a.clone().lerp(b, 0.55).setY(a.y + 1.15);
     yaw = Math.atan2(fwd.x, fwd.z);
   } else {
-    if (player.heading && !dragging) {      // the camera swings round behind you as you walk
+    if (player.heading && !dragging && performance.now() - swipedAt > 1500) {      // the camera swings round behind you as you walk
       const h = Math.atan2(player.heading.x, player.heading.z), diff = Math.atan2(Math.sin(h - yaw), Math.cos(h - yaw));
-      if (Math.abs(diff) < 2.2) yaw += diff * Math.min(1, 0.9 * dt);
+      if (GPS.auto) yaw += diff * Math.min(1, 2.2 * dt);
+      else if (Math.abs(diff) < 2.2) yaw += diff * Math.min(1, 0.9 * dt);
     }
     const fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
-    want = a.clone().addScaledVector(fwd, tall ? -7.5 : -5.6).setY(a.y + 3.4);
+    want = a.clone().addScaledVector(fwd, (tall ? -7.5 : -5.6) * zoom).setY(a.y + Math.max(1.4, 3.4 * zoom + tilt));
     want.y = Math.max(want.y, height(want.x, want.z) + 1.6);
     look = a.clone().addScaledVector(fwd, 3);
     look.y = height(look.x, look.z) * 0.5 + a.y * 0.5 + 1.7;
@@ -609,6 +658,7 @@ function step(dt) {
   Homes.update();
   Quests.draw(dt);
   Story.draw();
+  GPS.draw();
   Sound.update(dt);
   Net.update(dt);
   drawMaps();
@@ -620,6 +670,7 @@ function frame(now) {
   last = now;
   step(dt);
   sky.position.copy(camera.position);
+  for (const r of ridges) r.position.set(camera.position.x, 0, camera.position.z);
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
