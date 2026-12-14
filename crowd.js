@@ -23,8 +23,8 @@ function part(list) {   // [geometry, colour, x, y, z] pieces joined into one me
 }
 const pick = list => list[Math.floor(rand(0, list.length))];
 const limb = (a, b, h) => cyl(a, b, h, 8);
-const tube = (a, b, h) => new THREE.CylinderGeometry(a, b, h, 12, 1, true);
-const cap = r => new THREE.SphereGeometry(r, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+const tube = (a, b, h) => cylinderG(a, b, h, 12, 1, true);
+const cap = r => sphereG(r, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2);
 const bent = (points, a, b) => taper(points, a, b, 6, 8);
 
 const FAITHS = ['christian', 'muslim', 'jewish'];
@@ -36,8 +36,8 @@ function civilianHead(head, faith) {   // nobody goes shopping in a helmet
   return head;
 }
 function headPieces(head, cloth, hair) {
-  const wrap = (y, h, from = 0.4, sweep = 1.2) => new THREE.CylinderGeometry(0.147, 0.23, h, 12, 1, true, Math.PI * from, Math.PI * sweep).translate(0, y, -0.01);
-  const ring = (r, tube) => new THREE.TorusGeometry(r, tube, 8, 18).rotateX(Math.PI / 2);
+  const wrap = (y, h, from = 0.4, sweep = 1.2) => cylinderG(0.147, 0.23, h, 12, 1, true, Math.PI * from, Math.PI * sweep).translate(0, y, -0.01);
+  const ring = (r, tube) => torusG(r, tube, 8, 18).rotateX(Math.PI / 2);
   const locks = [cap(0.145), hair, 0, 1.73, -0.01];
   switch (head) {
     case 'turban': return [[cap(0.15), cloth, 0, 1.75, 0], [ring(0.135, 0.048), cloth, 0, 1.775, 0], [ring(0.1, 0.04), cloth, 0, 1.82, 0]];
@@ -98,11 +98,11 @@ function makePerson(role, faith) {
       [bent([[0, 1.65, 0.137], [s * 0.03, 1.643, 0.132], [s * 0.052, 1.622, 0.116]], 0.01, 0.003), hair]);
   }
   if (guard) {
-    body.push([cap(0.152), 0x9aa0a8, 0, 1.73, 0], [new THREE.CylinderGeometry(0.145, 0.22, 0.24, 12, 1, true, Math.PI * 0.4, Math.PI * 1.2), 0x8a9098, 0, 1.6, 0]);
+    body.push([cap(0.152), 0x9aa0a8, 0, 1.73, 0], [cylinderG(0.145, 0.22, 0.24, 12, 1, true, Math.PI * 0.4, Math.PI * 1.2), 0x8a9098, 0, 1.6, 0]);
     body.push([box(0.06, 0.26, 0.02), 0xb02a20, 0, 1.24, 0.205], [box(0.18, 0.06, 0.022), 0xb02a20, 0, 1.29, 0.205]);
     body.push([box(0.04, 0.55, 0.07), 0x3a2414, 0.24, 0.72, -0.02]);
   } else if (head === 'monk') {
-    body.push([cap(0.15), hair, 0, 1.72, -0.012], [new THREE.CylinderGeometry(0.15, 0.24, 0.26, 12, 1, true, Math.PI * 0.45, Math.PI * 1.1), robe, 0, 1.55, -0.02]);
+    body.push([cap(0.15), hair, 0, 1.72, -0.012], [cylinderG(0.15, 0.24, 0.26, 12, 1, true, Math.PI * 0.45, Math.PI * 1.1), robe, 0, 1.55, -0.02]);
     body.push([box(0.035, 0.15, 0.02), 0x8a6a40, 0, 1.3, 0.205], [box(0.1, 0.035, 0.02), 0x8a6a40, 0, 1.33, 0.205]);
   } else {
     body.push(...headPieces(head, cloth, hair));
@@ -113,6 +113,15 @@ function makePerson(role, faith) {
   if (role === 'merchant') body.push([tube(0.222, 0.34, 0.8), PAINTS[Math.floor(rand(0, PAINTS.length))], 0, 0.94, -0.012], [box(0.14, 0.17, 0.09), 0x4a3018, 0.2, 0.9, 0.12]);
   else if (outfit === 'robe' && role !== 'pilgrim' && !guard && head !== 'monk') body.push([box(0.03, 0.46, 0.02), trim, 0, 1.22, 0.208]);
   if (role === 'pilgrim') body.push([box(0.2, 0.22, 0.12), 0x5a3a20, 0.22, 0.95, 0.05]);
+  if (HD) {
+    for (const s of [-1, 1]) body.push(
+      [ball(0.0035, 6), 0xffffff, s * 0.045 + 0.004, 1.714, 0.1385],
+      [ball(0.005, 6), 0x3a2016, s * 0.01, 1.657, 0.152],
+      [bent([[s * 0.024, 1.718, 0.124], [s * 0.046, 1.727, 0.132], [s * 0.068, 1.717, 0.12]], 0.003, 0.003), 0x1a0f08]);
+    body.push([torusG(0.098, 0.014, 8, 20).rotateX(Math.PI / 2), trim, 0, 1.485, 0]);                                     // collar
+    body.push([torusG(0.19 + length * 0.17, 0.012, 6, 32).rotateX(Math.PI / 2).scale(wide, 1, 0.86), trim, 0, hem + 0.015, 0]);   // hem band
+    body.push([box(0.1, 0.11, 0.06), 0x5a3a20, -0.15 * wide, 0.9, 0.15], [box(0.11, 0.04, 0.066), 0x3a2414, -0.15 * wide, 0.945, 0.15], [ball(0.011, 6), 0xc9a45c, -0.15 * wide, 0.93, 0.186]);
+  }
   const root = new THREE.Group(), frame = new THREE.Group();
   root.add(frame);
   frame.add(part(body));
@@ -128,13 +137,16 @@ function makePerson(role, faith) {
     [bent([[0, 0, 0], [0, -0.4, 0.015], [0, -0.82, 0]], 0.085, 0.048), hose],
     [bent([[0, -0.66, 0], [0, -0.86, 0]], 0.062, 0.062), 0x3a2414],
     [bent([[0, -0.868, -0.02], [0, -0.878, 0.07], [0, -0.884, 0.15]], 0.06, 0.042), 0x3a2414],
-    [ball(0.06, 8), 0x3a2414, 0, -0.868, -0.02], [ball(0.042, 8), 0x3a2414, 0, -0.884, 0.15]]));
+    [ball(0.06, 8), 0x3a2414, 0, -0.868, -0.02], [ball(0.042, 8), 0x3a2414, 0, -0.884, 0.15],
+    ...(HD ? [-0.7, -0.76].map(y => [torusG(0.064, 0.007, 6, 16).rotateX(Math.PI / 2), 0x6a4a2a, 0, y, 0]) : [])]));
   const sleeve = guard ? 0x8a9098 : robe;
   const arms = [-1, 1].map(s => jointed(0.245 * s * wide, 1.42, [
     [ball(0.082, 10), sleeve, -0.01 * s, -0.01, 0],
     [bent([[0, 0, 0], [0.018 * s, -0.28, -0.02], [0.012 * s, -0.5, 0.03]], 0.078, 0.052), sleeve],
     [ball(0.04, 8).scale(0.8, 1.2, 1), skin, 0.012 * s, -0.56, 0.042],
-    [bent([[-0.008 * s, -0.535, 0.055], [-0.022 * s, -0.575, 0.075]], 0.016, 0.01), skin]]));
+    [bent([[-0.008 * s, -0.535, 0.055], [-0.022 * s, -0.575, 0.075]], 0.016, 0.01), skin],
+    ...(HD ? [-1, 0, 1].map(i => [bent([[0.012 * s + i * 0.018, -0.575, 0.045], [0.012 * s + i * 0.018, -0.615, 0.062], [0.012 * s + i * 0.018, -0.628, 0.042]], 0.0095, 0.006), skin]) : []),
+    ...(HD ? [[torusG(0.055, 0.008, 6, 16).rotateX(Math.PI / 2), 0x3a2414, 0.014 * s, -0.49, 0.028]] : [])]));
 
   let carry = null, staff = null;
   if (role === 'pilgrim') {   // the staff is held in the hand and plants with each step
@@ -251,11 +263,20 @@ function makeCamel(resting) {
     ...[-0.45, -0.22, 0, 0.22, 0.45].flatMap(z => [-0.6, 0.6].map(x => [ball(0.032, 6).scale(0.8, 2, 0.8), 0xd8b050, x, 1.81, z - 0.08])),
     [ball(0.28, 14).scale(0.75, 0.95, 1.35), 0xb59a6a, -0.72, 1.86, -0.1],
     [ball(0.28, 14).scale(0.75, 0.95, 1.35), 0x8a6a42, 0.72, 1.86, -0.1],
-    ...[-0.3, 0.1].flatMap(z => [-0.72, 0.72].map(x => [new THREE.TorusGeometry(0.235, 0.018, 6, 18).scale(0.8, 1.02, 1), 0x4a3322, x, 1.86, z])),
+    ...[-0.3, 0.1].flatMap(z => [-0.72, 0.72].map(x => [torusG(0.235, 0.018, 6, 18).scale(0.8, 1.02, 1), 0x4a3322, x, 1.86, z])),
     [ball(0.3, 14).scale(1.05, 0.62, 1.05), pick([0xd8c49a, 0xa8432f, 0x6f7a3a]), 0, 2.64, -0.08],
     [limb(0.17, 0.17, 1.0).rotateZ(Math.PI / 2), 0xd8ccb0, 0, 2.5, -0.5],
-    [new THREE.TorusGeometry(0.175, 0.018, 6, 16).rotateY(Math.PI / 2), 0x4a3322, -0.3, 2.5, -0.5],
-    [new THREE.TorusGeometry(0.175, 0.018, 6, 16).rotateY(Math.PI / 2), 0x4a3322, 0.3, 2.5, -0.5],
+    [torusG(0.175, 0.018, 6, 16).rotateY(Math.PI / 2), 0x4a3322, -0.3, 2.5, -0.5],
+    [torusG(0.175, 0.018, 6, 16).rotateY(Math.PI / 2), 0x4a3322, 0.3, 2.5, -0.5],
+  ]));
+  if (HD) frame.add(part([
+    ...Array.from({ length: 70 }, (_, i) => {   // shaggy tufts over the hump and chest
+      const front = i > 44, a = i * 2.4, r = 0.06 + (i % 9) * 0.028;
+      return [coneG(0.03, 0.11, 5).rotateX(front ? 2.6 : -0.5), i % 3 ? HIDE2 : HIDE,
+        Math.sin(a) * r, front ? 1.35 + (i % 5) * 0.07 : 2.46 - r * 0.6, front ? 0.9 - (i % 4) * 0.04 : -0.08 + Math.cos(a) * r * 1.5];
+    }),
+    ...[-0.55, -0.35, -0.15, 0.05, 0.25, 0.42].flatMap(z => [-0.62, 0.62].map(x => [coneG(0.028, 0.13, 8).rotateX(Math.PI), 0x9b3224, x, 1.72, z - 0.08])),
+    [torusG(0.55, 0.02, 6, 36).rotateX(Math.PI / 2).scale(1.02, 1, 1.3), 0x4a3322, 0, 1.62, 0.02],
   ]));
   // the long neck and head move on their own
   const neck = new THREE.Group();
@@ -267,16 +288,18 @@ function makeCamel(resting) {
     [ball(0.082, 14).scale(1.05, 0.9, 0.9), HIDE2, 0, 0.81, 1.24],
     [taper([[-0.06, 0.765, 1.2], [0, 0.752, 1.27], [0.06, 0.765, 1.2]], 0.022, 0.022, 8, 8), 0x8a6238],
     ...[-1, 1].flatMap(s => [
-      [new THREE.ConeGeometry(0.045, 0.15, 10).rotateZ(-0.45 * s), HIDE2, 0.125 * s, 1.05, 0.76],
+      [coneG(0.045, 0.15, 10).rotateZ(-0.45 * s), HIDE2, 0.125 * s, 1.05, 0.76],
       [ball(0.04, 8).scale(0.7, 0.8, 1), HIDE, 0.125 * s, 0.945, 0.91],
       [ball(0.024, 8), 0x1c120a, 0.146 * s, 0.933, 0.925],
       [taper([[0.13 * s, 0.965, 0.89], [0.16 * s, 0.975, 0.93], [0.14 * s, 0.955, 0.97]], 0.012, 0.008, 6, 6), HIDE2],
       [ball(0.018, 6), 0x3a2414, 0.042 * s, 0.84, 1.3],
       [taper([[0.13 * s, 0.86, 1.08], [0.19 * s, 0.6, 0.85], [0.16 * s, 0.35, 0.6]], 0.012, 0.012, 8, 6), 0x8c2f24],
     ]),
-    [new THREE.TorusGeometry(0.108, 0.016, 8, 20), 0x8c2f24, 0, 0.83, 1.12],
-    [new THREE.TorusGeometry(0.155, 0.014, 8, 20).scale(0.9, 1, 1), 0x8c2f24, 0, 0.9, 0.9],
+    [torusG(0.108, 0.016, 8, 20), 0x8c2f24, 0, 0.83, 1.12],
+    [torusG(0.155, 0.014, 8, 20).scale(0.9, 1, 1), 0x8c2f24, 0, 0.9, 0.9],
     [ball(0.035, 8).scale(1, 1.8, 1), 0xd8b050, 0, 0.66, 1.1],
+    ...(HD ? [-1, 1].flatMap(s => Array.from({ length: 4 }, (_, i) => [bent([[0.15 * s, 0.958, 0.9 + i * 0.016], [0.185 * s, 0.956, 0.906 + i * 0.018]], 0.0035, 0.001), 0x1c120a])) : []),
+    ...(HD ? Array.from({ length: 16 }, (_, i) => [coneG(0.028, 0.12, 5).rotateX(-2.4), HIDE2, (i % 2 ? 0.03 : -0.03), -0.17 + (i / 16) * 0.55, 0.24 + i * 0.03]) : []),
   ]));
   frame.add(neck);
   const legs = [];
