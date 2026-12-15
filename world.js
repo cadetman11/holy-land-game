@@ -236,34 +236,99 @@ const furniture = [];   // meshes of things inside houses
 const scenery = [];     // meshes of everything else built, to be left out when far off
 let furnishing = false;
 let lift = 0;   // how high the ground stands under whatever is being built
+/* Each patch keeps its vertices in compact typed chunks; finishGeometry() joins them into one indexed
+   mesh per material. Plain arrays of numbers took more memory than the browser gives the page in HD. */
+class GrowF {
+  constructor() { this.parts = []; this.buf = null; this.at = 0; this.n = 0; this.next = 0; }
+  ensure(k) {
+    if (!this.buf || this.at + k > this.buf.length) {
+      if (this.buf) this.parts.push(this.buf.subarray(0, this.at));
+      let size = Math.max(1024, this.next || 0);
+      while (size < k) size *= 2;
+      this.buf = new Float32Array(size);
+      this.at = 0;
+      this.next = Math.min(65536, size * 2);
+    }
+    return this.buf;
+  }
+  finish() {
+    const out = new Float32Array(this.n);
+    let off = 0;
+    for (const part of this.parts) { out.set(part, off); off += part.length; }
+    if (this.at) out.set(this.buf.subarray(0, this.at), off);
+    this.parts = []; this.buf = null;
+    return out;
+  }
+}
+class GrowI {
+  constructor() { this.parts = []; this.buf = null; this.at = 0; this.n = 0; this.next = 0; }
+  ensure(k) {
+    if (!this.buf || this.at + k > this.buf.length) {
+      if (this.buf) this.parts.push(this.buf.subarray(0, this.at));
+      let size = Math.max(1024, this.next || 0);
+      while (size < k) size *= 2;
+      this.buf = new Uint32Array(size);
+      this.at = 0;
+      this.next = Math.min(65536, size * 2);
+    }
+    return this.buf;
+  }
+  finish() {
+    const out = new Uint32Array(this.n);
+    let off = 0;
+    for (const part of this.parts) { out.set(part, off); off += part.length; }
+    if (this.at) out.set(this.buf.subarray(0, this.at), off);
+    this.parts = []; this.buf = null;
+    return out;
+  }
+}
 function add(kind, geo, x, y, z, color = 0xffffff, ry = 0) {
-  const g = geo.index ? geo.toNonIndexed() : geo;
-  if (ry) g.rotateY(ry);
-  g.translate(x, y + lift, z);
+  const p = geo.attributes.position, n = geo.attributes.normal, pa = p.array, na = n.array, count = p.count;
+  const cos = ry ? Math.cos(ry) : 1, sin = ry ? Math.sin(ry) : 0;
+  let loX = Infinity, hiX = -Infinity, loZ = Infinity, hiZ = -Infinity;
+  for (let i = 0; i < pa.length; i += 3) {
+    const ox = pa[i], oz = pa[i + 2];
+    const wx = (ry ? cos * ox + sin * oz : ox) + x, wz = (ry ? -sin * ox + cos * oz : oz) + z;
+    if (wx < loX) loX = wx; if (wx > hiX) hiX = wx;
+    if (wz < loZ) loZ = wz; if (wz > hiZ) hiZ = wz;
+  }
   // one mesh per material per patch of land, so what is behind you is not drawn
-  g.computeBoundingBox();
-  const bb = g.boundingBox, size = furnishing ? 24 : TILE, tile = Math.floor((bb.min.x + bb.max.x) / 2 / size) + ',' + Math.floor((bb.min.z + bb.max.z) / 2 / size);
+  const size = furnishing ? 24 : TILE, tile = Math.floor((loX + hiX) / 2 / size) + ',' + Math.floor((loZ + hiZ) / 2 / size);
   const key = kind + '|' + tile + (furnishing ? '|in' : '');
-  const b = bins[key] || (bins[key] = { kind, indoor: furnishing, pos: [], nor: [], uv: [], col: [] });
-  const p = g.attributes.position, n = g.attributes.normal, s = KINDS[kind].scale || 1, c = linear(color);
-  for (let i = 0; i < p.count; i++) {
-    const px = p.getX(i), py = p.getY(i), pz = p.getZ(i), nx = n.getX(i), ny = n.getY(i), nz = n.getZ(i);
-    b.pos.push(px, py, pz);
-    b.nor.push(nx, ny, nz);
-    if (Math.abs(ny) > 0.7) b.uv.push(px / s, pz / s);
-    else b.uv.push((Math.abs(nx) > Math.abs(nz) ? pz : px) / s, py / s);
+  const b = bins[key] || (bins[key] = { kind, indoor: furnishing, pos: new GrowF(), nor: new GrowF(), uv: new GrowF(), col: new GrowF(), idx: new GrowI(), count: 0 });
+  const base = b.count; b.count += count;
+  const s = KINDS[kind].scale || 1, c = linear(color), liftY = y + lift;
+  const v3 = count * 3, v2 = count * 2;
+  const P = b.pos.ensure(v3), N = b.nor.ensure(v3), U = b.uv.ensure(v2), C = b.col.ensure(v3);
+  let pi = b.pos.at, ni = b.nor.at, ui = b.uv.at, ci = b.col.at;
+  for (let i = 0; i < pa.length; i += 3) {
+    const ox = pa[i], oy = pa[i + 1], oz = pa[i + 2];
+    const px = (ry ? cos * ox + sin * oz : ox) + x, py = oy + liftY, pz = (ry ? -sin * ox + cos * oz : oz) + z;
+    let nx = na[i], ny = na[i + 1], nz = na[i + 2];
+    if (ry) { const tx = cos * nx + sin * nz; nz = -sin * nx + cos * nz; nx = tx; }
+    P[pi++] = px; P[pi++] = py; P[pi++] = pz;
+    N[ni++] = nx; N[ni++] = ny; N[ni++] = nz;
+    if (Math.abs(ny) > 0.7) { U[ui++] = px / s; U[ui++] = pz / s; }
+    else { U[ui++] = (Math.abs(nx) > Math.abs(nz) ? pz : px) / s; U[ui++] = py / s; }
     // a little darkening where walls meet the street
     const shade = Math.abs(ny) > 0.7 ? 1 : 0.72 + 0.28 * clamp((py - lift) / 2.2, 0, 1);
-    b.col.push(c.r * shade, c.g * shade, c.b * shade);
+    C[ci++] = c.r * shade; C[ci++] = c.g * shade; C[ci++] = c.b * shade;
   }
+  b.pos.at = pi; b.pos.n += v3; b.nor.at = ni; b.nor.n += v3; b.uv.at = ui; b.uv.n += v2; b.col.at = ci; b.col.n += v3;
+  const icount = geo.index ? geo.index.count : count, I = b.idx.ensure(icount);
+  let ii = b.idx.at;
+  if (geo.index) { const ia = geo.index.array; for (let k = 0; k < icount; k++) I[ii++] = base + ia[k]; }
+  else for (let k = 0; k < count; k++) I[ii++] = base + k;
+  b.idx.at = ii; b.idx.n += icount;
 }
 function finishGeometry() {
   for (const key in bins) {
     const b = bins[key], kind = b.kind, k = KINDS[kind], g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(b.nor, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(b.col, 3));
+    g.setAttribute('position', new THREE.BufferAttribute(b.pos.finish(), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(b.nor.finish(), 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(b.uv.finish(), 2));
+    g.setAttribute('color', new THREE.BufferAttribute(b.col.finish(), 3));
+    g.setIndex(new THREE.BufferAttribute(b.idx.finish(), 1));
     const opts = { vertexColors: true, roughness: k.rough, metalness: k.metal || 0, envMapIntensity: k.metal ? 1 : 0.25 };
     if (k.map) { opts.map = TEX[k.map]; opts.bumpMap = TEX[k.map]; opts.bumpScale = 0.04; }
     const m = new THREE.Mesh(g, k.material || (k.material = new THREE.MeshStandardMaterial(opts)));
@@ -690,7 +755,7 @@ function houseDetail(x, z, w, d, h, kind, color, doors) {
     add('cloth', box(1.2, 0.1, 0.05), rx, h - 0.35, z + d / 2 + 0.07, rugs[Math.floor(hr(0, 5))]);
     for (let k = -0.55; k <= 0.56; k += 0.11) add('cloth', box(0.03, 0.14, 0.02), rx + k, h - 0.64, z + d / 2 + 0.05, 0xe4d6b4);
   }
-  for (let i = 0; i < 9; i++) {   // odd stones standing a little proud of the wall
+  for (let i = 0; i < 5; i++) {   // odd stones standing a little proud of the wall
     const front = hr() < 0.5, side = hr() < 0.5 ? -1 : 1, span = front ? w : d;
     const at = side * hr(0.36, 0.45) * span, y = hr(0.3, h - 0.5), face = hr() < 0.5 ? -1 : 1;
     add('stone', box(front ? hr(0.35, 0.7) : 0.06, hr(0.18, 0.3), front ? 0.06 : hr(0.35, 0.7)),
@@ -698,7 +763,7 @@ function houseDetail(x, z, w, d, h, kind, color, doors) {
   }
   if (hr() < 0.22) {   // a vine climbing one corner
     const sx = hr() < 0.5 ? -1 : 1, top = hr(1.8, h);
-    for (let i = 0; i < 70; i++) {
+    for (let i = 0; i < 28; i++) {
       const y = hr(0, top);
       add('plain', new THREE.IcosahedronGeometry(hr(0.06, 0.13), 0), x + sx * (w / 2 - hr(0, 0.25 + (1 - y / h) * 0.7)), y, z + d / 2 + 0.06, hr() < 0.5 ? 0x4f7a2c : 0x6a8a36);
     }
@@ -932,11 +997,11 @@ function palm(x, z) {
   solid(x, z, 0.5, 0.5, h);
   if (HD) {
     for (let i = 1; i < 16; i++) add('wood', torusG(0.21 - i * 0.003, 0.035, 5, 12).rotateX(Math.PI / 2), x + (i * 9 / 16) ** 2 * lean, h * i / 16, z, 0x6f5030);   // old leaf scars
-    for (let i = 0; i < 5; i++) {   // bunches of dates
+    for (let i = 0; i < 3; i++) {   // bunches of dates
       const t = i * 1.26;
-      for (let n = 0; n < 16; n++) add('plain', pebble(0.07).scale(1, 1.35, 1), tx + Math.cos(t) * 0.32 + hr(-0.11, 0.11), h - 0.32 - hr(0, 0.42), z + Math.sin(t) * 0.32 + hr(-0.11, 0.11), n % 3 ? 0xb8641c : 0xd89a2c);
+      for (let n = 0; n < 10; n++) add('plain', pebble(0.07).scale(1, 1.35, 1), tx + Math.cos(t) * 0.32 + hr(-0.11, 0.11), h - 0.32 - hr(0, 0.42), z + Math.sin(t) * 0.32 + hr(-0.11, 0.11), n % 3 ? 0xb8641c : 0xd89a2c);
     }
-    for (let i = 0; i < 9; i++) for (let j = 1; j < 9; j++) for (const side of [-1, 1]) {   // leaflets along each frond
+    for (let i = 0; i < 9; i++) for (let j = 1; j < 7; j++) for (const side of [-1, 1]) {   // leaflets along each frond
       const leaf = coneG(0.075, 0.75 - j * 0.04, 4);
       leaf.scale(1, 1, 0.15); leaf.rotateX(Math.PI / 2); leaf.translate(0, 0, 0.36 - j * 0.015); leaf.rotateY(side * 1.05);
       leaf.translate(side * 0.04, 0.34 - (j / 3.2) ** 2 * 0.16, 0.3 + j * 0.27);
@@ -951,7 +1016,7 @@ function olive(x, z, size) {
     // (the seeded numbers are drawn in this order in both versions)
     const r = srand(0.7, 1.1) * s, cx = x + srand(-0.7, 0.7) * s, cy = y + srand(1.6, 2.3) * s, cz = z + srand(-0.7, 0.7) * s;
     add('plain', new THREE.IcosahedronGeometry(HD ? r * 0.86 : r, 1).scale(1, 0.7, 1), cx, cy, cz, i % 2 ? 0x74835a : 0x5f7048);
-    if (HD) for (let n = 0; n < 34; n++) {   // leaves all over the clump
+    if (HD) for (let n = 0; n < 12; n++) {   // leaves all over the clump
       const up = hr(-0.55, 1), round = Math.sqrt(1 - up * up), t = hr(0, 6.283), out = r * hr(0.9, 1.08);
       const leaf = new THREE.TetrahedronGeometry(0.15 * s);
       leaf.scale(1.5, 0.35, 0.8); leaf.rotateZ(hr(-0.9, 0.9)); leaf.rotateY(hr(0, 6.283));
@@ -964,7 +1029,7 @@ function olive(x, z, size) {
       limb.translate(0, 0.55 * s, 0); limb.rotateZ(0.75); limb.rotateY(i * 2.1 + hr(0, 1));
       add('wood', limb, x, y + 1.2 * s, z, 0x6a5238);
     }
-    for (let i = 0; i < 22; i++) {   // sprigs that break up the outline
+    for (let i = 0; i < 8; i++) {   // sprigs that break up the outline
       const t = hr(0, 6.283), r = hr(0.6, 1.35) * s;
       add('plain', new THREE.IcosahedronGeometry(hr(0.16, 0.34) * s, 0).scale(1, 0.6, 1), x + Math.cos(t) * r, y + hr(1.45, 2.65) * s, z + Math.sin(t) * r, [0x74835a, 0x5f7048, 0x879468, 0x55663c][i % 4]);
     }
@@ -989,19 +1054,19 @@ function buildCountry() {
   for (let i = 0; i < 110; i++) { const x = srand(115, 210), z = srand(-85, 55); if (clearOf(x, z) && Math.hypot(x - OLIVET.x, z - OLIVET.z) > 17) olive(x, z); }
   for (const [x, z] of [[-95, 19], [-97, 4], [-106, 20], [-78, 8], [-54, -8], [-70, -15], [24, -28], [26, 22], [28, 44], [74, 24], [72, -28], [30, -30], [76, 44], [-28, -4], [-22, -10],
     [-221, -6], [-251, -8], [-219, 34], [-255, 62], [50, 108], [70, 94], [-46, 130]]) palm(x, z);
-  if (HD) for (let i = 0; i < 30000; i++) {   // grass, wild flowers and loose stones over the open country
+  if (HD) for (let i = 0; i < 4000; i++) {   // grass, wild flowers and loose stones over the open country
     const x = hr(-490, 490), z = hr(-490, 490);
     if (x > 330 && z > -120 && i % 9) continue;
     if (!clearOf(x, z)) continue;
     const y = height(x, z);
     if (i % 5 === 0) { for (let n = 0; n < 3; n++) add('grass', new THREE.DodecahedronGeometry(hr(0.05, 0.14)), x + hr(-0.7, 0.7), y + 0.04, z + hr(-0.7, 0.7), 0xb8a47c); continue; }
     const dry = [0x9a8f4a, 0xb0a05a, 0x7f8a42][i % 3];
-    for (let n = 0; n < 5; n++) {
+    for (let n = 0; n < 2; n++) {
       const tall = hr(0.22, 0.46), blade = coneG(0.04, tall, 4);
       blade.translate(0, tall / 2, 0); blade.rotateZ(hr(-0.45, 0.45)); blade.rotateX(hr(-0.45, 0.45));
       add('grass', blade, x + hr(-0.16, 0.16), y, z + hr(-0.16, 0.16), dry);
     }
-    if (i % 11 === 0) for (let n = 0; n < 6; n++) add('grass', pebble(0.06), x + hr(-0.6, 0.6), y + hr(0.16, 0.3), z + hr(-0.6, 0.6), [0xc0392b, 0xe8c547, 0xf0ead8, 0x8a6ac0][i % 4]);
+    if (i % 11 === 0) for (let n = 0; n < 3; n++) add('grass', pebble(0.06), x + hr(-0.6, 0.6), y + hr(0.16, 0.3), z + hr(-0.6, 0.6), [0xc0392b, 0xe8c547, 0xf0ead8, 0x8a6ac0][i % 4]);
   }
 }
 

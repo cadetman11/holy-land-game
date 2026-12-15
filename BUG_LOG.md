@@ -641,3 +641,13 @@ Audio decoding was checked directly; speakers were not listened to.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
 - Job payouts and race lengths are tuned for a few-minute trip by camel; tune them if you want shorter or longer jobs.
 - Push to GitHub was not done.
+
+## Pass 69 — Black screen in the Caravan Games app (crash while loading)
+
+**Reported:** "the screen goes all black after i start it up" and "it goes black mid loading screen" in the Caravan Games desktop app.
+
+**Found:** The window went black because the game's renderer process crashed, not because a frame was drawn black. Crash reports in `~/Library/Logs/DiagnosticReports` showed Electron Helper (Renderer) ending with `EXC_BREAKPOINT` about 6 s after each launch. A test of the downloaded copy in the same Electron version showed the real reason: `V8 javascript OOM` while `country.js` built the HD world. `add()` copied every small part into plain JS number arrays as unindexed vertices; the HD world reached 527,000 parts and 39.1 million vertices, about 3.4 GB of numbers, over the renderer's 4 GB heap limit. The loading screen stopped on "Building the towns and harbours" (the label stays while `country.js` runs) and the window turned black.
+
+**Fixed (`world.js`):** `add()` now writes vertex data into compact Float32/Uint32 chunks and keeps the original indexed geometry; `finishGeometry()` joins a patch into one indexed `BufferGeometry` per material. This removes the boxed number arrays that caused the heap OOM. HD-only decoration counts were also trimmed so the downloaded game loads in a sensible time: open-country grass 30,000 → 4,000 points with 2 blades, olive leaves 34 → 12 per clump and sprigs 22 → 8, palm dates and leaflets fewer, house wall stones 9 → 5 and vine leaves 70 → 28. None of the seeded layout or the web build changed. Earlier (`rays.js`, already on `main`): ray tracing starts off and disables itself if a ray frame is black or fails.
+
+**Checked:** Loaded the game locally in a copy of the Caravan Games Electron app with `?hd` (the same HD path the app uses). It passed the loading screen with no renderer crash, no console errors and 0 non-runnable shaders; the menu rendered over the city (canvas 2560×1536, 1,289 draw calls, 2.9 M triangles, 0 bad shaders), and the screenshot showed stone walls, paving and the camel behind the menu. Final renderer memory was 1.3 GB. The plain web build was also loaded and rendered the same menu correctly. The real Caravan Games window on your desktop was not viewed here; please open the app again and choose Play to confirm.
