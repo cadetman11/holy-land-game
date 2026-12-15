@@ -398,6 +398,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 41 next (story chapter 2: The Leper King).
 
+## Pass 41 — Story chapter 2: The Leper King
+
+**Played:** Used a test character set to chapter 2 and played all six steps: Brother Anselm's letter, the castellan at Belmont, the three-wave fight, the castellan's report, the pilgrim escort from Belmont to Jerusalem, and King Baldwin's question.
+
+**Checked:** Chapter card and goal text show correctly; the fight runs three waves (three Outlaws, three Outlaws, two Raiders) and shows “wave 1 of 3” to “wave 3 of 3”; the escort walks the road, the ambush at the third marker spawns three Raiders and shows “(ambush!)”, and the escort continues after they fall; King Baldwin's three answers work, choosing ransom sets `ransomed_officer`, adds 2 peace and gives his reply; the chapter pays +70 silver (90 → 160) and opens chapter 3, The Fever, at Tanners Street. The starter job timed out during the long story test, which is normal.
+
+**Open:** Pass 42 next (story chapter 3: The Fever).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
