@@ -156,7 +156,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (e.code === 'Escape') {
-    if (running && !Quests.talking && !mapOpen && $('online').style.display !== 'block' && $('invite').style.display !== 'block' && !(typeof Social !== 'undefined' && Social.chatOpen)) Buttons.menuMenu?.();
+    if (running && !Quests.talking && !mapOpen && !(typeof Festival !== 'undefined' && Festival.game) && $('online').style.display !== 'block' && $('invite').style.display !== 'block' && !(typeof Social !== 'undefined' && Social.chatOpen)) Buttons.menuMenu?.();
     return;
   }
   if (e.code === 'Tab' && running) { e.preventDefault(); Battle.nextTarget(); }

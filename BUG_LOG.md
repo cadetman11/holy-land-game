@@ -126,6 +126,17 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 11 next (festival herald and games by hand).
 
+## Pass 11 — Festival by hand
+
+**Played:** Real keys and mouse at the Baghdad festival: talked to the herald with F, read the four game cards and the live event card, played the treasure hunt (walked to the glow, F to dig), played the haggling game with three offers, started the sword contest.
+
+**Fixed:**
+- Escape during a festival game cleared the game but also opened the main menu, which paused the fight and left duel mode on. Escape now only cancels the game; the menu stays closed and duel mode clears.
+
+**Checked:** Herald panel and all game buttons; treasure +55 silver, title and Jewel of the Festival blade; haggling +60 silver, title and gold dye; sword contest starts with one foe and the duel HUD.
+
+**Open:** Pass 12 next (timed events, social, friends, save).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
