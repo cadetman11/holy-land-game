@@ -430,6 +430,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 45 next (story chapter 5: The Hospital at Night).
 
+## Pass 45 — Story chapter 5: The Hospital at Night
+
+**Played:** Set a test character to chapter 5 and played all six steps: Anselm's talk, four herbs on the Mount of Olives, the fight with the soldiers, the cart escort to the hospital, Anselm's one-jar choice, and the morning talk.
+
+**Checked:** The herb pickups count 1 of 4 to 4 of 4; the fight runs two waves (three Raiders, one Sergeant); the escort marker walks the cart to the hospital and the ambush clears; Anselm's three choices show, choosing the boy sets `boy_treated`, adds 2 peace and gives his reply; the morning talk completes the chapter, pays +80 silver (90 → 170) and opens The Night Road to Bethlehem.
+
+**Open:** Pass 46 next (story chapter 6: The Night Road to Bethlehem).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
