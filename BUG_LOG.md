@@ -271,6 +271,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 26 next (story opening).
 
+## Pass 26 — Story opening
+
+**Played:** Walked to the S marker and pressed F to begin The Bell and the Wall; clicked Continue, walked to Brother Anselm and pressed F; clicked through his three pages of talk, then read the new goal.
+
+**Checked:** The chapter card opens with Continue, Brother Anselm appears at the Holy Sepulchre with an F prompt, his dialogue pages advance to Farewell, the story starts on the character's faith, the goal moves from “Speak with Brother Anselm” to “Drive the robbers from the road” and the marker moves to the Jaffa road; Y shows the journal with Set it aside, Start over and Close.
+
+**Open:** Pass 27 next (story first fight or side systems).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
