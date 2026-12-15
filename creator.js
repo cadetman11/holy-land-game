@@ -56,28 +56,43 @@ const HOMELANDS = {
 };
 
 const SAVE_KEY = 'holy-land-character';
+const ORIGIN_KEYS = ['jerusalem', 'damascus', 'petra', 'baghdad', 'cairo', 'acre'];
+const ORIGIN_NAMES = { jerusalem: 'Jerusalem', damascus: 'Damascus', petra: 'Petra', baghdad: 'Baghdad', cairo: 'Cairo', acre: 'Acre' };
+const ORIGIN_BLURB = { jerusalem: 'Linen, white and gold, and the head cloth of the hill country.', damascus: 'Emerald brocade, gold thread and the Damascus blade.', petra: 'Rose-red cloth, curved blades and rings of gold.', baghdad: 'Ink blue, court gold and the great blade.', cairo: 'Pale Nile linen, teal and striped turbans.', acre: 'Sea-blue wool and merchant coats.' };
+const ORIGIN_LANDS = { jerusalem: { christian: 10, muslim: 0, jewish: 0 }, damascus: { christian: 10, muslim: 0, jewish: 0 }, petra: { christian: 10, muslim: 2, jewish: 0 },
+  baghdad: { christian: 10, muslim: 3, jewish: 3 }, cairo: { christian: 9, muslim: 1, jewish: 1 }, acre: { christian: 10, muslim: 0, jewish: 0 } };
+function inferOrigin(faith, land) {
+  if (faith === 'muslim') return ({ 1: 'cairo', 2: 'petra', 3: 'baghdad' })[land] || 'jerusalem';
+  if (faith === 'christian' && land === 9) return 'cairo';
+  if (faith === 'jewish' && land === 3) return 'baghdad';
+  return 'jerusalem';
+}
 function preset(faith, land, keep = {}) {
   const row = HOMELANDS[faith].lands[land];
   const [, skin, hair, head, cloth, outfit, tunic, shield, shieldColor, emblem, sword, beard] = row;
   const woman = !!keep.woman;
-  return { name: keep.name || '', faith, land, woman, skin, hair, beard, head: woman && ['hood', 'turban', 'cap', 'headcloth', 'felt'].includes(head) ? 'veil' : head,
+  return { name: keep.name || '', faith, land, origin: keep.origin || inferOrigin(faith, land), woman, skin, hair, beard, head: woman && ['hood', 'turban', 'cap', 'headcloth', 'felt'].includes(head) ? 'veil' : head,
     cloth, outfit, tunic, cape: keep.cape ?? -1, shield, shieldColor, emblem, sword, mask: !!keep.mask };
 }
 function loadChoice() {
   try {
     const c = JSON.parse(localStorage.getItem(SAVE_KEY));
-    if (c && HOMELANDS[c.faith]?.lands[c.land] && HEADS[c.head] && OUTFITS[c.outfit]) return { ...preset(c.faith, c.land, c), ...c };
+    if (c && HOMELANDS[c.faith]?.lands[c.land] && HEADS[c.head] && OUTFITS[c.outfit]) return { ...preset(c.faith, c.land, c), ...c, origin: c.origin || inferOrigin(c.faith, c.land) };
   } catch (e) { /* no saved character */ }
   return preset('christian', 0, { cape: 1 });
 }
 let choice = loadChoice();
 
-function heroLook(c = choice) {
+function heroRaw(c = choice) {
   const tunic = PAINTS[c.tunic];
   return Shop.dress({ woman: c.woman, skin: SKINS[c.skin], beard: HAIRS[c.hair], beardStyle: c.beard, head: c.head, cloth: PAINTS[c.cloth], outfit: c.outfit,
     tunic, armor: 0x8b9096, trousers: 0x5a3a2a, trim: c.tunic === 6 ? 0xe6ddc6 : 0xd8b050, sash: c.tunic === 1 ? 0x232124 : 0x8a2f24,
     cape: c.cape >= 0 ? PAINTS[c.cape] : null, shieldShape: c.shield, shield: PAINTS[c.shieldColor], shieldSize: 0.27, emblem: c.emblem, sword: c.sword,
     mask: !!c.mask && Quests.owns('mask') });
+}
+function heroLook(c = choice) {
+  const look = heroRaw(c);
+  return typeof Cosmetics !== 'undefined' ? Cosmetics.dress(look) : look;
 }
 /* Signed in, your knight goes by your account name. */
 const accountName = () => { try { return JSON.parse(localStorage.getItem('railmaps-account'))?.owner || ''; } catch (e) { return ''; } };
@@ -116,8 +131,15 @@ function chips(label, key, options, swatch) {
   return row;
 }
 function pickOption(key, value) {
-  if (key === 'faith') choice = preset(value, 0, choice);
-  else if (key === 'land') choice = preset(choice.faith, value, choice);
+  if (key === 'origin') {
+    const land = ORIGIN_LANDS[value]?.[choice.faith] ?? 0;
+    choice = preset(choice.faith, land, { ...choice, origin: value });
+    if (typeof Cosmetics !== 'undefined') Cosmetics.startKit(true);
+  } else if (key === 'faith') {
+    const land = ORIGIN_LANDS[choice.origin]?.[value] ?? 0;
+    choice = preset(value, land, { ...choice, origin: choice.origin });
+    if (typeof Cosmetics !== 'undefined') Cosmetics.startKit(true);
+  } else if (key === 'land') { choice = preset(choice.faith, value, choice); }
   else if (key === 'woman') choice = preset(choice.faith, choice.land, { ...choice, woman: value });
   else choice[key] = value;
   refreshPreview();
@@ -130,8 +152,10 @@ function drawForm() {
   box.textContent = '';
   const emblems = ['plain', ...FAITH_EMBLEMS[choice.faith], 'rings', 'stripes', ...(choice.faith === 'muslim' ? [] : ['star'])];
   box.append(
+    chips('Land of origin', 'origin', ORIGIN_KEYS.map(k => [k, ORIGIN_NAMES[k]])),
     chips('Faith', 'faith', entries(HOMELANDS).map(([k, v]) => [k, v.label])),
-    chips('Homeland', 'land', HOMELANDS[choice.faith].lands.map((l, i) => [i, l[0]])),
+    (() => { const note = document.createElement('p'); note.className = 'originNote'; note.textContent = `${ORIGIN_BLURB[choice.origin]} Faith and origin are about identity and style only. Every faith and origin is equal and respected; you can wear any unlocked line.`; return note; })(),
+    chips('Family heritage', 'land', HOMELANDS[choice.faith].lands.map((l, i) => [i, l[0]])),
     chips('Body', 'woman', [[false, 'Man'], [true, 'Woman']]),
     chips('Skin', 'skin', swatches(SKINS), SKINS),
     chips('Hair', 'hair', swatches(HAIRS), HAIRS),
@@ -164,6 +188,7 @@ function openCreator() {
 function closeCreator() {
   choice.name = $('name').value.trim().slice(0, 24);
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(choice)); } catch (e) { /* private window */ }
+  if (typeof Cosmetics !== 'undefined') Cosmetics.startKit(false);
   creating = false;
   fill.visible = false;
   document.body.classList.remove('creating');

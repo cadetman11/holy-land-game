@@ -300,7 +300,7 @@ const Homes = (() => {
           if (!Quests.spend(h.price)) return say('Not enough silver', 1.4);
           data().homes[h.id] = { paid: h.price, items: [], chest: [], stable: [] };
           if (!data().home) data().home = h.id;
-          Quests.save(); Sound.coin(); say(h.id.startsWith('apt') ? 'The apartment is yours' : 'The house is yours', 2.2); doorstep(h);
+          Quests.save(); Sound.buy(); if (typeof floatText === 'function') floatText(`${h.name} is yours!`, '#ffd76a'); say(h.id.startsWith('apt') ? 'The apartment is yours' : 'The house is yours', 2.2); doorstep(h);
         }]], 'house');
     }
     const buttons = [['Go inside', () => enter(h)]];
@@ -327,6 +327,7 @@ const Homes = (() => {
     if (data().home === h.id) data().home = Object.keys(data().homes)[0] || '';
     Quests.earn(worth);
     Sound.coin();
+    if (typeof floatText === 'function') floatText(`Sold for ${worth} silver`, '#ffd76a');
     say(`Sold for ${worth} silver`, 2.2);
   }
   function sleep() {
@@ -382,7 +383,8 @@ const Homes = (() => {
       if (full) return say('This room is full', 1.4);
       if (!Quests.spend(f.price)) return say('Not enough silver', 1.4);
       stock[k] = (stock[k] || 0) + 1;
-      Sound.coin();
+      Sound.buy();
+      if (typeof floatText === 'function') floatText(`${f.name}  -${f.price} silver`, '#ffd76a');
       placeAhead(k);
     }]);
     menu('Furnish your house', `It will be set down in front of you. Walk up to a piece and press F to turn it or put it away.\n\nYou carry ${Quests.state.silver} silver.`, buttons, 'chair');

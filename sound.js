@@ -1,12 +1,31 @@
 'use strict';
-/* All the sound of the world, made as it plays: footfalls on whatever is underfoot, hooves, steel, bowstrings,
-   water, wind and sail, fire, birds and beasts. There is no music and there are no recordings. */
+/* The sound of the world. Small real recordings (sounds/) play for coins, buying, footsteps and jobs done;
+   everything else is made as it plays: hooves, steel, bowstrings, water, wind and sail, fire, birds and beasts.
+   The recordings are quiet and credited in CREDITS.md. There is no music loop. */
 let audio, sfxBus;
 const Sound = (() => {
   const KEY = 'holy-land-audio';
   let prefs = { sound: true };
   try { prefs.sound = JSON.parse(localStorage.getItem(KEY))?.sound ?? true; } catch (e) { /* defaults */ }
-  let noise, soft, amb, room, lastStep = 0, lastHoof = 0, rose = 0;
+  let noise, soft, amb, room, lastStep = 0, lastHoof = 0, rose = 0, samplesAsked = false;
+  const samples = {};
+  const SAMPLE_FILES = { coin: 'sounds/coin.ogg', buy: 'sounds/buy.ogg', done: 'sounds/done.ogg', step1: 'sounds/step01.ogg', step2: 'sounds/step02.ogg', step3: 'sounds/step03.ogg' };
+  function loadSamples() {
+    if (samplesAsked || !audio || typeof fetch !== 'function') return; samplesAsked = true;
+    for (const [k, url] of Object.entries(SAMPLE_FILES)) {
+      fetch(url).then(r => { if (!r.ok) throw new Error('no sample'); return r.arrayBuffer(); })
+        .then(d => new Promise((res, rej) => audio.decodeAudioData(d, res, rej)))
+        .then(b => { samples[k] = b; }).catch(() => { /* recording missing: the made sound stands in */ });
+    }
+  }
+  function playSample(name, vol = 0.25, rate = 1) {
+    const b = samples[name];
+    if (!b || !audio || audio.state !== 'running' || !prefs.sound) return false;
+    const src = audio.createBufferSource(), g = audio.createGain();
+    src.buffer = b; src.playbackRate.value = rate; g.gain.value = Math.max(0, vol);
+    src.connect(g).connect(sfxBus); src.start();
+    return true;
+  }
   const wait = { bird: 2, beast: 4, bell: 20, fire: 0, wave: 1, creak: 3, gull: 4, cricket: 0 };
   const rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -44,6 +63,7 @@ const Sound = (() => {
       apply();
     }
     if (audio.state !== 'running' && !document.hidden) audio.resume();
+    loadSamples();
   }
   function bed(type, freq, q, buffer) {   // endless filtered noise: a crowd, the wind, water along the hull
     const src = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
@@ -55,7 +75,7 @@ const Sound = (() => {
     return { gain: g.gain, freq: f.frequency };
   }
   function apply() {
-    if (audio) sfxBus.gain.value = prefs.sound ? 0.9 : 0;
+    if (audio) sfxBus.gain.value = prefs.sound ? 0.72 : 0;
     const s = document.getElementById('soundToggle');
     if (s) s.textContent = 'Sound: ' + (prefs.sound ? 'on' : 'off');
     try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch (e) { /* private window */ }
@@ -115,6 +135,11 @@ const Sound = (() => {
     /* underfoot */
     step: on((ground = 'earth', weight = 1) => {
       const t = now(), v = 0.55 * weight * rnd(0.85, 1.15), f = rnd(0.9, 1.1);
+      if (ground !== 'water') {
+        const pick = ground === 'sand' ? ['step3', 'step2'] : ground === 'stone' || ground === 'wood' ? ['step1', 'step2'] : ['step1', 'step2', 'step3'];
+        const name = pick[Math.floor(Math.random() * pick.length)];
+        if (playSample(name, 0.2 * Math.min(1.5, weight) * (ground === 'grass' ? 0.7 : 1), rnd(0.9, 1.1) * (ground === 'wood' ? 1.12 : 1))) return;
+      }
       if (ground === 'stone') { thud(t, 120 * f, 0.09 * v, 0.07); rush(t, 0.05, 2300 * f, 1.4, 0.13 * v, { echo: true }); rush(t + 0.045, 0.04, 3400 * f, 2, 0.05 * v); }
       else if (ground === 'wood') { thud(t, 165 * f, 0.2 * v, 0.11); tone(t, 0.09, [[0, 310 * f], [0.09, 250 * f]], 0.05 * v, { type: 'triangle' }); rush(t, 0.04, 1500, 1, 0.07 * v); }
       else if (ground === 'sand') rush(t, 0.17, 3400 * f, 0.5, 0.075 * v, { to: 1300, attack: 0.04 });
@@ -160,9 +185,18 @@ const Sound = (() => {
     }),
 
     /* people and dealings */
-    coin: on(() => { const t = now(); for (let i = 0; i < 6; i++) ring(t + i * 0.045 + rnd(0, 0.02), rnd(2300, 3300), 0.028, 0.16, [1, 1.53, 2.31]); rush(t, 0.2, 6000, 1, 0.025); }),
+    coin: on(() => {
+      if (playSample('coin', 0.34, rnd(0.95, 1.08))) return;
+      const t = now(); for (let i = 0; i < 6; i++) ring(t + i * 0.045 + rnd(0, 0.02), rnd(2300, 3300), 0.028, 0.16, [1, 1.53, 2.31]); rush(t, 0.2, 6000, 1, 0.025);
+    }),
+    buy: on(() => { if (!playSample('buy', 0.22, 1.28)) voices.coin(); }),
     accept: on(() => { const t = now(); thud(t, 240, 0.14, 0.09); thud(t + 0.12, 320, 0.14, 0.09); ring(t + 0.12, 660, 0.03, 0.7, [1, 2, 3.01]); }),
-    fanfare: on(() => { horn(now(), 1, [[0, 196], [0.18, 220], [0.5, 220], [0.58, 294], [1.5, 294]], 1.6, 0.17); }),
+    fanfare: on((done = true) => {
+      if (done && playSample('done', 0.32)) { horn(now(), 1, [[0, 196], [0.18, 220], [0.5, 220], [0.58, 294], [1.5, 294]], 1.6, 0.055); return; }
+      horn(now(), 1, [[0, 196], [0.18, 220], [0.5, 220], [0.58, 294], [1.5, 294]], 1.6, 0.17);
+    }),
+    open: on(() => rush(now(), 0.11, 1100, 1.2, 0.025, { to: 1900, attack: 0.02 })),
+    close: on(() => rush(now(), 0.11, 1500, 1.2, 0.022, { to: 800, attack: 0.02 })),
     horn: on((far = 1) => horn(now(), far, [[0, 150], [0.22, 172], [1.1, 170], [1.25, 148]], 1.35, 0.2)),
     talk: on(() => {   // a few syllables, no words
       const t = now(), base = rnd(105, 190);
@@ -294,5 +328,5 @@ const Sound = (() => {
     apply();
   });
 
-  return { ...voices, start, update, toggle, ground, get state() { return { prefs, running: !!audio && audio.state === 'running' }; } };
+  return { ...voices, start, update, toggle, ground, playSample, get samples() { return Object.keys(samples); }, get state() { return { prefs, running: !!audio && audio.state === 'running', samples: Object.keys(samples) }; } };
 })();

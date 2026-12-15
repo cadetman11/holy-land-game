@@ -8,11 +8,11 @@ const Daylight = (() => {
   // hour, sun or moon [colour, strength], sky light [above, below, strength], then horizon, middle, top and cloud of the sky, stars
   const key = (hour, light, power, up, down, fill, horizon, middle, top, cloud, stars) =>
     ({ hour, light: lin(light), power, up: lin(up), down: lin(down), fill, horizon: plain(...horizon), middle: plain(...middle), top: plain(...top), cloud: plain(...cloud), stars });
-  const NIGHT = [0x9db4ee, 0.55, 0x5a6fa8, 0x2a2a38, 0.5, [0.13, 0.17, 0.28], [0.06, 0.09, 0.2], [0.015, 0.025, 0.09], [0.16, 0.19, 0.28], 1];
-  const EDGE = [0xff9a58, 0.25, 0x9a93b8, 0x5a4438, 0.45, [0.85, 0.44, 0.27], [0.36, 0.3, 0.46], [0.07, 0.11, 0.28], [0.9, 0.55, 0.42], 0.3];
-  const LOW = [0xffb46e, 1.6, 0xbfccee, 0x8a6244, 0.52, [0.88, 0.6, 0.38], [0.36, 0.46, 0.66], [0.09, 0.17, 0.4], [0.96, 0.76, 0.6], 0];
-  const HIGH = [0xffe2b8, 2.2, 0xbfd4f2, 0x8a6a48, 0.56, [0.8, 0.66, 0.5], [0.36, 0.53, 0.76], [0.1, 0.22, 0.48], [0.95, 0.9, 0.82], 0];
-  const AFTERNOON = [0xffd8a4, 2.1, 0xbfd4f2, 0x8a6a48, 0.55, [0.82, 0.6, 0.4], [0.34, 0.48, 0.68], [0.09, 0.18, 0.4], [0.93, 0.8, 0.66], 0];
+  const NIGHT = [0x94b0f2, 0.6, 0x5f76b2, 0x2e2c3a, 0.44, [0.12, 0.17, 0.3], [0.055, 0.085, 0.21], [0.012, 0.022, 0.1], [0.14, 0.18, 0.3], 1];
+  const EDGE = [0xff9a58, 0.3, 0x9a93b8, 0x5a4438, 0.42, [0.9, 0.42, 0.24], [0.38, 0.29, 0.46], [0.07, 0.1, 0.28], [0.95, 0.55, 0.4], 0.35];
+  const LOW = [0xffa860, 1.85, 0xc6cee8, 0x8e6040, 0.5, [0.95, 0.58, 0.32], [0.38, 0.45, 0.66], [0.085, 0.16, 0.4], [1.0, 0.74, 0.54], 0];
+  const HIGH = [0xffe4bc, 2.35, 0xc2d4ee, 0x8f6a44, 0.52, [0.86, 0.66, 0.44], [0.35, 0.53, 0.78], [0.095, 0.22, 0.5], [0.98, 0.9, 0.78], 0];
+  const AFTERNOON = [0xffcf96, 2.2, 0xc2cfea, 0x8f6842, 0.52, [0.9, 0.6, 0.36], [0.35, 0.48, 0.7], [0.085, 0.18, 0.42], [0.98, 0.78, 0.6], 0];
   const KEYS = [[0, NIGHT], [4.8, NIGHT], [6, EDGE], [7.2, LOW], [11, HIGH], [15, AFTERNOON], [16.8, LOW], [18, EDGE], [19.2, NIGHT], [24, NIGHT]].map(([h, k]) => key(h, ...k));
   const now = plain(0, 0, 0);
   const blend = hour => {

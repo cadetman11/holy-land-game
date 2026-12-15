@@ -1,0 +1,73 @@
+# Bug log — overnight playtest
+
+Test setup: the game was served at `http://127.0.0.1:8795/index.html` and played in headless Chrome through a small script driver.
+The driver clicks real buttons, sends real key events and fills real dialogs. Long walks were shortened by moving the player near a marker, so travel time and feel were not judged by hand.
+Audio decoding was checked directly; speakers were not listened to.
+
+## Pass 1 — First minute, HUD, trade, tutorial
+
+**Played:** Start screen → character creator (origin, faith, respectful note) → welcome → "Take my first job" → move, look, talk, buy, sell at the Jerusalem market → HUD, Esc menu, How to play, field guide.
+
+**Fixed:**
+- First job was a 940 m delivery. It is now the Jerusalem market, 140 m away (36 silver, 2 minutes).
+- The first trade step could not start: the player had no mount and little silver. New players now get a free pack camel, 90 silver, and H to call the camel.
+- "Take my first job" skipped the move step; it now starts at step 0 and the market steps stay active while talking to the trader.
+- HUD: health and stamina bars had collapsed to zero width; they now have a fixed flexible size. Radar, dock and weapon panel are hidden unless needed.
+- Market dialog slid in off-centre; centring now uses `translate`.
+- Festival event banner covered the goal line and showed during the tutorial; it now waits for the tutorial (or near festival town) and sits lower.
+- Esc now opens the menu when nothing else is open; J opens jobs outside duels.
+
+**Open:** sound credits, bug log, field-guide wording.
+
+## Pass 2 — Jobs, money, cosmetics, menus
+
+**Played:** Esc menu, Jobs board, accepting and finishing a race, a desert delivery, a reckless escort ambush; buying a mount in the shop; wardrobe tabs, preview, turn, compare, equip, outfits, Esc close.
+
+**Fixed:**
+- Job pay showed `NaN` and corrupted the purse. Fixed offer pay maths and added guards to `Quests.earn`.
+- Desert deliveries could be 9 km away. Destinations are now kept to a 450–2400 m band, with pay from that distance.
+- Quick jobs picked far towns; they now use the nearest towns (a few minutes by camel).
+- Two copies of `draw()` in `jobs.js`; one was hidden. Split into world draw and UI draw.
+- Missing `}` in the injected jobs CSS.
+- Wardrobe crashed when the local `box()` helper hid the geometry `box()`. Renamed the UI helper.
+- Wardrobe preview camera hid the character; fixed the view offset so the character sits left of the panel.
+- HUD stayed visible behind the creator and the wardrobe; hidden while open.
+- Field guide and combat lesson still said "J slashes"; corrected to click in a duel, J for jobs.
+- Wardrobe category tabs were cut off on the right; they now wrap to two rows.
+- Locked-but-free starter-line items showed "0 silver"; now "Free".
+
+**Open:** festival, social, friends, shared camp and save/reload not tested yet.
+
+## Pass 3 — Festival, social, friends, save
+
+**Played:** Festival panel and four games (camel race, treasure hunt, haggling, sword contest start), shared camp mark and panel, weekly and wealth boards, chat (Enter, send, tabs, Esc), emotes 5/6/7, Esc menu → Friends panel (code, copy, self-join guard), HUD, page reload.
+
+**Fixed:**
+- Festival panel opened empty: a second `draw()` (world draw) hid the panel draw. Renamed to `drawPanel`.
+- Festival `TOWN()` fallback for Jerusalem used the wrong place; it now uses the Jerusalem market spot.
+- Camel race did not mount the player when the starter camel was left far away. The race now brings the mount beside you (or lends one) and mounts it.
+- Wardrobe camera and HUD verified again.
+- Save/reload: silver, owned items and tutorial skip survive. (Slow boot after reload was the test driver's headless timing, not a game bug.)
+
+**Open:** real two-device friend join, party and co-op pay split cannot be run in one browser here.
+
+## Pass 4 — Timed events, lessons, guide, travel
+
+**Played:** Time-shifted rare goods auction (bid won and added to collection), great caravan guard event (banner, four raiders spawned), sword contest start and Escape, optional lessons start and skip, field guide tabs, travel to Lydda (recorded in visited towns).
+
+**Fixed:**
+- No new bugs in timed events or lessons. Retested race auto-mount after the last edit (see Pass 5).
+
+**Open:** auction bid worked with 90 silver (85 silver vase, 5 left); other lots need more silver as designed.
+
+## Pass 5 — Final regression (stop pass)
+
+**Played:** Fresh start → creator → enter → Jobs (J), Wardrobe (B, open and Esc), Menu (Esc), HUD, six sound files fetched and decoded, plus a focused return to every recent fix: wardrobe tabs, festival panel, race start/auto-mount/finish, reload persistence.
+
+**Result:** No new small bugs found. All JS files pass a syntax build; no page errors in the final run.
+
+**Still open (need your choice or more than one machine):**
+- Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
+- The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
+- Job payouts and race lengths are tuned for a few-minute trip by camel; tune them if you want shorter or longer jobs.
+- Push to GitHub was not done.

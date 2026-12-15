@@ -27,6 +27,8 @@ const GOODS = {
   lance:     { name: 'Cavalry lance', slot: 'lance', dmg: 1, price: 60, about: 'mount, press Z and gallop at them' },
   horse:     { name: 'Arabian horse', slot: 'mount', speed: 1, coat: [0x8a4f28, 0x2a1a10], price: 110, about: 'press H to mount, dismount or call it' },
   courser:   { name: 'Grey courser', slot: 'mount', speed: 1.3, coat: [0xb9b4ac, 0x3c3a3a], price: 240, about: 'much faster than any other horse' },
+  stallion:  { name: 'Golden-maned stallion', slot: 'mount', speed: 1.45, coat: [0xd9a441, 0x6a4424], price: 520, about: 'a show horse: the fastest of all, with a golden mane' },
+  whitecamel: { name: 'White royal camel', slot: 'mount', camel: true, speed: 1.05, sand: 1.6, coat: [0xf0e6d0, 0xcbb894], price: 480, about: 'a rare white camel: the pride of a rich caravan (H to mount)' },
   boots:     { name: 'Riding boots', slot: 'boots', price: 50, about: 'you run faster on foot' },
   waterskin: { name: 'Waterskin', slot: 'pack', price: 35, about: 'your stamina returns faster' },
   redcloak:  { name: 'Crimson cloak', slot: 'cloak', cape: 0x8a2a24, price: 30, about: 'dyed with care' },
@@ -40,7 +42,7 @@ const GOODS = {
 Object.assign(PEOPLE, {
   smith:    { name: 'Karim the swordsmith', at: [-11.4, -18.5], face: -Math.PI / 2, role: 'merchant', faith: 'muslim', stock: ['arming', 'sword', 'mace', 'sabre', 'axe', 'great', 'lance', 'hornbow'], greet: 'Good steel, folded and tested. Look, but mind the edge.' },
   armourer: { name: 'Vartan the armourer', at: [-11.4, -3.5], face: -Math.PI / 2, role: 'merchant', faith: 'christian', stock: ['padded', 'mail', 'lamellar', 'hauberk', 'shield', 'tower'], greet: 'The roads are not safe. Better to carry the weight than the wound.' },
-  dealer:   { name: 'Shimon the horse dealer', at: [-80, 17.5], face: Math.PI, role: 'merchant', faith: 'jewish', stock: ['horse', 'courser', 'camel', 'dromedary'], greet: 'Horses for the hills, camels for the sand. Look at those legs. To the Mount of Olives and back before your bread cools.' },
+  dealer:   { name: 'Shimon the horse dealer', at: [-80, 17.5], face: Math.PI, role: 'merchant', faith: 'jewish', stock: ['horse', 'courser', 'camel', 'dromedary', 'stallion', 'whitecamel'], greet: 'Horses for the hills, camels for the sand. Look at those legs. To the Mount of Olives and back before your bread cools.' },
   herbalist:{ name: 'Maryam the herbalist', at: [-11.4, -28.5], face: -Math.PI / 2, role: 'woman', faith: 'christian', stock: ['remedy', 'bread', 'draught'], greet: 'Eat first, then be brave. In that order.' },
   tailor:   { name: 'Yitzhak the leatherworker', at: [-16.6, -8.5], face: Math.PI / 2, role: 'merchant', faith: 'jewish', stock: ['boots', 'waterskin', 'redcloak', 'bluecloak', 'greencloak', 'whitecloak'], greet: 'Stitched to last longer than the man wearing it, God forbid.' },
 });
@@ -140,8 +142,9 @@ function makeHorse(coat = 0x8a4f28, dark = 0x2a1a10, rug = 0x8d2f24) {
   put(ball(0.055, 8), dark, 0, 1.83, 1.07, head).scale.set(0.9, 1.4, 1);        // forelock
   put(taper([[0, 1.26, -0.74], [0, 1.16, -0.98], [0, 0.82, -1.04]], 0.065, 0.11, 12, 12), dark, 0, 0, 0, hair);
   put(taper([[0, 0.82, -1.04], [0, 0.6, -1.02], [0, 0.45, -0.96]], 0.11, 0.015, 8, 12), dark, 0, 0, 0, hair);
-  put(new THREE.CylinderGeometry(0.338, 0.338, 0.6, 24, 1, true, Math.PI * 0.55, Math.PI * 0.9), rug, 0, 1.04, -0.03).rotation.x = Math.PI / 2;
-  frame.children[frame.children.length - 1].material = mat(rug, { side: THREE.DoubleSide });
+  const rugCloth = put(new THREE.CylinderGeometry(0.338, 0.338, 0.6, 24, 1, true, Math.PI * 0.55, Math.PI * 0.9), rug, 0, 1.04, -0.03);
+  rugCloth.rotation.x = Math.PI / 2;
+  rugCloth.material = mat(rug, { side: THREE.DoubleSide });
   put(ball(0.2, 16), 0x4a2c16, 0, 1.36, -0.02).scale.set(0.85, 0.42, 1.35);   // saddle
   put(ball(0.075, 10), 0x3a2010, 0, 1.45, 0.22).scale.set(1.1, 1, 0.8);       // pommel
   put(ball(0.1, 10), 0x3a2010, 0, 1.43, -0.27).scale.set(1.5, 0.9, 0.6);      // cantle
@@ -161,7 +164,7 @@ function makeHorse(coat = 0x8a4f28, dark = 0x2a1a10, rug = 0x8d2f24) {
     return leg;
   });
   scene.add(root);
-  return { root, body, neck, tail, legs, knees, step: 0, pace: 0, gallop: 0, t: 0 };
+  return { root, body, frame, neck, tail, legs, knees, rugCloth, step: 0, pace: 0, gallop: 0, t: 0 };
 }
 
 // where each hoof is in the stride: a walk puts down one at a time, a gallop hind pair then fore pair
@@ -277,7 +280,8 @@ const Shop = (() => {
       else { Quests.give(k); Gear.wear(g.slot, k); }
       if (g.slot === 'mount') horse.root.position.set(PEOPLE[id].at[0] + 2.5, 0, PEOPLE[id].at[1] - 2);
       say(`You bought: ${g.name}`, 1.8);
-      Sound.coin();
+      Sound.buy();
+      if (typeof floatText === 'function') floatText(`${g.name}  -${g.price} silver`, '#ffd76a');
     }
     open(id);
   }

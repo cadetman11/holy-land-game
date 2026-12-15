@@ -147,9 +147,18 @@ let camSpeed = 1;
 try { camSpeed = clamp(+localStorage.getItem('holy-land-camera') || 1, 0.4, 2); } catch (e) { /* private window */ }
 addEventListener('keydown', e => {
   if (creating || e.target.tagName === 'INPUT') return;
+  if (typeof Cosmetics !== 'undefined' && Cosmetics.openState) return;
   keys[e.code] = true;
   if (e.repeat) return;
-  if (e.code === 'KeyJ' && !Arms.press()) wantAttack = true;
+  if (e.code === 'KeyJ') {
+    if (duel) { if (!Arms.press()) wantAttack = true; }
+    else if (running && !Quests.talking && !mapOpen) Jobs.open();
+    return;
+  }
+  if (e.code === 'Escape') {
+    if (running && !Quests.talking && !mapOpen && $('online').style.display !== 'block' && $('invite').style.display !== 'block' && !(typeof Social !== 'undefined' && Social.chatOpen)) Buttons.menuMenu?.();
+    return;
+  }
   if (e.code === 'Tab' && running) { e.preventDefault(); Battle.nextTarget(); }
   if (e.code === 'KeyV' && running && player.state !== 'dead' && Quests.owns('mask')) wearMask(!choice.mask);
   if (e.code === 'KeyM' && !Homes.inside) mapOpen = mapOpen ? 0 : 1;
@@ -200,6 +209,7 @@ addEventListener('mouseup', e => {
   }
 });
 renderer.domElement.addEventListener('mousedown', e => {
+  if (typeof Cosmetics !== 'undefined' && Cosmetics.openState) return;
   if (e.button === 2 || (e.button === 0 && e.ctrlKey)) { mouseBlock = true; guardAt = performance.now(); return; }
   if (e.button !== 0) return;
   if (lockOn && !locked()) { catchMouse(); return; }   // this click only takes hold of the mouse
@@ -267,7 +277,9 @@ function startGame() {
   $('panel').style.display = 'none';
   wantAttack = wantDodge = false;
   running = true;
+  if (typeof Cosmetics !== 'undefined') Cosmetics.startKit(false);
   say('Jerusalem', 2);
+  if (typeof Tutorial !== 'undefined') Tutorial.start();
 }
 let created = !!localStorage.getItem(SAVE_KEY);   // a knight made before is waiting
 if (created) {
@@ -503,6 +515,7 @@ const camPos = new THREE.Vector3(START[0] - 6, 4, START[1]), camLook = new THREE
 function step(dt) {
   Daylight.update();
   if (creating) { Sound.update(dt); Net.update(dt); return creatorFrame(dt); }
+  if (typeof Cosmetics !== 'undefined' && Cosmetics.openState) { Sound.update(dt); Net.update(dt); return Cosmetics.frame(dt); }
   if (msgTimer > 0 && (msgTimer -= dt) <= 0) $('msg').style.opacity = 0;
 
   if (running && !mapOpen && !Quests.talking) {
@@ -518,11 +531,13 @@ function step(dt) {
     keepApart();
     updatePlace(dt);
     Quests.update(dt);
+    Jobs.update(dt);
     Story.update(dt);
     Boats.update(dt);
     Arms.update(dt);
     wantAttack = wantDodge = false;
   }
+  if (typeof Tutorial !== 'undefined') Tutorial.update(dt);
   if (running) GPS.update(dt);
   if (!mapOpen) {
     const fight = duel && player.state !== 'dead' && foe.state !== 'dead'
@@ -530,8 +545,11 @@ function step(dt) {
     updateCrowd(dt, player.model.root.position, fight);
     Life.update(dt, player.model.root.position);
     Routines.update(dt, player.model.root.position);
+    Festival.update(dt);
     Nature.update(dt);
     Events.update(dt);
+    Social.update(dt);
+    Cosmetics.update(dt);
     Doors.update(dt, player.model.root.position);
     Camps.update(dt);
     const p = player.model.root.position;
@@ -634,6 +652,7 @@ function step(dt) {
   $('foeHud').style.display = duel ? 'block' : 'none';
   if (!mapOpen && !Quests.talking) { Shop.update(dt); Egypt.update(dt); }
   Homes.update();
+  if (!mapOpen) { Jobs.draw(); Festival.draw(dt); Social.draw(); Cosmetics.draw(); }
   Quests.draw(dt);
   Story.draw();
   GPS.draw();

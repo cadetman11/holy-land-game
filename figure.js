@@ -538,6 +538,40 @@ function makeFighter(look) {
     return leg;
   });
 
+  // a caravan banner on your back, seen by everyone (cloth, trim, emblem and paint colour)
+  if (look.banner != null) {
+    const g = new THREE.Group();
+    g.position.set(-0.13, 0.24, -0.25); g.rotation.z = -0.22; torso.add(g);
+    mesh(cyl(0.016, 0.022, 1.45, 6), 0x4a3018, g, 0, 0.72, 0, { map: 'wood' });
+    mesh(ball(0.04, 8), 0xd9b35c, g, 0, 1.47, 0, STEEL);
+    const cv = document.createElement('canvas'); cv.width = 128; cv.height = 72;
+    const cg = cv.getContext('2d'), hex = n => '#' + (n >>> 0).toString(16).padStart(6, '0');
+    cg.fillStyle = hex(look.banner); cg.fillRect(0, 0, 128, 72);
+    cg.strokeStyle = hex(look.bannerTrim ?? 0xd9b35c); cg.lineWidth = 7; cg.strokeRect(4, 4, 120, 64);
+    if (look.paint != null) { cg.fillStyle = hex(look.paint); cg.fillRect(10, 56, 108, 9); }
+    cg.strokeStyle = hex(look.bannerTrim ?? 0xffd76a); cg.fillStyle = cg.strokeStyle; cg.lineWidth = 5; cg.lineCap = 'round';
+    const em = look.bannerEmblem || 'plain';
+    cg.save(); cg.translate(64, 33);
+    if (em === 'cross') { cg.beginPath(); cg.moveTo(0, -18); cg.lineTo(0, 18); cg.moveTo(-12, -4); cg.lineTo(12, -4); cg.stroke(); }
+    else if (em === 'jerusalem') { cg.beginPath(); cg.moveTo(0, -18); cg.lineTo(0, 18); cg.moveTo(-14, -5); cg.lineTo(14, -5); cg.stroke(); for (const [x, y] of [[-8, -12], [8, -12], [-8, 9], [8, 9]]) cg.fillRect(x - 2.5, y - 2.5, 5, 5); }
+    else if (em === 'menorah') { cg.beginPath(); cg.moveTo(0, -16); cg.lineTo(0, 14); cg.moveTo(-14, 12); cg.lineTo(14, 12); for (const x of [-10, -5, 5, 10]) { cg.moveTo(x, 12); cg.lineTo(x, -4); } cg.stroke(); }
+    else if (em === 'star') { cg.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, r = i % 2 ? 7 : 18; cg.lineTo(Math.sin(a) * r, -Math.cos(a) * r); } cg.closePath(); cg.fill(); }
+    else if (em === 'rings') { for (const x of [-10, 10]) { cg.beginPath(); cg.arc(x, 0, 8, 0, 7); cg.stroke(); } }
+    else if (em === 'stripes') { for (let i = -1; i <= 1; i++) cg.fillRect(-20, i * 9 - 3, 40, 5); }
+    else { cg.beginPath(); cg.arc(0, 0, 5, 0, 7); cg.fill(); }
+    cg.restore();
+    const tex = new THREE.CanvasTexture(cv); if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+    const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.36, 3, 1), new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, roughness: 0.86 }));
+    flag.position.set(0.3, 1.14, 0); g.add(flag);
+    // a flutter on the corner of the flag
+    const tail = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.2), new THREE.MeshStandardMaterial({ color: linear(look.paint ?? look.bannerTrim ?? 0xd9b35c), side: THREE.DoubleSide, roughness: 0.86 }));
+    tail.position.set(0.65, 1.14, 0); tail.rotation.z = 0.25; g.add(tail);
+  }
+  // caravan paint: a bright band on the sash and sword arm
+  if (look.paint != null && look.paint !== 0x6a4424) {
+    mesh(torusG(0.07, 0.014, 8, 18), look.paint, torso, 0.25 * wide, 0.6, 0, CLOTH).rotation.z = 0.2;
+    mesh(box(0.34, 0.04, 0.02), look.paint, hips, 0, 0.07, 0.2 * wide + 0.012, CLOTH).rotation.z = 0.02;
+  }
   return { root, body, hips, torso, right, left, shield, tip, mid, legs, knees, robes };
 }
 function removeFighter(model) {

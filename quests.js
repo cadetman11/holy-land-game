@@ -170,8 +170,9 @@ function makeLamb(x, z) {
 /* ---------- progress ---------- */
 const spotSources = [];   // other things F can do: each returns [{ x, z, r, label, act }]
 const Quests = (() => {
-  let done = [], silver = 0, owned = [], store = {};   // store: what you wear and carry, your houses, the story
-  try { ({ done = [], silver = 0, owned = [], store = {} } = JSON.parse(localStorage.getItem(QUEST_KEY)) || {}); } catch (e) { /* fresh start */ }
+  let done = [], silver = 90, owned = [], store = {};   // a new traveller starts with a small purse
+  try { ({ done = [], silver = 90, owned = [], store = {} } = JSON.parse(localStorage.getItem(QUEST_KEY)) || {}); } catch (e) { /* fresh start */ }
+  if (!Number.isFinite(silver)) silver = 0;
   let quest = null, stage = 0, items = [], followers = [], given = [], fights = 0, fighting = false;
   let talking = false, near = null, spin = 0, shown = '';
   const was = { x: 0, z: 0 };
@@ -225,6 +226,9 @@ const Quests = (() => {
     say(done.length === QUESTS.length ? 'Every errand is done' : `${quest.title}: done  +${quest.pay} silver`, 3);
     save();
     Sound.fanfare();
+    if (typeof floatText === 'function') floatText(`JOB DONE  +${quest.pay} silver`, '#ffe08a');
+    if (typeof burst === 'function') burst(player.model.root.position.clone().setY(player.model.root.position.y + 1.5), 0xffd76a, 22);
+    if (typeof Tutorial !== 'undefined') Tutorial.onEvent('jobDone', { quest: true });
     const prize = quest.unlocks;
     drop();
     if (prize) { owned.push(prize); save(); wearMask(true); say('You have won the silver mask', 3.5); }
@@ -244,16 +248,18 @@ const Quests = (() => {
     $('talkName').textContent = name;
     $('talkText').textContent = text;
     $('talkBody').replaceChildren();
-    $('talk').classList.remove('pack', 'trade');
+    $('talk').classList.remove('pack', 'trade', 'jobs', 'fest', 'lessons', 'howto', 'camp', 'board', 'menu', 'guide');
     $('talkButtons').replaceChildren(...buttons.map(([label, act]) => {
       const b = document.createElement('button');
       b.type = 'button'; b.textContent = label;
       b.onclick = () => { close(); if (act) act(); };
       return b;
     }));
+    const wasOpen = $('talk').style.display === 'block';
     $('talk').style.display = 'block';
+    if (!wasOpen) Sound.open?.();
   }
-  function close() { talking = false; $('talk').style.display = 'none'; }
+  function close() { if (talking) Sound.close?.(); talking = false; $('talk').style.display = 'none'; }
   function talk(id) {
     const who = PEOPLE[id], s = now();
     const t = who.body.root;
@@ -310,7 +316,11 @@ const Quests = (() => {
     // pick things up
     if (s && s.take) for (let i = items.length - 1; i >= 0; i--) {
       if (Net.near(...items[i].at, 2.2)) {
-        scene.remove(items[i].mesh); items.splice(i, 1); say(s.say, 1.5);
+        const at = items[i].mesh.position.clone(); scene.remove(items[i].mesh); items.splice(i, 1);
+        if (typeof burst === 'function') burst(at.setY(at.y + 0.5), 0xffd76a, 8);
+        if (typeof floatText === 'function') floatText('Picked up', '#ffe2a0');
+        Sound.rustle?.();
+        say(s.say, 1.5);
         if (!items.length) { advance(); break; }
       }
     }
@@ -381,9 +391,10 @@ const Quests = (() => {
     if (near && $('prompt').textContent !== near.label) $('prompt').textContent = near.label;
     const { hunt } = Battle;
     const chase = hunt.done ? 'The city is safe. Look for the gold markers.' : `Find the ${hunt.def.name.replace(/^The /, '')} ${hunt.def.where}`;
-    const text = Net.goal || Story.goal() || goal() || chase + (hunt.done || done.length === QUESTS.length ? '' : '. Gold markers have work for you.');
+    const text = Net.goal || (typeof Festival !== 'undefined' && Festival.goal && Festival.goal()) || (typeof Jobs !== 'undefined' && Jobs.goal && Jobs.goal()) || Story.goal() || goal() || chase + (hunt.done || done.length === QUESTS.length ? '' : '. Gold markers have work for you.');
     if (text !== shown) $('goal').textContent = shown = text;
-    $('purse').textContent = silver ? silver + ' silver' : '';
+    const money = silver + ' silver';
+    if ($('purse').textContent !== money) $('purse').textContent = money;
   }
 
   return {
@@ -393,7 +404,16 @@ const Quests = (() => {
     give(k) { if (!owned.includes(k)) owned.push(k); save(); },
     drop(k) { const i = owned.indexOf(k); if (i >= 0) owned.splice(i, 1); save(); },
     spend(n) { if (silver < n) return false; silver -= n; save(); return true; },
-    earn(n) { silver += n; save(); }, targets, offers,
+    earn(n) {
+      n = Math.round(Number(n) || 0);
+      if (n <= 0) return;
+      silver += n;
+      const st = store.stats ||= {};
+      if (st.earned == null) st.earned = silver - n;
+      st.earned += n;
+      save();
+      if (typeof Social !== 'undefined' && Social.saveMe) Social.saveMe(false);
+    }, targets, offers,
     get talking() { return talking; },
     get state() { return { quest: quest && quest.id, stage, done: [...done], silver }; },
     interact() { if (near && !talking) near.act(); },

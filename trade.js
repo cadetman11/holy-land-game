@@ -23,7 +23,11 @@ const Trade = (() => {
     spices:  { name: 'Spices', base: 34, kind: 'spices', about: 'Pepper and cinnamon, carried up the Red Sea to Alexandria and sold on from there.' },
     silk:    { name: 'Syrian silk', base: 38, kind: 'silk', about: 'Silk and brocade of Damascus, Aleppo and Baghdad, woven and dyed by hand.' },
     incense: { name: 'Frankincense', base: 40, kind: 'incense', about: 'From Arabia, through Gaza, Petra and the oasis of Palmyra.' },
+    porcelain: { name: 'Chinese porcelain', base: 85, kind: 'pottery', about: 'Blue-and-white vases carried from the far east to Baghdad. A rare good that shows your reach.' },
+    amber:   { name: 'Baltic amber', base: 70, kind: 'glass', about: 'Warm golden amber from the northern seas, sold in Alexandria. A rare good and a status item.' },
+    musk:    { name: 'Arabian musk', base: 90, kind: 'incense', about: 'A tiny flask of rare perfume from Arabia, sold in Petra. A rare good and a status item.' },
   };
+  const RARE = ['porcelain', 'amber', 'musk'];
   // for each town: what is made there (exports: cheap and plentiful) and what it lacks (imports: dear)
   const MARKETS = {
     'Jerusalem':  { makes: ['soap', 'pottery'], wants: ['wheat', 'spices', 'linen', 'glass', 'incense', 'silk', 'sugar', 'nuts'] },
@@ -44,17 +48,17 @@ const Trade = (() => {
     'Pelusium':   { makes: ['salt', 'fish'], wants: ['oil', 'soap', 'glass', 'wheat', 'linen', 'pottery', 'spices'] },
     'Damietta':   { makes: ['linen', 'fish', 'wheat'], wants: ['spices', 'incense', 'glass', 'soap', 'silk', 'copper'] },
     'Bilbeis':    { makes: ['wheat', 'dates'], wants: ['glass', 'soap', 'linen', 'spices', 'copper', 'silk', 'sugar'] },
-    'Cairo':      { makes: ['linen', 'pottery', 'sugar'], wants: ['soap', 'oil', 'incense', 'spices', 'copper', 'glass', 'silk', 'bitumen'] },
+    'Cairo':      { makes: ['linen', 'pottery', 'sugar'], wants: ['soap', 'oil', 'incense', 'spices', 'copper', 'glass', 'silk', 'bitumen', 'musk', 'porcelain'] },
     'Fustat':     { makes: ['glass', 'pottery', 'linen'], wants: ['oil', 'incense', 'soap', 'copper', 'spices', 'silk', 'sugar', 'nuts'] },
     'Giza':       { makes: ['wheat', 'dates'], wants: ['soap', 'salt', 'fish', 'oil', 'pottery', 'linen', 'honey'] },
-    'Alexandria': { makes: ['spices', 'linen'], wants: ['soap', 'oil', 'dates', 'wheat', 'copper', 'rugs', 'glass', 'silk', 'sugar', 'honey'] },
+    'Alexandria': { makes: ['spices', 'linen', 'amber'], wants: ['soap', 'oil', 'dates', 'wheat', 'copper', 'rugs', 'glass', 'silk', 'sugar', 'honey', 'porcelain', 'musk'] },
     'Kerak':      { makes: ['salt', 'copper', 'rugs'], wants: ['spices', 'linen', 'wheat', 'oil', 'glass', 'fish', 'silk', 'sugar'] },
     'Beersheba':  { makes: ['incense', 'dates', 'rugs'], wants: ['wheat', 'oil', 'pottery', 'soap', 'fish', 'glass', 'linen'] },
     'Gadara':     { makes: ['oil', 'wheat'], wants: ['spices', 'linen', 'glass', 'soap', 'silk', 'fish', 'sugar'] },
     'Jerash':     { makes: ['oil', 'pottery'], wants: ['spices', 'silk', 'glass', 'incense', 'copper', 'sugar', 'linen', 'bitumen'] },
     'Amman':      { makes: ['wheat', 'oil', 'rugs'], wants: ['silk', 'spices', 'linen', 'glass', 'copper', 'sugar', 'bitumen'] },
     'Madaba':     { makes: ['wheat', 'oil', 'pottery'], wants: ['silk', 'spices', 'linen', 'fish', 'glass', 'sugar', 'honey'] },
-    'Petra':      { makes: ['incense', 'dates', 'rugs'], wants: ['wheat', 'oil', 'silk', 'glass', 'linen', 'soap', 'copper', 'sugar'] },
+    'Petra':      { makes: ['incense', 'dates', 'rugs', 'musk'], wants: ['wheat', 'oil', 'silk', 'glass', 'linen', 'soap', 'copper', 'sugar', 'porcelain', 'amber'] },
     'Ayla':       { makes: ['dates', 'fish', 'incense'], wants: ['wheat', 'oil', 'linen', 'glass', 'silk', 'soap', 'copper', 'sugar', 'bitumen'] },
     'Bosra':      { makes: ['wheat', 'oil', 'rugs'], wants: ['silk', 'spices', 'linen', 'glass', 'soap', 'copper', 'bitumen', 'sugar'] },
     'Damascus':   { makes: ['silk', 'sugar', 'soap', 'glass', 'nuts'], wants: ['spices', 'incense', 'linen', 'copper', 'bitumen', 'wheat', 'dates', 'fish'] },
@@ -65,7 +69,7 @@ const Trade = (() => {
     'Raqqa':      { makes: ['sugar', 'wheat'], wants: ['silk', 'spices', 'linen', 'glass', 'soap', 'copper', 'bitumen', 'dates', 'pottery'] },
     'Hit':        { makes: ['bitumen'], wants: ['wheat', 'oil', 'dates', 'linen', 'silk', 'soap', 'fish', 'sugar', 'pottery'] },
     'Anbar':      { makes: ['wheat', 'dates'], wants: ['silk', 'spices', 'linen', 'glass', 'sugar', 'soap', 'copper', 'pottery', 'bitumen'] },
-    'Baghdad':    { makes: ['silk', 'glass', 'sugar', 'pottery'], wants: ['spices', 'linen', 'incense', 'copper', 'bitumen', 'soap', 'dates', 'wheat', 'rugs', 'nuts', 'honey'] },
+    'Baghdad':    { makes: ['silk', 'glass', 'sugar', 'pottery', 'porcelain'], wants: ['spices', 'linen', 'incense', 'copper', 'bitumen', 'soap', 'dates', 'wheat', 'rugs', 'nuts', 'honey', 'amber', 'musk'] },
     'Samarra':    { makes: ['pottery', 'wheat'], wants: ['silk', 'spices', 'linen', 'bitumen', 'oil', 'dates', 'glass', 'sugar', 'copper'] },
     'Karbala':    { makes: ['dates', 'rugs'], wants: ['silk', 'spices', 'bitumen', 'linen', 'sugar', 'glass', 'wheat', 'honey'] },
     'Kufa':       { makes: ['wheat', 'dates', 'pottery'], wants: ['silk', 'spices', 'linen', 'bitumen', 'sugar', 'soap', 'copper', 'glass'] },
@@ -123,7 +127,14 @@ const Trade = (() => {
       const h = c[k] ||= { n: 0, paid: 0 };
       h.n++; h.paid += p; got++;
     }
-    if (got) { shift(town, k, got * 0.014); Quests.save(); Sound.coin(); }
+    if (got) {
+      shift(town, k, got * 0.014);
+      const st = typeof Cosmetics !== 'undefined' ? Cosmetics.stats() : (Quests.store.stats ||= {});
+      st.bought = (st.bought || 0) + got;
+      if (RARE.includes(k)) { const c = Quests.store.cos ||= {}; c.rare ||= []; if (!c.rare.includes(k)) c.rare.push(k); }
+      Quests.save(); Sound.buy();
+      if (typeof floatText === 'function') floatText(`Bought ${WARES[k].name} × ${got}`, '#ffe2a0');
+    }
     return got;
   }
   function sell(town, k, n = 1) {
@@ -134,7 +145,14 @@ const Trade = (() => {
       if (--c[k].n <= 0) delete c[k];
       Quests.earn(p); sold++;
     }
-    if (sold) { shift(town, k, -sold * 0.014); Quests.save(); Sound.coin(); }
+    if (sold) {
+      shift(town, k, -sold * 0.014);
+      const st = typeof Cosmetics !== 'undefined' ? Cosmetics.stats() : (Quests.store.stats ||= {});
+      st.sold = (st.sold || 0) + sold; st.soldValue = (st.soldValue || 0) + sold * p;
+      Quests.save(); Sound.coin();
+      if (typeof floatText === 'function') floatText(`Sold ${WARES[k].name} × ${sold}  +${sold * p} silver`, '#ffd76a');
+      if (typeof Tutorial !== 'undefined') Tutorial.onEvent('sold', { k, n: sold, p });
+    }
     return sold;
   }
 
@@ -223,6 +241,7 @@ const Trade = (() => {
       el('span', { textContent: w.name }, title);
       if (made) el('span', { className: 'chip exp', textContent: 'Export', title: 'Made here — cheap and plentiful' }, title);
       if (wanted) el('span', { className: 'chip imp', textContent: 'Import', title: 'Wanted here — sells high' }, title);
+      if (RARE.includes(k)) el('span', { className: 'chip imp', textContent: 'Rare', title: 'Rare good from a far town: it becomes a status item in your collection' }, title);
       if (have) el('span', { className: 'had', textContent: `×${have.n} in cargo` }, title);
       el('span', { className: 'about', textContent: w.about }, words);
       const avg = have ? Math.round(have.paid / have.n) : 0, gain = have ? sp - avg : 0;
@@ -292,5 +311,5 @@ const Trade = (() => {
     return spots.map(s => ({ x: s.x, z: s.z, r: 4, label: `F: trade at the market of ${s.town}`, act: () => open(s.town) }));
   });
 
-  return { open, carried, price, fetches, WARES, MARKETS, spots, capacity, buy, sell, best, maxBuy };
+  return { open, carried, price, fetches, WARES, MARKETS, spots, capacity, buy, sell, best, maxBuy, cargo: () => data(), RARE };
 })();

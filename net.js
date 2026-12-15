@@ -5,7 +5,9 @@
    join in. Everything that arrives from another player is checked before it is used. */
 const Net = (() => {
   const PARTY = 4, KEYS = Object.keys(POSE.guard);
-  const SAYINGS = ['Peace be upon you', 'Follow me', 'Help me here', 'Well fought'];
+  const SAYINGS = ['Peace be upon you', 'Follow me', 'Help me here', 'Well fought', 'waves hello', 'cheers!', 'points the way'];
+  const FRIEND_KEY = 'holy-land-friend';
+  let peerStats = new Map(), leaderJob = null, jobClock = 0, lastJobSent = '', hostStats = null, codeWired = false;
   const STATES = ['idle', 'wind', 'strike', 'recover', 'block', 'dodge', 'stagger', 'dead'];
   const WEAPONS = ['straight', 'broad', 'sabre', 'arming', 'damascus', 'mace', 'axe', 'great', 'nomad'];
   const GEARS = ['padded', 'mail', 'lamellar', 'hauberk'];
@@ -29,11 +31,17 @@ const Net = (() => {
   const text = (v, most) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, most) : '');
   const cleanName = v => text(v, 24) || 'Traveller';
   function cleanLook(l = {}) {
-    return { woman: !!l.woman, mask: !!l.mask, boots: !!l.boots, skin: colour(l.skin), beard: colour(l.beard), cloth: colour(l.cloth), tunic: colour(l.tunic), armor: colour(l.armor),
+    const w = { woman: !!l.woman, mask: !!l.mask, boots: !!l.boots, skin: colour(l.skin), beard: colour(l.beard), cloth: colour(l.cloth), tunic: colour(l.tunic), armor: colour(l.armor),
       trousers: colour(l.trousers), trim: colour(l.trim), sash: colour(l.sash), cape: maybe(l.cape), cross: maybe(l.cross), shield: colour(l.shield),
       beardStyle: oneOf(l.beardStyle, BEARDS, 'short'), head: oneOf(l.head, HEADS, 'none'), outfit: oneOf(l.outfit, OUTFITS, 'surcoat'),
       shieldShape: oneOf(l.shieldShape, SHIELDS, 'round'), emblem: oneOf(l.emblem, EMBLEMS, 'plain'), sword: among(l.sword, WEAPONS, 'straight'),
       weapon: among(l.weapon, WEAPONS, undefined), gear: among(l.gear, GEARS, undefined), shieldSize: num(l.shieldSize, 0.2, 0.36, 0.27) };
+    // visible status items: banner, paint, saddle and hired guards
+    if (l.banner != null) { w.banner = colour(l.banner); w.bannerTrim = colour(l.bannerTrim ?? 0xd9b35c); w.bannerEmblem = oneOf(l.bannerEmblem, EMBLEMS, 'plain'); }
+    if (l.paint != null) w.paint = colour(l.paint);
+    if (l.saddle != null) { w.saddle = colour(l.saddle); w.saddleTrim = colour(l.saddleTrim ?? 0xd9b35c); w.saddleGold = !!l.saddleGold; }
+    const g = num(l.guards, 0, 2, 0); if (g) w.guards = Math.round(g);
+    return w;
   }
   const flat = o => Math.round(o * 100) / 100;
 
@@ -67,8 +75,8 @@ const Net = (() => {
   /* ---------- the other players ---------- */
   function addPlayer(id, name, look) {
     let o = others.get(id);
-    if (o) { removeFighter(o.model); o.model = makeFighter(cleanLook(look)); o.name = cleanName(name); return; }
-    o = { id, remote: true, name: cleanName(name), model: makeFighter(cleanLook(look)), hp: 100, maxHp: 100, stam: 100, state: 'idle', t: 0, swing: 0, combo: 0, stun: 0, blockAge: 9,
+    if (o) { removeFighter(o.model); o.look = cleanLook(look); o.model = makeFighter(o.look); o.name = cleanName(name); return; }
+    o = { id, remote: true, name: cleanName(name), model: makeFighter(cleanLook(look)), look: cleanLook(look), hp: 100, maxHp: 100, stam: 100, state: 'idle', t: 0, swing: 0, combo: 0, stun: 0, blockAge: 9,
       walk: 0, moving: 0, pose: { ...POSE.guard }, target: null, ease: 14, snap: true, to: new THREE.Vector3(0, -50, 0), ry: 0, mounted: false, camel: false, horse: null, inside: '', hitAt: 0, tag: makeTag(), words: '', wordsFor: 0 };
     o.data = { pvp: true, name: o.name, dmg: 16, at: [0, 0] };
     o.model.root.position.copy(o.to);
@@ -110,6 +118,7 @@ const Net = (() => {
       if (o.horse && o.mounted && !!o.horse.camel !== o.camel) { removeFighter(o.horse); o.horse = null; }
       if (o.mounted && !o.horse) o.horse = makeMount(o.camel ? GOODS.camel : {}, false);
       if (o.horse) {
+        if (typeof Cosmetics !== 'undefined' && o.look) Cosmetics.dressMount(o.horse, o.look);
         o.horse.root.visible = o.mounted && here(o);
         o.horse.root.position.copy(at);
         o.horse.root.rotation.y = o.model.root.rotation.y;
@@ -143,8 +152,16 @@ const Net = (() => {
   function take(msg, conn) {
     if (!msg || typeof msg.t !== 'string' || links.get(conn.peer) !== conn) return;
     if (role === 'leader') {
+      const sender = others.get(conn.peer);
       msg.from = conn.peer;                                        // nobody can speak for someone else,
-      if (msg.t === 'hello') msg.name = expected.get(conn.peer);   // or under another name
+      if (msg.t === 'hello' && expected.has(conn.peer)) msg.name = expected.get(conn.peer);   // or under another name
+      if ((msg.t === 'chat' || msg.t === 'stat' || msg.t === 'camp') && !msg.to) {
+        if (msg.t === 'chat') { msg.name = sender?.name || 'Traveller'; msg.text = text(msg.text, 120); msg.tab = msg.tab === 'local' ? 'local' : 'party'; if (msg.text) Social.receiveChat(msg.name, msg.text, msg.tab); }
+        else if (msg.t === 'stat') { msg.name = sender?.name || 'Traveller'; if (sender) sender.stats = { name: msg.name, wealth: Math.round(num(msg.wealth, 0, 1e9)), race: msg.race == null ? null : num(msg.race, 0, 9999), raceRoute: text(msg.raceRoute, 40), sold: Math.round(num(msg.sold, 0, 1e6)), title: text(msg.title, 40), isMe: false }; }
+        else if (msg.t === 'camp') { Social.applyCampOp(msg); }
+        for (const [id2, c2] of links) if (id2 !== conn.peer && c2.open) c2.send(msg);
+        return;
+      }
       const through = msg.to ? msg.to !== myId : true;
       if (through && RELAYED.includes(msg.t)) {
         if (msg.to) { const c = links.get(msg.to); if (c?.open) c.send(msg); return; }
@@ -244,6 +261,14 @@ const Net = (() => {
       $('lineText').textContent = text(msg.text, 600);
       $('line').style.display = 'block';
       lineFor = 4 + $('lineText').textContent.length / 18;
+    } else if (msg.t === 'chat') {
+      Social.receiveChat(cleanName(msg.name ?? (id === hostId ? hostName : 'Traveller')), text(msg.text, 120), msg.tab === 'local' ? 'local' : 'party');
+    } else if (msg.t === 'stat') {
+      if (id === hostId || msg.name) { const nm = cleanName(msg.name ?? (id === hostId ? hostName : 'Traveller')); const oo = others.get(id); const rec = { name: nm, wealth: Math.round(num(msg.wealth, 0, 1e9)), race: msg.race == null ? null : num(msg.race, 0, 9999), raceRoute: text(msg.raceRoute, 40), sold: Math.round(num(msg.sold, 0, 1e6)), title: text(msg.title, 40), isMe: false }; if (oo) oo.stats = rec; else hostStats = rec; }
+    } else if (msg.t === 'camp') {
+      Social.applyCampOp(msg);
+    } else if (msg.t === 'job') {
+      leaderJob = msg.info && typeof msg.info === 'object' ? { title: text(msg.info.title, 80), type: text(msg.info.type, 20), dest: text(msg.info.dest, 40), fromName: text(msg.info.fromName, 24), pay: Math.round(num(msg.info.pay, 0, 9999)) } : null;
     } else if (msg.t === 'home') {
       const s = msg.share;
       houseOffer = s && typeof s === 'object' ? { id: text(s.id, 16), items: Array.isArray(s.items) ? s.items : [], chest: Array.isArray(s.chest) ? s.chest : [] } : null;
@@ -396,7 +421,7 @@ const Net = (() => {
     const open = [...links.values()];
     links.clear(); expected.clear(); sentFoes.clear();
     for (const c of open) c.close();
-    hostId = hostName = ''; houseOffer = null; sentHome = 'null'; asked = asking = null; shownList = '';
+    hostId = hostName = ''; houseOffer = null; sentHome = 'null'; asked = asking = null; shownList = ''; hostStats = null; leaderJob = null;
     $('line').style.display = 'none';
     if (was === 'guest') {   // back to your own errands
       if (Homes.visiting) Homes.leave();
@@ -421,6 +446,27 @@ const Net = (() => {
       if (name) say(name + ' has left the party', 2.2);
     });
   }
+  function rememberFriend(name, code) {
+    try { if (code) localStorage.setItem(FRIEND_KEY, JSON.stringify({ name: cleanName(name || 'Friend'), code: String(code).slice(0, 80) })); } catch (e) { /* private window */ }
+  }
+  function connectCode(code, name) {
+    code = text(code, 80).replace(/\s+/g, '');
+    if (!code) return say('Enter a friend code first', 1.8);
+    if (!window.Peer) return say('The online library did not load. Check your connection and reload.', 2.4);
+    if (code === myId) return say('That is your own code', 1.6);
+    startPeer();
+    const go = () => {
+      if (hostId === code) return;
+      expected.set(code, cleanName(name || 'Friend'));
+      rememberFriend(name || 'Friend', code);
+      join(name || 'Friend', code);
+      $('online').style.display = 'none';
+    };
+    if (open_) go(); else {
+      let tries = 0;
+      const t = setInterval(() => { if (open_) { clearInterval(t); go(); } else if (++tries > 60) { clearInterval(t); say('The network is not ready. Try again in a moment.', 2.4); } }, 200);
+    }
+  }
   function join(name, id) {
     leaveParty();
     role = 'guest'; hostId = id; hostName = cleanName(name);
@@ -443,9 +489,10 @@ const Net = (() => {
     wire(conn);
     conn.on('open', () => {
       const admit = () => {
-        if (!expected.has(conn.peer) || role === 'guest' || links.size >= PARTY - 1) return false;
+        if (role === 'guest' || links.size >= PARTY - 1) return false;
+        // invited players come from the account server; a friend with your code may also knock
         links.set(conn.peer, conn);
-        role = 'leader';
+        if (role === 'solo') { role = 'leader'; say('A friend joins your party', 1.8); }
         sentFoes.clear(); sentHome = '';
         return true;
       };
@@ -467,12 +514,11 @@ const Net = (() => {
 
   /* ---------- the account server: who is playing, and invitations ---------- */
   async function beat(action = {}) {
+    startPeer();
     if (!Studio.signedIn) {
-      if (peer) { leaveParty(); peer.destroy(); peer = null; open_ = false; }
       roster = []; invites = []; banner(); list();
       return;
     }
-    startPeer();
     if (!open_ || (beating && !action.do)) return;
     beating = true;
     const reply = await Studio.call({ peer: myId, busy: role === 'guest', ...action });
@@ -489,7 +535,7 @@ const Net = (() => {
       if (n.t === 'joining') { expected.set(n.peer, cleanName(n.name)); say(`${n.name} is on the way`, 2); }
       else if (n.t === 'declined') say(`${n.name} declined`, 2);
     }
-    if (d.join) join(d.join.name, d.join.peer);
+    if (d.join) { rememberFriend(d.join.name, d.join.peer); join(d.join.name, d.join.peer); }
     banner();
     list();
   }
@@ -522,11 +568,21 @@ const Net = (() => {
     if (key === shownList) return;
     shownList = key;
     $('netStatus').textContent = !window.Peer ? 'The online library did not load. Check your connection and reload.'
-      : !Studio.signedIn ? 'Sign in with your Caravan Games account on the start screen to play with others.'
+      : !Studio.signedIn ? 'Share the code above: a friend who enters it joins your world in one click. Sign in on the start screen to see the online list and send invitations.'
       : note || (role === 'guest' ? `You are in ${hostName}'s party. Their errands and story are the ones being played.`
-        : role === 'leader' ? `You lead a party: ${party.join(', ')}. They join in your errands and story.`
-        : 'Invite someone to join your errands and story. Up to four can ride together.');
+        : role === 'leader' ? `You lead a party: ${party.join(', ')}. They join in your errands, jobs and story. Up to four ride together.`
+        : 'Invite someone from the list, or share your code. Up to four can ride together, do jobs and split the pay.');
     $('netLeave').style.display = role === 'solo' ? 'none' : '';
+    // direct friend code
+    if (!codeWired) {
+      codeWired = true;
+      const mc = $('myCode'); if (mc) mc.textContent = myId;
+      const cp = $('copyCode'); if (cp) cp.onclick = () => { try { navigator.clipboard?.writeText(myId); } catch (e) { /* ok */ } cp.textContent = 'Copied!'; setTimeout(() => { cp.textContent = 'Copy'; }, 1400); };
+      const fj = $('friendJoin'); if (fj) fj.onclick = () => { const c = $('friendCode')?.value || '', n = $('friendName')?.value || 'Friend'; if (c.trim()) connectCode(c, n); };
+      const rc = $('recentJoin'); if (rc) rc.onclick = () => { try { const f = JSON.parse(localStorage.getItem(FRIEND_KEY) || 'null'); if (f) { if ($('friendCode')) $('friendCode').value = f.code; connectCode(f.code, f.name); } } catch (e) { /* ok */ } };
+    }
+    let recent = null; try { recent = JSON.parse(localStorage.getItem(FRIEND_KEY) || 'null'); } catch (e) { /* no recent friend */ }
+    const rc = $('recentJoin'); if (rc) { rc.style.display = recent?.code ? '' : 'none'; if (recent) rc.textContent = `Join ${recent.name} again (one click)`; }
     const rows = !Studio.signedIn ? [] : roster.map(p => {
       const row = document.createElement('li');
       const who = document.createElement('span');
@@ -559,9 +615,15 @@ const Net = (() => {
     const line = fight ? 'G: end the duel' : asked && others.has(asked) ? `G: accept the duel with ${others.get(asked).name}` : near ? `G: challenge ${near.name} to a friendly duel` : '';
     $('netPrompt').style.display = line && running ? 'block' : 'none';
     if ($('netPrompt').textContent !== line) $('netPrompt').textContent = line;
-    const party = role === 'solo' ? '' : `Party: ${[heroTitle(), ...[...others.values()].map(o => o.name)].join(', ')}. O: friends, G: duel, 1 to 4: greet`;
+    const party = role === 'solo' ? '' : `Party: ${[heroTitle(), ...[...others.values()].map(o => o.name)].join(', ')}. O: friends, G: duel, Enter: chat, 1 to 7: greet and emote`;
     if ($('room').textContent !== party) $('room').textContent = party;
     if (!links.size) return;
+    if (role === 'leader' && (jobClock += dt) >= 0.5) {
+      jobClock = 0;
+      const info = typeof Jobs !== 'undefined' && Jobs.syncInfo ? Jobs.syncInfo() : null;
+      const json = info ? JSON.stringify(info) : '';
+      if (json !== lastJobSent) { lastJobSent = json; send({ t: 'job', info: info ? { ...info, fromName: heroTitle() } : null }); }
+    }
     if (role === 'leader' && (worldClock += dt) >= 0.1) { worldClock = 0; sendWorld(); }
     if ((clock += dt) < 1 / 15) return;
     clock = 0;
@@ -619,6 +681,28 @@ const Net = (() => {
     fallen(f) { if (role === 'leader') for (const o of others.values()) if (!f.puppet && gap(o, f) < 30) send({ t: 'heal', hp: 20 }, o.id); },
     reward(n) { if (role === 'leader') send({ t: 'reward', n }); },
     tell(name, words) { if (role === 'leader') send({ t: 'line', name, text: words }); },
+    // chat, wealth stats and shared camp storage (relayed by the leader)
+    chat(words, tab) { const w = text(words, 120); if (w && links.size) send({ t: 'chat', name: heroTitle(), text: w, tab: tab === 'local' ? 'local' : 'party' }); },
+    sendStats(st) {
+      if (!links.size) return;
+      const m = { t: 'stat', name: heroTitle(), wealth: Math.round(num(st.wealth, 0, 1e9)), race: st.race == null ? null : num(st.race, 0, 9999), raceRoute: text(st.raceRoute, 40), sold: Math.round(num(st.sold, 0, 1e6)), title: text(st.title, 40) };
+      if (role === 'leader') send(m); else { const c = links.get(hostId); if (c?.open) c.send({ ...m, from: myId }); }
+    },
+    stats() {
+      const out = [];
+      if (role === 'guest' && hostStats) out.push(hostStats);
+      for (const o of others.values()) if (o.stats && (role === 'leader' || o.id !== hostId)) out.push(o.stats);
+      return out;
+    },
+    campOp(k, n, toStash) {
+      if (!links.size) return;
+      if (role === 'leader') send({ t: 'camp', k: String(k).slice(0, 20), n: Math.max(1, Math.round(+n || 1)), to: !!toStash });
+      else { const c = links.get(hostId); if (c?.open) c.send({ t: 'camp', k: String(k).slice(0, 20), n: Math.max(1, Math.round(+n || 1)), to: !!toStash }); }
+    },
+    connectCode,
+    get myCode() { return myId; },
+    get job() { return role === 'guest' ? leaderJob : null; },
+    get open() { return open_; },
     near: (x, z, r) => around().some(f => Math.hypot(f.model.root.position.x - x, f.model.root.position.z - z) < r),
     distance: (x, z) => Math.min(Infinity, ...around().map(f => Math.hypot(f.model.root.position.x - x, f.model.root.position.z - z))),
     // a companion who falls gets up beside the leader, not back at the gate

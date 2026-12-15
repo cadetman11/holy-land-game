@@ -56,14 +56,40 @@ const Buttons = (() => {
   ];
 
   function menu() {
-    const flip = () => { Sound.toggle(); menu(); };
-    Quests.show('Menu', '', [[`Sound: ${Sound.state.prefs.sound ? 'on' : 'off'}`, flip], [Rays.label(), Rays.toggle], ['Close']]);
+    if (creating || Cosmetics.openState) return;
+    if (Quests.talking) Quests.close();
+    Quests.show('Menu', '', [['Close']]);
+    $('talk').classList.add('pack', 'menu');
+    const body = $('talkBody'), grid = document.createElement('div'); grid.className = 'menuGrid';
+    const add = (icon, label, sub, act) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'menuItem';
+      b.innerHTML = `<span class="mi"></span><span class="mt"><b></b><span></span></span>`;
+      b.querySelector('.mi').textContent = icon; b.querySelector('b').textContent = label; b.querySelector('.mt span').textContent = sub;
+      b.onclick = () => { Quests.close(); act(); };
+      grid.append(b);
+    };
+    add('H', 'How to play', 'Main keys, all on one page', () => Tutorial.howto());
+    add('L', 'Lessons', 'Trade, wardrobe, unlocks, combat, travel', () => Tutorial.lessons());
+    add('W', 'Wardrobe and cosmetics', 'Preview, compare, outfits  (B)', () => Cosmetics.open('collection'));
+    add('J', 'Jobs board', 'Escort, cargo, race, desert delivery  (J)', () => Jobs.open());
+    add('F', 'Festival', 'Games, prizes and the weekly town', () => Festival.open());
+    add('$', 'Wealth and weekly boards', 'Richest, fastest route, most goods sold', () => Social.openBoard());
+    add('C', 'Shared camp', 'Mark a camp here and store goods in the chest', () => Social.markCamp());
+    add('O', 'Friends and party', 'Invite, join with a code, see who is online  (O)', () => Net.toggle(true));
+    add('?', 'Field guide', 'Everything in the world, searchable  (/)', () => Guide.open());
+    body.append(grid);
+    const row = document.createElement('div'); row.className = 'menuRow';
+    const sBtn = document.createElement('button'); sBtn.type = 'button'; sBtn.textContent = `Sound: ${Sound.state.prefs.sound ? 'on' : 'off'}`;
+    sBtn.onclick = () => { Sound.toggle(); menu(); }; row.append(sBtn);
+    const rBtn = document.createElement('button'); rBtn.type = 'button'; rBtn.textContent = Rays.label();
+    rBtn.onclick = () => { Rays.toggle(); menu(); }; row.append(rBtn);
+    body.append(row);
     const label = document.createElement('label'), slider = $('camSpeed').cloneNode();
     label.className = 'camera'; label.style.display = 'block';
     slider.removeAttribute('id'); slider.value = $('camSpeed').value;
     slider.oninput = () => { $('camSpeed').value = slider.value; $('camSpeed').dispatchEvent(new Event('input')); };
     label.append('Camera speed ', slider);
-    $('talkBody').append(label);
+    body.append(label);
   }
 
   const dock = $('dock'), made = {};
@@ -129,7 +155,7 @@ const Buttons = (() => {
   }
   function armsUpdate() {
     if (!armsHud) return;
-    const show = running && !creating && walking() && !Homes.inside && !Boats.aboard && !Boats.boarding && !Swim.wet && !Net.dueling && Arms.choices().length > 1;
+    const show = running && !creating && walking() && !Cosmetics.openState && (duel || (Arms.held === 'bow' && Arms.drawing)) && Arms.choices().length > 1;
     armsHud.classList.toggle('on', show);
     if (!show) return;
     const list = Arms.choices(), held = Arms.held, sword = Gear.worn('weapon'), bow = Gear.worn('bow');
@@ -161,11 +187,16 @@ const Buttons = (() => {
       if (made[name].hidden === show) made[name].hidden = !show;
     }
     if (made.block.hidden) lower();
+    if (dock) dock.classList.toggle('duel', !!(running && !creating && walking() && duel));
     if (!running) { armsHud?.classList.remove('on'); return; }
     count('heal', meals());
     count('drink', Gear.count('draught'));
     armsUpdate();
   }
-  addEventListener('game-loaded', () => { update(); setInterval(update, 120); });
-  return { update };
+  addEventListener('game-loaded', () => {
+    update(); setInterval(update, 120);
+    const mb = $('menuBtn');
+    if (mb) mb.onclick = () => { mb.blur(); if (running && !Quests.talking && !Cosmetics.openState && !mapOpen) menu(); };
+  });
+  return { update, menuMenu: menu };
 })();
