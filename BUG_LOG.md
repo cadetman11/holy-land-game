@@ -330,6 +330,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 33 next (name and title on boards, chat and camp).
 
+## Pass 33 — Market day and the town crier
+
+**Played:** Walked into the market-day town (Bilbeis), found the crier with the F prompt, heard the call, then opened the town market.
+
+**Checked:** The market-day stalls appear when you come near the town; the crier says “It is market day at Bilbeis!” and explains the fifth-more price; the market shows the gold “Market day!” note. The town for market day changes every 8 minutes.
+
+**Open:** Pass 34 next (pirate ship boarding and deck fight).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
