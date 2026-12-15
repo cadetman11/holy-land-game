@@ -406,6 +406,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 42 next (story chapter 3: The Fever).
 
+## Pass 42 — Story chapter 3, first half: The Fever
+
+**Played:** Set a test character to chapter 3 and played from Miriam on Tanners Street to Ein Karem: talked to Miriam, took the western road, fought three waves of raiders, talked to the village elder and gathered five fever roots.
+
+**Checked:** Chapter card and goal text show; the road trigger at Ein Karem fires; the fight runs three waves (two Outlaws, three Outlaws, one Raider) and ends cleanly; the elder opens the herb step; each root pickup updates “(1 of 5)” to “(5 of 5)” and moves the marker; after the fifth root the chapter moves on to a new step, “Miriam has a new worry”.
+
+**Open:** Pass 43 next (story chapter 3 extras: ask, fight, jars, race, cart escort).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
