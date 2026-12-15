@@ -530,6 +530,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 57 next (wardrobe compare, trial and outfits).
 
+## Pass 57 — Wardrobe compare, locked trial and outfits
+
+**Played:** Opened the wardrobe with B, toggled Compare, Spin and Turn, picked locked Emir's kaftan to try it on, saved the current look as Outfit 1, bought Saffron caravan paint, saved Outfit 2, wore each outfit, pressed Natural look, wore Outfit 2 again, then reloaded.
+
+**Checked:** Compare toggles off and on (true → false → true); Spin toggles on and off; Turn runs without error; the locked kaftan shows “Locked — Earn 900 coins” with a disabled Locked button but still shows the compare labels “Now” and “Emir's kaftan”; Save 1 and Save 2 store the two looks, the outfit bar changes to “Wear 1” and “Wear 2”; Wear 1 removes the paint, Wear 2 brings it back; Natural look clears all equips and Wear 2 restores them; after a reload both outfits, the worn look and silver (730) are kept.
+
+**Open:** Pass 58 next (jobs board: race and escort jobs).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
