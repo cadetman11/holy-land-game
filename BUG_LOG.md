@@ -446,6 +446,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 47 next (story chapter 7: The Letters, first half).
 
+## Pass 47 — Story chapter 7, first half: The Letters
+
+**Played:** Set a test character to chapter 7 and played the first five steps: Anselm's letter, the abbot at the desert monastery, the three-wave fight with Garin's riders, the two dropped letters, and the abbot's second talk.
+
+**Checked:** The chapter card and goals show; the fight runs three waves (three Raiders, three Sergeants, one Captain) and ends cleanly; each letter pickup updates “(1 of 2)” and “(2 of 2)” and moves the marker; the abbot's second talk moves the story to the extra shared step “Balian wants proof”, which starts the rest of the chapter.
+
+**Open:** Pass 48 next (story chapter 7 extras: witnesses, refugees, hold and race).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
