@@ -218,6 +218,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 20 next (wardrobe collection, buying, compare and outfits).
 
+## Pass 20 — Wardrobe buying and outfits
+
+**Played:** Opened the wardrobe with B, went to Headwear, picked the Jerusalem gold turban (90), bought and equipped it, saved Outfit 1, changed to a bare head, then wore Outfit 1 again.
+
+**Checked:** The purse drops from 590 to 500 (the 90 is taken), the turban shows “Worn now” and hangs on the character; Save 1 stores the whole look; switching to Bare head changes the look; Wear 1 puts the turban back; B closes the wardrobe.
+
+**Open:** Pass 21 next (sound, rays, camera and settings).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
