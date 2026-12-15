@@ -85,7 +85,7 @@ const Jobs = (() => {
       const person = makeFighter({ woman: false, skin: SKINS[2], beard: HAIRS[1], beardStyle: 'full', head: 'turban', cloth: 0xece2cc, outfit: 'robe', tunic: 0x7a5a3a, armor: 0x8b9096,
         trousers: 0x4a3624, trim: 0xd9b35c, sash: 0x1f3f5e, cape: null, shieldShape: 'round', shield: 0x7a5a3a, shieldSize: 0.25, emblem: 'plain', sword: 'straight', mask: false });
       person.root.position.set(p.x - 1.6, height(p.x - 1.6, p.z + 2), p.z + 2);
-      follower = { kind: 'person', person, mount: m, step: 0 };
+      follower = { kind: 'person', person, mount: m, step: 0, off: [-2.4, 4.6] };   // side, back: keep the pair clear of the camera
     } else if (job.type === 'cargo') {
       const m = makeMount({ camel: true, coat: [0xb8875a, 0x8a5c3a] }, false);
       scene.add(m.root); m.root.position.set(p.x + 1.4, height(p.x + 1.4, p.z + 2), p.z + 2);
@@ -96,8 +96,13 @@ const Jobs = (() => {
       for (const sx of [-0.34, 0.34]) mesh(box(0.12, 0.55, 0.75), 0xc9a45c, load, sx, 0.34, 0, { map: 'cloth' });
       load.position.set(0, 1.62, -0.1);
       m.root.add(load);
-      follower = { kind: 'camel', mount: m, load, x: p.x + 1.4, z: p.z + 2 };
+      follower = { kind: 'camel', mount: m, load, x: p.x + 1.4, z: p.z + 2, off: [2.5, 5.4] };   // side, back: keep it clear of the camera
     }
+  }
+  function restore() {   // after a reload or a fall: bring the job's followers back while the job is still running
+    const a = jd().active;
+    if (!a || (typeof Net !== 'undefined' && Net.guest)) return;
+    if ((a.type === 'escort' || a.type === 'cargo') && !follower) makeFollower(a);
   }
   function waypointAdd(dest, label) {
     try {
@@ -256,13 +261,13 @@ const Jobs = (() => {
     }
     // followers
     if (follower) {
-      const tx = p.x + Math.cos(player.model.root.rotation.y + 1.1) * 2.2 - Math.sin(player.model.root.rotation.y) * 1.2;
-      const tz = p.z - Math.sin(player.model.root.rotation.y + 1.1) * 2.2 - Math.cos(player.model.root.rotation.y) * 1.2;
-      const f = follower;
+      const f = follower, off = f.off || [2.4, 5.2], py = player.model.root.rotation.y;
+      const tx = p.x + Math.cos(py) * off[0] - Math.sin(py) * off[1];
+      const tz = p.z - Math.sin(py) * off[0] - Math.cos(py) * off[1];
       const fx = f.kind === 'person' ? f.person.root.position.x : f.mount.root.position.x;
       const fz = f.kind === 'person' ? f.person.root.position.z : f.mount.root.position.z;
       let dx = tx - fx, dz = tz - fz, d = Math.hypot(dx, dz), step = 0, vel = 0;
-      if (d > 1.8) {
+      if (d > 0.9) {
         step = d > 48 ? d : Math.min(d, Math.max(8.5, d * 2.2) * dt);
         vel = step / Math.max(dt, 0.001);
         const nx = fx + dx / d * step, nz = fz + dz / d * step;
@@ -429,6 +434,6 @@ const Jobs = (() => {
     if (e.code === 'KeyJ' && running && !duel && !Quests.talking && !Cosmetics.openState && !mapOpen) { e.preventDefault(); open(); }
   });
 
-  return { open, draw: drawWorld, drawUI: draw, update, goal, firstJob, starter, accept, abandon, makeOffers, riskPay, timeFor, syncInfo, RISK,
-    get active() { return jd().active; }, get done() { return jd().done || 0; }, get best() { return jd().best || {}; }, get beacon() { return beacon; } };
+  return { open, draw: drawWorld, drawUI: draw, update, goal, firstJob, starter, accept, abandon, restore, makeOffers, riskPay, timeFor, syncInfo, RISK,
+    get active() { return jd().active; }, get done() { return jd().done || 0; }, get best() { return jd().best || {}; }, get beacon() { return beacon; }, get follower() { return follower; } };
 })();

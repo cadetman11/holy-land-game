@@ -548,6 +548,16 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 59 next (cargo and desert delivery, Reckless ambush, dropping a job and reload).
 
+## Pass 59 — Cargo, desert delivery, dropping a job and reload
+
+**Played:** Dropped the starter parcel, took “Cargo run to Hebron” on Reckless, walked out of the gate, moved to 32 % of the road and met the ambush. Opened the pause menu with Esc, used its “Jobs board” button and dropped the job with “Drop this job”. Then took Cargo on Safe, reloaded, let it time out, took “Desert delivery to Gaza” on Bold, reloaded and let it time out.
+
+**Checked:** Reckless cargo pays 218 (84 base) with a 249 s limit; its first ambush brings three bandits (Road Bandit 106, Second Bandit 71, Bandit Captain 71 — 18 % tougher) and the goal changes to “fight off the bandits!”; J is Slash during a fight, so the board is reached through Esc → Jobs board, which shows “Current job: Cargo run to Hebron (Reckless)”, all 12 risk buttons disabled and the Drop button; dropping mid-fight clears the job, the three ambushers, the follower camel, the beacon and the job waypoint, re-enables all offers, says “Job dropped” and leaves the board open. Cargo Safe survives a reload with 328 s left; timing out clears the job, follower, beacon, waypoint and save and says “Job failed: out of time”. Delivery Bold pays 300 with 450 s limit, survives a reload with its goal, beacon and waypoint, and times out the same way.
+
+**Fixed:** `jobs.js`: the cargo camel and escort pair followed 3 m behind the player, right between the camera and the player, and in a fight the duel camera sat inside the camel (screenshot showed its legs filling both sides of the screen). Followers now walk 5.4 m behind and 2.5 m to the side (camel) or 4.6 m behind and 2.4 m to the left (escort pair) and stop within 0.9 m of that spot; the ambush camera view is clear, and while walking the camel stays behind the camera. Also `jobs.js`, `main.js`, `game.js`: an active cargo or escort job stayed saved across a reload, but its camel or merchant did not come back, so the job ran with no follower. A new `Jobs.restore()` rebuilds the follower on boot and on every start or respawn; after a reload the Cargo Safe camel is back and walks to its spot behind the player.
+
+**Open:** Pass 60 next (talking to the stable dealer, buying and riding a horse, lance and H dismount).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.

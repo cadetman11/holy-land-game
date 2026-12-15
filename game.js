@@ -270,6 +270,7 @@ function startGame() {
   player = newPlayer();
   Net.regroup();
   Shop.reset();
+  if (typeof Jobs !== 'undefined' && Jobs.restore) Jobs.restore();
   yaw = player.model.root.rotation.y;
   camPos.copy(player.model.root.position).add(new THREE.Vector3(-Math.sin(yaw) * 5.6, 3.4, -Math.cos(yaw) * 5.6));
   camLook.copy(player.model.root.position).setY(player.model.root.position.y + 1.5);
