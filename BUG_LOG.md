@@ -105,6 +105,16 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 9 next (shops, houses, travel and the map).
 
+## Pass 9 — Shops, houses, map and travel
+
+**Played:** Real keys and mouse: bought the Golden-maned stallion from Shimon (520 silver), mounted with H and galloped; opened the map with M, clicked a waypoint, closed it and pressed X to walk there; bought the Cottage off David Street for 200 silver, went inside and opened the furnish menu.
+
+**Checked:** Dealer stock and prices, purse after purchase, new mount worn and gallop speed (26 m in 1.2 s), map click adds a waypoint, X walks to it, house door prompt, buy, Go inside and furniture list.
+
+**Fixed:** No new bugs in this pass. The hidden outside prompt keeps its old text while inside the house, but it is not shown; left as is.
+
+**Open:** Pass 10 next (boats, weapons, food, festival herald).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
