@@ -322,6 +322,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 32 next (sacks, Widow Agathe and the pilgrim escort).
 
+## Pass 32 — Story chapter 1 to the end
+
+**Played:** Picked up the three robber sacks, talked to Widow Agathe, read her three pages, chose “Refuse the ring and see them home”, then stayed with the pilgrims along the road to David Street.
+
+**Checked:** Each sack pickup updates “(1 of 3), (2 of 3)” and moves the marker; Widow Agathe offers the three ring choices; refusing sets the `refused_ring` flag; the escort marker walks the pilgrims west; reaching David Street completes chapter 1, pays +40 silver and opens the next chapter, The Leper King, at the Holy Sepulchre.
+
+**Open:** Pass 33 next (name and title on boards, chat and camp).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
