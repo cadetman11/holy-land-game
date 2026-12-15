@@ -470,6 +470,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 50 next (The Gates `fight_on` branch).
 
+## Pass 50 — Story chapter 8: The Gates, `fight_on` branch, first half
+
+**Played:** Set a test character to chapter 8 with the `fight_on` flag on, since normal play never sets it. Fought four waves at the north wall, fell back down the Cardo, fought four waves at the market with the Sultan's champion in the last wave, and talked to Anselm.
+
+**Checked:** The wall fight runs four waves and advances to “Fall back down the Cardo”; the fallback trigger starts the market fight; the market fight runs four waves with the champion last, then advances; Anselm's two pages show and open the next step, “Bring the survivors to the coast road”; the `fight_on` flag stays on. The unreachable flag is noted for a fix after the branch test.
+
+**Open:** Pass 51 next (The Gates `fight_on` branch: escort, ask, hold and ending).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
