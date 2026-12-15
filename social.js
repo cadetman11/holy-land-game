@@ -381,7 +381,7 @@ const Social = (() => {
     saveMe(true);
     addEventListener('keydown', e => {
       if (creating || e.target.tagName === 'INPUT') return;
-      if (e.code === 'Enter' && running && !Quests.talking && !Cosmetics.openState && !mapOpen && $('invite').style.display !== 'block' && $('online').style.display !== 'block') {
+      if (e.code === 'Enter' && running && !chatOpen && !Quests.talking && !Cosmetics.openState && !mapOpen && $('invite').style.display !== 'block' && $('online').style.display !== 'block') {
         e.preventDefault(); openChat(); return;
       }
       if (e.code === 'Escape' && chatOpen) { hideChat(); return; }

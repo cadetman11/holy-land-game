@@ -219,6 +219,11 @@ const Tutorial = (() => {
     }
     void dt;
   }
+  // Escape leaves a lesson instead of opening the menu behind it
+  addEventListener('keydown', e => {
+    if (e.code !== 'Escape' || !lesson) return;
+    e.preventDefault(); e.stopImmediatePropagation(); endLesson(true);
+  }, true);
   addEventListener('game-loaded', () => {
     build();
     startStats.bought = Cosmetics.stats().bought || 0;

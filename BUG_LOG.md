@@ -137,6 +137,30 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 12 next (timed events, social, friends, save).
 
+## Pass 12 — Timed events, friends, chat and camp
+
+**Played:** Real clicks and keys: read the live event banner and opened the festival panel from it; joined the rare goods auction and bid 85 silver for Chinese porcelain; guarded the great caravan and met four raiders; opened Friends with O, copied the friend code, tried a bad join code; sent two chat lines with the Send button and with Enter; opened the weekly boards from the menu; marked a camp, rested by the fire; reloaded the page and checked the save.
+
+**Fixed:**
+- Enter in the chat box opened the chat again instead of sending the line. The global Enter shortcut now stays out of the way while chat is open.
+
+**Checked:** Auction and caravan banners and F spots; porcelain in the rare collection; friend code and Copy; chat All tab and local echo; boards show richest players, fastest route and your purse; camp rest; reload keeps silver, titles and owned clothes.
+
+**Note:** The banner said Jerusalem while the site was Baghdad only because the test moved the computer clock; the site and banner agree in normal play.
+
+**Open:** Pass 13 next (lessons and creator).
+
+## Pass 13 — Lessons and creator
+
+**Played:** Opened all five lessons from Menu, then Lessons, started each one and left it with Escape. Made a new character: picked Baghdad, Jewish, Iraqi heritage, read the origin note, named him Yusuf and entered the world.
+
+**Fixed:**
+- Escape during a lesson left the lesson card on screen and opened the menu behind it. Escape now skips the lesson and leaves the menu closed.
+
+**Checked:** All five lesson cards start with the right first step; creator origin, faith, heritage, body and clothes chips update the preview and note; entering the world keeps the chosen look and starts with 90 silver and 14 owned clothes.
+
+**Open:** Pass 14 next (combat death and house furniture).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
