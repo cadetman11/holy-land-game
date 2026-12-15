@@ -600,6 +600,16 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 65 next (hidden tomb under the Great Pyramid).
 
+## Pass 65 — The hidden tomb under the Great Pyramid
+
+**Played:** Stood at the loose stone on the north face, pressed F to push it, read the tomb card, closed it with “Look around”, walked down the passage with W, went to the burial chamber, pressed F at the gold, closed the hoard dialog, walked back to the doorway and walked out with S. Reloaded and tried the stone again.
+
+**Checked:** The door prompt reads “F: push the loose stone”; F enters “The hidden tomb” and shows its card with “Look around”; the passage and chamber render (torches, painted walls, two heaps of gold, a skeleton and the coffin); at the chamber the prompt reads “F: take the gold”; F adds 1500 silver (90 → 1590), sets `tomb`, hides the hoard and shows “The king’s hoard” with the 1500 silver text; no gold prompt appears after looting; walking out with S returns to the pyramid face; after a reload the 1590 silver and `tomb` state are kept; the door can still be entered and the hoard stays empty.
+
+**Fixed:** `jobs.js`: with an active job, going inside any interior (the tomb, the Holy Sepulchre, Belmont and so on, whose floors are built far from the map) made the goal line show a nonsense distance such as “(17528 m)”. Inside an interior the goal line now says “(leave the building first)”; outside it still shows the real distance (checked in the tomb: 115 s left, leave the building first; back outside 4973 m to the Jerusalem market).
+
+**Open:** Pass 66 next (fishing from the Egypt piers and swimming).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.

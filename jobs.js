@@ -322,7 +322,8 @@ const Jobs = (() => {
       const left = Math.max(0, a.limit - a.t);
       extra = `  ${Math.ceil(left)}s left`;
     } else if (a.type === 'race') extra = '  clock starts when you move';
-    extra += `  (${d} m)  Risk: ${(RISK[a.risk] || RISK.safe).label} · ${a.pay} silver`;
+    const where = typeof Interiors !== 'undefined' && Interiors.inside ? '  (leave the building first)' : `  (${d} m)`;
+    extra += `${where}  Risk: ${(RISK[a.risk] || RISK.safe).label} · ${a.pay} silver`;
     if (foesLeft > 0) extra += '  — fight off the bandits!';
     return `Job: ${words}${extra}`;
   }
