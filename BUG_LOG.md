@@ -358,6 +358,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 36 next (co-op enemies, shared job and pay split in two windows).
 
+## Pass 36 — Co-op enemies, shared job and pay split
+
+**Played:** Host and guest in two headless Chrome windows. The host spawned a Road Bandit between them and set it to 8 HP; the guest saw it as a puppet, stood beside a puppet and attacked with real mouse clicks. The host then took the starter parcel job (given by the welcome skip) and walked to the Jerusalem market while the guest watched.
+
+**Checked:** The guest sees the host's Road Bandit as party puppets with names, HP and positions; the guest's swings lower the puppet's HP (70 → 57) and send the hit to the host; when the test bandit falls, both windows gain +30 silver; the guest sees the host's job title and the same goal text in the HUD; when the host finishes the 36-silver parcel job, both receive +18 silver (120 → 138), the guest gets “+18 silver, your share”, the guest's goal line clears, and the host's “Job done” line appears in the guest window.
+
+**Open:** Pass 37 next (camp storage and shared camp actions in two windows).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
