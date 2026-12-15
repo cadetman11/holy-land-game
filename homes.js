@@ -116,7 +116,7 @@ function makeFurnishing(k) {
 }
 
 const Homes = (() => {
-  const ROOM = [6000, 6000];
+  const ROOM = [12000, 12000];
   const data = () => { const s = Quests.store; s.homes ||= {}; s.furniture ||= {}; return s; };
   const mine = id => data().homes[id];
 

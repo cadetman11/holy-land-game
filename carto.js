@@ -22,7 +22,8 @@ const Carto = (() => {
     const k = smooth(0, 160, out);   // so that a coast meanders on instead of running off dead straight
     return height(clamp(x + noise(x / 150 + 4, z / 150) * 110 * k, BOUNDS.x0, BOUNDS.x1), clamp(z + noise(x / 150, z / 150 + 9) * 110 * k, BOUNDS.z0, BOUNDS.z1), true);
   };
-  const watery = (x, z, h) => x < -1700 ? h < SEA.level - 0.6 : LAKES.some(l => Terrain.inLake(l, x, z) && h < l.level - 0.6);
+  const river = (x, z, h) => x > 4300 && z < 400 && h < Terrain.RIVER_Y - 0.5 && Terrain.riverDist(x, z) < 36;
+  const watery = (x, z, h) => x < -1700 ? h < SEA.level - 0.6 : river(x, z, h) || LAKES.some(l => Terrain.inLake(l, x, z) && h < l.level - 0.6);
   // the colour of the country at a place
   function ground(x, z, h, steep) {
     let c = SAND;
@@ -40,6 +41,13 @@ const Carto = (() => {
       c = mix(c, UPLAND, smooth(-6, 8, h) * (1 - dry * 0.6));
       c = mix(c, WASTE, dry);
       c = mix(c, REDLAND, smooth(960, 1160, x) * 0.6);
+      if (x > 1000) {   // Jordan, Syria and Iraq: green highlands, desert, and the river bands
+        const rv = Terrain.riverDist(x, z), bank = smooth(140, 26, rv), upl = smooth(1000, 1500, x) * smooth(-1200, -2300, z);
+        c = mix(c, PLAIN, upl * 0.55 * (1 - bank));
+        c = mix(c, WASTE, smooth(2400, 3400, x) * (1 - bank) * 0.8);
+        c = mix(c, PLAIN, bank * 0.9);
+        if (x > 4300 && z < 400) c = mix(c, [132, 144, 84], smooth(4300, 5700, x) * (1 - bank) * 0.32);
+      }
       c = mix(c, HEIGHT, smooth(8, 24, h));
       c = mix(c, PEAK, smooth(26, 52, h));
       if (z < 1500 && x < SEA.edge(z) + 75) c = mix(c, BEACH, smooth(SEA.edge(z) + 75, SEA.edge(z) + 30, x));
@@ -63,7 +71,8 @@ const Carto = (() => {
       const k = (j + 1) * n + i + 1, h = H[k], x = x0 + (i + 0.5) * cell, z = z0 + (j + 0.5) * cell;
       let r, g, b;
       if (watery(x, z, h)) {
-        const under = SEA.level - h, deep = x < -1700 ? smooth(0.6, 9, under) : smooth(1, 9, under + SEA.level - LAKES[x > 0 && z > 0 ? 0 : 1].level);
+        const under = SEA.level - h;
+        const deep = x < -1700 ? smooth(0.6, 9, under) : river(x, z, h) ? smooth(0.5, 2.2, Terrain.RIVER_Y - h) : smooth(1, 9, under + SEA.level - LAKES[x > 0 && z > 0 ? 0 : 1].level);
         [r, g, b] = mix(SHALLOW, DEEP, deep);
       } else {
         const gx = (H[k + 1] - H[k - 1]) / (2 * cell), gz = (H[k + n] - H[k - n]) / (2 * cell);
@@ -118,6 +127,7 @@ const Carto = (() => {
       g.stroke();
     }
     for (const way of REACHES) line(way, Math.max(13, u * 3), '#5d8fa6');
+    for (const way of RIVERS) line(way, Math.max(16, u * 3.4), '#5d8fa6');
     // the old stretch of the Jordan
     if (near(485, -40, 470)) line([[485, -500], [485, 420]], Math.max(15, u * 3), '#5d8fa6');
     const wall = () => { g.beginPath(); WALL.forEach(([x, z], i) => i ? g.lineTo(x, z) : g.moveTo(x, z)); g.closePath(); };
@@ -133,14 +143,14 @@ const Carto = (() => {
     }
     if (level < 2) {   // walls, towers and great stones, from the things you cannot walk through
       for (const s of solidsIn(x0, z0, size)) {
-        if (s.x > 5000 || Math.max(s.hx, s.hz) < 1.4 || Math.min(s.hx, s.hz) < 0.35) continue;
+        if (s.x > 11000 || Math.max(s.hx, s.hz) < 1.4 || Math.min(s.hx, s.hz) < 0.35) continue;
         rect(s.x, s.z, Math.max(s.hx * 2, u * 1.6), Math.max(s.hz * 2, u * 1.6), '#5b4c3c', s.a);
       }
     }
     // houses
     const least = [0, u * 2.2, u * 1.8][level];
     for (const list of [mapShapes.houses, shells]) for (const h of list) {
-      if (h.x > 5000 || !near(h.x, h.z, h.w + h.d)) continue;
+      if (h.x > 11000 || !near(h.x, h.z, h.w + h.d)) continue;
       const w = Math.max(h.w, least), d = Math.max(h.d, least);
       if (level === 0) rect(h.x + 0.9, h.z + 1.1, w, d, 'rgba(30,22,14,.35)');   // its shadow
       rect(h.x, h.z, w, d, '#8d7a66');
@@ -251,7 +261,7 @@ const Carto = (() => {
     if (typeof SHIPYARDS !== 'undefined') for (const y of SHIPYARDS) list.push({ kind: 'shipyard', x: y.x, z: y.z, name: y.town + ' shipyard' });
     for (const p of mapShapes.pray || []) list.push({ kind: p.kind === 'mosque' || p.kind === 'synagogue' ? p.kind : 'church', x: p.x, z: p.z, name: p.kind });
     list.push({ kind: 'church', x: -38, z: -12, name: 'Church of the Holy Sepulchre' }, { kind: 'mosque', x: 50, z: 37, name: 'Al-Aqsa Mosque' });
-    return still = list.filter(p => p.x < 5000);
+    return still = list.filter(p => p.x < 11000);
   }
 
   return { paint, icon, places, get made() { return tiles.size; } };

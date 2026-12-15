@@ -515,6 +515,7 @@ function buildTowns() {
   }, 0);
   shrine('Masada', 700, 1370, 55, 'A fortress on a crag, silent since the Romans took it.', () => { ruins(700, 1370, 44, 40, 14); ruins(690, 1360, 16, 12, 4); }, 0);
   buildEgypt();
+  buildEast();
 }
 
 /* ---------- Egypt and Sinai, in the last years of the Fatimids ---------- */
@@ -666,6 +667,245 @@ function nileX(n, z) {
   return way[0][0];
 }
 
+/* ---------- Jordan, Syria and Iraq, to Baghdad ---------- */
+// a stone bridge over one of the eastern rivers: a paved deck on piers, with parapets, where the high road crosses
+function eastBridge(x, z, turn, len = 56) {
+  const was = lift, dx = Math.sin(turn), dz = Math.cos(turn), at = u => [x + dx * u, z + dz * u];
+  lift = 0;
+  const [x1, z1] = at(len / 2), [x2, z2] = at(-len / 2);
+  const y = Math.max(height(x1, z1), height(x2, z2), height(x, z)) + 0.06, cs = Math.cos(turn), sn = Math.sin(turn);
+  add('paving', box(7.8, 0.5, len + 2), x, y - 0.25, z, 0xd8c8a4, turn);
+  add('stone', box(8.6, 0.35, len + 2), x, y - 0.55, z, 0xb8a88a, turn);
+  for (const s of [-1, 1]) {
+    const px = x + s * 4.05 * cs, pz = z - s * 4.05 * sn;
+    add('stone', box(0.75, 1.05, len + 2), px, y + 0.5, pz, 0xcbb894, turn);
+    solid(px, pz, 0.75, len + 2, y + 1.0, turn);
+    for (let u = -len / 2; u <= len / 2; u += 8) {
+      const [qx, qz] = at(u);
+      add('stone', box(1.0, 1.55, 1.0), qx + s * 4.05 * cs, y + 0.72, qz - s * 4.05 * sn, 0xd8c49a, turn);
+    }
+  }
+  for (const u of [-len * 0.24, len * 0.24]) {
+    const [px, pz] = at(u);
+    add('stone', box(6.6, 6, 2.4), px, y - 3.55, pz, 0xb8a88a, turn);
+    add('stone', box(7.4, 0.5, 3.0), px, y - 0.85, pz, 0xcbb894, turn);
+    solid(px, pz, 6.6, 2.4, y - 1.0, turn);
+  }
+  PLATFORMS.push({ x, z, a: turn, hx: 4.4, hz: len / 2 + 1.2, y: y + 0.05 });
+  lift = was;
+}
+
+function buildEast() {
+  // two bridges on the high roads into Baghdad
+  eastBridge(6860, -1310, Math.atan2(250, 230), 56);     // Tigris, on the Ctesiphon road
+  eastBridge(6490, -1176, Math.atan2(-150, 470), 56);    // Euphrates, on the Karbala road
+
+  /* ----- Jordan ----- */
+  town({ site: 'gadara', culture: 'jordanian', shops: ['provisions', 'clothier'], name: 'Gadara', walled: true, pray: [], houses: 20, stalls: 5, people: 10, trees: 18, camels: 2,
+    marks: [
+      M.theatre('The basalt theatre', 'A Roman theatre of black basalt, looking out from the hill over the Jordan valley and the Sea of Galilee.', -18, 14, 6),
+      M.pillars('Colonnaded street', 'The paved street of the Roman city, lined with columns of pale stone.', 16, -20, 0, 0, 18, 0, 6),
+      M.church('Church of the north', 'A small basilica of the Christian town, its floor laid in coloured mosaics.', 20, 16, [0, -1], { w: 10, d: 14, h: 7, tile: 0x8a5a3a, tower: 6, towerAt: 0.3 }),
+      M.tank('Roman pool', 'A stone pool that catches the winter rain.', -34, 0, 10, 6),
+    ],
+    note: 'A hillside town of black basalt and Roman marble above the Jordan valley, with a theatre, a colonnaded street and a small church.' });
+  town({ site: 'jerash', culture: 'jordanian', shops: ['provisions', 'clothier', 'smith'], name: 'Jerash', pray: [], houses: 26, stalls: 7, people: 12, trees: 14, camels: 2,
+    marks: [
+      M.oval('The oval plaza', 'A wide oval paved with stone and ringed with columns, where the streets of the Roman city meet.', 10, 26, 12),
+      M.temple('Temple of Artemis', 'The great temple of Artemis, its high podium and columns still standing above the colonnaded street.', 26, 34, [0, -1], { w: 14, d: 22, h: 2.4, cols: 6 }),
+      M.theatre('South theatre', 'A Roman theatre cut into the hillside, with seats of marble for thousands.', -24, 18, 7),
+      M.temple('Temple of Zeus', 'A smaller temple on the hill above the plaza, roofless now.', -22, 36, [0, 1], { w: 9, d: 13, h: 2, cols: 5, broken: true }),
+      M.pillars('Cardo maximus', 'The long colonnaded street running through the city, its paving worn by two thousand years of feet.', 42, -12, 0, -10, 0, 10, 7),
+    ],
+    note: 'A great Roman city of the Decapolis: an oval plaza, a colonnaded street, temples and theatres of pale local stone.' });
+  town({ site: 'amman', culture: 'jordanian', shops: ['provisions', 'clothier', 'smith'], name: 'Amman', great: true, pray: [], houses: 34, stalls: 8, people: 14, trees: 16, camels: 3,
+    marks: [
+      M.keep('The citadel', 'A great fortress on the hill above the town, its walls raised by the Ammonites, the Romans and the Muslims after them.', -26, -16, 11, 21, 0xd8c49a, 0x2f7a3a),
+      M.theatre('Roman theatre', 'A theatre of the Roman city, cut into the hill beside the stream, its seats rising in tiers.', 26, 20, 8),
+      M.mosque('Al-Husseini Mosque', 'A mosque of striped stone beside the souk, its minaret rising over the town.', 22, -26, [0, 1], { w: 13, d: 17, h: 8, court: 6.5, minaret: 16 }),
+      M.wellhouse('Nymphaeum', 'A fountain house of the Roman city, where the water of the stream was led into a marble basin.', -26, 22),
+      M.ruins('Temple of Hercules', 'The columns and podium of a great temple of Hercules on the citadel hill.', -6, -32, 10),
+    ],
+    note: 'The old Ammonite city, now a town of the Muslims, built among the ruins of Roman Philadelphia: a citadel hill, a theatre and a mosque beside the souk.' });
+  town({ site: 'madaba', culture: 'jordanian', shops: ['provisions', 'clothier'], name: 'Madaba', pray: ['church'], houses: 20, stalls: 5, people: 10, trees: 14,
+    marks: [
+      M.church('Church of the Map', 'A small church whose floor is a mosaic map of the Holy Land, set in coloured stones by its makers.', 20, 22, [0, -1], { w: 10, d: 13, h: 7, tile: 0x9a5a3a, tower: 0, dome: 0xd8c8a8 }),
+      M.tomb('Shrine of the martyrs', 'A white-domed shrine over the graves of Christians who died in the first days of the faith.', -20, 20, 2.8, 0xf0e2c2, 0xb8862c),
+      M.wellhouse('The town wells', 'Stone cisterns and a well house that hold the rain of the highland winter.', -20, -16, { color: 0xe6d6b0 }),
+      M.oil('Oil press', 'Olives from the hills above the town, pressed for oil.', 0, -38),
+      M.ruins('Old mosaics', 'Fragments of mosaic floors from older churches, lying among the olive trees.', -4, 46, 8),
+    ],
+    note: 'A highland town of Christians, famous for its mosaic floors, above the Dead Sea road.' });
+  town({ site: 'petra', culture: 'nabataean', shops: ['provisions', 'clothier'], name: 'Petra', pray: [], houses: 16, stalls: 5, people: 10, camels: 3, trees: 5,
+    marks: [
+      M.khazneh('Al-Khazneh', 'The Treasury: a façade of rose-red rock carved into the cliff, with two orders of columns and a round pavilion under an urn.', 0, -28, [0, 1]),
+      M.theatre('Rock-cut theatre', 'A theatre carved out of the red rock of the city, its seats looking toward the tombs.', 26, 16, 6),
+      M.tomb('Obelisk tomb', 'A tomb of the Nabataean merchants, with obelisks cut above its door.', -26, 20, 3.0, 0xc98a6a, 0x8a4a34),
+      M.pillars('Colonnaded street', 'The paved way of the Nabataean city, lined with columns cut from the rock.', -26, -10, 0, -12, 0, 12, 6),
+      M.wellhouse('Rock cistern', 'A rock-cut cistern that holds water from the winter floods.', 26, -16, { color: 0xc98a6a }),
+    ],
+    note: 'A city carved out of rose-red sandstone: the Treasury, rock-cut tombs and a theatre, where caravans of incense and spice once rested.' });
+  town({ site: 'ayla', culture: 'jordanian', shops: ['provisions', 'clothier', 'smith'], name: 'Ayla', walled: true, pray: [], houses: 22, stalls: 6, people: 12, palms: true, camels: 3,
+    marks: [
+      M.keep('Ayla fort', 'A square fort with round corner towers, guarding the head of the gulf and the pilgrim road.', -20, 20, 8, 15, 0xd8c49a, 0x2f7a3a),
+      M.mosque('Old mosque', 'One of the oldest mosques of the town, a low hall of prayer beside the palm grove.', 20, 20, [0, -1], { w: 12, d: 15, h: 7, court: 6, minaret: 14 }),
+      M.serai('Sea khan', 'A khan where pilgrims and traders from Egypt and the Hijaz rest on their way to Mecca.', 22, -18, [-1, 0], 0xdcc090, 0x8a2f22),
+      M.fish('Fish market', 'Fish from the gulf, sold beside the palms of the shore.', -22, -18, 0x2f5573),
+      M.tank('Palm pool', 'A pool of fresh water for the palms and the groves.', 0, 32, 10, 6),
+    ],
+    note: 'A small port at the head of the gulf, with palms and a fort, where pilgrims and traders take the sea road to Egypt and the Hijaz.' });
+  // two castles of Oultrejourdain, far out in the hills
+  { const [x, z] = SITES.shobak.slice(0, 2); shrine('Shobak', x, z, 40, 'A castle of the Crusaders built on a hill above the desert road, ringed with deep wells.', () => { fort(x, z); }, 4); }
+  { const [x, z] = SITES.machaerus.slice(0, 2); shrine('Machaerus', x, z, 34, 'A fortress of Herod the Great looking over the Salt Sea, where John the Baptist is said to have been held.', () => { fort(x, z); }, 4); }
+
+  /* ----- Syria ----- */
+  town({ site: 'bosra', culture: 'hawrani', shops: ['provisions', 'clothier', 'smith'], name: 'Bosra', pray: [], houses: 24, stalls: 6, people: 12, trees: 10, camels: 3,
+    marks: [
+      M.theatre('The basalt theatre', 'A great Roman theatre built of black basalt, with seats for fifteen thousand, walled about by the castle.', -22, 16, 8),
+      M.mosque('Al-Omari Mosque', 'An old mosque of the first days of Islam, its roof carried on columns of the older buildings.', 22, 18, [0, -1], { w: 14, d: 17, h: 8, court: 7, minaret: 15, color: 0x6e6b66, dome: 0x5f8f86 }),
+      M.ruins('Nabataean ruins', 'Walls and columns of the old city, all of black basalt, sunk in the dust.', -22, -20, 11),
+      M.serai('Khan', 'A khan of black stone where the Damascus caravans halt on their way to the Hijaz.', -32, 28, [1, 0], 0x767068, 0x9b2c22),
+      M.church('Monastery of Bahira', 'A small monastery of the Christians of Bosra, where the young Muhammad is said to have met the monk Bahira.', 44, 14, [-1, 0], { w: 10, d: 13, h: 6.5, tile: 0x4a4a4a, tower: 5, color: 0x807a72 }),
+    ],
+    note: 'The black basalt city of the Hauran, with a great Roman theatre, an old mosque and the monastery where Bahira the monk once lived.' });
+  town({ site: 'damascus', culture: 'syrian', shops: ['provisions', 'clothier', 'smith', 'armourer', 'spice', 'stable'], name: 'Damascus', walled: true, great: true, blocks: 3, pray: [], houses: 60, stalls: 12, people: 22, trees: 26, camels: 4,
+    marks: [
+      M.mosque('Umayyad Mosque', 'The great mosque of the Umayyads, built on the court of an older temple: mosaics of gold and green, a wide court and tall minarets.', -34, 32, [0, -1], { w: 20, d: 24, h: 10, court: 9, minaret: 21, dome: 0x6f9a90 }),
+      M.pillars('Straight Street', 'The long colonnaded street of Damascus, said to run from the eastern gate to the western, still lined with columns.', 4, 34, 0, 0, 28, 0, 8),
+      M.keep('Citadel of Damascus', 'A great castle of the Atabegs at the north-west corner of the walls, with a stone gate and a palace within.', -36, -28, 11, 22, 0xd8c49a, 0x8a2f22),
+      M.serai('Khan Asad Pasha', 'The greatest khan of the bazaar, its court roofed with stone arches, where silk and spice are weighed.', 36, -26, [-1, 0], 0xe2d0a8, 0x2f6a4a),
+      M.church('Chapel of Ananias', 'A small chapel where Ananias is said to have healed the eyes of Paul.', 34, 34, [-1, 0], { w: 9, d: 12, h: 6, tile: 0x9a5038, tower: 5 }),
+      M.bath('Bath of Nur al-Din', 'A bath house of the old city, with domes of pierced stone that let the steam out and the light in.', -40, 4, false),
+    ],
+    note: 'The great city of Syria: the Umayyad Mosque, the colonnaded Straight Street, arcaded bazaars and khans, churches and baths, and the tombs of kings.' });
+  town({ site: 'homs', culture: 'syrian', shops: ['provisions', 'clothier', 'smith'], name: 'Homs', walled: true, pray: [], houses: 24, stalls: 6, people: 12, trees: 12, camels: 2,
+    marks: [
+      M.mosque('Khalid ibn al-Walid Mosque', 'A mosque over the grave of Khalid ibn al-Walid, the great general, its dome and minarets sheathed in gold.', -22, 20, [0, -1], { w: 15, d: 18, h: 8.5, court: 7, minaret: 17, dome: 0xd8b25a }),
+      M.keep('Citadel of Homs', 'The mound of the citadel, with a keep and walls of black stone.', 22, -20, 9, 18, 0xd8c49a, 0x8a2f22),
+      M.serai('Khan', 'A khan of the bazaar, where the caravans of the desert road unload.', 22, 20, [-1, 0], 0xe2d0a8, 0x2f6a4a),
+      M.bath('Old bath', 'A bath of the old city, its domes lit by pierced lanterns.', -22, -20, false),
+      M.oil('Oil press', 'Olives from the gardens around the city, pressed for oil.', -36, 2),
+    ],
+    note: 'A walled city on the road from Damascus to Aleppo, where Khalid ibn al-Walid, the sword of God, is buried under a golden dome.' });
+  town({ site: 'hama', culture: 'syrian', shops: ['provisions', 'clothier'], name: 'Hama', walled: true, pray: [], houses: 22, stalls: 6, people: 11, trees: 12,
+    marks: [
+      M.noria('The great noria', 'A wooden waterwheel of the Orontes, taller than a house, groaning as it lifts water to the gardens.', -18, 16, 0.4),
+      M.mosque('Nur al-Din Mosque', 'A mosque of the ruled and striped stone of Syria, with a tall minaret and a court.', 20, 18, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 16 }),
+      M.keep('Citadel of Hama', 'The citadel on its hill above the river, with a keep and a deep well.', 20, -20, 8.5, 17, 0xd8c49a, 0x2f7a3a),
+      M.serai('Khan', 'A khan beside the river, where the merchants of the Orontes rest.', -32, 22, [1, 0], 0xe2d0a8, 0x2f6a4a),
+      M.wellhouse('Spring house', 'A stone house over the spring that feeds the waterwheels.', -34, -2, { color: 0xe2d4b0 }),
+    ],
+    note: 'A city on the Orontes, famous for its great waterwheels, the norias, whose groaning fills the lanes of the old town.' });
+  town({ site: 'aleppo', culture: 'syrian', shops: ['provisions', 'clothier', 'smith', 'armourer', 'spice'], name: 'Aleppo', walled: true, great: true, blocks: 2, pray: [], houses: 44, stalls: 10, people: 18, trees: 18, camels: 3,
+    marks: [
+      M.keep('Citadel of Aleppo', 'The great castle of Aleppo on its mound above the city, with a gate defended by stone and a palace within.', -34, -26, 12, 24, 0xc9b48a, 0x8a2f22),
+      M.ruins('Madrasa Halawiyya', 'A school of the old city, built on the court of a great mosque.', -60, -6, 10),
+      M.mosque('Great Mosque of Aleppo', 'The Umayyad mosque of the city, its court paved in stone and its minaret tall and carved.', 34, 26, [0, -1], { w: 18, d: 22, h: 9.5, court: 8, minaret: 20 }),
+      M.serai('Khan al-Wazir', 'The khan of the merchants, where the caravans of Mosul, Baghdad and Damascus meet.', 36, -24, [-1, 0], 0xe2d0a8, 0x2f6a4a),
+      M.bath('Bath of Yalbugha', 'A bath house of white and striped marble beside the creek.', -36, 24, false),
+      M.church('Church of the Forty Martyrs', 'A church of the Christian quarter, kept by the Armenians of the city.', 4, 36, [0, -1], { w: 11, d: 15, h: 7, tile: 0x9a5038, tower: 7 }),
+    ],
+    note: 'The great city of northern Syria, under the Zengid lords: a mighty citadel, a vast mosque, covered souks and khans full of silk and soap.' });
+  town({ site: 'palmyra', culture: 'palmyrene', shops: ['provisions', 'clothier', 'smith'], name: 'Palmyra', pray: [], houses: 20, stalls: 6, people: 11, camels: 5, palms: true, trees: 8,
+    marks: [
+      M.temple('Temple of Bel', 'The great sanctuary of Bel in the middle of the city, its high court ringed with columns.', -24, 20, [0, -1], { w: 18, d: 26, h: 2.6, cols: 6, broken: true, color: 0xdcc59a }),
+      M.pillars('Grand Colonnade', 'The long street of columns that runs through the city, with a stone arch at its head.', 4, 26, 0, 0, 28, 0, 8),
+      M.ruins('Roman theatre', 'A small theatre of the Roman city, cut into the hill beside the colonnade.', 24, -4, 10),
+      M.tomb('Tower tombs', 'Tomb towers of the merchant families of Palmyra, rising from the hills above the city.', -22, -24, 3.2, 0xdcc59a, 0x9b6a4a),
+      M.tents('Desert camp', 'Tents of the Bedouin who bring their camels to the market of the oasis.', 26, -22, 5, 0x4a3a2c),
+    ],
+    note: 'A city of the desert oasis, with the Temple of Bel, a long colonnade and tower tombs, where the caravan roads of Syria and Iraq meet.' });
+  town({ site: 'raqqa', culture: 'mesopotamian', shops: ['provisions', 'clothier'], name: 'Raqqa', walled: true, pray: ['mosque'], houses: 22, stalls: 6, people: 11, palms: true, camels: 3,
+    marks: [
+      M.keep('Fortress of Raqqa', 'A great brick fortress beside the Euphrates, with round towers and a deep well.', -26, -10, 10, 19, 0xcaa878, 0x232124),
+      M.mosque('Great Mosque', 'The old mosque of the city, with a wide court and a minaret of brick.', 44, 10, [0, -1], { w: 14, d: 17, h: 8, court: 7, minaret: 16 }),
+      M.serai('Khan', 'A khan beside the river, where the boats and caravans of the Euphrates unload.', -30, 34, [1, 0], 0xd8b888, 0x8a2f22),
+      M.oil('Oil press', 'Olives from the gardens of the river, pressed for oil.', 34, 42),
+      M.pigeons('Pigeon tower', 'A brick tower for pigeons beside the palm groves.', 40, -34),
+    ],
+    note: 'A walled town on the Euphrates, of mud brick and burnt brick, with palms and gardens along the river and a great fortress by the water.' });
+  { const [x, z] = SITES.qasrhayr.slice(0, 2); shrine('Qasr al-Hayr', x, z, 34, 'A desert castle of the Umayyads, half in ruin, with a court and bath beside the old pilgrim road.', () => { ruins(x, z, 18, 18, 6); tank(x + 14, z - 10, 10, 6); for (let i = 0; i < 6; i++) palm(x + srand(-24, 24), z + srand(-22, 22)); }, 2); }
+
+  /* ----- Iraq ----- */
+  town({ site: 'hit', culture: 'mesopotamian', shops: ['provisions'], name: 'Hit', pray: [], houses: 16, stalls: 4, people: 9, palms: true, camels: 2,
+    marks: [
+      M.bitumen('Bitumen pits', 'Pools of black bitumen welling up from the earth, worked since the days of Babylon and sold for the caulking of boats.', -24, 18),
+      M.mosque('Old mosque', 'A small mosque of brick beside the pits.', -38, -14, [1, 0], { w: 12, d: 15, h: 7, court: 6, minaret: 14, color: 0xcaa878 }),
+      M.serai('Khan of the pit', 'A khan where the caravans of bitumen rest, their camels laden with skins of pitch.', 10, 40, [-1, 0], 0xd0ab7c, 0x232124),
+      M.tank('Rain pool', 'A pool of rain water for the beasts of the caravans.', -26, 40, 10, 6),
+    ],
+    note: 'A town on the Euphrates famous for its bitumen pits, black pitch bubbling from the earth, used to caulk the ships and boats of Iraq.' });
+  town({ site: 'anbar', culture: 'mesopotamian', shops: ['provisions', 'clothier'], name: 'Anbar', pray: [], houses: 20, stalls: 5, people: 10, palms: true, camels: 3,
+    marks: [
+      M.mosque('Great mosque of Anbar', 'The old mosque of the city, where the first caliphs prayed on their way to Syria.', -20, 20, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15 }),
+      M.keep('Granary keep', 'A tall brick keep guarding the granaries of the Euphrates, where the grain of the river is stored.', 22, -20, 9, 18, 0xc9a878, 0x232124),
+      M.serai('Granary khan', 'A khan of brick where the corn barges of the Euphrates unload their grain.', 22, 18, [-1, 0], 0xd0ab7c, 0x8a2f22),
+      M.tank('Canal pool', 'A pool fed by the old canal, where the oxen and camels drink.', -22, -18, 12, 7),
+    ],
+    note: 'A town of granaries and palm groves on the Euphrates, where the road from Syria comes down to the river and the barges of grain set out.' });
+  town({ site: 'baghdad', culture: 'abbasid', shops: ['provisions', 'clothier', 'smith', 'armourer', 'spice', 'stable'], name: 'Baghdad', walled: true, great: true, blocks: 4, pray: [], houses: 68, stalls: 14, people: 26, palms: true, camels: 4, trees: 30,
+    marks: [
+      M.mosque('Mosque of al-Mansur', 'The first mosque of the round city of the caliphs, its minaret rising over the markets of the west bank.', -34, 30, [0, -1], { w: 18, d: 22, h: 9.5, court: 8, minaret: 20, dome: 0x2f8a9a }),
+      M.serai('Abbasid palace', 'The palace of the caliphs, with its great gate, its court and its throne hall above the Tigris.', 36, 34, [-1, 0], 0xd9b788, 0x2f8a8a),
+      M.keep('Bab al-Wastani', 'The middle gate of the city wall, with its twin towers and the palace of the caliphs beside it.', -38, -30, 11, 21, 0xc89a6a, 0x232124),
+      M.mosque('Nizamiyya madrasa', 'A college founded by the vizier Nizam al-Mulk, where students of every land come to study the law and the sciences.', 38, -28, [-1, 0], { w: 15, d: 18, h: 8, court: 7, minaret: 17, color: 0xd0a878, dome: 0xb8862c }),
+      M.tomb('Shrine of the two imams', 'A shrine with a golden dome and tall minarets, glowing above the roofs of the quarter.', 2, 46, 3.6, 0xd8b25a, 0x2f8a8a),
+      M.serai('Suq al-Ghazl', 'The great covered market of the city, where silk and cotton cloth, glass and metalwork are sold.', -42, 0, [1, 0], 0xd4ac7c, 0x9b2c22),
+    ],
+    note: 'The round city of the caliphs on the Tigris: the palace of the Abbasids, the Nizamiyya college, gold-domed shrines, and markets full of the trade of the whole world.' });
+  town({ site: 'samarra', culture: 'abbasid', shops: ['provisions'], name: 'Samarra', pray: ['mosque'], houses: 22, stalls: 5, people: 10, palms: true, camels: 2,
+    marks: [
+      M.spiral('The spiral minaret', 'The Malwiya: a tower of brick with a stair that winds up outside it like a shell, fifty paces high.', -28, 24, 34),
+      M.mosque('Great Mosque of Samarra', 'Once the largest mosque in the world, its court of columns beside the old city.', 28, 24, [0, -1], { w: 18, d: 24, h: 9, court: 8, minaret: 14 }),
+      M.ruins('Palace ruins', 'Walls and courts of the palaces of the caliphs, half buried in the dust of the Tigris plain.', 30, -30, 14),
+      M.serai('Khan', 'A khan of the old pilgrim road beside the ruins.', -52, -10, [1, 0], 0xcf9e6c, 0x232124),
+    ],
+    note: 'The old capital of the caliphs on the Tigris, with the Great Mosque and the spiral minaret that rises above the plain.' });
+  { const [x, z] = SITES.ctesiphon.slice(0, 2);
+    shrine('Ctesiphon', x, z, 46, 'The great arch of Taq Kasra, the palace of the Persian kings, still standing over the plain of the Tigris.', () => {
+      taqArch(x, z, [0.68, 0.74], { span: 11 });
+      ruins(x + 34, z - 24, 12, 10, 4);
+      ruins(x - 30, z + 30, 10, 8, 3);
+      for (let i = 0; i < 8; i++) { const a = i / 8 * 6.3; palm(x + Math.sin(a) * 40, z + Math.cos(a) * 40); }
+    }, 3, ['christian']); }
+  town({ site: 'karbala', culture: 'iraqi', shops: ['provisions', 'clothier'], name: 'Karbala', pray: [], houses: 18, stalls: 5, people: 11, palms: true, camels: 2,
+    marks: [
+      M.tomb('Shrine of Husayn', 'A shrine with a golden dome and tall minarets over the grave of Husayn, grandson of the Prophet, ringed by a walled court.', -20, 18, 3.8, 0xd8b25a, 0x2f6a6a),
+      M.mosque('Courtyard mosque', 'The mosque around the court of the shrine, where pilgrims from every land pray.', 22, 18, [0, -1], { w: 13, d: 16, h: 7.5, court: 6.5, minaret: 17, dome: 0xd8b25a }),
+      M.serai('Khan of the pilgrims', 'A khan where the pilgrim caravans rest before they enter the holy city.', 4, -42, [0, 1], 0xd4ae80, 0x2f6a6a),
+      M.tank('Pool', 'A pool of water for the pilgrims and their beasts.', -22, -18, 12, 7),
+    ],
+    note: 'A holy city of the Muslims, where Husayn, grandson of the Prophet, is buried under a golden dome that shines across the plain.' });
+  town({ site: 'kufa', culture: 'iraqi', shops: ['provisions', 'clothier'], name: 'Kufa', pray: ['mosque'], houses: 22, stalls: 5, people: 11, palms: true, camels: 2,
+    marks: [
+      M.mosque('Great Mosque of Kufa', 'One of the first mosques of Islam, built beside the palace of the governor, its court wide and its minarets high.', -22, 20, [0, -1], { w: 16, d: 20, h: 8.5, court: 8, minaret: 17, dome: 0x2f6a6a }),
+      M.keep('Kufa fort', 'A brick keep beside the mosque, from which the governors of Iraq watched the desert road.', 22, -20, 9, 18, 0xd4ae80, 0x2f6a6a),
+      M.serai('Khan of the pilgrims', 'A khan where the pilgrims and merchants of the Euphrates rest.', 46, 6, [-1, 0], 0xd8b888, 0x2f6a6a),
+      M.tomb('Shrine of Muslim ibn Aqil', 'A domed shrine over the grave of Muslim ibn Aqil, a martyr of the house of the Prophet.', -22, -20, 3.0, 0x7fa898, 0x2f6a6a),
+    ],
+    note: 'One of the first cities of Islam in Iraq, on the Euphrates: the Great Mosque where Ali prayed, and the old palace of the governors.' });
+  town({ site: 'najaf', culture: 'iraqi', shops: ['provisions'], name: 'Najaf', pray: [], houses: 16, stalls: 4, people: 11, palms: true, camels: 2,
+    marks: [
+      M.tomb('Shrine of Ali', 'The golden dome of the shrine of Ali, cousin and son-in-law of the Prophet, a place of pilgrimage for the Muslims of the world.', -18, 16, 4.0, 0xd8b25a, 0x2f6a6a),
+      M.mosque('The courtyard mosque', 'The mosque that rings the court of the shrine, its minarets covered in blue tiles.', 20, 16, [0, -1], { w: 12, d: 15, h: 7, court: 6, minaret: 18, dome: 0xd8b25a }),
+      M.serai('Khan', 'A khan where the pilgrims and students of the shrine find rest.', 32, -22, [-1, 0], 0xd4ae80, 0x2f6a6a),
+      M.tank('Pool', 'A pool of rain water for the pilgrims and their camels.', -20, -16, 10, 6),
+    ],
+    note: 'The holy city of the Muslims of Iraq, where Ali, cousin of the Prophet, lies under a golden dome.' });
+  { const [x, z] = SITES.babylon.slice(0, 2);
+    shrine('Babylon', x, z, 44, 'The ruins of Babylon on the Euphrates: walls of mud brick and the gate of Ishtar, where the processional way once passed.', () => {
+      ruins(x, z, 26, 26, 8);
+      pillarStreet(x - 14, z + 22, x + 14, z + 22, 7);
+      block('stone', x, z - 20, 16, 11, 3.2, 0x3a6a8a);
+      for (const s of [-1, 1]) block('stone', x + s * 9, z - 20, 2.6, 13, 3.6, 0x3a6a8a);
+      for (let i = 0; i < 6; i++) { const a = i / 6 * 6.3; palm(x + Math.sin(a) * 36, z + Math.cos(a) * 36); }
+    }, 3, ['jewish']); }
+
+  // outlaws' camps in the wild places of the east
+  lift = 0;
+  for (const [x, z] of [[3050, -1600], [5000, -800], [5950, -2650], [7300, 200]]) { BANDIT_CAMPS.push([x, z]); camp(x, z, 0x3a2a2a, 5); }
+}
+
 /* ---------- apartments and shops ---------- */
 // where the rooms to let and the shops have been put: homes.js sells the one, frontier.js mans the other
 const APARTMENTS = [], SHOPS = [];
@@ -753,7 +993,12 @@ const BAZAARS = [], NILOMETER = [];
 function buildBazaars() {
   const kept = seed;
   const add_ = { 'Cairo': [4, ['spice', 'linen', 'stable'], 2], 'Fustat': [2, ['spice', 'linen'], 1], 'Alexandria': [3, ['spice', 'linen'], 1],
-    'Damietta': [1, ['linen'], 1], 'Bilbeis': [1, ['stable'], 1] };
+    'Damietta': [1, ['linen'], 1], 'Bilbeis': [1, ['stable'], 1],
+    'Jerash': [1, ['spice'], 1], 'Gadara': [1, [], 1], 'Amman': [2, ['stable'], 1], 'Madaba': [1, [], 1], 'Petra': [1, ['spice'], 1], 'Ayla': [1, ['stable'], 1],
+    'Bosra': [1, ['stable'], 1], 'Damascus': [4, ['spice', 'stable', 'clothier'], 2], 'Homs': [1, ['spice'], 1], 'Hama': [1, [], 1],
+    'Aleppo': [3, ['clothier', 'spice'], 2], 'Palmyra': [1, ['spice'], 1], 'Raqqa': [1, ['stable'], 1],
+    'Hit': [1, [], 1], 'Anbar': [1, ['stable'], 1], 'Baghdad': [4, ['spice', 'stable', 'clothier'], 2], 'Samarra': [1, [], 1],
+    'Karbala': [1, [], 1], 'Kufa': [1, ['stable'], 1], 'Najaf': [1, [], 1] };
   for (const [name, [blocks, shops, markets]] of Object.entries(add_)) {
     const t = TOWNS.find(t => t.name === name);
     lift = height(t.x, t.z);

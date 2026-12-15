@@ -18,6 +18,9 @@ const Trade = (() => {
     copper:  { name: 'Copper', base: 30, kind: 'copper', about: 'Ingots from the hills beyond the Jordan.' },
     spices:  { name: 'Spices', base: 34, kind: 'spices', about: 'Pepper and cinnamon, carried up the Red Sea and the Nile to Alexandria.' },
     incense: { name: 'Frankincense', base: 40, kind: 'incense', about: 'From Arabia, through Gaza and Kerak.' },
+    sugar:   { name: 'Sugar', base: 17, kind: 'sugar', about: 'Cane sugar from the mills of the Euphrates and the gardens of Syria.' },
+    silk:    { name: 'Syrian silk', base: 38, kind: 'silk', about: 'Silk and brocade of Damascus and Baghdad, woven and dyed by hand.' },
+    bitumen: { name: 'Bitumen', base: 13, kind: 'bitumen', about: 'Black pitch from the pits of Hit, used to caulk boats and seal jars.' },
   };
   // for each town: what is made there (cheap) and what it wants (dear)
   const MARKETS = {
@@ -45,6 +48,26 @@ const Trade = (() => {
     'Alexandria': { makes: ['spices', 'linen'], wants: ['soap', 'oil', 'dates', 'wheat', 'copper', 'rugs', 'glass'] },
     'Kerak':      { makes: ['salt', 'copper', 'rugs'], wants: ['spices', 'linen', 'wheat', 'oil', 'glass'] },
     'Beersheba':  { makes: ['incense', 'dates'], wants: ['wheat', 'oil', 'pottery', 'soap'] },
+    'Gadara':     { makes: ['oil', 'wheat'], wants: ['spices', 'linen', 'glass', 'soap', 'silk'] },
+    'Jerash':     { makes: ['pottery', 'oil'], wants: ['spices', 'silk', 'glass', 'incense', 'copper'] },
+    'Amman':      { makes: ['wheat', 'oil', 'rugs'], wants: ['silk', 'spices', 'linen', 'glass', 'copper'] },
+    'Madaba':     { makes: ['wheat', 'oil', 'pottery'], wants: ['silk', 'spices', 'linen', 'fish'] },
+    'Petra':      { makes: ['incense', 'rugs', 'dates'], wants: ['wheat', 'oil', 'silk', 'glass', 'linen', 'soap'] },
+    'Ayla':       { makes: ['dates', 'fish', 'incense'], wants: ['wheat', 'oil', 'linen', 'glass', 'silk', 'soap'] },
+    'Bosra':      { makes: ['wheat', 'oil', 'rugs'], wants: ['silk', 'spices', 'linen', 'glass', 'soap'] },
+    'Damascus':   { makes: ['silk', 'sugar', 'soap', 'rugs', 'glass'], wants: ['spices', 'incense', 'linen', 'copper', 'bitumen', 'wheat'] },
+    'Homs':       { makes: ['wheat', 'sugar', 'oil'], wants: ['silk', 'spices', 'linen', 'glass', 'bitumen'] },
+    'Hama':       { makes: ['wheat', 'sugar', 'pottery'], wants: ['silk', 'spices', 'linen', 'oil', 'glass'] },
+    'Aleppo':     { makes: ['silk', 'soap', 'rugs', 'copper'], wants: ['spices', 'linen', 'glass', 'incense', 'sugar', 'bitumen'] },
+    'Palmyra':    { makes: ['incense', 'dates', 'rugs'], wants: ['silk', 'spices', 'wheat', 'oil', 'glass', 'linen'] },
+    'Raqqa':      { makes: ['sugar', 'wheat', 'bitumen'], wants: ['silk', 'spices', 'linen', 'glass', 'soap', 'copper'] },
+    'Hit':        { makes: ['bitumen'], wants: ['wheat', 'oil', 'dates', 'linen', 'silk'] },
+    'Anbar':      { makes: ['wheat', 'dates', 'bitumen'], wants: ['silk', 'spices', 'linen', 'glass', 'sugar', 'soap'] },
+    'Baghdad':    { makes: ['silk', 'glass', 'sugar', 'pottery', 'rugs'], wants: ['spices', 'linen', 'incense', 'copper', 'bitumen', 'soap', 'dates'] },
+    'Samarra':    { makes: ['wheat', 'pottery'], wants: ['silk', 'spices', 'linen', 'bitumen', 'oil'] },
+    'Karbala':    { makes: ['dates', 'rugs'], wants: ['silk', 'spices', 'bitumen', 'linen', 'sugar', 'glass'] },
+    'Kufa':       { makes: ['wheat', 'dates', 'pottery'], wants: ['silk', 'spices', 'linen', 'bitumen', 'sugar', 'soap'] },
+    'Najaf':      { makes: ['dates', 'rugs'], wants: ['silk', 'spices', 'bitumen', 'linen', 'sugar', 'glass'] },
   };
   const LOADS = { camel: 10, dromedary: 7 };
 

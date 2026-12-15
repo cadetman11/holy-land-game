@@ -301,7 +301,7 @@ const HILLS = [
   { x: -2580, z: 2950, r: 140, top: 20, h: 38 },
 ];
 function height(x, z, bare) {   // bare: the ground itself, under any bridge
-  if (x > 5000) return 0;   // the rooms indoors are built flat, far off the edge of the land
+  if (x > 11000) return 0;   // the rooms indoors are built flat, far off the edge of the land
   if (!bare) { const deck = platformAt(x, z); if (deck) return deck.y; }
   let y = 0;
   for (const o of HILLS) {

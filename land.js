@@ -8,7 +8,7 @@ const Land = (() => {
   const { smooth, noise } = Terrain;
   const paintOf = c => linear(c);
   const sand = paintOf(0xc4a068), green = paintOf(0x7f8a46), upland = paintOf(0xa68a55), waste = paintOf(0xd0a96c),
-    rock = paintOf(0x8a775e), salt = paintOf(0xe9e0ca), shore = paintOf(0xdcc391), city = paintOf(0xc9a46c);
+    rock = paintOf(0x8a775e), salt = paintOf(0xe9e0ca), shore = paintOf(0xdcc391), city = paintOf(0xc9a46c), alluv = paintOf(0x86914f);
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, map: TEX.earth, bumpMap: TEX.earth, bumpScale: 0.04, roughness: 1, metalness: 0, envMapIntensity: 0.25 });
   const patches = new Map(), tone = new THREE.Color();
 
@@ -21,6 +21,14 @@ const Land = (() => {
     tone.lerp(upland, away * 0.7);
     tone.lerp(green, lush * away);
     tone.lerp(waste, dry);
+    // Jordan, Syria and Iraq: green highlands, dry desert, and the green bands along the two rivers
+    if (x > 1000) {
+      const rv = Terrain.riverDist(x, z), bank = smooth(140, 26, rv);
+      tone.lerp(upland, smooth(1000, 1500, x) * smooth(-1200, -2300, z) * 0.6 * (1 - bank));
+      tone.lerp(waste, smooth(2400, 3400, x) * (1 - bank));
+      tone.lerp(green, bank * 0.85);
+      if (x > 4300 && z < 400) tone.lerp(alluv, smooth(4300, 5700, x) * (1 - bank) * 0.3);
+    }
     const patchy = noise(x / 46 + 9, z / 46 + 4);
     if (patchy > 0.15) tone.lerp(dry > 0.5 ? rock : green, (patchy - 0.15) * 0.45 * away);
     tone.lerp(rock, smooth(0.32, 0.75, steep));
@@ -153,14 +161,14 @@ const Land = (() => {
       }
     };
     const south = (x, z) => x < -1850 && z > SEA.north(x);
-    const river = (x, z) => smooth(110, 45, Terrain.nileDist(x, z));
-    const green = (x, z) => south(x, z) ? river(x, z) * 0.6 : Math.max(smooth(-450, -900, x) * (1 - smooth(700, 1300, z)), smooth(-900, -1400, z));
-    const dry = (x, z) => south(x, z) ? 1 - river(x, z) : Math.max(smooth(340, 560, x) * smooth(-500, 0, z), smooth(1100, 1600, z));
+    const river = (x, z) => smooth(110, 45, Terrain.nileDist(x, z)), east = (x, z) => x > 1100 && z < 400 ? smooth(110, 26, Terrain.riverDist(x, z)) : 0;
+    const green = (x, z) => south(x, z) ? river(x, z) * 0.6 : Math.max(smooth(-450, -900, x) * (1 - smooth(700, 1300, z)), smooth(-900, -1400, z), east(x, z) * 0.85, smooth(1100, 1500, x) * smooth(-2400, -1600, z) * 0.5);
+    const dry = (x, z) => south(x, z) ? 1 - river(x, z) : Math.max(smooth(340, 560, x) * smooth(-500, 0, z), smooth(1100, 1600, z), smooth(2500, 3500, x) * 0.75);
     const grove = (x, z) => smooth(0.05, 0.45, noise(x / 75 + 40, z / 75 + 8));
-    const waterside = (x, z, y) => SEA.inland(x, z) < 140 || Terrain.nileDist(x, z) < 90 || LAKES.some(l => Math.abs(x - l.x) < l.rx * 1.6 && Math.abs(z - l.z) < l.rz * 1.6 && y < l.level + 7) ? 1 : 0;
+    const waterside = (x, z, y) => SEA.inland(x, z) < 140 || Terrain.nileDist(x, z) < 90 || east(x, z) > 0.02 || LAKES.some(l => Math.abs(x - l.x) < l.rx * 1.6 && Math.abs(z - l.z) < l.rz * 1.6 && y < l.level + 7) ? 1 : 0;
     tries('olive', 130, (x, z) => (0.12 + green(x, z) * 0.45) * grove(x, z) * (1 - dry(x, z)) + 0.02);
-    tries('cypress', 26, (x, z) => south(x, z) ? 0 : smooth(-900, -1500, z) * grove(x, z) * 0.7 + smooth(-900, -1500, x) * 0.08);
-    tries('palm', 30, (x, z, y) => waterside(x, z, y) * 0.55);
+    tries('cypress', 26, (x, z) => south(x, z) ? 0 : smooth(-900, -1500, z) * grove(x, z) * 0.7 + smooth(-900, -1500, x) * (1 - smooth(900, 1500, x)) * 0.08);
+    tries('palm', 36, (x, z, y) => waterside(x, z, y) * 0.55);
     tries('rock', 46, (x, z) => 0.18 + smooth(0.25, 0.7, flat(x, z)) * 0.6 + dry(x, z) * 0.2);
     tries('scrub', 90, (x, z) => 0.35 * (1 - dry(x, z) * 0.6));
     if (HD) tries('grass', 260, (x, z) => 0.3 + green(x, z) * 0.6 - dry(x, z) * 0.25);
@@ -214,6 +222,17 @@ const Land = (() => {
         add('water', g, 0, 0, 0, 0x3f7f86);
         if (!FORDS.some(([fx, fz]) => Math.hypot(x - fx, z - fz) < 14)) solid(x, z, piece, 11, height(x, z) + 3, turn);
       }
+    }
+  }
+
+  // the Euphrates and the Tigris, lying still in their carved beds
+  for (const way of RIVERS) for (let k = 0; k < way.length - 1; k++) {
+    const a = way[k], b = way[k + 1], dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz), n = Math.ceil(len / 8), turn = Math.atan2(-dz, dx);
+    for (let m = 0; m < n; m++) {
+      const x = a[0] + dx * (m + 0.5) / n, z = a[1] + dz * (m + 0.5) / n, piece = len / n + 1;
+      const g = new THREE.PlaneGeometry(piece, 70, 2, 2);
+      g.rotateX(-Math.PI / 2); g.rotateY(turn); g.translate(x, RIVER_Y + 0.55, z);
+      add('water', g, 0, 0, 0, 0x3f7f86);
     }
   }
 

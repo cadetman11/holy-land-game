@@ -2,7 +2,7 @@
 /* The lie of the whole land, from the sea to the hills of Moab. A grid of heights is worked out once as the
    game loads: the broad shape of the country, hills and wadis over it, then level ground for the towns,
    graded roads and the beds of the waters. Everywhere something already stood stays at height nought. */
-const BOUNDS = { x0: -5400, x1: 1990, z0: -1990, z1: 3300 };   // the edges of the land you can walk
+const BOUNDS = { x0: -5400, x1: 8200, z0: -3800, z1: 3300 };   // the edges of the land you can walk
 const inX = v => Math.max(BOUNDS.x0, Math.min(BOUNDS.x1, v)), inZ = v => Math.max(BOUNDS.z0, Math.min(BOUNDS.z1, v));
 // bridges of boats and the decks of ships: firm footing over water
 const PLATFORMS = [];
@@ -28,6 +28,14 @@ const SITES = {
   arish: [-2500, 1620, 55], pelusium: [-3100, 1620, 55], damietta: [-3400, 1460, 55], bilbeis: [-3600, 2120, 60],
   cairo: [-3855, 2500, 112], fustat: [-3870, 2765, 75], giza: [-4125, 2765, 45], alexandria: [-4870, 1720, 100],
   sinai: [-2500, 2800, 55], pyramids: [-4330, 2720, 160],
+  // Jordan, Syria and Iraq, to Baghdad
+  gadara: [1390, -1370, 52], bosra: [2000, -1760, 64], jerash: [1860, -1080, 68], amman: [2020, -520, 72],
+  madaba: [1560, 230, 58], shobak: [1240, 1420, 40], petra: [980, 1880, 62], ayla: [-1720, 2230, 50],
+  damascus: [2150, -2460, 118], homs: [3050, -2250, 64], hama: [3370, -2650, 60], aleppo: [3600, -3440, 92],
+  palmyra: [4310, -2000, 70], raqqa: [4880, -3010, 64],
+  hit: [5670, -1410, 66], anbar: [5970, -1300, 60], baghdad: [6600, -1520, 112], samarra: [6480, -2400, 76],
+  ctesiphon: [7110, -1070, 46], karbala: [6120, -330, 62], kufa: [6400, 150, 66], najaf: [6260, 470, 60],
+  babylon: [6680, -480, 40], qasrhayr: [5220, -1560, 34], machaerus: [1040, 1180, 30],
 };
 const HIGHWAYS = [
   [[-490, -40], [-640, -60], [-800, -20], [-950, -110], [-1100, -200], [-1400, -130], [-1700, -60]],   // to Jaffa
@@ -43,6 +51,24 @@ const HIGHWAYS = [
   [[-4125, 2765], [-4250, 2500], [-4380, 2150], [-4620, 1880], [-4854, 1715], [-4870, 1720]],                      // to Alexandria
   [[-3100, 1620], [-3400, 1460]],                                                                   // to Damietta
   [[-2500, 1620], [-2420, 2200], [-2490, 2766]],                                                    // to Mount Sinai
+  // Jordan: north from Kerak to Madaba, Amman, Jerash, Gadara and on into Syria
+  [[1343, 860], [1450, 560], [1560, 230], [1700, -100], [1850, -340], [2020, -520], [2040, -800], [1860, -1080], [1520, -1250], [1390, -1370], [1660, -1600], [2000, -1760], [2080, -2060], [2150, -2460]],
+  // Kerak south to Shobak, Petra and Ayla on the Red Sea; and Ayla from Beersheba
+  [[1310, 912], [1280, 1150], [1240, 1420], [1120, 1650], [980, 1880], [620, 2040], [0, 2150], [-800, 2200], [-1350, 2225], [-1700, 2230]],
+  [[-480, 1656], [-760, 1900], [-1150, 2080], [-1500, 2180], [-1700, 2230]],
+  // Syria: Damascus to Homs, Hama and Aleppo
+  [[2150, -2460], [2550, -2400], [2850, -2300], [3050, -2250], [3200, -2470], [3370, -2650], [3460, -2900], [3540, -3180], [3600, -3440]],
+  // Homs to Palmyra, and the desert road on to Hit on the Euphrates
+  [[3050, -2250], [3450, -2150], [3900, -2070], [4310, -2000], [4750, -1780], [5220, -1560], [5500, -1450], [5670, -1410]],
+  // Aleppo east to Raqqa, then down the Euphrates to Hit, Anbar and Baghdad
+  [[3600, -3440], [4150, -3620], [4450, -3380], [4880, -3010], [5040, -2720], [5260, -2350], [5440, -1920], [5560, -1650], [5670, -1410]],
+  [[5670, -1410], [5830, -1340], [5970, -1300], [6220, -1340], [6440, -1470], [6600, -1520]],
+  // Baghdad north along the Tigris to Samarra, and east over the river to Ctesiphon
+  [[6600, -1520], [6450, -1760], [6430, -2020], [6460, -2240], [6480, -2400]],
+  [[6600, -1520], [6740, -1430], [6860, -1310], [6990, -1200], [7110, -1070]],
+  // Baghdad south over the Euphrates to Karbala, Kufa, Najaf and the ruins of Babylon
+  [[6600, -1520], [6520, -1320], [6490, -1176], [6370, -850], [6250, -560], [6120, -330], [6200, -130], [6320, -10], [6400, 150], [6330, 320], [6260, 470]],
+  [[6320, -10], [6480, -240], [6680, -480]],
 ];
 // the Nile: the river from the south, parting below Cairo into the two mouths of the delta
 const NILE = [
@@ -54,6 +80,23 @@ const nileDist = (x, z) => {
   let best = 1e9;
   if (x > -3300 || x < -4800) return best;
   for (const way of NILE) for (let k = 1; k < way.length; k++) {
+    const a = way[k - 1], b = way[k], dx = b[0] - a[0], dz = b[1] - a[1];
+    const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)));
+    best = Math.min(best, Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t));
+  }
+  return best;
+};
+/* The two great rivers of the east: the Euphrates past Raqqa, Hit and Anbar, and the Tigris past Samarra,
+   Baghdad and Ctesiphon. Their beds are cut below the plain and the water lies at RIVER_Y. */
+const RIVER_Y = -1.0;
+const RIVERS = [
+  [[4450, -3520], [4700, -3300], [4950, -3080], [5180, -2850], [5300, -2580], [5440, -2250], [5580, -1850], [5700, -1500], [5900, -1400], [6180, -1300], [6480, -1180], [6800, -1000], [7150, -800], [7600, -620], [8100, -440], [8500, -300]],
+  [[4800, -3760], [5200, -3520], [5600, -3280], [6000, -3060], [6350, -2860], [6650, -2560], [6780, -2220], [6800, -1880], [6800, -1500], [6860, -1300], [6960, -1100], [7150, -850], [7450, -650], [7900, -450], [8500, -250]],
+];
+const riverDist = (x, z) => {
+  let best = 1e9;
+  if (x < 4300 || z > 400) return best;
+  for (const way of RIVERS) for (let k = 1; k < way.length; k++) {
     const a = way[k - 1], b = way[k], dx = b[0] - a[0], dz = b[1] - a[1];
     const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)));
     best = Math.min(best, Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t));
@@ -115,7 +158,7 @@ const SEA = {
 };
 
 const Terrain = (() => {
-  const CELL = 4, MINX = -5600, MINZ = -2200, NX = 1951, NZ = 1441, H = new Float32Array(NX * NZ);
+  const CELL = 4, MINX = -5600, MINZ = -4000, NX = 3451, NZ = 1826, H = new Float32Array(NX * NZ);
   const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
   const mix = (a, b, t) => a + (b - a) * t;
   const hash = (i, j) => { let n = Math.imul(i, 374761393) + Math.imul(j, 668265263); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
@@ -141,6 +184,10 @@ const Terrain = (() => {
     // the walls of the great rift are ragged, not ruled
     h = mix(h, -24, smooth(535, 665, x + value(z / 95, x / 210) * 42));
     h = mix(h, 30, smooth(950, 1190, x + value(z / 76 + 5, x / 160) * 58));
+    // eastwards: the high plateau of Jordan slowly falls across the Syrian desert to the flat plain of Iraq
+    h = mix(h, mix(26, 15, smooth(-1700, -2600, z)), smooth(2000, 3000, x));
+    h = mix(h, 12, smooth(2900, 4000, x));
+    h = mix(h, 3, smooth(4400, 5600, x));
     return h;
   }
   function relief(x, z) {
@@ -150,12 +197,15 @@ const Terrain = (() => {
     amp = mix(amp, 2.2, coast);
     amp = mix(amp, 3.5, rift);
     amp = mix(amp, 23, moab);
+    const east = smooth(2300, 3400, x), iraq = smooth(4300, 5600, x);
+    amp = mix(amp, 10, east);          // the Syrian desert: long low stony hills
+    amp = mix(amp, 3.2, iraq);         // the plain of the two rivers: almost flat, with low tells
     // bend the ground a little before reading it, so that no hill is round and no valley straight
     const wx = x + value(x / 260 + 11, z / 260 + 3) * 55, wz = z + value(x / 260 + 47, z / 260 + 91) * 55;
     const hills = rolls(wx, wz), dry = Math.max(desert, moab);
     // more rise than fall, so the hill country stands up round the holy city
     let y = hills * amp * 0.8 + Math.max(0, hills) * amp * 0.35 + (crest(wx, wz) - 0.52) * amp * 0.8;
-    y -= (wadi(wx, wz) * (2.5 + 5 * dry) + gully(wx, wz) * (0.6 + 2 * dry)) * (1 - coast) * (1 - rift * 0.7);
+    y -= (wadi(wx, wz) * (2.5 + 5 * dry) * (1 - iraq * 0.85) + gully(wx, wz) * (0.6 + 2 * dry) * (1 - iraq * 0.8)) * (1 - coast) * (1 - rift * 0.7);
     // the long ridge of Carmel runs out into the sea
     const cx = x + 1930, cz = z + 1185, k = Math.max(0, Math.min(1, (cx * 420 + cz * 140) / 196000));
     y += (25 - k * 7 + value(x / 40, z / 40) * 6) * (1 - smooth(18, 115, Math.hypot(cx - 420 * k, cz - 140 * k)));
@@ -257,6 +307,10 @@ const Terrain = (() => {
       const y = sample(x, z);
       along([x, z], [x, z], r + 60, (c, d) => { H[c] = mix(y, H[c], smooth(r, r + 60, d)); });
     }
+    // the beds of the two eastern rivers: cut below the plain, with low banks falling away
+    for (const way of RIVERS) for (let k = 0; k < way.length - 1; k++) {
+      along(way[k], way[k + 1], 86, (c, d) => { H[c] = Math.min(H[c], mix(-2.8, H[c], smooth(9, 80, d))); });
+    }
     // roads are graded: an even climb, with banks falling away on each side
     for (const way of HIGHWAYS) {
       const points = [], lift = [];
@@ -298,8 +352,10 @@ const Terrain = (() => {
     if (platformAt(x, z)) return false;
     // nothing in the west lies this low but the sea and the river
     if (x < -1700 && sample(x, z) < SEA.level - 0.6) return true;
+    // the Euphrates and the Tigris in the east
+    if (x > 4300 && z < 400 && sample(x, z) < RIVER_Y - 0.7 && riverDist(x, z) < 36) return true;
     return LAKES.some(l => inLake(l, x, z) && sample(x, z) < l.level - 0.6);
   }
   build();
-  return { sample, wet, inLake, noise: value, hash, smooth, mix, nileDist };
+  return { sample, wet, inLake, noise: value, hash, smooth, mix, nileDist, riverDist, RIVER_Y };
 })();

@@ -82,6 +82,62 @@ const CULTURES = {
     wear: { robes: [0xf0ece0, 0x3a3a5c, 0x7a5236, 0xe6ddc6, 0x8a6a4a], cloth: [0xf2eee2, 0x1f4a7a, 0xc86a2c], heads: ['turban', 'headcloth', 'veil', 'cap', 'none'] },
     names: { christian: ['Boutros', 'Mariam*', 'Sargis', 'Elena*'], muslim: ['Yusuf', 'Amina*', 'Daoud', 'Zainab*'], jewish: ['Miriam*', 'Eliahu', 'Dalia*', 'Menahem'] },
   },
+  jordanian: {
+    label: 'Jordanian', blurb: 'Highland towns of pale limestone and Roman marble: colonnaded streets, theatres and hilltop castles, with the black tents of the desert close by.',
+    house: { kinds: ['plaster', 'stone', 'plaster'], colors: [0xe8d6b0, 0xdcc8a0, 0xf0e0be, 0xd2ba90], cloth: [0x8a2f22, 0x2f4a7a, 0xe6ddc6, 0xb8862c], roofs: ['flat', 'flat', 'dome', 'box', 'shade'], awning: 0.3, bay: false },
+    stall: [0x8a2f22, 0x2f4a7a, 0xd8a43a, 0x3a6a4a], wall: [0xd8c49a, 0xe6d4ac],
+    wear: { robes: [0xe6ddc6, 0x8a2f22, 0x232124, 0x2f4a7a, 0x9a8a6a, 0x7a5236], cloth: [0xf0e8d8, 0x9b2c22, 0xd8c9a0, 0x232124], heads: ['headcloth', 'turban', 'veil', 'felt', 'none'] },
+    names: { christian: ['Hanna', 'Mariam*', 'Yuhanna', 'Salma*'], muslim: ['Tariq', 'Layla*', 'Zayd', 'Rania*'], jewish: ['Eliyahu', 'Rivka*', 'Shlomo', 'Esther*'] },
+  },
+  nabataean: {
+    label: 'Nabataean', blurb: 'Towns carved from rose-red sandstone: rock-cut tombs and façades, rock-cut stairs and cisterns, mules and camels on the incense road.',
+    house: { kinds: ['stone', 'stone', 'plaster'], colors: [0xc98a6a, 0xd49a78, 0xbd7e60, 0xdaa588, 0xe0b090], cloth: [0x8a2f22, 0xd8a43a, 0x232124, 0x2f4a7a], roofs: ['flat', 'flat', 'box', 'flat', 'dome'], trim: 0xa06850, awning: 0.25, bay: false },
+    stall: [0x9b3a24, 0xd8a43a, 0x232124, 0x2f5a7a], wall: [0xb87a5c, 0xc98a6a],
+    wear: { robes: [0xf0ece0, 0x9b2c22, 0x232124, 0x7a5236, 0xd8a43a, 0x2f4a7a], cloth: [0xf2eee2, 0x9b2c22, 0xd8a43a, 0x232124], heads: ['headcloth', 'veil', 'turban', 'headcloth', 'none'] },
+    names: { christian: ['Yuhanna', 'Mariam*', 'Saba', 'Laila*'], muslim: ['Wahb', 'Khawla*', 'Malik', 'Hind*'], jewish: ['Yosef', 'Mariam*', 'Levi', 'Hannah*'] },
+  },
+  hawrani: {
+    label: 'Hawrani', blurb: 'Towns of black basalt on the lava plain: low houses of dark stone, a theatre cut of basalt, and old mosques of the first days of Islam.',
+    house: { kinds: ['stone', 'stone', 'plaster'], colors: [0x5e5c58, 0x6e6b66, 0x504e4a, 0x7c7872, 0xcab896], cloth: [0xe6ddc6, 0x8a2f22, 0x2f4a7a, 0x232124], roofs: ['flat', 'flat', 'dome', 'box', 'flat'], trim: 0x44423e, awning: 0.2, bay: false },
+    stall: [0x8a2f22, 0x232124, 0xd8a43a, 0x2f5a4a], wall: [0x55535a, 0x6a6660],
+    wear: { robes: [0xe6ddc6, 0x232124, 0x8a2f22, 0x7a5236, 0x3a3a5c], cloth: [0xf0e8d8, 0x9b2c22, 0x1f4a7a, 0x232124], heads: ['turban', 'headcloth', 'veil', 'felt', 'none'] },
+    names: { christian: ['Boutros', 'Elena*', 'Sargis', 'Mariam*'], muslim: ['Nasr', 'Fatima*', 'Salim', 'Suad*'], jewish: ['Yehuda', 'Esther*', 'Eliezer', 'Leah*'] },
+  },
+  syrian: {
+    label: 'Syrian', blurb: 'The great cities of Syria: whitewashed stone, striped ablaq masonry, arcaded bazaars, mosques with tall minarets and houses round green courts.',
+    house: { kinds: ['stone', 'plaster', 'stone'], colors: [0xf0e6d0, 0xe6d8bc, 0xf6eedc, 0xdccaa8], cloth: [0x2f6a4a, 0x9b2c22, 0x1f4a7a, 0xb8862c], roofs: ['pitched', 'flat', 'dome', 'flat', 'box'], shutters: [0x2f6a5a, 0x6a3a22, 0x2f4a7a], bay: true, lattice: true, awning: 0.3, tile: 0x8a6a4a },
+    stall: [0x2f6a4a, 0xb8862c, 0x9b2c22, 0x1f4a7a, 0x6a2f62], wall: [0xd8c8a4, 0xe8d8b6],
+    wear: { robes: [0xf4f0e6, 0x2f6a4a, 0x1f4a7a, 0x9b2c22, 0xd8c9a0, 0x3a3a3e], cloth: [0xf6f2e8, 0xb8862c, 0x2f6a4a, 0x9b2c22], heads: ['turban', 'felt', 'veil', 'headcloth', 'turban'] },
+    names: { christian: ['Boutros', 'Hanna', 'Mariam*', 'Elias'], muslim: ['Nur', 'Zaynab*', 'Tariq', 'Fatima*'], jewish: ['Menahem', 'Dalia*', 'Shmuel', 'Rivka*'] },
+  },
+  palmyrene: {
+    label: 'Palmyrene', blurb: 'An oasis city of pale limestone: long colonnades, a great temple court, tower tombs on the hills and the caravan roads of the desert meeting in its market.',
+    house: { kinds: ['stone', 'plaster', 'stone'], colors: [0xe6d0a8, 0xdcc298, 0xeedcba, 0xd2b084], cloth: [0x8a2f22, 0x2a3a5a, 0xd8a43a, 0x5a3a6a], roofs: ['flat', 'flat', 'box', 'flat', 'shade'], awning: 0.35, bay: false },
+    stall: [0x8a2f22, 0x2a3a5a, 0xd8a43a, 0x6a4a8a], wall: [0xd2b484, 0xe2c698],
+    wear: { robes: [0xf0ece0, 0x2a3a5a, 0x9b2c22, 0xd8a43a, 0x7a5236, 0x232124], cloth: [0xf2eee2, 0x9b2c22, 0x1f4a7a, 0xb8862c], heads: ['headcloth', 'turban', 'veil', 'headcloth', 'none'] },
+    names: { christian: ['Boutros', 'Mariam*', 'Hanna', 'Salma*'], muslim: ['Wahb', 'Amina*', 'Tadmur', 'Hind*'], jewish: ['Eliezer', 'Esther*', 'Shlomo', 'Leah*'] },
+  },
+  mesopotamian: {
+    label: 'Mesopotamian', blurb: 'Towns of the Euphrates: mud brick and burnt brick, flat roofs shading the lanes, date palms by the water and bridges of boats.',
+    house: { kinds: ['plaster', 'plaster', 'plaster', 'stone'], colors: [0xcfa878, 0xc29a6a, 0xd8b888, 0xb88e60], cloth: [0x2f5573, 0x9b2c22, 0xd8c9a0, 0x232124], roofs: ['flat', 'flat', 'box', 'shade', 'flat'], awning: 0.35, bay: false },
+    stall: [0xc86a2c, 0x2f5573, 0xd8a43a, 0x9b2c22, 0x4a6a34], wall: [0xc29a6a, 0xd0ab7c],
+    wear: { robes: [0xf0ece0, 0x232124, 0xc86a2c, 0x7a5236, 0x2a3a5a, 0xd8c9a0], cloth: [0xf2eee2, 0x232124, 0x9b2c22, 0xd8a43a], heads: ['headcloth', 'turban', 'veil', 'headcloth', 'none'] },
+    names: { christian: ['Hanna', 'Mariam*', 'Yuhanna', 'Salma*'], muslim: ['Ali', 'Fatima*', 'Hasan', 'Zaynab*'], jewish: ['Ezra', 'Naima*', 'Sasson', 'Rachel*'] },
+  },
+  abbasid: {
+    label: 'Abbasid', blurb: 'The cities of the caliphs: burnt brick glazed in turquoise, great domes and spiral minarets, arcaded bazaars, date palms and houses with windcatchers above the roofs.',
+    house: { kinds: ['plaster', 'stone', 'plaster'], colors: [0xd9b788, 0xcf9e6c, 0xe2c490, 0xc89060], cloth: [0x2f8a8a, 0xb8862c, 0x9b2c22, 0x232124], roofs: ['flat', 'dome', 'box', 'flat', 'shade'], bay: true, lattice: true, shutters: [0x2f6a7a, 0x6a4a2a], awning: 0.35, tile: 0x2f8a9a },
+    stall: [0x2f8a9a, 0xb8862c, 0x9b2c22, 0x6a2f62, 0xd8a43a], wall: [0xc89a6a, 0xd8b082],
+    wear: { robes: [0xf4f0e6, 0x232124, 0x2f8a8a, 0xb8862c, 0x7a5236, 0x3a3a5c], cloth: [0xf6f2e8, 0x232124, 0x2f8a8a, 0xb8862c], heads: ['turban', 'headcloth', 'veil', 'turban', 'cap'] },
+    names: { christian: ['Hanna', 'Mariam*', 'Butros', 'Nasra*'], muslim: ['Harun', 'Zubayda*', 'Ali', 'Fatima*'], jewish: ['Sasson', 'Rachel*', 'Ezra', 'Naima*'] },
+  },
+  iraqi: {
+    label: 'Iraqi', blurb: 'The shrine cities of southern Iraq: brick houses and palm groves, gold domes and tall minarets by the old canals, and the ruins of Babylon close by.',
+    house: { kinds: ['plaster', 'plaster', 'stone'], colors: [0xd4ae80, 0xc8a070, 0xdfbc8e, 0xbe9666], cloth: [0x2f6a6a, 0x9b2c22, 0xd8c9a0, 0x232124], roofs: ['flat', 'flat', 'dome', 'box', 'shade'], awning: 0.35, bay: false },
+    stall: [0x2f6a6a, 0x9b2c22, 0xd8a43a, 0x232124, 0x4a6a34], wall: [0xc8a070, 0xd6b082],
+    wear: { robes: [0xf0ece0, 0x232124, 0x7a5236, 0x2f6a6a, 0xd8c9a0, 0x9b2c22], cloth: [0xf2eee2, 0x232124, 0x2f6a6a, 0xd8a43a], heads: ['headcloth', 'turban', 'veil', 'headcloth', 'none'] },
+    names: { christian: ['Hanna', 'Mariam*', 'Yuhanna', 'Elena*'], muslim: ['Ali', 'Zahra*', 'Abbas', 'Zaynab*'], jewish: ['Ezra', 'Rachel*', 'Sasson', 'Naima*'] },
+  },
 };
 const cultureOf = (name) => CULTURES[name] || CULTURES.levantine;
 // a shopkeeper's name of the given culture and faith, chosen by index
@@ -575,6 +631,159 @@ function tentsAt(x, z, n = 5, color = 0x3a2e26) {
   add('plain', ball(0.38, 10).scale(1, 0.85, 1), x, 1.2, z, 0x3a3a3e);
 }
 
+/* ---------- the great buildings of Jordan, Syria and Iraq ---------- */
+// a Roman temple: a high podium, a flight of steps and a front row of columns under a broken pediment
+function temple(x, z, way, opt = {}) {
+  const w = opt.w || 15, d = opt.d || 22, ph = opt.h || 2.2, ch = opt.colH || 7.2, color = opt.color || 0xe6d8b8;
+  const [nx, nz] = way, face = Math.atan2(nx, nz), P = (a, b) => [x + nz * a - nx * b, z - nx * a - nz * b];
+  const G = (a, b, wd, hg, dp, c = color) => { const [px, pz] = P(a, b); block('stone', px, pz, wd, hg, dp, c, face); };
+  const A = (geo, a, b, y, c = 0xeee2c8, kind = 'marble') => { const [px, pz] = P(a, b); add(kind, geo, px, y, pz, c, face); };
+  G(0, 0, w + 3, ph, d + 3, color);
+  A(box(w + 3.6, 0.4, d + 3.6), 0, 0, ph + 0.2, STONE2, 'stone');
+  for (let k = 0; k < 5; k++) A(box(w * 0.62, 0.34, 0.8), 0, -(d / 2 + 3.4 - k * 0.65), ph + 0.25 - k * 0.44, 0xe2d4b4, 'stone');
+  const cols = opt.cols || 6;
+  for (let i = 0; i < cols; i++) {
+    const a = -w / 2 + i * (w / (cols - 1)), broken = opt.broken && i % 3 === 1, tall = broken ? ch * 0.4 : ch;
+    A(cyl(0.42, 0.5, tall, 10), a, -(d / 2 + 0.5), ph + tall / 2 + 0.4, 0xeee2c8);
+    if (!broken) A(box(1.2, 0.36, 1.2), a, -(d / 2 + 0.5), ph + ch + 0.58, 0xe4d6b8);
+    const [px, pz] = P(a, -(d / 2 + 0.5)); solid(px, pz, 0.9, 0.9, ph + tall);
+  }
+  for (const s of [-1, 1]) for (let i = 1; i < 4; i++) {
+    const tall = opt.broken && (i + (s > 0 ? 1 : 0)) % 2 ? ch * 0.45 : ch;
+    A(cyl(0.4, 0.48, tall, 10), s * (w / 2 + 0.4), -(d / 2 - i * d / 4), ph + tall / 2 + 0.4, 0xeee2c8);
+    const [px, pz] = P(s * (w / 2 + 0.4), -(d / 2 - i * d / 4)); solid(px, pz, 0.85, 0.85, ph + tall);
+  }
+  // the surviving half of the entablature and pediment over the front, and the roofless cella
+  A(box(w * 0.66, 1.1, 1.7), -w * 0.12, -(d / 2 + 0.5), ph + ch + 1.3, 0xe0d2b4, 'stone');
+  A(new THREE.ConeGeometry(w * 0.34, 1.8, 4).rotateY(Math.PI / 4), -w * 0.12, -(d / 2 + 0.5), ph + ch + 2.7, 0xdccdae, 'stone');
+  G(0, d / 2 - 1.4, w * 0.66, ch * 0.7, 1.3, color);
+  for (const s of [-1, 1]) G(s * w * 0.33, 1.2, 1.3, ch * 0.7, d * 0.5, color);
+  mapShapes.big.push({ x, z, w: w + 4, d: d + 6, c: '#d8c8a4', a: face });
+}
+
+// the oval colonnaded plaza of a Roman city, with a column monument in the middle
+function ovalPlaza(x, z, r = 13) {
+  add('paving', new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2).scale(r * 1.35, 1, r), x, 0.06, z, 0xd8c8a4);
+  for (let i = 0; i < 28; i++) {
+    const a = i / 28 * Math.PI * 2, px = x + Math.sin(a) * r * 1.3, pz = z + Math.cos(a) * r * 0.96;
+    if (Terrain.wet(px, pz)) continue;
+    const tall = i % 5 === 2 ? 2.2 : 5.2;
+    add('marble', cyl(0.34, 0.42, tall, 10), px, tall / 2 + 0.05, pz, 0xe6d8bc);
+    if (tall > 4) add('marble', box(1.4, 0.3, 1.0), px, tall + 0.2, pz, 0xe0d2b4, Math.atan2(px - x, pz - z));
+    solid(px, pz, 0.7, 0.7, 3.2);
+  }
+  add('stone', box(3.6, 0.6, 3.6), x, 0.35, z, 0xd4c4a0);
+  add('marble', cyl(0.7, 0.85, 2.2, 12), x, 1.75, z, 0xe8dcc0);
+  add('marble', cyl(0.45, 0.55, 8.5, 12), x, 7.1, z, 0xeee2c8);
+  add('marble', box(1.5, 0.5, 1.5), x, 11.5, z, 0xe4d6b8);
+  solid(x, z, 2.2, 2.2, 6);
+  mapShapes.big.push({ x, z, w: r * 2.8, d: r * 2.2, c: '#d8c8a4' });
+}
+
+// the spiral minaret of Samarra: five tiers winding up to a little pavilion
+function spiralMinaret(x, z, h = 32, r0 = 7.5) {
+  const tiers = 5, color = 0xd2b482;
+  add('stone', box(r0 * 2.9, 2.2, r0 * 2.9), x, 1.1, z, 0xc8a878);
+  for (let i = 0; i < tiers; i++) {
+    const r = r0 * (1 - i / tiers * 0.72), th = (h - 2.2) / tiers;
+    add('stone', cyl(r, r * 1.04, th, 16), x, 2.2 + th * (i + 0.5), z, i % 2 ? color : 0xcaa874);
+    add('stone', new THREE.TorusGeometry(r * 1.03, 0.34, 6, 20).rotateX(Math.PI / 2), x, 2.2 + th * (i + 1), z, 0xb8966a);
+  }
+  add('stone', cyl(1.5, 1.7, 2.6, 12), x, h + 1.8, z, 0xd8bc8c);
+  dome('lead', x, h + 3.1, z, 1.6, 0x8d97a0);
+  solid(x, z, r0 * 2.4, r0 * 2.4, h * 0.6);
+  mapShapes.big.push({ x, z, w: r0 * 2.6, d: r0 * 2.6, c: '#c9a878' });
+}
+
+// the great arch of Ctesiphon (Taq Kasra): two brick piers and a soaring arch with blind arcades
+function taqArch(x, z, way, opt = {}) {
+  const color = opt.color || 0xc89e6e, D = 12, H = 30, span = opt.span || 11, [nx, nz] = way, face = Math.atan2(nx, nz);
+  const P = (a, b) => [x + nz * a - nx * b, z - nx * a - nz * b];
+  const G = (a, b, w, h, d, c = color) => { const [px, pz] = P(a, b); block('stone', px, pz, w, h, d, c, face); };
+  const A = (geo, a, b, y, c = color, kind = 'stone') => { const [px, pz] = P(a, b); add(kind, geo, px, y, pz, c, face); };
+  for (const s of [-1, 1]) {
+    G(s * (span + 5.2), 0, 9.5, H, D, color);
+    for (const t of [-1, 1]) A(box(11.2, 2.2, 0.4), s * (span + 5.2), t * (D / 2 + 0.2), 11 + t * 4, 0xb89060);
+  }
+  A(box(span * 2 + 0.9, H - 21, D), 0, 0, 21 + (H - 21) / 2, color);
+  { const [px, pz] = P(0, 0); solid(px, pz, span * 2 + 1, D, 21 + (H - 21) / 2); }
+  A(new THREE.TorusGeometry(span, 2.0, 8, 22, Math.PI), 0, 0, 10, 0xb07e56);
+  A(new THREE.TorusGeometry(span - 1.2, 0.6, 6, 22, Math.PI), 0, 0, 10.2, 0xd8b888);
+  for (const s of [-1, 1]) for (let r = 0; r < 2; r++) for (let c = 0; c < 2; c++) {
+    const a = s * (span + 2.9 + c * 5.1);
+    A(box(2.6, 4.2, 0.3), a, -(D / 2 + 0.06), 5 + r * 8.5, 0x3a2618, 'plain');
+    A(new THREE.TorusGeometry(1.4, 0.26, 5, 12, Math.PI), a, -(D / 2 + 0.1), 7.1 + r * 8.5, 0xb89060);
+  }
+  mapShapes.big.push({ x, z, w: span * 2 + 22, d: D, c: '#c9a070', a: face });
+}
+
+// a great noria of Hama: a wooden wheel turning over a stone basin, lifting water to a trough
+function noria(x, z, turn = 0) {
+  const r = 4.4, cs = Math.cos(turn), sn = Math.sin(turn), hy = 4.6, wc = 0x7a5434;
+  add('paving', box(16, 0.1, 12), x, 0.05, z, 0xc9b48a, turn);
+  add('water', new THREE.CircleGeometry(1, 22).rotateX(-Math.PI / 2).scale(5.6, 1, 3.8), x, 0.34, z, 0x3f7f86);
+  for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2; add('stone', box(1.6, 0.7, 0.7), x + Math.cos(a) * 5.8, 0.3, z + Math.sin(a) * 4.0, 0xb8a88a, -a); }
+  add('wood', new THREE.TorusGeometry(r, 0.34, 6, 22), x, hy, z, wc, turn);
+  add('wood', new THREE.TorusGeometry(r - 1.2, 0.2, 6, 18), x, hy, z, 0x8a6440, turn);
+  add('wood', cyl(0.14, 0.14, r * 2, 6), x, hy, z, 0x6a4424, turn);
+  add('wood', cyl(0.14, 0.14, r * 2, 6).rotateZ(Math.PI / 2), x, hy, z, 0x6a4424, turn);
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4;
+    add('wood', box(0.26, 1.5, 1.0).rotateZ(a), x + Math.cos(a) * (r - 0.35) * cs, hy + Math.sin(a) * (r - 0.35), z - Math.cos(a) * (r - 0.35) * sn, 0x8a6440, turn);
+  }
+  for (const s of [-1, 1]) {
+    const px = x - sn * s * 2.2, pz = z - cs * s * 2.2;
+    add('stone', box(1.5, hy + 0.8, 1.5), px, (hy + 0.8) / 2, pz, 0xc4b08a, turn);
+    solid(px, pz, 1.6, 1.6, hy + 0.8);
+  }
+  add('wood', cyl(0.32, 0.32, 5.6, 10).rotateX(Math.PI / 2), x, hy, z, 0x4a3018, turn);
+  add('wood', box(7, 0.5, 1.5), x + cs * 5.4, hy - 0.6, z - sn * 5.4, 0x6a4424, turn + Math.PI / 2);
+  mapShapes.big.push({ x, z, w: 13, d: 12, c: '#8a7a5a' });
+}
+
+// the Treasury of Petra (Al-Khazneh): a rose-red rock face carved into two orders of columns, a round pavilion and an urn
+function khazneh(x, z, way) {
+  const rock = 0xb8674f, rose = 0xc9805f, light = 0xdea184;
+  const [nx, nz] = way, face = Math.atan2(nx, nz), P = (a, b) => [x + nz * a - nx * b, z - nx * a - nz * b];
+  const G = (a, b, w, h, d, c = rock) => { const [px, pz] = P(a, b); block('stone', px, pz, w, h, d, c, face); };
+  const A = (geo, a, b, y, c = light, kind = 'stone') => { const [px, pz] = P(a, b); add(kind, geo, px, y, pz, c, face); };
+  G(0, 10, 36, 27, 16, rock);
+  for (const s of [-1, 1]) G(s * 15.5, 4, 9, 23, 12, 0xa85c46);
+  G(0, 1.8, 25, 21, 4, rose);
+  for (const a of [-10, -6.2, -2.6, 2.6, 6.2, 10]) {
+    A(cyl(0.55, 0.66, 8.4, 10), a, -0.9, 4.6); A(box(1.5, 0.42, 1.5), a, -0.9, 8.9, 0xd49678);
+    const [px, pz] = P(a, -0.9); solid(px, pz, 1.1, 1.1, 9);
+  }
+  A(box(2.8, 4.8, 0.3), 0, -0.55, 2.4, 0x2e1a14, 'plain');
+  A(box(4.2, 0.8, 0.7), 0, -0.8, 9.9, 0xd49678);
+  A(cyl(2.9, 3.0, 8.6, 14), 0, -0.7, 13.6);
+  A(new THREE.TorusGeometry(2.95, 0.26, 6, 16).rotateX(Math.PI / 2), 0, -0.7, 18.0, 0xd49678);
+  { const [px, pz] = P(0, -0.7); dome('stone', px, 18.0, pz, 2.9, rose); add('stone', new THREE.ConeGeometry(0.95, 2.6, 8), px, 22.2, pz, light); solid(px, pz, 5.6, 5.6, 18); }
+  for (const s of [-1, 1]) {
+    for (const a of [5.2, 8.6]) A(cyl(0.42, 0.52, 7.0, 10), s * a, -0.7, 12.7);
+    A(box(7.1, 0.7, 1.5), s * 6.9, -0.8, 16.5, 0xd49678);
+    A(new THREE.ConeGeometry(3.6, 2.1, 4).rotateY(Math.PI / 4), s * 6.6, -0.8, 17.9, 0xd49678);
+    A(box(6.2, 1.1, 1.2), s * 8.6, -0.8, 9.7, 0xc07a5c);
+  }
+  mapShapes.big.push({ x, z, w: 34, d: 12, c: '#b8674f', a: face });
+}
+
+// the bitumen wells of Hit: black pools ringed with stones, a derrick of poles and baskets of pitch
+function bitumenPits(x, z) {
+  const dark = 0x1e1a17;
+  add('paving', new THREE.CircleGeometry(1, 18).rotateX(-Math.PI / 2).scale(11, 1, 9), x, 0.04, z, 0x8a7a66);
+  for (const [dx, dz, r] of [[-4, -2, 3.2], [3.5, 1.5, 4], [-1, 4.5, 2.4]]) {
+    add('plain', new THREE.CircleGeometry(r, 16).rotateX(-Math.PI / 2), x + dx, 0.22, z + dz, dark);
+    add('stone', new THREE.TorusGeometry(r, 0.28, 6, 18).rotateX(Math.PI / 2), x + dx, 0.22, z + dz, 0x9a8a74);
+  }
+  for (const s of [-1, 1]) { add('wood', cyl(0.14, 0.18, 7, 6), x + s * 1.4, 3.5, z + 7, 0x6a4424); solid(x + s * 1.4, z + 7, 0.4, 0.4, 7); }
+  add('wood', box(3.6, 0.18, 0.18), x, 6.9, z + 7, 0x5a3a1c);
+  add('wood', cyl(0.04, 0.04, 4.2, 6), x, 4.9, z + 7, 0x3a2a1a);
+  add('plain', cyl(0.42, 0.34, 0.6, 10), x, 2.6, z + 7, 0x262220);
+  for (const [dx, dz] of [[6.5, -5], [7.4, -3.6], [-7, 4.5]]) { add('cloth', ball(0.55, 10).scale(1, 0.8, 1), x + dx, 0.42, z + dz, 0x2a2622); add('lamp', ball(0.2, 6), x + dx, 0.86, z + dz, 0xffa030); }
+  mapShapes.big.push({ x, z, w: 20, d: 18, c: '#2a2622' });
+}
+
 /* A shipyard at a harbour: slipways running down to the water, a hull on the stocks, a roofed shed of timber and
    a bench of tools, a pitch cauldron, a new mast and an anchor. Ships are bought and sold here. */
 function shipyardYard(town, q, side = 1) {
@@ -683,6 +892,13 @@ const M = {
   theatre: (name, note, dx, dz, r0 = 7) => ({ name, note, dx, dz, r: 18, hw: r0 + 7, hd: r0 + 8, build: (x, z) => theatre(x, z, r0) }),
   ruins: (name, note, dx, dz, r = 12) => ({ name, note, dx, dz, r: r + 4, hw: r + 2, hd: r + 2, build: (x, z) => ruinSite(x, z, r) }),
   tents: (name, note, dx, dz, n = 5, color) => ({ name, note, dx, dz, r: 14, hw: 10, hd: 12, build: (x, z) => tentsAt(x, z, n, color) }),
+  temple: (name, note, dx, dz, way, opt = {}) => ({ name, note, dx, dz, r: 20, hw: (opt.w || 15) / 2 + 5, hd: (opt.d || 22) / 2 + 7, build: (x, z) => temple(x, z, way, opt) }),
+  oval: (name, note, dx, dz, r = 13) => ({ name, note, dx, dz, r: 18, hw: r * 1.45 + 3, hd: r + 4, build: (x, z) => ovalPlaza(x, z, r) }),
+  spiral: (name, note, dx, dz, h = 32) => ({ name, note, dx, dz, r: 11, hw: 9, hd: 9, build: (x, z) => spiralMinaret(x, z, h) }),
+  arch: (name, note, dx, dz, way, opt = {}) => ({ name, note, dx, dz, r: 20, hw: 22, hd: 10, build: (x, z) => taqArch(x, z, way, opt) }),
+  noria: (name, note, dx, dz, turn = 0) => ({ name, note, dx, dz, r: 13, hw: 10, hd: 9, build: (x, z) => noria(x, z, turn) }),
+  khazneh: (name, note, dx, dz, way) => ({ name, note, dx, dz, r: 21, hw: 18, hd: 14, build: (x, z) => khazneh(x, z, way) }),
+  bitumen: (name, note, dx, dz) => ({ name, note, dx, dz, r: 15, hw: 11, hd: 11, build: (x, z) => bitumenPits(x, z) }),
 };
 
 // __END__

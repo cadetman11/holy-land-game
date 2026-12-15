@@ -13,9 +13,9 @@ const Guide = (() => {
     ['Fighting', 'Click or J to slash, three in a row. Right click or K to block, and block as the blow lands to parry. Space dodges. Tab changes whom you face. R heals.'],
     ['The bow and the lance', 'Once you own them, Z changes weapon. With the bow, hold the button to draw and let go to loose. The lance is for the saddle.'],
     ['Things to do in Egypt', 'Fish from the end of any pier. At Giza, climb the Great Pyramid, dig before the Sphinx once a day, and race your horse or camel round the pyramids. In Cairo watch the snake charmer in the market, read the Nilometer by the river and hear a lesson at al-Azhar. The old synagogue and church of Fustat have their own stories.'],
-  ['Life on the road', 'Townsfolk pray, work, go to market and sleep as the day passes. Camel trains, patrols and pedlars travel the high roads. Each day a different town holds a market (traders there pay more), another has a juggler and another a wedding. Lend a hand to fishermen hauling their nets. Away from the towns, beware of ambushes.'],
+  ['Life on the road', 'Townsfolk pray, work, go to market and sleep as the day passes. Camel trains, patrols and pedlars travel the high roads. Each day a different town holds a market (traders there pay more), another has a juggler and another a wedding. Lend a hand to fishermen hauling their nets. Away from the towns, beware of ambushes. East of the Jordan lie the highlands, Damascus, Aleppo and Palmyra, and the two great rivers, the Euphrates and the Tigris, with Baghdad beyond.'],
   ['Hunting', 'Take the bow (Z) and shoot hares, gazelle, ibex and boar in open country. The meat restores health (R). Flocks belong to their shepherds and cannot be hunted.'],
-  ['Caravan trading', 'Every town has a market, marked by a pair of scales: press F there. Each town makes a few wares and wants others, so buy where a thing is made and sell it where it is wanted. Olive oil, soap and glass come from the hill towns, linen and papyrus from Egypt, spices and incense from the desert roads, fish from the coast, copper and pottery from the mines and kilns. Prices drift a little every day and move when you buy or sell. Tabs sort the stall into made here, wanted here and what you carry. Your camel carries ten loads (a dromedary seven), and a ship lying at that port adds her hold.'],
+  ['Caravan trading', 'Every town has a market, marked by a pair of scales: press F there. Each town makes a few wares and wants others, so buy where a thing is made and sell it where it is wanted. Olive oil, soap and glass come from the hill towns, linen and papyrus from Egypt, spices and incense from the desert roads, fish from the coast, copper and pottery from the mines and kilns. From the east come sugar and silk from Syria and Iraq, and bitumen from the pits of Hit. Prices drift a little every day and move when you buy or sell. Tabs sort the stall into made here, wanted here and what you carry. Your camel carries ten loads (a dromedary seven), and a ship lying at that port adds her hold.'],
   ['Riding', 'Buy a horse or a camel from the dealer on David Street, then press H to mount it or call it to you. Horses are best on roads and hills; a camel is slow there and very fast on sand. Sell either from your pack at any merchant, for half its price.'],
     ['Swimming', 'Walk or jump into deep water. W A S D to swim, Shift to swim hard. Your arms are put away until your feet find the bottom. Walk up the shore to come out.'],
     ['Sailing', 'Walk to the end of a harbour pier and press F to board your ship. W and S raise and lower the sail, A and D steer, F goes ashore. Your crew bring the ship round whenever you walk to a harbour: Jaffa, Acre, Alexandria, Damietta and Cairo.'],
@@ -36,7 +36,9 @@ const Guide = (() => {
   const picture = Images.for;
 
   const group = g => g.stack ? 'food' : g.slot === 'weapon' || g.slot === 'bow' || g.slot === 'lance' ? 'weapon' : g.slot === 'armour' || g.slot === 'shield' ? 'armour' : g.slot === 'mount' ? 'mount' : 'clothes';
-  const region = ([x, z]) => x < -1900 ? 'Egypt and Sinai' : x > -260 && x < 130 && z > -240 && z < 140 ? 'In Jerusalem'
+  const region = ([x, z]) => x > 4700 ? 'Iraq and Baghdad'
+    : x > 1150 || (x < -1400 && z > 1900) ? (z < -1950 || (x > 2100 && z < -1500) ? 'Syria and the north' : 'Jordan and the east')
+    : x < -1900 ? 'Egypt and Sinai' : x > -260 && x < 130 && z > -240 && z < 140 ? 'In Jerusalem'
     : z < -900 ? 'North: Acre and Galilee' : z > 450 ? 'South: Hebron and the desert' : 'Around Jerusalem';
   let tab = 'now', open_ = false, find = '';
 
@@ -83,7 +85,7 @@ const Guide = (() => {
       out.push('Harbours and shipyards');
       for (const q of QUAYS) add(`${q.name} harbour`, [['span', q.note || (q.great ? 'A great port: long moles, lantern towers and ships riding at anchor. Your ship waits here.' : q.size === 2 ? 'A busy port with a stone mole and a lantern tower. Your ship waits here.' : 'A pier, and your ship waiting at it.')], ['em', far(q.end)]], [q.end, `${q.name} harbour`]);
       if (typeof SHIPYARDS !== 'undefined') for (const y of SHIPYARDS) add(`${y.town} shipyard`, [['span', 'Slipways, timber and a pitch cauldron. Press F here to buy a ship or trade in the one you sail.'], ['em', far([y.x, y.z])]], [[y.x, y.z], `${y.town} shipyard`]);
-      for (const name of ['In Jerusalem', 'Around Jerusalem', 'North: Acre and Galilee', 'South: Hebron and the desert', 'Egypt and Sinai']) {
+      for (const name of ['In Jerusalem', 'Around Jerusalem', 'North: Acre and Galilee', 'South: Hebron and the desert', 'Jordan and the east', 'Syria and the north', 'Iraq and Baghdad', 'Egypt and Sinai']) {
         out.push(name);
         for (const l of LANDMARKS.filter(l => region(l.at) === name).sort((a, b) => dist(a.at) - dist(b.at))) add(l.name, [['span', l.note], ['em', far(l.at)]], [l.at, l.name]);
       }

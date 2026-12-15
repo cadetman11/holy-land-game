@@ -485,14 +485,14 @@ const Life = (() => {
     birds(x, z, big ? 12 : 7, 14 + r * 0.12, r * 0.8, 0xc8c4bc, 0.62);
     if (t.great) birds(x, z, 10, 26, r, 0xf0f0ec, 0.9);
     // Egypt, the desert and the hill country: dovecotes against the sky
-    if (['egyptian', 'fatimid', 'alexandrian', 'fellahin', 'desert', 'samaritan'].includes(cKey)) {
+    if (['egyptian', 'fatimid', 'alexandrian', 'fellahin', 'desert', 'samaritan', 'jordanian', 'hawrani', 'syrian', 'palmyrene', 'mesopotamian', 'abbasid', 'iraqi'].includes(cKey)) {
       for (let i = 0; i < (big ? 2 : 1); i++) {
         const s = spot(x, z, r * 0.55, r + 22, 3);
         if (s) { doveTower(s[0], s[1], cKey); birds(s[0], s[1], 12, 9, 16, 0x9a9aa2, 0.55); }
       }
     }
     // flocks kept at the edge of the town in the dry lands and the hills
-    if (['desert', 'fellahin', 'samaritan', 'basalt'].includes(cKey)) {
+    if (['desert', 'fellahin', 'samaritan', 'basalt', 'jordanian', 'hawrani', 'palmyrene', 'mesopotamian', 'iraqi'].includes(cKey)) {
       const fold = spot(x, z, r * 0.7, r + 14, 2);
       if (fold) { herd(cKey === 'desert' ? 'goat' : choose(['sheep', 'goat']), ...fold, 7, 10); stander(fold[0] + 5, fold[1], -Math.PI / 2, 'townsman', choose(faiths), cKey); }
     }
@@ -528,6 +528,16 @@ const Life = (() => {
       break;
     }
   }
+  // along the Euphrates and the Tigris: shadufs and waterwheels lifting water to the fields
+  for (const way of RIVERS) for (let i = 1; i < way.length; i++) {
+    const [ax, az] = way[i - 1], [bx, bz] = way[i], len = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / len, dz = (bz - az) / len;
+    for (let s = 120; s < len; s += 260) {
+      const side = Math.floor(s / 260) % 2 ? 1 : -1, x = ax + dx * s - dz * side * 46, z = az + dz * s + dx * side * 46;
+      if (!openAt(x, z) || Terrain.wet(x, z) || platformAt(x, z) || fromRoad(x, z) < 5) continue;
+      if (rnd() < 0.45) wheelAt(x, z, side > 0 ? 0 : Math.PI);
+      else shadufAt(x, z, side > 0 ? 0 : Math.PI);
+    }
+  }
   // milestones along every high road
   for (const way of HIGHWAYS) for (let i = 1; i < way.length; i++) {
     const [ax, az] = way[i - 1], [bx, bz] = way[i], len = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / len, dz = (bz - az) / len;
@@ -547,7 +557,7 @@ const Life = (() => {
 
   /* ---------- the open country ---------- */
   const settled = (x, z, pad) => TOWNS.some(t => Math.hypot(t.x - x, t.z - z) < (t.r || 30) + pad) || (x > -260 && x < 130 && z > -240 && z < 140);
-  const arid = (x, z) => z > 1100 || x < -1900 || (x > 500 && z > -200);
+  const arid = (x, z) => z > 1100 || x < -1900 || (x > 500 && z > -200) || (x > 2300 && x < 4700) || (x > 4700 && z > 350);
   let n = 0, gone = 110;
   for (const way of HIGHWAYS) for (let i = 1; i < way.length; i++) {
     const [ax, az] = way[i - 1], [bx, bz] = way[i], len = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / len, dz = (bz - az) / len;

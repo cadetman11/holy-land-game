@@ -5,7 +5,7 @@ const GPS = (() => {
   const MOST = 8, ARRIVE = 5, NEAR = 492;
   // a fine grid round the city for its gates and alleys, and a coarser one for the whole land
   const CITY = { CELL: 2, MINX: -496, MINZ: -496, NX: 496, NZ: 496, pad: 0.45, hurry: 1, grid: null };
-  const LAND = { CELL: 4, MINX: -5408, MINZ: -1992, NX: 1850, NZ: 1324, pad: 1.1, hurry: 1.2, grid: null };
+  const LAND = { CELL: 4, MINX: -5408, MINZ: -3800, NX: 3404, NZ: 1776, pad: 1.1, hurry: 1.2, grid: null };
   // the water a ship can use, for sailing to a waypoint
   const WATER = { CELL: 6, MINX: -5600, MINZ: -2196, NX: 700, NZ: 918, hurry: 1.1, grid: null };
   // where the high roads leave the city's grid
@@ -40,9 +40,9 @@ const GPS = (() => {
     for (const h of shells) each(h.x - h.w / 2, h.z - h.d / 2, h.x + h.w / 2, h.z + h.d / 2, (c, x, z) => {   // routes never cut through a house
       if (Math.abs(x - h.x) < h.w / 2 && Math.abs(z - h.z) < h.d / 2) grid[c] = 0;
     });
-    if (sheet === LAND) for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) if (Terrain.wet(midX(i), midZ(j))) grid[j * NX + i] = 0;
+    if (sheet === LAND) for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = midX(i), z = midZ(j); if (!platformAt(x, z) && Terrain.wet(x, z)) grid[j * NX + i] = 0; }
     for (const s of solids) {
-      if (s.x > 5000) continue;   // the inside of a house is not on the map
+      if (s.x > 11000) continue;   // the inside of a house is not on the map
       const r = Math.hypot(s.hx, s.hz) + pad;
       each(s.x - r, s.z - r, s.x + r, s.z + r, (c, x, z) => {
         const dx = x - s.x, dz = z - s.z;

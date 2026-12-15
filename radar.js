@@ -97,7 +97,15 @@ const Radar = (() => {
     if (best) return best;
     if (!Terrain.wet(x, z) && x > -180 && x < 90 && z > -200 && z < 95) return 'Jerusalem';
     if (x < -1700 && Terrain.wet(x, z)) return Terrain.nileDist(x, z) < 90 ? 'The Nile' : SEA.gulf(x, z) < 0 ? (z > 3150 ? 'The Red Sea' : x < -2500 ? 'Gulf of Suez' : 'Gulf of Aqaba') : 'The Great Sea';
+    if (x < -1250 && z > 1950) return x < -1800 ? 'Sinai' : 'The head of the gulf';
     if (x < -1850) return z > 1600 && x > between(GULFS[0].way.map(p => [p[1], p[0]]), z) ? 'Sinai' : 'Egypt';
+    if (x > 4300 && z < 400 && Terrain.riverDist(x, z) < 48) return (x > 6650 && z > -1750) || (x > 6300 && z < -2750) ? 'The Tigris' : 'The Euphrates';
+    if (x > 4700) return z < -2700 ? 'Upper Mesopotamia' : z < -900 ? 'Iraq' : 'The lower Euphrates';
+    if (x > 1150) {
+      if (z < -1950 || (x > 2100 && z < -1500)) return 'Syria';
+      if (z < -900 && x < 2150) return 'The Hauran';
+      return z > 1150 && x < 1800 ? 'The red mountains' : 'Jordan';
+    }
     if (x > 960) return 'Moab';
     if (x > 520) return 'The Jordan valley';
     if (z < -900) return 'Galilee';
@@ -152,8 +160,9 @@ const Radar = (() => {
   }
 
   /* ---------- the great map ---------- */
-  const BIG = [[-30, -55, 'JERUSALEM']];
-  const REGIONS = [[-3300, -300, 'The Great Sea'], [-4700, 2350, 'EGYPT'], [-2480, 2330, 'SINAI'], [-3010, 2640, 'Gulf of Suez'], [-2000, 2720, 'Gulf of Aqaba'], [-2450, 3420, 'Red Sea'], [-1640, -1220, 'Carmel'], [-300, -1250, 'Galilee'], [-450, 700, 'Judea'], [1250, -200, 'Moab'], [-700, 1800, 'The Negev'], [800, 800, 'Dead Sea'], [725, -1450, 'Sea of Galilee']];
+  const BIG = [[-30, -55, 'JERUSALEM'], [2150, -2460, 'DAMASCUS'], [6600, -1520, 'BAGHDAD'], [2020, -520, 'AMMAN'], [3600, -3440, 'ALEPPO']];
+  const REGIONS = [[-3300, -300, 'The Great Sea'], [-4700, 2350, 'EGYPT'], [-2480, 2330, 'SINAI'], [-3010, 2640, 'Gulf of Suez'], [-2000, 2720, 'Gulf of Aqaba'], [-2450, 3420, 'Red Sea'], [-1640, -1220, 'Carmel'], [-300, -1250, 'Galilee'], [-450, 700, 'Judea'], [1250, -200, 'Moab'], [-700, 1800, 'The Negev'], [800, 800, 'Dead Sea'], [725, -1450, 'Sea of Galilee'],
+    [1750, 300, 'JORDAN'], [1500, 1650, 'PALMYRA ROAD'], [3250, -2650, 'SYRIA'], [3900, -900, 'Syrian Desert'], [5550, 500, 'ARABIA'], [5650, -2300, 'IRAQ'], [7800, -1400, 'IRAQ']];
   function names(g, on, w, h) {
     const taken = [];
     const put = (text, x, z, size, colour = '#2a1b0c', halo = 'rgba(248,238,212,.92)', lift = 0, italic = '') => {
@@ -221,7 +230,7 @@ const Radar = (() => {
   function zoomBy(factor, sx, sy) {   // keeping the place under the pointer where it is
     goal = null;
     const r = full.getBoundingClientRect(), dx = (sx ?? r.width / 2) - r.width / 2, dy = (sy ?? r.height / 2) - r.height / 2;
-    const ppu = clamp(view.ppu * factor, 0.09, 5);
+    const ppu = clamp(view.ppu * factor, 0.05, 5);
     view.x += dx / view.ppu - dx / ppu;
     view.z += dy / view.ppu - dy / ppu;
     view.ppu = ppu;
@@ -234,7 +243,8 @@ const Radar = (() => {
 
   /* ---------- the side of the great map: jump about, and find things ---------- */
   const SPOTS = [['You'], ['Jerusalem', -45, -55, 2.6], ['Around the city', 0, 0, 0.85], ['The whole Kingdom', -200, -100, 0.21], ['Egypt and all', -1800, 600, 0.11],
-    ['Jaffa', -1735, -60, 2], ['Acre', -1715, -1500, 2], ['Galilee', 500, -1500, 0.6], ['Dead Sea', 700, 800, 0.55], ['Cairo', -3860, 2560, 1.6], ['Alexandria', -4870, 1720, 1.8], ['Sinai', -2500, 2700, 0.9]];
+    ['Jaffa', -1735, -60, 2], ['Acre', -1715, -1500, 2], ['Galilee', 500, -1500, 0.6], ['Dead Sea', 700, 800, 0.55], ['Cairo', -3860, 2560, 1.6], ['Alexandria', -4870, 1720, 1.8], ['Sinai', -2500, 2700, 0.9],
+    ['Jordan', 1400, 600, 0.24], ['Syria', 3100, -2400, 0.24], ['Iraq', 6300, -1300, 0.24], ['Amman', 2020, -520, 1.9], ['Petra', 980, 1880, 1.9], ['Damascus', 2150, -2460, 1.8], ['Aleppo', 3600, -3440, 1.8], ['Palmyra', 4310, -2000, 1.8], ['Baghdad', 6600, -1520, 1.8], ['Babylon', 6680, -480, 1.9]];
   const KINDS = [['smith', 'Swordsmith'], ['armourer', 'Armourer'], ['stable', 'Horses'], ['food', 'Food'], ['clothes', 'Cloth and boots'], ['harbour', 'Harbour'], ['church', 'Church'], ['mosque', 'Mosque'], ['synagogue', 'Synagogue'], ['home', 'Your home'], ['camp', 'Bandit camp']];
   const seen = {};
   function find(kind) {   // the nearest of a kind, and the next nearest each time you press again
