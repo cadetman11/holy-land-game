@@ -257,14 +257,6 @@ const Life = (() => {
     add('wood', cube(4, 0.02, 0.02), x, y + 2.15, z, 0x3a2a1a, turn);
     for (let i = 0; i < 5; i++) { const u = -1.6 + i * 0.8, h = rnd(0.6, 1.1); add('cloth', cube(0.62, h, 0.03), x + u * cs, y + 2.12 - h / 2, z - u * sn, choose([0xe8dcc0, 0x9a3a2a, 0x3a5a80, 0xc8a050, 0xf0ece0]), turn); }
   }
-  function banner(x, z, color) {
-    const y = height(x, z);
-    add('wood', rod(0.07, 0.09, 5), x, y + 2.5, z, 0x5a3a1c);
-    add('cloth', cube(1.2, 1.8, 0.05), x + 0.66, y + 3.9, z, color);
-    add('cloth', cube(0.24, 1.2, 0.07), x + 0.66, y + 3.95, z, 0xe8dcc0);
-    add('gold', new THREE.SphereGeometry(0.11, 8, 6), x, y + 5.08, z, 0xd8b050);
-    solid(x, z, 0.3, 0.3, y + 4);
-  }
   // the ground before every door is left free
   const steps = [...APARTMENTS.map(a => [a.x, a.z, a.nx, a.nz]), ...SHOPS.map(s => [s.x, s.z, Math.sin(s.face), Math.cos(s.face)]), ...Homes.houses.map(h => [h.x, h.z, h.nx, h.nz])];
   const doorway = (x, z, pad) => steps.some(([sx, sz, nx, nz]) => [0.5, 2, 3.5].some(k => Math.hypot(x - sx - nx * k, z - sz - nz * k) < pad + 1));
@@ -468,7 +460,6 @@ const Life = (() => {
     for (let i = 0; i < (big ? 9 : 5); i++) { const s = spot(x, z, 7, r * 0.8, 0.8); if (s) thing[choose(['jars', 'sacks', 'barrel', 'crate'])](s[0], height(...s), s[1]); }
     const hearth = spot(x, z, 16, r * 0.8, 1.6);
     if (hearth) { fire(...hearth); stander(hearth[0] - 1.3, hearth[1], Math.PI / 2, 'woman', undefined, cKey); }
-    if (big) for (const color of [0x8c2f24, 0x2f5573]) { const s = spot(x, z, 6, 22, 1); if (s) banner(...s, color); }
     const coop = spot(x, z, 14, r * 0.8, 2), yard = spot(x, z, 12, r * 0.8, 1.5), lane = spot(x, z, 6, r * 0.6, 1);
     if (coop) herd('hen', ...coop, big ? 8 : 5, 5);
     if (yard) herd('donkey', ...yard, big ? 2 : 1, 4);

@@ -23,7 +23,8 @@ const Carto = (() => {
     return height(clamp(x + noise(x / 150 + 4, z / 150) * 110 * k, BOUNDS.x0, BOUNDS.x1), clamp(z + noise(x / 150, z / 150 + 9) * 110 * k, BOUNDS.z0, BOUNDS.z1), true);
   };
   const river = (x, z, h) => x > 4300 && z < 400 && h < Terrain.RIVER_Y - 0.5 && Terrain.riverDist(x, z) < 36;
-  const watery = (x, z, h) => x < -1700 ? h < SEA.level - 0.6 : river(x, z, h) || LAKES.some(l => Terrain.inLake(l, x, z) && h < l.level - 0.6);
+  const jordan = (x, z, h) => h < Terrain.jordanLevel(x, z) - 0.25 && Terrain.jordanDist(x, z) < 16;
+  const watery = (x, z, h) => x < -1700 ? h < SEA.level - 0.6 : river(x, z, h) || jordan(x, z, h) || LAKES.some(l => Terrain.inLake(l, x, z) && h < l.level - 0.6);
   // the colour of the country at a place
   function ground(x, z, h, steep) {
     let c = SAND;
@@ -36,16 +37,20 @@ const Carto = (() => {
       c = mix(c, BEACH, smooth(75, 30, SEA.inland(x, z)));
     } else {
       const lush = Math.max(smooth(-450, -900, x) * (1 - smooth(700, 1300, z)), smooth(-900, -1400, z));
-      const dry = Math.max(smooth(340, 560, x) * smooth(-500, 0, z), smooth(1100, 1600, z));
+      const dry = Math.max(smooth(340, 560, x) * smooth(-500, 0, z), smooth(1100, 1600, z) * (x < 1000 ? 1 : 0.25), smooth(2800, 3800, x) * 0.8);
       c = mix(c, PLAIN, lush);
       c = mix(c, UPLAND, smooth(-6, 8, h) * (1 - dry * 0.6));
       c = mix(c, WASTE, dry);
-      c = mix(c, REDLAND, smooth(960, 1160, x) * 0.6);
-      if (x > 1000) {   // Jordan, Syria and Iraq: green highlands, desert, and the river bands
-        const rv = Terrain.riverDist(x, z), bank = smooth(140, 26, rv), upl = smooth(1000, 1500, x) * smooth(-1200, -2300, z);
-        c = mix(c, PLAIN, upl * 0.55 * (1 - bank));
-        c = mix(c, WASTE, smooth(2400, 3400, x) * (1 - bank) * 0.8);
+      if (x <= 1000) c = mix(c, REDLAND, smooth(960, 1160, x) * 0.6);
+      if (x > 940) {   // Jordan, Syria and Iraq: the green rift valley, the highlands, the desert and the river bands
+        const rv = Terrain.riverDist(x, z), bank = smooth(140, 26, rv), jv = Terrain.jordanDist(x, z);
+        const upl = smooth(1150, 1600, x) * smooth(-1400, -2200, z), high = smooth(1000, 1200, x) * (1 - smooth(2000, 2350, x));
+        c = mix(c, PLAIN, Math.max(smooth(78, 14, jv) * 0.75, upl * 0.55 * (1 - bank)));
         c = mix(c, PLAIN, bank * 0.9);
+        c = mix(c, UPLAND, high * smooth(20, 32, h) * 0.5);
+        c = mix(c, HEIGHT, high * smooth(32, 44, h) * 0.5);
+        c = mix(c, REDLAND, smooth(1050, 1220, x) * (1 - smooth(1550, 1850, x)) * smooth(1100, 1400, z) * smooth(20, 34, h) * 0.8);
+        c = mix(c, WASTE, Math.max(smooth(2700, 3700, x), smooth(1300, 1700, z) * smooth(1500, 1850, x)) * (1 - bank) * 0.7);
         if (x > 4300 && z < 400) c = mix(c, [132, 144, 84], smooth(4300, 5700, x) * (1 - bank) * 0.32);
       }
       c = mix(c, HEIGHT, smooth(8, 24, h));
@@ -72,7 +77,9 @@ const Carto = (() => {
       let r, g, b;
       if (watery(x, z, h)) {
         const under = SEA.level - h;
-        const deep = x < -1700 ? smooth(0.6, 9, under) : river(x, z, h) ? smooth(0.5, 2.2, Terrain.RIVER_Y - h) : smooth(1, 9, under + SEA.level - LAKES[x > 0 && z > 0 ? 0 : 1].level);
+        const deep = x < -1700 ? smooth(0.6, 9, under) : river(x, z, h) ? smooth(0.5, 2.2, Terrain.RIVER_Y - h)
+          : jordan(x, z, h) ? smooth(0.4, 1.8, Terrain.jordanLevel(x, z) - h)
+          : smooth(1, 9, under + SEA.level - LAKES[x > 0 && z > 0 ? 0 : 1].level);
         [r, g, b] = mix(SHALLOW, DEEP, deep);
       } else {
         const gx = (H[k + 1] - H[k - 1]) / (2 * cell), gz = (H[k + n] - H[k - n]) / (2 * cell);
@@ -126,10 +133,14 @@ const Carto = (() => {
       for (let z = f.z - f.d / 2 + 2; z < f.z + f.d / 2; z += 3) { g.moveTo(f.x - f.w / 2, z); g.lineTo(f.x + f.w / 2, z); }
       g.stroke();
     }
-    for (const way of REACHES) line(way, Math.max(13, u * 3), '#5d8fa6');
+    // the Jordan, from the Sea of Galilee to the Dead Sea
+    if (near(650, -420, 900)) {
+      const jordanLine = [];
+      for (let i = 0; i <= 56; i++) { const [jx, jz] = Terrain.jordanPoint(i / 56); jordanLine.push([jx, jz]); }
+      line(jordanLine, Math.max(16, u * 3.6), '#3f6f88');
+      line(jordanLine, Math.max(11, u * 2.6), '#5d9fba');
+    }
     for (const way of RIVERS) line(way, Math.max(16, u * 3.4), '#5d8fa6');
-    // the old stretch of the Jordan
-    if (near(485, -40, 470)) line([[485, -500], [485, 420]], Math.max(15, u * 3), '#5d8fa6');
     const wall = () => { g.beginPath(); WALL.forEach(([x, z], i) => i ? g.lineTo(x, z) : g.moveTo(x, z)); g.closePath(); };
     if (near(-45, -55, 190)) { wall(); g.fillStyle = 'rgba(188,174,146,.95)'; g.fill(); rect(50, 8, 60, 84, '#c9b98f'); }
     // roads: a dark edge, then the pale way
@@ -143,7 +154,7 @@ const Carto = (() => {
     }
     if (level < 2) {   // walls, towers and great stones, from the things you cannot walk through
       for (const s of solidsIn(x0, z0, size)) {
-        if (s.x > 11000 || Math.max(s.hx, s.hz) < 1.4 || Math.min(s.hx, s.hz) < 0.35) continue;
+        if (s.x > 11000 || s.river || Math.max(s.hx, s.hz) < 1.4 || Math.min(s.hx, s.hz) < 0.35) continue;
         rect(s.x, s.z, Math.max(s.hx * 2, u * 1.6), Math.max(s.hz * 2, u * 1.6), '#5b4c3c', s.a);
       }
     }

@@ -107,7 +107,7 @@ const Radar = (() => {
       return z > 1150 && x < 1800 ? 'The red mountains' : 'Jordan';
     }
     if (x > 960) return 'Moab';
-    if (x > 520) return 'The Jordan valley';
+    if (x > 540) return 'The Jordan valley';
     if (z < -900) return 'Galilee';
     if (z > 900) return 'The Negev';
     return x < -900 ? 'The coastal plain' : 'The hills of Judea';
@@ -250,7 +250,7 @@ const Radar = (() => {
   function find(kind) {   // the nearest of a kind, and the next nearest each time you press again
     const p = player.model.root.position;
     const all = kind === 'home' ? Homes.houses.filter(h => Homes.mine(h.id)) : kind === 'camp' ? Camps.list.filter(c => c.rest <= 0) : Carto.places().filter(o => o.kind === kind);
-    if (!all.length) return say(kind === 'home' ? 'You own no house yet' : 'None to be found', 1.4);
+    if (!all.length) return say(kind === 'home' ? 'You do not own a house yet.' : 'None found.', 1.4);
     all.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
     const i = seen[kind] = ((seen[kind] ?? -1) + 1) % all.length;
     fly(all[i].x, all[i].z, 2.4);
@@ -274,7 +274,7 @@ const Radar = (() => {
   search.addEventListener('change', () => {
     const want = search.value.trim().toLowerCase();
     const l = want && (LANDMARKS.find(l => l.name.toLowerCase() === want) || LANDMARKS.find(l => l.name.toLowerCase().includes(want)));
-    if (l) { fly(l.at[0], l.at[1], l.r > 60 ? 1.4 : 2.4); search.value = ''; search.blur(); } else say('No place of that name', 1.2);
+    if (l) { fly(l.at[0], l.at[1], l.r > 60 ? 1.4 : 2.4); search.value = ''; search.blur(); } else say('No place with that name.', 1.2);
   });
   make('b', 'Jump to', side);
   const jumps = make('div', '', side);

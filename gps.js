@@ -28,12 +28,14 @@ const GPS = (() => {
   }
   function build(sheet) {   // 0 blocked, 1 road, 2 open ground
     const grid = new Uint8Array(NX * NZ).fill(2), pad = sheet.pad;
-    const roads = [...ROADS.map(([a, b, w]) => [a, b, w]), ...STREETS.map(s => [s.from, s.to, s.w])];
+    const roads = [...STREETS.map(s => [s.from, s.to, s.w])];
+    for (const way of HIGHWAYS) for (let i = 1; i < way.length; i++) roads.push([way[i - 1], way[i], 6.5]);
+    for (const [a, b, w] of ROADS) roads.push([a, b, w]);
     const each = (x0, z0, x1, z1, fn) => {
       for (let j = row(z0); j <= row(z1); j++) for (let i = col(x0); i <= col(x1); i++) fn(j * NX + i, midX(i), midZ(j));
     };
     for (const [a, b, w] of roads) {
-      const h = w / 2;
+      const h = Math.max(w / 2, CELL * 0.55);   // every road keeps at least one row of cells
       each(Math.min(a[0], b[0]) - h, Math.min(a[1], b[1]) - h, Math.max(a[0], b[0]) + h, Math.max(a[1], b[1]) + h,
         (c, x, z) => { if (segDist(x, z, a, b) < h) grid[c] = 1; });
     }
@@ -64,11 +66,11 @@ const GPS = (() => {
     }
     return -1;
   }
-  function clearLine(a, b) {   // can you walk straight from one to the other?
+  function clearLine(a, b, road) {   // can you walk straight from one to the other? on a road, must it stay on the road?
     const d = Math.hypot(b[0] - a[0], b[1] - a[1]), steps = Math.ceil(d);
     for (let i = 1; i < steps; i++) {
       const c = grid[row(a[1] + (b[1] - a[1]) * i / steps) * NX + col(a[0] + (b[0] - a[0]) * i / steps)];
-      if (!c) return false;
+      if (!c || (road && c !== 1)) return false;
     }
     return true;
   }
@@ -123,7 +125,7 @@ const GPS = (() => {
         if ((!di && !dj) || x < 0 || z < 0 || x >= NX || z >= NZ) continue;
         const n = z * NX + x, kind = grid[n];
         if (!kind || done[n] || (di && dj && (!grid[j * NX + x] || !grid[z * NX + i]))) continue;   // no squeezing past corners
-        const g = cost[c] + (di && dj ? 1.414 : 1) * (kind === 1 ? 1 : 1.35);
+        const g = cost[c] + (di && dj ? 1.414 : 1) * (kind === 1 ? 1 : 2.6);   // roads are far cheaper than open ground
         if (g < cost[n]) { cost[n] = g; parent[n] = c; push(n, g + guess(x, z)); }
       }
     }
@@ -131,11 +133,13 @@ const GPS = (() => {
     const cells = [];
     for (let c = goal; c >= 0; c = parent[c]) cells.push([midX(c % NX), midZ((c / NX) | 0)]);
     cells.reverse();
-    // pull the line taut, but only a little at a time so it still follows the road
+    // pull the line taut, but never off a road: from road to road the straight line must stay on road cells
+    const onRoad = p => grid[row(p[1]) * NX + col(p[0])] === 1;
     const out = [from];
     for (let i = 0; i < cells.length - 1;) {
       let j = i + 1;
-      while (j + 1 < cells.length && j - i < 7 && clearLine(cells[i], cells[j + 1])) j++;
+      const startRoad = onRoad(cells[i]);
+      while (j + 1 < cells.length && j - i < 10 && clearLine(cells[i], cells[j + 1], startRoad && onRoad(cells[j + 1]))) j++;
       out.push(cells[j]);
       i = j;
     }
@@ -229,7 +233,7 @@ const GPS = (() => {
   /* ---------- waypoints ---------- */
   function add(x, z, name = 'Waypoint') {
     const list = points();
-    if (list.length >= MOST) return say(`${MOST} waypoints is the most`, 1.4);
+    if (list.length >= MOST) return say(`You can set up to ${MOST} waypoints.`, 1.4);
     list.push({ x: Math.round(inX(x) * 10) / 10, z: Math.round(inZ(z) * 10) / 10, name });
     Quests.save();
     made = '';
@@ -265,7 +269,7 @@ const GPS = (() => {
     if (!running || Quests.talking || mapOpen || duel) return;
     auto = !auto;
     stuck = 0; last = null;
-    say(auto ? (points().some(w => !w.fresh) ? (Boats.aboard ? 'Sailing to your waypoint' : 'Walking to your waypoint') : Boats.aboard ? 'Sailing ahead' : 'Walking ahead') : 'You stop', 1.2);
+    say(auto ? (points().some(w => !w.fresh) ? (Boats.aboard ? 'Sailing to your waypoint.' : 'Walking to your waypoint.') : Boats.aboard ? 'Sailing ahead.' : 'Walking ahead.') : 'You stop.', 1.2);
   }
 
   addEventListener('keydown', e => {
@@ -274,7 +278,7 @@ const GPS = (() => {
     if (e.code === 'KeyC' && running && !mapOpen && !Homes.inside) {
       const p = player.model.root.position;
       const mark = add(p.x, p.z, 'your mark');
-      if (mark) { mark.fresh = true; Quests.save(); say('Waypoint marked here', 1.4); }
+      if (mark) { mark.fresh = true; Quests.save(); say('Waypoint marked here.', 1.4); }
     }
     // any step of your own takes over again
     if (!mapOpen && ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown'].includes(e.code)) stop();   // on the map those keys move the map

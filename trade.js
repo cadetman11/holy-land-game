@@ -184,10 +184,10 @@ const Trade = (() => {
     const chips = el('div', { className: 'chips' }, info);
     el('span', { className: 'chipLabel', textContent: 'Exports:' }, chips);
     if (m.makes.length) for (const k of m.makes) el('span', { className: 'chip exp', textContent: WARES[k].name, title: `Made here: ${WARES[k].name} is cheap to buy here` }, chips);
-    else el('span', { className: 'chip none', textContent: 'nothing made here' }, chips);
+    else el('span', { className: 'chip none', textContent: 'Nothing made here' }, chips);
     el('span', { className: 'chipLabel', textContent: 'Imports:' }, chips);
     if (m.wants.length) for (const k of m.wants) el('span', { className: 'chip imp', textContent: WARES[k].name, title: `Wanted here: ${WARES[k].name} sells high here` }, chips);
-    else el('span', { className: 'chip none', textContent: 'nothing in demand' }, chips);
+    else el('span', { className: 'chip none', textContent: 'Nothing in demand' }, chips);
     // purse, cargo and pack animals
     const bar = el('div', { className: 'tradeBar' }, body);
     const purse = el('span', {}, bar);
@@ -198,8 +198,8 @@ const Trade = (() => {
     const meter = el('div', { className: 'cargoBar', title: 'Room in your packs and holds' }, cw);
     el('i', { style: `width:${cap.total ? Math.round(100 * Math.min(1, used / cap.total)) : 0}%` }, meter);
     const how = [];
-    if (cap.camel) how.push(`camel ${cap.camel} loads`);
-    if (cap.ship) how.push(`ship ${cap.ship} loads`);
+    if (cap.camel) how.push(`Camel: ${cap.camel} loads`);
+    if (cap.ship) how.push(`Ship: ${cap.ship} loads`);
     if (how.length) el('span', { className: 'muted', textContent: `(${how.join(' + ')})` }, bar);
     if (!cap.total) el('div', { className: 'tradeNote', textContent: whyNot(town) }, body);
     if (used) {
@@ -248,9 +248,9 @@ const Trade = (() => {
       const line = el('em', { className: 'neutral' }, words);
       line.append(`Buy ${bp} silver · Sell ${sp} silver here · `);
       const dests = bestDests(k, town, 1);
-      if (!dests.length) line.append('no other market known');
-      else if (sp >= dests[0][1]) line.append('best sale is here');
-      else line.append('best sale: ', Object.assign(document.createElement('span'), { className: 'best', textContent: `${dests[0][0]} (${dests[0][1]} silver)` }));
+      if (!dests.length) line.append('No other market known.');
+      else if (sp >= dests[0][1]) line.append('Best sale is here.');
+      else line.append('Best sale: ', Object.assign(document.createElement('span'), { className: 'best', textContent: `${dests[0][0]} (${dests[0][1]} silver)` }));
       if (have) {
         const profit = el('em', { className: gain > 0 ? '' : gain < 0 ? 'loss' : 'neutral' }, words);
         profit.textContent = `You paid ${avg} a load · ${gain >= 0 ? '+' : ''}${gain} each if sold here`;

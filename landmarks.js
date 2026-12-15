@@ -301,8 +301,6 @@ function keep(x, z, w = 9, h = 18, color = STONE2, flag = 0xb02a20) {
     add('plain', box(0.26, 1.15, 0.1), x + k * w, h * 0.7, z + s * (w / 2 + 0.03), 0x2a1d12);
     add('plain', box(0.1, 1.15, 0.26), x + s * (w / 2 + 0.03), h * 0.7, z + k * w, 0x2a1d12);
   }
-  add('wood', cyl(0.07, 0.07, 4.2, 6), x, h + 2.6, z, 0x5a3a1c);
-  add('cloth', box(1.9, 1.15, 0.06), x + 1.0, h + 3.9, z, flag);
   mapShapes.big.push({ x, z, w, d: w, c: '#a89272' });
 }
 
@@ -332,13 +330,10 @@ function fondaco(x, z, way, color = 0xd9c49a, accent = 0x8a2a24) {
     const [wx, wz] = P(s * (w / 2 + 0.04), k);
     add('plain', box(0.14, 1.3, 0.9), wx, row, wz, 0x2a1d12, face);
   }
-  // a tower at the back corner with the company's banner
+  // a tower at the back corner
   const [tx, tz] = P(w / 2 - 1.7, d / 2 - 1.7);
   block('stone', tx, tz, 4.6, h + 5, 4.6, color, face);
   add('stone', box(5.2, 0.4, 5.2), tx, h + 5.15, tz, STONE2, face);
-  add('wood', cyl(0.07, 0.07, 3.8, 6), tx, h + 7.2, tz, 0x5a3a1c);
-  add('cloth', box(2.2, 1.3, 0.07), tx + 1.15, h + 8.3, tz, accent);
-  add('cloth', box(0.5, 1.3, 0.09), tx + 1.15, h + 8.3, tz, 0xe8dcc0);
   // a striped awning over the arcade
   for (let i = -3; i <= 3; i++) { const [ax, az] = P(i * 1.85, -(d / 2 + 1.7)); add('cloth', box(1.86, 0.08, 3.2), ax, 4.25, az, i & 1 ? 0xe8dcc0 : accent, face); }
   for (const a of [-6.2, 6.2]) { const [px, pz] = P(a, -(d / 2 + 3.1)); add('wood', cyl(0.09, 0.11, 3.3, 6), px, 2.6, pz, 0x6a4424); solid(px, pz, 0.4, 0.4, 4.2); }
@@ -573,13 +568,6 @@ function serai(x, z, way, color = 0xdcc8a0, accent = 0x2f7a6a) {
   { const [ax, az] = P(0, -D / 2 + 3.4); arcade(ax, az, W * 0.7, face, 3.4); }
   well(...P(-1, 2));
   prop(...P(-7, 4), 'sack'); prop(...P(7, 5), 'jar'); prop(...P(-8, -4), 'crate'); prop(...P(8, -3), 'barrel');
-  // banners at the gate
-  for (const s of [-1, 1]) {
-    const [bx, bz] = P(s * 5.8, -D / 2 - 0.9);
-    add('wood', cyl(0.07, 0.08, 5, 6), bx, 2.5, bz, 0x5a3a1c);
-    add('cloth', box(1.3, 2.2, 0.06), bx + 0.68, 4.2, bz, accent);
-    solid(bx, bz, 0.3, 0.3, 5);
-  }
   mapShapes.big.push({ x, z, w: W + 2, d: D + 2, c: '#c9b48a', a: face });
 }
 
@@ -860,8 +848,6 @@ function shipyardYard(town, q, side = 1) {
     add('lamp', ball(0.3, 8), mx - 2.6, 0.28, mz - 1.2 + 1.4, 0xffa030);
     solid(mx - 2.6, mz - 1.2, 2.9, 2.9, 1.4);
   }
-  // a pennant on the landward side of the yard
-  { const [fx, fz] = L(-11, 6.6); if (!Terrain.wet(fx, fz)) { add('wood', cyl(0.08, 0.1, 5.4, 6), fx, 2.7, fz, 0x5a3a1c); add('cloth', box(2.2, 1.4, 0.06), fx + 1.15, 4.4, fz, 0x8a2a24); add('cloth', box(0.5, 1.4, 0.08), fx + 1.15, 4.4, fz, 0xe8dcc0); solid(fx, fz, 0.3, 0.3, 5.4); } }
   lift = was;
   const yard = { town, name: `${town} shipyard`, x, z, r: 18, q: q.name, a };
   SHIPYARDS.push(yard);

@@ -228,6 +228,7 @@ const KINDS = {
   lead:   { rough: 0.5, metal: 0.55 },
   gold:   { rough: 0.25, metal: 1 },
   water:  { rough: 0.08, metal: 0.7 },
+  river:  { rough: 0.18 },
   grass:  { rough: 1 },
   lamp:   { material: new THREE.MeshStandardMaterial({ color: 0x3a2410, emissive: 0xffa838 }) },
 };
@@ -310,8 +311,9 @@ function add(kind, geo, x, y, z, color = 0xffffff, ry = 0) {
     N[ni++] = nx; N[ni++] = ny; N[ni++] = nz;
     if (Math.abs(ny) > 0.7) { U[ui++] = px / s; U[ui++] = pz / s; }
     else { U[ui++] = (Math.abs(nx) > Math.abs(nz) ? pz : px) / s; U[ui++] = py / s; }
-    // a little darkening where walls meet the street
-    const shade = Math.abs(ny) > 0.7 ? 1 : 0.72 + 0.28 * clamp((py - lift) / 2.2, 0, 1);
+    // a little darkening where walls meet the street, and a slight grain so no surface is one flat colour
+    const shade = (Math.abs(ny) > 0.7 ? 1 : 0.72 + 0.28 * clamp((py - lift) / 2.2, 0, 1))
+      * (0.975 + 0.05 * Math.sin(px * 0.37 + pz * 0.29 + py * 0.61) * Math.cos(px * 0.21 - pz * 0.43 + py * 0.17));
     C[ci++] = c.r * shade; C[ci++] = c.g * shade; C[ci++] = c.b * shade;
   }
   b.pos.at = pi; b.pos.n += v3; b.nor.at = ni; b.nor.n += v3; b.uv.at = ui; b.uv.n += v2; b.col.at = ci; b.col.n += v3;
@@ -333,7 +335,7 @@ function finishGeometry() {
     if (k.map) { opts.map = TEX[k.map]; opts.bumpMap = TEX[k.map]; opts.bumpScale = 0.04; }
     const m = new THREE.Mesh(g, k.material || (k.material = new THREE.MeshStandardMaterial(opts)));
     m.receiveShadow = true;
-    m.castShadow = !['earth', 'paving', 'water', 'grass'].includes(kind);
+    m.castShadow = !['earth', 'paving', 'water', 'river', 'grass'].includes(kind);
     g.computeBoundingSphere();
     if (b.indoor) { m.castShadow = false; furniture.push(m); } else scenery.push(m);
     scene.add(m);
@@ -359,6 +361,7 @@ const HILLS = [
   { x: 150, z: 720, r: 95, top: 16, h: 26 },      // the mound of Herodium
   { x: 700, z: 1370, r: 125, top: 55, h: 34 },    // Masada
   { x: 1180, z: -520, r: 320, top: 60, h: 30 },   // the heights of Gilead
+  { x: 2380, z: -1610, r: 150, top: 44, h: 24 },  // Jabal al-Druze, above the Hauran
   { x: -520, z: 760, r: 250, top: 50, h: 26 },
   { x: 260, z: 1560, r: 280, top: 40, h: 28 },
   { x: -2480, z: 3045, r: 140, top: 24, h: 56 },   // Mount Sinai
@@ -400,15 +403,21 @@ function unsolid(s) {
 const NONE = [];
 const solidsAt = (x, z) => patches.get(Math.floor(z / PATCH) * 4096 + Math.floor(x / PATCH)) || NONE;
 function pushOut(p, r) {
-  for (const s of solidsAt(p.x, p.z)) {
-    const dx = p.x - s.x, dz = p.z - s.z;
-    if (Math.abs(dx) > s.hx + s.hz + r || Math.abs(dz) > s.hx + s.hz + r) continue;
-    let lx = dx * s.cos - dz * s.sin, lz = dx * s.sin + dz * s.cos;
-    const ox = s.hx + r - Math.abs(lx), oz = s.hz + r - Math.abs(lz);
-    if (ox <= 0 || oz <= 0) continue;
-    if (ox < oz) lx += lx < 0 ? -ox : ox; else lz += lz < 0 ? -oz : oz;
-    p.x = s.x + lx * s.cos + lz * s.sin;
-    p.z = s.z - lx * s.sin + lz * s.cos;
+  // a few passes, so being pushed clear of one wall never leaves you inside the next
+  for (let pass = 0; pass < 3; pass++) {
+    let hit = false;
+    for (const s of solidsAt(p.x, p.z)) {
+      const dx = p.x - s.x, dz = p.z - s.z;
+      if (Math.abs(dx) > s.hx + s.hz + r || Math.abs(dz) > s.hx + s.hz + r) continue;
+      let lx = dx * s.cos - dz * s.sin, lz = dx * s.sin + dz * s.cos;
+      const ox = s.hx + r - Math.abs(lx), oz = s.hz + r - Math.abs(lz);
+      if (ox <= 0 || oz <= 0) continue;
+      if (ox < oz) lx += lx < 0 ? -ox : ox; else lz += lz < 0 ? -oz : oz;
+      p.x = s.x + lx * s.cos + lz * s.sin;
+      p.z = s.z - lx * s.sin + lz * s.cos;
+      hit = true;
+    }
+    if (!hit) break;
   }
 }
 function insideSolid(p, pad = 0.3, narrow = 0) {   // narrow: ignore things thinner than this
@@ -485,7 +494,7 @@ LANDMARKS.push(
   { name: 'Bethany', at: [330, 35], r: 40, note: 'A village beyond the Mount of Olives, on the road to Jericho.' },
   { name: 'Red Ascent', at: [420, -45], r: 40, note: 'A desert pass where robbers wait for travellers.' },
   { name: 'Jericho', at: [430, 105], r: 45, note: 'The city of palms, below the hills.' },
-  { name: 'River Jordan', at: [478, 40], r: 30, note: 'Pilgrims bathe here.' },
+  { name: 'River Jordan', at: [591, 40], r: 34, note: 'Pilgrims bathe here, and the road to Kerak crosses at the ford.' },
   { name: 'Ein Karem', at: [-400, 115], r: 45, note: 'A green village of springs and terraces.' },
   { name: 'Belmont Castle', at: [-400, -235], r: 45, note: 'A Frankish fortress watching the western road.' },
   { name: 'Northern Inn', at: [-35, -385], r: 35, note: 'The last water on the road to Nablus.' },
@@ -642,10 +651,6 @@ function buildCitadel() {
   tower(-73, 30, 7, 19, 0, STONE);
   tower(-65, 21, 4.5, 13);
   door(-71, 19.9, 0, 2.6, 2.8);
-  add('wood', cyl(0.08, 0.08, 4, 6), -73, 21.5, 30, WOOD);
-  add('cloth', box(2.4, 1.3, 0.06), -71.7, 22.6, 30, 0xf2ead8);
-  add('cloth', box(0.3, 1.1, 0.09), -71.7, 22.6, 30, 0xb02a20);
-  add('cloth', box(2.0, 0.3, 0.09), -71.7, 22.6, 30, 0xb02a20);
   mapShapes.big.push({ x: -71, z: 27, w: 13, d: 14, c: '#a87848' });
 }
 

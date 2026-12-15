@@ -239,8 +239,8 @@ const Jobs = (() => {
         if (dc < c.r) { a.stage++; Sound.accept(); floatText?.(`Gate ${a.stage} of ${a.checkpoints.length}`, '#ffe2a0'); Quests.save(); }
         else break;
       }
-      if (a.stage < a.checkpoints.length) { target = a.checkpoints[a.stage]; label = `gate ${a.stage + 1} of ${a.checkpoints.length}`; gateTarget = true; }
-      else { target = a.dest; label = `finish at ${a.dest.name}`; }
+      if (a.stage < a.checkpoints.length) { target = a.checkpoints[a.stage]; label = `Gate ${a.stage + 1} of ${a.checkpoints.length}`; gateTarget = true; }
+      else { target = a.dest; label = `Finish at ${a.dest.name}`; }
       // keep the job waypoint on the next gate, so X walks gate by gate
       if (a.gpsStage !== a.stage) {
         a.gpsStage = a.stage;
@@ -311,18 +311,18 @@ const Jobs = (() => {
     let target = { x: a.dest.x, z: a.dest.z }, words;
     if (a.type === 'race') {
       const c = a.checkpoints[a.stage];
-      if (c) { target = c; words = `race gate ${a.stage + 1} of ${a.checkpoints.length}`; }
-      else words = `finish at ${a.dest.name}`;
-    } else if (a.type === 'escort') words = `escort the merchant to ${a.dest.name}`;
-    else if (a.type === 'cargo') words = `deliver the cargo to ${a.dest.name}`;
-    else words = `deliver to ${a.dest.name}`;
+      if (c) { target = c; words = `Race gate ${a.stage + 1} of ${a.checkpoints.length}`; }
+      else words = `Finish at ${a.dest.name}`;
+    } else if (a.type === 'escort') words = `Escort the merchant to ${a.dest.name}`;
+    else if (a.type === 'cargo') words = `Deliver the cargo to ${a.dest.name}`;
+    else words = `Deliver to ${a.dest.name}`;
     const d = Math.round(Math.hypot(p.x - target.x, p.z - target.z));
     let extra = '';
     if (a.started) {
       const left = Math.max(0, a.limit - a.t);
       extra = `  ${Math.ceil(left)}s left`;
-    } else if (a.type === 'race') extra = '  clock starts when you move';
-    const where = typeof Interiors !== 'undefined' && Interiors.inside ? '  (leave the building first)' : `  (${d} m)`;
+    } else if (a.type === 'race') extra = '  Clock starts when you move.';
+    const where = typeof Interiors !== 'undefined' && Interiors.inside ? '  (Leave the building first.)' : `  (${d} m)`;
     extra += `${where}  Risk: ${(RISK[a.risk] || RISK.safe).label} · ${a.pay} silver`;
     if (foesLeft > 0) extra += '  — fight off the bandits!';
     return `Job: ${words}${extra}`;

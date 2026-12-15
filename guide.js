@@ -97,7 +97,7 @@ const Guide = (() => {
     }
     if (id === 'ships') {
       add(`Your ship: ${Boats.shipName()}`, [['span', `Her hold takes ${Boats.capacity()} loads. Board her at the end of any harbour pier; buy another at a shipyard.`], ['em', 'F at a harbour boards her. F at a yard opens the shipwright\'s list.']]);
-      for (const [key, d] of Object.entries(Boats.ships)) add(d.name, [['span', d.about], ['span', `${d.price ? `${d.price} silver at a shipyard` : 'You begin with her'}  ·  hold ${d.cap} loads  ·  speed ${Math.round((d.top || 0.82) * 100)}%${d.oars ? '  ·  rowed with oars' : ''}`], ['em', key === Boats.shipId ? 'this is your ship' : '']]);
+      for (const [key, d] of Object.entries(Boats.ships)) add(d.name, [['span', d.about], ['span', `${d.price ? `${d.price} silver at a shipyard` : 'You begin with her'}  ·  hold ${d.cap} loads  ·  speed ${Math.round((d.top || 0.82) * 100)}%${d.oars ? '  ·  rowed with oars' : ''}`], ['em', key === Boats.shipId ? 'This is your ship' : '']]);
       for (const y of SHIPYARDS) add(`${y.town} shipyard`, [['span', 'The shipwright builds and sells ships here, and takes your old one in part exchange.'], ['em', far([y.x, y.z])]], [[y.x, y.z], `${y.town} shipyard`]);
       return out;
     }
@@ -117,7 +117,7 @@ const Guide = (() => {
     }
     if (id === 'home') {
       add('Buying a house', [['span', 'Press F at the door with the little board. Inside your own house, press P to buy furniture and set it out.']]);
-      for (const h of Homes.houses) add(h.name, [['span', `${h.price} silver  ·  ${['one snug room', 'a good room', 'a large hall'][h.size]}`], ['em', Homes.mine(h.id) ? 'yours' : '']], [h.step, h.name]);
+      for (const h of Homes.houses) add(h.name, [['span', `${h.price} silver  ·  ${['One snug room', 'A good room', 'A large hall'][h.size]}`], ['em', Homes.mine(h.id) ? 'Yours' : '']], [h.step, h.name]);
       for (const [k, f] of Object.entries(FURNITURE)) add(f.name, [['span', `${f.price} silver  ·  press P inside your house`], ['em', Quests.store.furniture?.[k] ? `${Quests.store.furniture[k]} waiting to be set out` : '']]);
       return out;
     }
@@ -126,13 +126,13 @@ const Guide = (() => {
       const seller = Object.entries(PEOPLE).find(([, w]) => w.stock?.includes(k));
       if (!seller) continue;   // nobody sells it (yet), so there is no shop to point at
       const [who_, who] = seller;
-      const have = g.stack ? (Gear.count(k) ? `you carry ${Gear.count(k)} of ${g.stack}` : '') : Quests.owns(k) ? 'you own this' : '';
-      add(g.name, [['span', g.about], ['span', `${g.price} silver from ${who.name}, ${WHERE[who_]}`], ['em', have || (Quests.state.silver >= g.price ? 'you can afford this' : '')]], [who.at, who.name]);
+      const have = g.stack ? (Gear.count(k) ? `You carry ${Gear.count(k)} of ${g.stack}.` : '') : Quests.owns(k) ? 'You own this.' : '';
+      add(g.name, [['span', g.about], ['span', `${g.price} silver from ${who.name}, ${WHERE[who_]}`], ['em', have || (Quests.state.silver >= g.price ? 'You can afford this.' : '')]], [who.at, who.name]);
     }
     if (id === 'clothes') {
       const at = PEOPLE.aymar.at, done = Quests.state.done.length;
       add('Silver mask', [['span', 'Not for sale. After eight other errands, Aymar the king’s chamberlain at the Tower of David asks for your help. Finish his errand to win it, then press V.'],
-        ['em', Quests.owns('mask') ? 'you own this' : `errands finished: ${done} (you need 8)`]], [at, 'Aymar']);
+        ['em', Quests.owns('mask') ? 'You own this.' : `Errands finished: ${done} of 8.`]], [at, 'Aymar']);
     }
     return out;
   }

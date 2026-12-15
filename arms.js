@@ -120,7 +120,7 @@ const Arms = (() => {
 
   function press() {   // the mouse button or J goes down with the bow in hand
     if (held !== 'bow' || !running || Quests.talking || mapOpen || player.state === 'dead' || Net.dueling) return false;
-    if (arrows < 1) { say('Your quiver is empty. Wait a moment, or look for a quiet spot', 1.5); return true; }
+    if (arrows < 1) { say('Your quiver is empty. Wait a moment, or look for a quiet spot.', 1.5); return true; }
     if (!drawing) { drawing = true; drawn = 0; Sound.draw(); }
     return true;
   }

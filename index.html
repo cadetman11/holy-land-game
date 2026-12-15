@@ -278,10 +278,12 @@
     font-size: 14.5px; line-height: 1.35; color: var(--sand); position: fixed; }
   #goal::before { content: '\25C6'; position: absolute; left: 11px; top: 8px; color: var(--gold2); font-size: 12px; }
   #goal:empty { display: none; }
-  #place { left: 18px; bottom: 24px; max-width: min(60vw, 440px); padding: 8px 14px 9px; background: rgba(13,27,43,.8); border-left: 3px solid var(--gold); border-radius: 0 10px 10px 0; }
+  #place { left: 18px; bottom: calc(var(--radar) * .66 + 42px); max-width: min(60vw, 440px); padding: 8px 14px 9px; background: rgba(13,27,43,.8); border-left: 3px solid var(--gold); border-radius: 0 10px 10px 0; }
   #place b { font-size: 18px; color: var(--sand); }
   #place span { font-size: 12.5px; color: #c7b793; }
-  #radar { display: none !important; }
+  /* the mini map, back at the bottom left, with your health and breath under it */
+  #radar { display: block; }
+  #mini { border: 2px solid rgba(217,179,92,.55); border-radius: 12px; box-shadow: 0 6px 22px rgba(0,0,0,.55); }
   #menuBtn { position: fixed; z-index: 4; top: 16px; right: 16px; width: 44px; height: 44px; padding: 0; border-radius: 12px; font-size: 20px; line-height: 1; background: var(--panelbg); border: 1px solid var(--line); color: var(--gold2); box-shadow: 0 4px 14px rgba(0,0,0,.4); }
   body.creating #menuBtn, body.creating #youHud { display: none; }
   #dock { display: none; left: 50%; right: auto; bottom: 22px; transform: translateX(-50%); gap: 8px; padding: 8px 10px; background: rgba(13,27,43,.84); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 8px 26px rgba(0,0,0,.5); }
@@ -339,7 +341,8 @@
   .welBtns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
   #welJob { font-size: 18px; padding: 11px 24px; }
   #welSkip { background: transparent; border-color: rgba(217,179,92,.4); color: #c9b58c; box-shadow: none; font-size: 15px; }
-  #tut { display: none; position: fixed; z-index: 4; left: 18px; bottom: 22px; width: min(320px, 84vw); padding: 13px 15px 12px; background: var(--panelbg); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 28px rgba(0,0,0,.48); color: var(--sand); }
+  #tut { display: none; position: fixed; z-index: 4; left: calc(var(--radar) + 32px); bottom: 22px; width: min(320px, 84vw); padding: 13px 15px 12px; background: var(--panelbg); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 28px rgba(0,0,0,.48); color: var(--sand); }
+  @media (max-width: 600px) { #tut { left: 12px; right: 12px; width: auto; bottom: calc(var(--radar) * .66 + 48px); } }
   #tut.on { display: block; animation: menuIn .22s ease; }
   .tutTop { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
   #tutTitle { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
@@ -429,7 +432,7 @@
   @keyframes bannerPulse { 50% { box-shadow: 0 6px 26px rgba(0,0,0,.5), 0 0 34px rgba(255,215,106,.55); filter: brightness(1.18); } }
   #chatToast { display: none; position: fixed; z-index: 5; top: 66px; left: 50%; translate: -50% 0; transform: none; max-width: min(90vw, 520px); padding: 7px 14px; border-radius: 10px; background: rgba(13,27,43,.9); border: 1px solid rgba(217,179,92,.4); color: var(--sand); font-size: 13px; box-shadow: 0 6px 18px rgba(0,0,0,.45); pointer-events: none; }
   #chatToast.on { display: block; animation: menuIn .18s ease; }
-  #chatPanel { display: none; position: fixed; z-index: 7; left: 16px; bottom: 16px; width: min(370px, 92vw); flex-direction: column; background: var(--panelbg); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 36px rgba(0,0,0,.55); overflow: hidden; }
+  #chatPanel { display: none; position: fixed; z-index: 7; left: 16px; bottom: calc(var(--radar) * .66 + 42px); width: min(370px, 92vw); flex-direction: column; background: var(--panelbg); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 36px rgba(0,0,0,.55); overflow: hidden; }
   #chatPanel.on { display: flex; animation: menuIn .2s ease; }
   #chatHead { display: flex; align-items: center; gap: 6px; padding: 7px 8px 6px 10px; border-bottom: 1px solid rgba(217,179,92,.2); }
   #chatTabs { display: flex; gap: 5px; flex: 1; }

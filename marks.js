@@ -17,16 +17,6 @@
   // a heavy thing on the ground, only where there is room for it
   const rest = (x, z, w, d, h, a = 0) => solid(x, z, w, d, height(x, z) + h, a);
 
-  function banner(x, z, color, tall = 6) {
-    if (!clear(x, z, 0.4)) return;
-    const y = height(x, z);
-    add('wood', rod(0.07, 0.09, tall), x, y + tall / 2, z, 0x5a3a1c);
-    add('cloth', cube(1.3, 2, 0.05), x + 0.71, y + tall - 1.1, z, color);
-    add('cloth', cube(0.22, 1.3, 0.07), x + 0.71, y + tall - 1.05, z, 0xe8dcc0);
-    add('cloth', cube(0.9, 0.22, 0.07), x + 0.71, y + tall - 0.8, z, 0xe8dcc0);
-    add('gold', new THREE.SphereGeometry(0.12, 8, 6), x, y + tall + 0.1, z, 0xd8b050);
-    rest(x, z, 0.3, 0.3, tall);
-  }
   function column(x, z, tall, fallen) {
     if (!clear(x, z, 0.5)) return;
     const y = height(x, z);
@@ -118,10 +108,9 @@
   dress(-92, 470, 7, 7, 4.6, [1, 0], 'synagogue');
   dress(SITES.jacob[0] - 17, SITES.jacob[1], 9, 10, 5, [1, 0], 'church', false);
 
-  /* ---------- the walls and castles fly their colours ---------- */
-  for (const [site, color] of [['latrun', 0xe8e4d8], ['kerak', 0x8c2f24]]) {
+  /* ---------- the yards outside the castles ---------- */
+  for (const site of ['latrun', 'kerak']) {
     const [x, z0] = SITES[site], z = z0 + (site === 'latrun' ? -30 : 0);
-    banner(x - 7, z + 23, color, 8); banner(x + 7, z + 23, color, 8);
     // the yard outside the gate: butts to shoot at, spears in a rack, straw
     for (let i = 0; i < 3; i++) {
       const px = x + 14 + i * 3.4, pz = z + 28;
@@ -246,7 +235,6 @@
   /* ---------- the holy mountains ---------- */
   for (const [x, z] of [[470, -1794], [-1500, -1226]]) {
     for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2 + rnd(-0.1, 0.1); cypress(x + Math.sin(a) * rnd(17, 21), z + Math.cos(a) * rnd(17, 21)); }
-    banner(x + 4, z + 12, 0xe8e4d8);
     rubble(x, z, 26, 45, 0xa8987c, 0.55);
   }
   // the caves of Carmel, where the hermits pray
@@ -376,7 +364,6 @@
   }
 
   /* ---------- round the old city ---------- */
-  for (const [x, z, color] of [[-176, 4, 0xe8e4d8], [-176, 21, 0xe8e4d8], [-22, -195, 0x8c2f24], [-6, -195, 0x8c2f24], [85, -50, 0xe8e4d8], [-38, 89, 0x2f5573]]) banner(x, z, color);
   // the graves that cover the Mount of Olives, looking towards the city
   for (let i = 0; i < 260; i++) {
     const px = rnd(150, 215), pz = rnd(-45, 45);
@@ -385,17 +372,16 @@
     add('stone', cube(0.9, 0.34, 2), px, y + 0.14, pz, choose([0xd8ccb0, 0xc4b494, 0xe4d8bc]), Math.PI / 2 + rnd(-0.08, 0.08));
     if (i % 3 === 0) add('stone', cube(0.14, 0.9, 0.7), px + 1.15, y + 0.4, pz, 0xc9b890);
   }
-  // reeds and the pilgrims' steps down to the Jordan
-  for (let i = 0; i < 160; i++) {
-    const px = 478 + rnd(-13, 13), pz = 40 + rnd(-45, 45);
-    if (Terrain.wet(px, pz) || !(Terrain.wet(px + 3, pz) || Terrain.wet(px - 3, pz)) || fromRoad(px, pz) < 4.5) continue;
+  // reeds along the muddy banks of the Jordan
+  for (let i = 0; i < 480; i++) {
+    const t = 0.05 + 0.9 * rnd(), [rx, rz, tx, tz] = Terrain.jordanPoint(t), side = rnd() < 0.5 ? -1 : 1, off = rnd(15.5, 23);
+    const px = rx - tz * off * side, pz = rz + tx * off * side;
+    if (FORDS.some(([fx, fz]) => Math.hypot(px - fx, pz - fz) < 22) || fromRoad(px, pz) < 4.5 || Terrain.wet(px, pz) || inHouse(px, pz, 0.5)) continue;
     add('grass', new THREE.ConeGeometry(0.12, rnd(0.9, 1.8), 4), px, height(px, pz) + 0.6, pz, choose([0x6a8a34, 0x86a040, 0xa8a050]));
   }
   // the two horns of Hattin, black rock on the summits
   for (const [x, z] of [[360, -398], [412, -392]]) { for (let i = 0; i < 5; i++) crag(x + rnd(-9, 9), z + rnd(-9, 9), rnd(1.8, 3.6), rnd(2, 4.5), 0x5a4c40); rubble(x, z, 16, 40, 0x5a4c40, 0.8); }
   // the robbers' pass
   for (const [dx, dz] of [[-16, -18], [-6, 22], [14, -20], [22, 18], [30, -12], [-26, 14]]) crag(420 + dx, -45 + dz, rnd(3, 5), rnd(5, 10), 0xa87a50);
-  // the sultan's standards
-  for (const [dx, dz] of [[-8, 8], [8, 8], [0, -16], [-20, -4], [20, -4]]) banner(255 + dx, -295 + dz, choose([0xd8a830, 0x1e5a3a, 0xd8a830]), 7);
   finishGeometry();
 })();

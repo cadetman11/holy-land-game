@@ -29,6 +29,13 @@ const Land = (() => {
       tone.lerp(green, bank * 0.85);
       if (x > 4300 && z < 400) tone.lerp(alluv, smooth(4300, 5700, x) * (1 - bank) * 0.3);
     }
+    // the Jordan rift: a green trough along the stream, dry stony uplands on the east side, red hills in Edom
+    if (x > 480 && x < 2100) {
+      const jv = smooth(150, 22, Terrain.jordanDist(x, z));
+      tone.lerp(green, jv * 0.82);
+      tone.lerp(upland, smooth(1020, 1240, x) * (1 - jv) * 0.6);
+      if (z > 1080) tone.lerp(rock, smooth(1000, 1250, x) * 0.25);
+    }
     const patchy = noise(x / 46 + 9, z / 46 + 4);
     if (patchy > 0.15) tone.lerp(dry > 0.5 ? rock : green, (patchy - 0.15) * 0.45 * away);
     tone.lerp(rock, smooth(0.32, 0.75, steep));
@@ -203,25 +210,45 @@ const Land = (() => {
   }
 
   // the sea and the lakes move: sea.js lays them
-  // the Jordan, running in its bed, and the walls of water that stop you crossing but at the fords
-  for (const reach of REACHES) {
-    for (let k = 0; k < reach.length - 1; k++) {
-      const [a, b] = [reach[k], reach[k + 1]], dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz), n = Math.ceil(len / 8);
-      const turn = Math.atan2(-dz, dx);
-      for (let s = 0; s < n; s++) {
-        const x = a[0] + dx * (s + 0.5) / n, z = a[1] + dz * (s + 0.5) / n, piece = len / n + 1;
-        const g = new THREE.PlaneGeometry(piece, 13, 2, 2);
-        g.rotateX(-Math.PI / 2);
-        g.rotateY(turn);
-        g.translate(x, 0, z);
-        const p = g.attributes.position;
-        for (let v = 0; v < p.count; v++) {   // level from bank to bank, sloping with the stream
-          const t = clamp(((p.getX(v) - a[0]) * dx + (p.getZ(v) - a[1]) * dz) / (len * len), 0, 1);
-          p.setY(v, height(a[0] + dx * t, a[1] + dz * t) + 0.75);
-        }
-        add('water', g, 0, 0, 0, 0x3f7f86);
-        if (!FORDS.some(([fx, fz]) => Math.hypot(x - fx, z - fz) < 14)) solid(x, z, piece, 11, height(x, z) + 3, turn);
+  // the Jordan: one smooth ribbon from the Sea of Galilee to the Dead Sea, lying level in its carved bed
+  {
+    const P = JORDAN, pts = [];
+    for (let i = 0; i < P.length - 1; i++) {
+      const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)];
+      const n = Math.max(2, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 6));
+      for (let k = 0; k < n; k++) {
+        const t = k / n, t2 = t * t, t3 = t2 * t;
+        pts.push([
+          0.5 * (2 * p1[0] + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3),
+          0.5 * (2 * p1[1] + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3),
+        ]);
       }
+    }
+    pts.push([P[P.length - 1][0], P[P.length - 1][1]]);
+    // the stream falls evenly from the lake to the salt sea
+    const dist = [0];
+    for (let i = 1; i < pts.length; i++) dist.push(dist[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    const total = dist[dist.length - 1] || 1, pos = [], nor = [], idx = [];
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+      let tx = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
+      const w = 14.6 + Math.sin(i * 0.37) * 0.9 + Math.sin(i * 0.11 + 1) * 0.5;   // half width: the stream widens and narrows, and its edge meets the banks
+      const y = JORDAN_LEVEL[0] + (JORDAN_LEVEL[1] - JORDAN_LEVEL[0]) * (dist[i] / total) + 0.04;
+      pos.push(pts[i][0] - tz * w, y, pts[i][1] + tx * w, pts[i][0] + tz * w, y, pts[i][1] - tx * w);
+      nor.push(0, 1, 0, 0, 1, 0);
+      if (i < pts.length - 1) { const v = i * 2; idx.push(v, v + 2, v + 1, v + 1, v + 2, v + 3); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setIndex(idx);
+    add('river', g, 0, 0, 0, 0x2f8796);
+    // the water stops you crossing but at the fords
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [ax, az] = pts[i], [bx, bz] = pts[i + 1], dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz), mx = (ax + bx) / 2, mz = (az + bz) / 2;
+      if (FORDS.some(([fx, fz]) => Math.hypot(ax - fx, az - fz) < 15 || Math.hypot(bx - fx, bz - fz) < 15)) continue;
+      const wall = solid(mx, mz, len + 1.5, 12, Terrain.jordanLevel(mx, mz) + 6, Math.atan2(-dz, dx));
+      wall.river = true;   // not drawn as a building on the map
     }
   }
 

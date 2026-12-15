@@ -44,7 +44,7 @@ const HIGHWAYS = [
   [[-12, -490], [-30, -800], [-50, -1100], [-46, -1440], [-50, -1560], [20, -1680], [190, -1790], [350, -1640], [490, -1450]],   // Nablus and Galilee
   [[190, -1790], [-600, -1660], [-1200, -1570], [-1715, -1500]],                                     // to Acre
   [[-100, 1100], [-900, 1220], [-1650, 1300]],                                                       // Hebron to Gaza
-  [[468, 40], [520, 40], [800, 60], [1100, 90], [1290, 100], [1350, 450], [1343, 860], [1344, 940], [1310, 942], [1310, 912]],              // over Jordan to Kerak
+  [[468, 40], [591, 40], [690, 48], [800, 60], [1100, 90], [1290, 100], [1350, 450], [1343, 860], [1344, 940], [1310, 942], [1310, 912]],              // over Jordan to Kerak
   [[440, 40], [428, 95], [428, 200], [440, 300], [455, 435], [485, 482], [515, 500], [578, 900], [580, 1150], [680, 1340]],                         // down the Dead Sea shore
   [[-1650, 1300], [-1900, 1590], [-2500, 1620], [-3100, 1620], [-3350, 1850], [-3600, 2120], [-3760, 2360], [-3855, 2500]],   // the way to Egypt
   [[-3855, 2500], [-3870, 2765], [-3930, 2765], [-4060, 2765], [-4125, 2765], [-4220, 2740]],       // over the Nile to the pyramids
@@ -103,12 +103,39 @@ const riverDist = (x, z) => {
   }
   return best;
 };
-// the Jordan below and above the old stretch of river by Jericho
-const REACHES = [
-  [[700, -1270], [690, -1100], [640, -900], [530, -640], [485, -500]],
-  [[485, 420], [540, 470], [640, 470], [720, 460]],
-];
-const FORDS = [[600, -790], [485, 40]];
+/* The Jordan: one river from the Sea of Galilee, south down the rift, then east into the Dead Sea.
+   The water falls evenly from the level of the lake (-20) to the level of the salt sea (-27). */
+const JORDAN = [[706, -1218], [668, -1130], [640, -1040], [618, -930], [600, -820], [590, -700], [582, -580], [588, -460], [600, -350], [606, -240], [598, -130], [588, -30], [592, 70], [604, 160], [620, 230], [650, 290], [700, 325], [770, 365]];
+const JORDAN_LEVEL = [-20, -27];
+const JORDAN_SEG = (() => {
+  let s = 0; const segs = [];
+  for (let k = 0; k < JORDAN.length - 1; k++) {
+    const [ax, az] = JORDAN[k], [bx, bz] = JORDAN[k + 1], dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz);
+    segs.push({ ax, az, dx, dz, len, len2: len * len, s0: s }); s += len;
+  }
+  return { segs, total: s };
+})();
+function jordanAt(x, z) {   // how far a place is from the river, and how far along it (0 at Galilee, 1 at the Dead Sea)
+  if (x < 430 || x > 850 || z < -1240 || z > 400) return { d: 1e9, t: 0 };
+  let best = 1e9, along = 0;
+  for (const g of JORDAN_SEG.segs) {
+    const t = Math.max(0, Math.min(1, ((x - g.ax) * g.dx + (z - g.az) * g.dz) / g.len2));
+    const d = Math.hypot(x - g.ax - g.dx * t, z - g.az - g.dz * t);
+    if (d < best) { best = d; along = (g.s0 + g.len * t) / JORDAN_SEG.total; }
+  }
+  return { d: best, t: along };
+}
+const jordanDist = (x, z) => jordanAt(x, z).d;
+const jordanLevel = (x, z) => { const a = jordanAt(x, z); return JORDAN_LEVEL[0] + (JORDAN_LEVEL[1] - JORDAN_LEVEL[0]) * a.t; };
+function jordanPoint(t) {   // a point on the river at fraction t, and the way it flows
+  const s = Math.max(0, Math.min(1, t)) * JORDAN_SEG.total;
+  let g = JORDAN_SEG.segs[JORDAN_SEG.segs.length - 1];
+  for (const q of JORDAN_SEG.segs) if (s <= q.s0 + q.len) { g = q; break; }
+  const u = Math.max(0, Math.min(1, (s - g.s0) / g.len));
+  return [g.ax + g.dx * u, g.az + g.dz * u, g.dx / g.len, g.dz / g.len];
+}
+const REACHES = [JORDAN];
+const FORDS = [[591, 40], [590, -700]];
 // still waters: centre, half width, half length, surface, bed
 const LAKES = [
   { name: 'Dead Sea', x: 800, z: 800, rx: 175, rz: 520, level: -27, bed: -36 },
@@ -181,9 +208,16 @@ const Terrain = (() => {
     let h = mix(0, -12, smooth(-520, -1350, x));
     // the central hills stand as a long spine down the land
     h += 9 * (1 - smooth(130, 500, Math.abs(x - 40 + value(z / 310, 7) * 90))) * (1 - smooth(1100, 1600, z));
-    // the walls of the great rift are ragged, not ruled
-    h = mix(h, -24, smooth(535, 665, x + value(z / 95, x / 210) * 42));
+    // the walls of the great rift are ragged, not ruled; the floor of the rift falls with the Jordan, from the Sea of Galilee to the Dead Sea, and the river runs a little below its banks
+    const floor = -17 + (-24 + 17) * Math.max(0, Math.min(1, (z + 1218) / 1583));
+    h = mix(h, floor, smooth(535, 665, x + value(z / 95, x / 210) * 42));
     h = mix(h, 30, smooth(950, 1190, x + value(z / 76 + 5, x / 160) * 58));
+    // the highlands east of the rift: Gilead in the north, the tableland of Moab, and the mountains of Edom
+    const gilead = smooth(1020, 1220, x) * (1 - smooth(1850, 2150, x)) * smooth(-1250, -850, z) * (1 - smooth(-150, 100, z));
+    const moab = smooth(1000, 1200, x) * (1 - smooth(1800, 2150, x)) * smooth(-350, 0, z) * (1 - smooth(1050, 1350, z));
+    const edom = smooth(980, 1160, x) * (1 - smooth(1700, 2050, x)) * smooth(1100, 1400, z);
+    const hauran = smooth(1650, 1900, x) * (1 - smooth(2500, 2800, x)) * smooth(-2350, -2050, z) * (1 - smooth(-1300, -1000, z));
+    h += gilead * 13 + moab * 12 + edom * 19 + hauran * 5;
     // eastwards: the high plateau of Jordan slowly falls across the Syrian desert to the flat plain of Iraq
     h = mix(h, mix(26, 15, smooth(-1700, -2600, z)), smooth(2000, 3000, x));
     h = mix(h, 12, smooth(2900, 4000, x));
@@ -311,6 +345,18 @@ const Terrain = (() => {
     for (const way of RIVERS) for (let k = 0; k < way.length - 1; k++) {
       along(way[k], way[k + 1], 86, (c, d) => { H[c] = Math.min(H[c], mix(-2.8, H[c], smooth(9, 80, d))); });
     }
+    // wadis cut deep into the tablelands of Gilead, Moab and Edom, running down toward the rift
+    const WADIS = [
+      { way: [[1000, 660], [1120, 630], [1250, 650], [1380, 610], [1520, 630], [1700, 600]], depth: 17, reach: 95 },   // Wadi Mujib
+      { way: [[1000, 1020], [1140, 1010], [1280, 1040], [1440, 1030], [1620, 1060]], depth: 13, reach: 85 },              // Wadi al-Hasa
+      { way: [[1000, -560], [1120, -600], [1240, -660], [1360, -740], [1470, -850]], depth: 11, reach: 80 },              // Wadi Zarqa
+      { way: [[990, -950], [1090, -980], [1190, -1040], [1310, -1140], [1420, -1260]], depth: 10, reach: 80 },             // Yarmouk
+      { way: [[1220, 1500], [1310, 1540], [1410, 1610], [1520, 1680]], depth: 10, reach: 75 },                            // Wadi Musa
+      { way: [[1010, 300], [1110, 310], [1210, 290], [1330, 300]], depth: 8, reach: 65 },                                  // Wadi Nimrin
+    ];
+    for (const wd of WADIS) for (let k = 0; k < wd.way.length - 1; k++) {
+      along(wd.way[k], wd.way[k + 1], wd.reach, (c, d) => { if (far[c] > 4) H[c] -= wd.depth * smooth(wd.reach, wd.reach * 0.22, d); });
+    }
     // roads are graded: an even climb, with banks falling away on each side
     for (const way of HIGHWAYS) {
       const points = [], lift = [];
@@ -325,12 +371,15 @@ const Terrain = (() => {
         along(points[k], points[k + 1], 26, (c, d, t) => { if (far[c] > 4) H[c] = mix(mix(lift[k], lift[k + 1], t), H[c], smooth(7, 26, d)); });
       }
     }
-    // the river beds
-    for (const reach of REACHES) {
-      for (let k = 0; k < reach.length - 1; k++) {
-        const a = reach[k], b = reach[k + 1], ya = sample(...a), yb = sample(...b);
-        along(a, b, 30, (c, d, t) => { if (far[c] > 4) H[c] = Math.min(H[c], mix(mix(ya, yb, t) - 1.3, H[c], smooth(8, 30, d))); });
-      }
+    // the bed of the Jordan, cut below the stream, with low banks standing above the water, and shallow gravel fords where the roads cross
+    for (let z = -1280; z <= 420; z += CELL) for (let x = 520; x <= 860; x += CELL) {
+      const i = (x - MINX) / CELL, j = (z - MINZ) / CELL, c = j * NX + i;
+      if (i < 0 || j < 0 || i >= NX || j >= NZ || far[c] <= 4) continue;
+      const d = jordanDist(x, z);
+      if (d > 64) continue;
+      const s = jordanLevel(x, z), ford = FORDS.some(([fx, fz]) => Math.hypot(x - fx, z - fz) < 15);
+      // the shelf beside the stream is never below the water: it stands at least 2.5 m above it, up to the old ground where that is higher
+      H[c] = mix(ford ? s - 0.25 : s - 1.4, Math.max(H[c], s + 2.5), smooth(6, 24, d));
     }
     // the Nile runs level with the sea, so a ship can go up it from either mouth
     for (const way of NILE) for (let k = 0; k < way.length - 1; k++) {
@@ -357,5 +406,5 @@ const Terrain = (() => {
     return LAKES.some(l => inLake(l, x, z) && sample(x, z) < l.level - 0.6);
   }
   build();
-  return { sample, wet, inLake, noise: value, hash, smooth, mix, nileDist, riverDist, RIVER_Y };
+  return { sample, wet, inLake, noise: value, hash, smooth, mix, nileDist, riverDist, RIVER_Y, jordanDist, jordanLevel, jordanPoint };
 })();

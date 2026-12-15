@@ -157,7 +157,7 @@ const Camps = (() => {
         c.up = false;
         Quests.earn(loot);
         Net.reward(loot);
-        say(`The camp is broken  +${loot} silver`, 2.8);
+        say(`The camp is broken. +${loot} silver.`, 2.8);
       } });
     }
   }

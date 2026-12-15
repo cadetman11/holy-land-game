@@ -1,19 +1,49 @@
 'use strict';
 /* The land outside the walls: roads, villages and the places around Jerusalem. */
-function road(points, w, color = 0xe2c48e) {   // a ribbon that follows the lie of the land
-  for (let i = 0; i < points.length - 1; i++) {
-    const [ax, az] = points[i], [bx, bz] = points[i + 1];
-    const len = Math.hypot(bx - ax, bz - az), n = Math.ceil(len / 3);
-    const ux = (bx - ax) / len, uz = (bz - az) / len;
-    const g = new THREE.PlaneGeometry(len + w * 0.6, w, n + 1, 2);
-    g.rotateX(-Math.PI / 2);
-    g.rotateY(Math.atan2(-uz, ux));
-    g.translate((ax + bx) / 2, 0, (az + bz) / 2);
-    const p = g.attributes.position;
-    for (let k = 0; k < p.count; k++) p.setY(k, height(p.getX(k), p.getZ(k)) + 0.035 + i * 0.002);
-    g.computeVertexNormals();
-    add('earth', g, 0, 0, 0, color);
+let roadLayer = 0;
+function road(points, w, color = 0xdcbf8c) {   // one smooth ribbon that follows the lie of the land
+  if (points.length < 2) return;
+  // a gentle curve through the points, and straight where the legs are long
+  const P = points, pts = [];
+  for (let i = 0; i < P.length - 1; i++) {
+    const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)];
+    const len = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]), n = Math.max(1, Math.ceil(len / 6));
+    if (len > 70) {
+      for (let k = 0; k < n; k++) { const t = k / n; pts.push([p1[0] + (p2[0] - p1[0]) * t, p1[1] + (p2[1] - p1[1]) * t]); }
+      continue;
+    }
+    for (let k = 0; k < n; k++) {
+      const t = k / n, t2 = t * t, t3 = t2 * t;
+      pts.push([
+        0.5 * (2 * p1[0] + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3),
+        0.5 * (2 * p1[1] + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3),
+      ]);
+    }
   }
+  pts.push(P[P.length - 1]);
+  // mitred edges, so the bends are smooth and the width holds through every corner
+  const pos = [], nor = [], idx = [], L = [], R = [], last = pts.length - 1, paint = 0.05 + (++roadLayer) * 0.0035;
+  for (let i = 0; i <= last; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(last, i + 1)];
+    let tx = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
+    const edge = w / 2;
+    L.push([pts[i][0] - tz * edge, pts[i][1] + tx * edge]);
+    R.push([pts[i][0] + tz * edge, pts[i][1] - tx * edge]);
+  }
+  for (let i = 0; i <= last; i++) {
+    for (const q of [L[i], R[i]]) {
+      pos.push(q[0], height(q[0], q[1]) + paint, q[1]);
+      nor.push(0, 1, 0);
+    }
+    if (i < last) { const v = i * 2; idx.push(v, v + 2, v + 1, v + 1, v + 2, v + 3); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setIndex(idx);
+  add('earth', g, 0, 0, 0, color);
+  // remember each piece for the map, the wayfinder, and keeping trees off the road
+  for (let i = 0; i < last; i++) ROADS.push([[pts[i][0], pts[i][1]], [pts[i + 1][0], pts[i + 1][1]], w]);
 }
 
 function chapel(x, z, w, d, h, roof = 0x8d97a0) {
@@ -66,14 +96,20 @@ function field(x, z, w, d, color) {   // rows of vines or barley
   mapShapes.fields.push({ x, z, w, d });
 }
 
-function tent(x, z, color, s = 1) {
-  const y = ground(x, z);
-  add('cloth', new THREE.ConeGeometry(2.6 * s, 2 * s, 8), x, y + 2.6 * s, z, color);
-  add('cloth', cyl(2.6 * s, 2.7 * s, 1.6 * s, 8), x, y + 0.8 * s, z, 0xe6d8b4);
-  add('plain', box(1 * s, 1.3 * s, 0.1), x, y + 0.65 * s, z + 2.66 * s, 0x2a1d12);
-  add('wood', cyl(0.05, 0.05, 1.2, 6), x, y + 4 * s, z, 0x6a5238);
-  add('cloth', box(0.7, 0.4, 0.04), x + 0.35, y + 4.4 * s, z, color);
-  solid(x, z, 4.4 * s, 4.4 * s, y + 3 * s);
+function tent(x, z, color, s = 1) {   // a low tent of goat hair, open at the front, held on poles
+  const y = ground(x, z), w = 5.4 * s, d = 4.4 * s, h = 2.4 * s;
+  add('cloth', box(w + 0.7, 0.1, d + 0.7).rotateX(0.08), x, y + h, z, color);
+  add('cloth', box((w + 0.7) * 0.86, 0.06, (d + 0.7) * 0.8), x, y + h + 0.5 * s, z - 0.1 * s, 0xe0d2b2);   // the raised crown of the roof
+  add('cloth', box(w, h * 0.86, 0.1), x, y + h * 0.44, z + d / 2 - 0.06, 0xe8dcc0);   // back wall
+  for (const sx of [-1, 1]) {
+    add('cloth', box(0.1, h * 0.82, d * 0.82), x + sx * (w / 2 - 0.06), y + h * 0.42, z, 0xe8dcc0);   // side walls
+    add('cloth', box(w * 0.22, h * 0.8, 0.08).rotateY(sx * 0.4), x + sx * w * 0.33, y + h * 0.42, z - d / 2 + 0.14, 0xe0d2b2);   // the front flaps, drawn back
+    add('wood', cyl(0.05, 0.07, h + 0.75 * s, 6), x + sx * w * 0.42, y + (h + 0.75 * s) / 2, z - d * 0.4, 0x5a3a1c);
+    add('wood', cyl(0.05, 0.06, h + 0.35 * s, 6), x + sx * w * 0.42, y + (h + 0.35 * s) / 2, z + d * 0.34, 0x5a3a1c);
+  }
+  add('plain', box(w * 0.3, h * 0.74, 0.08), x, y + h * 0.38, z - d / 2 + 0.04, 0x2a1d12);   // the dark doorway
+  add('wood', cyl(0.06, 0.07, h + 0.9 * s, 6), x, y + (h + 0.9 * s) / 2, z - d / 2 + 0.3, 0x5a3a1c);
+  solid(x, z, w * 0.82, d * 0.82, y + h);
 }
 function camp(x, z, color, n) {
   for (let i = 0; i < n; i++) {
@@ -109,13 +145,16 @@ function buildFarCountry() {
   village(405, 135, 3, 3);
   village(452, 125, 3, 3);
   for (let i = 0; i < 60; i++) palm(srand(395, 462), srand(70, 180));
-  const river = new THREE.PlaneGeometry(16, 920);
-  river.rotateX(-Math.PI / 2);
-  add('water', river, 485, 0.02, -40, 0x3f7f86);
-  solid(485, -237, 16, 526, 1);   // fordable where the Jericho road crosses
-  solid(485, 237, 16, 366, 1);
-  for (let z = -480; z <= 410; z += 11) { const x = 474 + srand(-2, 1), at = z + srand(-3, 3); if (Math.abs(at - 40) > 9) palm(x, at); }
-  mapShapes.big.push({ x: 485, z: -40, w: 16, d: 920, c: '#3f7f86' });
+  // palms along the banks of the Jordan, clear of the fords and the roads
+  for (let i = 0; i < 96; i++) {
+    const t = 0.06 + 0.88 * (i / 95), [rx, rz, tx, tz] = Terrain.jordanPoint(t);
+    if (FORDS.some(([fx, fz]) => Math.hypot(rx - fx, rz - fz) < 26)) continue;
+    for (const side of [-1, 1]) {
+      const off = srand(17, 26), px = rx - tz * off * side, pz = rz + tx * off * side;
+      if (Terrain.wet(px, pz) || fromRoad(px, pz) < 7 || insideSolid(new THREE.Vector3(px, height(px, pz) + 1, pz), 2)) continue;
+      palm(px, pz);
+    }
+  }
   // west
   village(-430, 130, 4, 3);
   pool(-378, 138, 16, 12);
@@ -139,11 +178,20 @@ function buildFarCountry() {
   }
 }
 
-function sheep(x, z) {
-  const a = srand(0, 6.3), y = ground(x, z), fx = Math.sin(a), fz = Math.cos(a);
-  add('plain', ball(0.36, 10).scale(0.85, 0.8, 1.25), x, y + 0.6, z, 0xece2cc, a);
-  add('plain', ball(0.16, 8).scale(0.85, 1, 1.1), x + fx * 0.52, y + 0.72, z + fz * 0.52, 0x4a3a2c, a);
-  for (const [lx, lz] of [[-0.18, 0.24], [0.18, 0.24], [-0.18, -0.24], [0.18, -0.24]]) add('plain', cyl(0.045, 0.04, 0.38, 6), x + lx * Math.cos(a) + lz * fx, y + 0.19, z - lx * Math.sin(a) + lz * fz, 0x4a3a2c);
+function sheep(x, z) {   // a woolly sheep: a thick fleece, a dark face and ears, and four slender legs
+  const a = srand(0, 6.3), y = ground(x, z), fx = Math.sin(a), fz = Math.cos(a), cs = Math.cos(a), sn = Math.sin(a);
+  const at = (side, fwd) => [x + side * cs + fwd * fx, z - side * sn + fwd * fz];
+  const wool = [0xece2cc, 0xf2ead8, 0xe2d6bc][Math.floor(srand(0, 3))];
+  add('plain', ball(0.34, 12).scale(0.92, 0.86, 1.2), x, y + 0.66, z, wool, a);
+  add('plain', ball(0.25, 10).scale(0.95, 0.9, 1), x - fx * 0.16, y + 0.62, z - fz * 0.16, wool, a);
+  add('plain', ball(0.23, 10).scale(0.9, 0.85, 1), x + fx * 0.2, y + 0.72, z + fz * 0.2, wool, a);
+  add('plain', ball(0.13, 10).scale(0.82, 1.05, 1.15), x + fx * 0.5, y + 0.82, z + fz * 0.5, 0x4a3a2c, a);
+  add('plain', ball(0.07, 8).scale(1.5, 0.45, 0.7), x + fx * 0.42, y + 0.92, z + fz * 0.42, 0x3e3024, a);   // ears
+  add('plain', ball(0.06, 8), x - fx * 0.42, y + 0.74, z - fz * 0.42, wool, a);   // tail
+  for (const [lx, lz] of [[-0.16, 0.26], [0.16, 0.26], [-0.16, -0.24], [0.16, -0.24]]) {
+    const [px, pz] = at(lx, lz);
+    add('plain', cyl(0.04, 0.035, 0.4, 6), px, y + 0.2, pz, 0x3e3024);
+  }
 }
 
 function buildPlaces() {
@@ -225,12 +273,6 @@ function buildPlaces() {
 }
 
 (function finishWorld() {
-  // remember each stretch of road for the map and for keeping trees off it
-  const plain = road;
-  road = (points, w, color) => {
-    for (let i = 0; i < points.length - 1; i++) ROADS.push([points[i], points[i + 1], w]);
-    plain(points, w, color);
-  };
   buildPlaces();
   buildCountry();
   buildTowns();

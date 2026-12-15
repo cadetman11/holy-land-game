@@ -47,7 +47,7 @@ const Pack = (() => {
     const list = el('ul', {}, body);
 
     if (Quests.owns('mask') && (tab === 'all' || tab === 'clothes')) {
-      const acts = card(list, 'Silver mask', 'won, not bought (V)', '', choice.mask);
+      const acts = card(list, 'Silver mask', 'Won, not bought (V)', '', choice.mask);
       button(choice.mask ? 'Take off' : 'Wear', () => wearMask(!choice.mask), acts);
     }
     const mine = Object.entries(GOODS).filter(([k, g]) => (tab === 'all' || group(g) === tab) && (g.stack ? Gear.count(k) : Quests.owns(k)));
@@ -55,12 +55,12 @@ const Pack = (() => {
     mine.sort((a, b) => order.indexOf(group(a[1])) - order.indexOf(group(b[1])) || a[1].price - b[1].price);
     for (const [k, g] of mine) {
       if (g.stack) {
-        const acts = card(list, `${g.name}  ×${Gear.count(k)}`, g.about, `room for ${g.stack}`, false);
+        const acts = card(list, `${g.name}  ×${Gear.count(k)}`, g.about, `Room for ${g.stack}`, false);
         button('Use', () => Gear.use(k), acts);
         continue;
       }
       const on = Gear.worn(g.slot)?.id === k;
-      const acts = card(list, g.name, g.about, on ? 'in use' : compare(k, g), on);
+      const acts = card(list, g.name, g.about, on ? 'In use' : compare(k, g), on);
       button(on ? 'Put away' : 'Use', () => { Gear.wear(g.slot, on ? '' : k); sure = ''; }, acts);
       if (selling) button(sure === k ? `Sure? ${worth(g)} silver` : `Sell (${worth(g)})`, () => {
         if (sure !== k) { sure = k; return; }   // press twice, so nothing goes by accident

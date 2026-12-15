@@ -122,7 +122,7 @@ function chips(label, key, options, swatch) {
     if (swatch) {
       b.className = 'sw';
       b.setAttribute('aria-label', `${label} ${text}`);
-      if (value < 0) b.textContent = 'none';
+      if (value < 0) b.textContent = 'None';
       else b.style.background = css(swatch[value]);
     } else b.textContent = text;
     b.onclick = () => pickOption(key, value);
@@ -165,7 +165,7 @@ function drawForm() {
     chips('Head cloth colour', 'cloth', swatches(PAINTS), PAINTS),
     chips('Clothing', 'outfit', entries(OUTFITS)),
     chips('Clothing colour', 'tunic', swatches(PAINTS), PAINTS),
-    chips('Cloak', 'cape', [[-1, 'none'], ...swatches(PAINTS)], PAINTS),
+    chips('Cloak', 'cape', [[-1, 'None'], ...swatches(PAINTS)], PAINTS),
     chips('Shield', 'shield', entries(SHIELDS)),
     chips('Shield colour', 'shieldColor', swatches(PAINTS), PAINTS),
     chips('Shield design', 'emblem', emblems.map(k => [k, EMBLEMS[k]])),
