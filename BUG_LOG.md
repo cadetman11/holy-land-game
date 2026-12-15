@@ -486,6 +486,16 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 52 next (make the chapter 8 branch reachable with a real choice).
 
+## Pass 52 — Chapter 8 branch choice
+
+**Played:** Opened chapter 8 fresh with no branch flag, clicked “Stand on the walls” with a real click, went to the north wall and saw the fight start. Then opened chapter 8 fresh again, clicked “Go out under a flag”, and saw the terms branch goal. Reopened the chapter card after choosing.
+
+**Checked:** Before the choice the chapter card shows two buttons, “Go out under a flag” and “Stand on the walls”, with a line that explains the choice; “Stand on the walls” sets `fight_on` and `gates_chosen`, redraws the card with Continue, and the north wall fight starts with four Sergeants; “Go out under a flag” sets `fight_on` false and `gates_chosen`, and the first goal is “Go out under a flag to al-Adil”; reopening the card shows only Continue and keeps the chosen branch.
+
+**Fixed:** `story.js`: the `fight_on` branch and The Burning Walls ending had no way to be chosen in normal play because no step ever set that flag. The chapter 8 card now offers the choice and saves `gates_chosen`.
+
+**Open:** Pass 53 next (single-window reload and save checks around the new choice, then other systems).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.

@@ -147,10 +147,17 @@ const Story = (() => {
   }
   /** The card between chapters: what you just did, then where you are going. */
   function card(ch, note, recap) {
-    const part = `Chapter ${data().c + 1} of ${road().length}`;
+    const d = data(), part = `Chapter ${d.c + 1} of ${road().length}`;
     Net.tell(`${ch.title}  (${ch.year})`, ch.intro);
-    Quests.show(`${ch.title}  —  ${ch.year}`, [note, recap ? `What just happened: ${recap}` : '', `${part}. ${ch.intro}`,
-      'Your progress is saved. Press Y to set the story aside or look at it again.'].filter(Boolean).join('\n\n'), [['Continue']], 'book');
+    const text = [note, recap ? `What just happened: ${recap}` : '', `${part}. ${ch.intro}`,
+      'Your progress is saved. Press Y to set the story aside or look at it again.'].filter(Boolean).join('\n\n');
+    if (ch.branches && d.s === 0 && !d.flags.gates_chosen && !d.flags.fight_on) {
+      return Quests.show(`${ch.title}  —  ${ch.year}`, `${text}\n\nThe army is at the walls. Go out under a flag to ask for terms, or stand on the walls and fight.`, [
+        ['Go out under a flag', () => { d.flags.fight_on = false; d.flags.gates_chosen = true; save(); card(ch, note, recap); }],
+        ['Stand on the walls', () => { d.flags.fight_on = true; d.flags.gates_chosen = true; save(); card(ch, note, recap); }],
+      ], 'book');
+    }
+    Quests.show(`${ch.title}  —  ${ch.year}`, text, [['Continue']], 'book');
   }
   function finish(last) {
     const d = data(), peace = !d.flags.fight_on;
