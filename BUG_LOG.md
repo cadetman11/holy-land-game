@@ -279,6 +279,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 27 next (story first fight or side systems).
 
+## Pass 27 — Shipyard, Felucca and sailing
+
+**Played:** Visited the Jaffa shipyard, bought a Felucca for 220 silver, closed the yard, went to the quay and boarded with F, raised the sail with W, then went ashore with F.
+
+**Checked:** The yard lists all ships with silver-gated Buy buttons and part exchange; the Felucca replaces the skiff, leaves 170 silver, and shows a 12-load hold and 110 trade-in; boarding works, W raises speed to 4.56, F lands at Jaffa and clears the ship state. The job waypoint stays on the map while aboard.
+
+**Open:** Pass 28 next (death at home, selling a house).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
