@@ -287,6 +287,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 28 next (death at home, selling a house).
 
+## Pass 28 — Death at home and selling a house
+
+**Played:** Bought the cottage, slept in its bed, left, fell in a fight, clicked Fight again. Then went back to the cottage door and sold the house.
+
+**Checked:** Sleeping sets the cottage as home; after death, Fight again respawns 1.3 m from the cottage door with full HP, not at the city gate. Selling the house asks “Yes, sell it”, pays 140 silver (70% of 200) and clears the house list.
+
+**Open:** Pass 29 next (wardrobe status, titles, rare goods).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
