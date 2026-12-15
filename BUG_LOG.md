@@ -263,6 +263,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 25 next (caravan guard event to the end, story).
 
+## Pass 25 — Caravan guard event to the end
+
+**Played:** Moved the clock to a caravan event, took the guard post with F, then killed all four raiders with real clicks.
+
+**Checked:** Four raiders spawn around the caravan, each kill lowers the guard count, the last one pays +95 silver and gives the Caravan Guardian title; the guard state clears and the event ends cleanly.
+
+**Open:** Pass 26 next (story opening).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
