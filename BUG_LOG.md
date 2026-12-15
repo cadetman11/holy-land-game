@@ -161,6 +161,16 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 14 next (combat death and house furniture).
 
+## Pass 14 — House, furniture and death
+
+**Played:** Bought the cottage off David Street for 200 silver, went inside, furnished it with a low table, turned the table with F, left the house and reloaded. Then let the Road Bandit drop the player to 0 HP, read the death screen and clicked Fight again.
+
+**Checked:** Doorstep buy and Go inside; P furnishing menu; buying a table deducts 40 silver and places it in the room; F on the table offers Turn it and Put it away; the turned table and the 150 silver remain after reload; death shows “You have fallen” with Fight again, and that button respawns the player at the city gate with full HP and running again.
+
+**Note:** The cottage menu buttons live in `#talkButtons`, not `#talkBody`; the first test looked in the wrong place.
+
+**Open:** Pass 15 next (festival death, jobs, stables and chest).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
