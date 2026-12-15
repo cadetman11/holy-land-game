@@ -200,6 +200,16 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 18 next (weapons, armour, blocking and parry).
 
+## Pass 18 — Gear, block, parry and a real fight
+
+**Played:** Bought a Mail shirt (80), a Braced shield (45) at Vartan and a Curved sabre (110) at Karim. Fought the Road Bandit in the open: held K as the blow landed, then made real mouse clicks until he fell.
+
+**Checked:** All three pieces are worn at once and the purse drops by 235; blocking at the right moment gives “Parry!” and staggers the bandit with no HP loss; sixteen real clicks drop the 70 HP bandit, pay +20 silver and end duel mode.
+
+**Note:** The first purchase test passed a regex where the page expected a string and failed to run; rerun with a plain name passed.
+
+**Open:** Pass 19 next (map, guide and menus).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
