@@ -327,7 +327,7 @@ const Festival = (() => {
         <div class="riskRow"><button type="button" class="safe" data-m="0.6">Offer ${low}<small>Low offer · big saving if taken</small></button>
         <button type="button" class="bold" data-m="0.82">Offer ${mid}<small>Fair offer · may be refused</small></button>
         <button type="button" class="reckless" data-m="0.97">Offer ${high}<small>Near the asking price · almost sure</small></button></div></div>
-        <p style="font-size:13px;color:#dccaa6">${hag.result || ''}</p>`;
+        <p style="font-size:14.5px;color:var(--ink-soft)">${hag.result || ''}</p>`;
       wrap.querySelectorAll('button[data-m]').forEach(b => b.onclick = () => hagOffer(+b.dataset.m));
     }
     body.append(wrap);
@@ -402,10 +402,9 @@ const Festival = (() => {
     const p = player.model.root.position, here = TOWN(), inTown = Math.hypot(p.x - SX, p.z - SZ) < (here.r || 40) + 90;
     const c = cos(), f = fdata(), ev = evClock();
     const wrap = document.createElement('div');
-    wrap.innerHTML = `<style>${document.getElementById('festStyle')?.textContent || ''}</style>
-      <div class="festHead"><div><b>Festival of ${here.name}</b><span>This week's festival · it moves to a new town every week and brings banners, lights, music and a crowd.</span></div></div>
+    wrap.innerHTML = `<div class="festHead"><div><b>Festival of ${here.name}</b><span>This week's festival · it moves to a new town every week and brings banners, lights, music and a crowd.</span></div></div>
       <div class="coinline">${inTown ? 'You are at the festival. The herald stands by the arch; the games are open to all.' : `The festival is in <b>${here.name}</b> this week. Travel there to join the games. ${ev.active ? '' : ''}`}</div>
-      <div class="festTitles">${Object.entries(TITLES).map(([k, v]) => `<span class="${c.titles[k] ? 'won' : ''}">${c.titles[k] ? '★' : '☆'} ${v}</span>`).join('')}</div>
+      <div class="festTitles">${Object.entries(TITLES).map(([k, v]) => `<span class="${c.titles[k] ? 'won' : ''}">${v}</span>`).join('')}</div>
       <div class="festEvent">${ev.active ? `<b>Live now: ${ev.kind === 'caravan' ? 'the great caravan needs guards' : 'the rare goods auction'}</b><span>At the festival square in ${townName()} · ${Math.floor(ev.left / 60)}:${String(Math.floor(ev.left % 60)).padStart(2, '0')} left</span>`: `<b>Next timed event</b><span>${ev.kind === 'caravan' ? 'The great caravan needs guards' : 'Rare goods auction'} in ${Math.ceil(ev.nextIn / 60)} min (watch the banner at the top of the screen).</span>`}</div>`;
     const games = [
       ['race', 'Camel race', 'Ride a festival camel (yours or a borrowed one) through five gates around the town. 70 silver and the Festival paint.', () => startRace(), c.titles.race],
@@ -475,7 +474,7 @@ const Festival = (() => {
       bnr.style.display = show ? 'block' : 'none';
       if (show) {
         const words = ev.kind === 'caravan' ? 'Great caravan needs guards' : 'Rare goods auction';
-        const txt = `★ Festival event in ${townName()}: ${words} · ${Math.floor(Math.max(0, ev.left) / 60)}:${String(Math.floor(Math.max(0, ev.left) % 60)).padStart(2, '0')}`;
+        const txt = `Festival event in ${townName()}: ${words} · ${Math.floor(Math.max(0, ev.left) / 60)}:${String(Math.floor(Math.max(0, ev.left) % 60)).padStart(2, '0')}`;
         if (bnr.textContent !== txt) bnr.textContent = txt;
         bnr.onclick = open;
       }
@@ -562,7 +561,7 @@ const Festival = (() => {
   addEventListener('game-loaded', () => {
     // style for the festival cards (injected once)
     const st = document.createElement('style'); st.id = 'festStyle';
-    st.textContent = `.festHead{margin-bottom:6px}.festHead b{display:block;color:#ffe2a0;font-size:20px}.festHead span{font-size:13px;color:#cdb98f}.festTitles{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}.festTitles span{padding:2px 8px;border-radius:999px;border:1px solid #3d5a74;background:rgba(18,36,54,.6);font-size:12px;color:#bda77c}.festTitles span.won{border-color:#ffd76a;color:#ffe08a}.festEvent{margin:6px 0 8px;padding:7px 10px;border:1px solid #c9a45c;border-radius:8px;background:rgba(201,164,92,.12)}.festEvent b{display:block;color:#ffe2a0}.festEvent span{font-size:12.5px;color:#e6d6b0}.jobCard h4 em{font-style:normal;font-size:11px;color:#ffd76a;font-weight:normal}.jobCard button.risk{flex:none;width:auto;padding:6px 14px}`;
+    st.textContent = `.jobCard button.risk{flex:none;width:auto;padding:5px 14px;margin-top:2px}`;
     document.head.append(st);
     buildSite();
   });

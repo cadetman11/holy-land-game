@@ -8,7 +8,7 @@ const Jobs = (() => {
     bold:     { label: 'Bold',     mul: 1.65, ambush: 1, tough: 1,    time: 0.88 },
     reckless: { label: 'Reckless', mul: 2.6,  ambush: 2, tough: 1.18, time: 0.76 },
   };
-  const ICON = { escort: 'M4 16l4-4 4 4M12 16l4-4 4 4M8 12V4M16 12V4', cargo: 'M5 9h14v10H5zM9 9V6h6v3M5 13h14', race: 'M5 20V8l7-4v16M12 20V8l7 4v8M9 6V3h6v6', delivery: 'M3 17l6-6 4 4 8-9M15 6h6v6' };
+  const ICON = { escort: 'camel', cargo: 'sack', race: 'horse', delivery: 'scroll' };
   const jd = () => { const s = Quests.store; const j = s.jobs ||= { active: null, done: 0, log: [], best: {} }; j.log ||= []; j.best ||= {}; return j; };
   const rnd = (a, b) => a + Math.random() * (b - a);
   const dist = (p, t) => Math.hypot(p.x - t.x, p.z - t.z);
@@ -328,23 +328,7 @@ const Jobs = (() => {
     return `Job: ${words}${extra}`;
   }
 
-  /* ---------- the board ---------- */
-  function css() { return `
-    .jobActive{margin-bottom:8px;padding:8px 10px;background:rgba(201,164,92,.12);border:1px solid #c9a45c;border-radius:8px}
-    .jobActive b{color:#ffe2a0;display:block}
-    .jobActive span{font-size:12.5px;color:#e6d6b0}
-    .jobCard{padding:9px 10px;margin-bottom:8px;background:rgba(18,36,54,.55);border:1px solid #3d5a74;border-radius:10px}
-    .jobCard h4{margin:0 0 2px;font-size:16px;color:#ffe2a0;display:flex;gap:7px;align-items:center}
-    .jobCard h4 svg{width:22px;height:22px;flex:none;fill:none;stroke:#ffd76a;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-    .jobCard p{margin:2px 0 6px;font-size:12.5px;line-height:1.35;color:#dccaa6}
-    .jobCard small{display:block;color:#bda77c;font-size:12px;margin-bottom:6px}
-    .riskRow{display:flex;gap:6px;flex-wrap:wrap}
-    .riskRow button{flex:1 1 100px;padding:6px 8px;font-size:13px;border-radius:8px;border:1px solid #d9b35c}
-    .riskRow button.safe{background:#245a3a}.riskRow button.bold{background:#8a5a1c}.riskRow button.reckless{background:#7a2320}
-    .riskRow button:disabled{opacity:.4}
-    .riskRow button small{display:block;font-size:10.5px;opacity:.85;margin:0}
-    .jobMoney{color:#ffd76a;font-weight:bold}
-  `; }
+  /* ---------- the board (styles live in ui.css) ---------- */
   function open() {
     if (creating || Cosmetics.openState) return;
     if (Quests.talking) Quests.close();
@@ -357,9 +341,8 @@ const Jobs = (() => {
     const p = player.model.root.position, here = nearestTown(p);
     const offers = makeOffers();
     const wrap = document.createElement('div');
-    wrap.innerHTML = `<style>${css()}</style>
-      <div class="coinline">Carrying <b>${Quests.state.silver} silver</b> · Jobs done: <b>${jd().done || 0}</b> · Nearest town: <b>${here.name}</b></div>
-      ${a ? `<div class="jobActive"><b>Current job: ${a.title} (${(RISK[a.risk] || RISK.safe).label})</b><span>${goal() || ''}</span></div><div class="riskRow" style="margin-bottom:8px"><button type="button" data-abandon="1" class="safe" style="background:#3a2a24">Drop this job</button></div>` : ''}
+    wrap.innerHTML = `<div class="coinline">Carrying <b>${Quests.state.silver} silver</b> · Jobs done: <b>${jd().done || 0}</b> · Nearest town: <b>${here.name}</b></div>
+      ${a ? `<div class="jobActive"><b>Current job: ${a.title} (${(RISK[a.risk] || RISK.safe).label})</b><span>${goal() || ''}</span></div><div class="riskRow" style="margin-bottom:8px"><button type="button" data-abandon="1" class="risk safe">Drop this job</button></div>` : ''}
       <p class="tradeNote" style="margin-bottom:8px">Choose how much risk you take. Bold and Reckless jobs pay far more, but bandits ambush the road and the clock is tighter. Friends in your party share the pay.</p>`;
     for (const job of offers) {
       const card = document.createElement('div'); card.className = 'jobCard';
@@ -372,7 +355,7 @@ const Jobs = (() => {
         times[k] = lim;
         row += `<button type="button" class="risk ${k}" data-job="${job.id}" data-risk="${k}" ${a ? 'disabled' : ''} title="${ambText} · about ${Math.round(lim / 60)} min limit">${r.label} · ${pay} silver<small>${ambText} · ${Math.round(lim / 60)} min</small></button>`;
       }
-      card.innerHTML = `<h4><svg viewBox="0 0 24 24"><path d="${ICON[job.type]}"/></svg>${job.title}</h4>
+      card.innerHTML = `<h4><img class="jico" src="icons/${ICON[job.type]}.png" alt="">${job.title}</h4>
         <p>${job.desc}</p>
         <small>From ${job.from} to ${job.dest.name} · about ${d} m away · fastest gate time limit ${Math.round(times.safe / 60)} min on Safe</small>
         <div class="riskRow">${row}</div>`;

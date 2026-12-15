@@ -211,33 +211,9 @@ const Cosmetics = (() => {
     return dress(base, eq, trial);
   };
 
-  /* ---------- small pictures for the shop tiles ---------- */
-  const thumbs = {};
-  function thumb(it) {
-    if (thumbs[it.id]) return thumbs[it.id];
-    const c = document.createElement('canvas'); c.width = c.height = 64;
-    const g = c.getContext('2d');
-    g.fillStyle = '#152c42'; g.fillRect(0, 0, 64, 64);
-    g.lineJoin = g.lineCap = 'round';
-    const hex = n => '#' + (n >>> 0).toString(16).padStart(6, '0');
-    let fill = '#d9b35c', stroke = '#f4dfae';
-    if (it.cat === 'clothes') fill = hex(it.tunic);
-    else if (it.cat === 'headwear') fill = hex(it.cloth);
-    else if (it.cat === 'dye') fill = hex(it.color);
-    else if (it.cat === 'saddle') fill = hex(it.pad);
-    else if (it.cat === 'banner') fill = hex(it.color);
-    else if (it.cat === 'paint') fill = hex(it.color);
-    if (it.cat === 'sword') { stroke = '#e9eef4'; fill = '#d9b35c'; }
-    g.strokeStyle = stroke; g.fillStyle = fill; g.lineWidth = 3;
-    const p = new Path2D(CAT_ICON[it.cat] || CAT_ICON.status);
-    if (it.cat === 'clothes' || it.cat === 'headwear' || it.cat === 'dye' || it.cat === 'paint') g.fill(p);
-    g.stroke(p);
-    if (it.cat === 'banner') { // a little emblem on the flag
-      g.fillStyle = hex(it.trim || 0xffd76a); g.beginPath(); g.arc(30, 22, 4, 0, 7); g.fill();
-    }
-    if (it.cat === 'dye' && it.trim) { g.fillStyle = hex(it.trim); g.fillRect(8, 52, 48, 5); }
-    return thumbs[it.id] = c.toDataURL();
-  }
+  /* ---------- small pictures for the shop tiles: 3D renders from icons/ ---------- */
+  const THUMB = { clothes: 'clothes', headwear: 'ui-turban', dye: 'ui-dye', sword: 'sword', saddle: 'ui-saddle', banner: 'ui-banner', paint: 'ui-paint', status: 'ui-status' };
+  function thumb(it) { return `icons/${THUMB[it.cat] || 'star'}.png`; }
 
   /* ---------- the wardrobe screen ---------- */
   let isOpen = false, tab = 'collection', trialId = null, compare = true, spin = 0.35, spinning = false, outSlot = 0;
@@ -322,7 +298,7 @@ const Cosmetics = (() => {
     if (!it) return;
     const c = cos(), st = stats();
     if (it.cat !== 'status') {
-      if (owns(it)) { c.equip[it.cat] = it.id; Quests.save(); Sound.rustle?.(); floatText?.(`${it.name} equipped`, '#ffe2a0'); livePreview(); if (typeof redress === 'function') redress(); draw(); return; }
+      if (owns(it)) { c.equip[it.cat] = it.id; Quests.save(); Sound.rustle?.(); floatText?.(`${it.name} equipped`, '#f4e8cc'); livePreview(); if (typeof redress === 'function') redress(); draw(); return; }
       if (!unlocked(it)) return say(`Locked: ${unlockText(it)}`, 1.8);
       if (it.price > 0 && Quests.state.silver < it.price) return say(`You need ${it.price} silver`, 1.4);
       if (it.price > 0) { Quests.spend(it.price); Sound.buy?.(); } else Sound.accept?.();
@@ -352,7 +328,7 @@ const Cosmetics = (() => {
     const c = cos();
     c.outfits[i] = { equip: { ...c.equip }, name: `Outfit ${i + 1}` };
     Quests.save();
-    floatText?.(`Outfit ${i + 1} saved`, '#ffe2a0');
+    floatText?.(`Outfit ${i + 1} saved`, '#f4e8cc');
     draw();
   }
   function wearOutfit(i) {
@@ -362,7 +338,7 @@ const Cosmetics = (() => {
     for (const [cat, id] of Object.entries(o.equip)) if (BY[id] && owns(BY[id])) eq[cat] = id;
     c.equip = eq; outSlot = i; Quests.save();
     trialId = null; livePreview(); if (typeof redress === 'function') redress();
-    Sound.rustle?.(); floatText?.(`Outfit ${i + 1} on`, '#ffe2a0');
+    Sound.rustle?.(); floatText?.(`Outfit ${i + 1} on`, '#f4e8cc');
     draw();
   }
 
@@ -392,7 +368,7 @@ const Cosmetics = (() => {
       const own = owns(it), lock = !unlocked(it), on = cos().equip[it.cat] === it.id, tr = trialId === it.id;
       const b = el('button', `cosTile${lock ? ' locked' : ''}${own ? ' owned' : ''}${on ? ' on' : ''}${tr ? ' trial' : ''}`, '', grid);
       b.type = 'button'; b.dataset.id = it.id; b.title = `${it.name}${lock ? ' — ' + unlockText(it) : ''}`;
-      const img = el('img', '', '', b); img.src = thumb(it); img.alt = ''; img.width = 48; img.height = 48;
+      const img = el('img', '', '', b); img.src = thumb(it); img.alt = '';
       el('b', '', it.name, b);
       el('span', 'cosState', lock ? unlockText(it) : own ? (on ? 'Worn' : 'Owned') : it.price > 0 ? `${it.price} silver` : 'Free', b);
       if (it.line) el('em', 'cosLine', LINES[it.line] || '', b);
@@ -415,7 +391,7 @@ const Cosmetics = (() => {
     } else {
       const own = owns(it), lock = !unlocked(it), on = it.cat !== 'status' && cos().equip[it.cat] === it.id;
       const head = el('div', 'cosItemHead', '', d);
-      const im = el('img', '', '', head); im.src = thumb(it); im.width = 54; im.height = 54; im.alt = '';
+      const im = el('img', '', '', head); im.src = thumb(it); im.alt = '';
       const txt = el('div', '', '', head);
       el('b', '', it.name, txt);
       const meta = el('span', 'cosMeta', `${CATS[it.cat]}${it.line ? ' · ' + LINES[it.line] : ''}${it.rare ? ' · from ' + it.from : ''}`, txt);

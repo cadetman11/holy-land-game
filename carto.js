@@ -8,13 +8,13 @@ const Carto = (() => {
   const mix = (a, b, t) => t <= 0 ? a : t >= 1 ? b : [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   const { smooth, noise } = Terrain;
 
-  const SAND = [184, 164, 122], PLAIN = [118, 134, 82], UPLAND = [146, 128, 90], HEIGHT = [164, 138, 104], PEAK = [196, 180, 156],
-    WASTE = [196, 164, 112], REDLAND = [168, 124, 90], SALT = [222, 214, 196], BEACH = [214, 198, 154], CLIFF = [116, 98, 80],
-    SHALLOW = [96, 146, 164], DEEP = [46, 86, 118];
+  const SAND = [212, 194, 154], PLAIN = [142, 154, 106], UPLAND = [182, 160, 120], HEIGHT = [162, 134, 100], PEAK = [222, 210, 186],
+    WASTE = [218, 193, 146], REDLAND = [184, 138, 100], SALT = [232, 224, 202], BEACH = [224, 208, 168], CLIFF = [122, 102, 80],
+    SHALLOW = [150, 178, 188], DEEP = [84, 116, 138];
 
   // Past the edge of the land that can be walked the map does not invent country: the coasts, the river and the
   // gulfs carry on, and the rest fades into blank parchment.
-  const PARCH = [186, 166, 124];
+  const PARCH = [225, 210, 176];
   const beyond = (x, z) => Math.max(BOUNDS.x0 - x, x - BOUNDS.x1, BOUNDS.z0 - z, z - BOUNDS.z1) + noise(x / 140, z / 140) * 60;
   const lie = (x, z) => {
     const out = Math.max(BOUNDS.x0 - x, x - BOUNDS.x1, BOUNDS.z0 - z, z - BOUNDS.z1);
@@ -127,8 +127,8 @@ const Carto = (() => {
     };
     g.lineCap = g.lineJoin = 'round';
     if (level < 2) for (const f of mapShapes.fields) if (near(f.x, f.z, f.w + f.d)) {   // rows in the fields
-      rect(f.x, f.z, f.w, f.d, '#7f8c4a');
-      g.strokeStyle = 'rgba(60,66,30,.55)'; g.lineWidth = Math.max(0.5, u);
+      rect(f.x, f.z, f.w, f.d, '#93a06c');
+      g.strokeStyle = 'rgba(60,66,30,.5)'; g.lineWidth = Math.max(0.5, u);
       g.beginPath();
       for (let z = f.z - f.d / 2 + 2; z < f.z + f.d / 2; z += 3) { g.moveTo(f.x - f.w / 2, z); g.lineTo(f.x + f.w / 2, z); }
       g.stroke();
@@ -137,25 +137,25 @@ const Carto = (() => {
     if (near(650, -420, 900)) {
       const jordanLine = [];
       for (let i = 0; i <= 56; i++) { const [jx, jz] = Terrain.jordanPoint(i / 56); jordanLine.push([jx, jz]); }
-      line(jordanLine, Math.max(16, u * 3.6), '#3f6f88');
-      line(jordanLine, Math.max(11, u * 2.6), '#5d9fba');
+      line(jordanLine, Math.max(16, u * 3.6), '#466e86');
+      line(jordanLine, Math.max(11, u * 2.6), '#6f9eb4');
     }
-    for (const way of RIVERS) line(way, Math.max(16, u * 3.4), '#5d8fa6');
+    for (const way of RIVERS) line(way, Math.max(16, u * 3.4), '#6f96ab');
     const wall = () => { g.beginPath(); WALL.forEach(([x, z], i) => i ? g.lineTo(x, z) : g.moveTo(x, z)); g.closePath(); };
-    if (near(-45, -55, 190)) { wall(); g.fillStyle = 'rgba(188,174,146,.95)'; g.fill(); rect(50, 8, 60, 84, '#c9b98f'); }
+    if (near(-45, -55, 190)) { wall(); g.fillStyle = 'rgba(214,198,166,.95)'; g.fill(); rect(50, 8, 60, 84, '#d9c6a0'); }
     // roads: a dark edge, then the pale way
     const roads = ROADS.filter(([a, b, w]) => near((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.hypot(b[0] - a[0], b[1] - a[1]) / 2 + w + u * 4));
     const wide = w => Math.max(w * 0.85, u * [3, 2.4, 1.6][level]);
-    if (level < 2) for (const [a, b, w] of roads) line([a, b], wide(w) + u * 2.4, '#4a4034');
-    for (const [a, b, w] of roads) line([a, b], wide(w), '#e9e2d0');
+    if (level < 2) for (const [a, b, w] of roads) line([a, b], wide(w) + u * 2.4, '#5a4a36');
+    for (const [a, b, w] of roads) line([a, b], wide(w), '#f6ecd4');
     for (const s of STREETS) if (near((s.from[0] + s.to[0]) / 2, (s.from[1] + s.to[1]) / 2, 200)) {
       if (level < 2) line([s.from, s.to], s.w + u * 2.4, '#6a5c48');
-      line([s.from, s.to], Math.max(s.w * 0.8, u * 2), '#f2ecdc');
+      line([s.from, s.to], Math.max(s.w * 0.8, u * 2), '#f9f1de');
     }
     if (level < 2) {   // walls, towers and great stones, from the things you cannot walk through
       for (const s of solidsIn(x0, z0, size)) {
         if (s.x > 11000 || s.river || Math.max(s.hx, s.hz) < 1.4 || Math.min(s.hx, s.hz) < 0.35) continue;
-        rect(s.x, s.z, Math.max(s.hx * 2, u * 1.6), Math.max(s.hz * 2, u * 1.6), '#5b4c3c', s.a);
+        rect(s.x, s.z, Math.max(s.hx * 2, u * 1.6), Math.max(s.hz * 2, u * 1.6), '#6b5a47', s.a);
       }
     }
     // houses
@@ -164,8 +164,8 @@ const Carto = (() => {
       if (h.x > 11000 || !near(h.x, h.z, h.w + h.d)) continue;
       const w = Math.max(h.w, least), d = Math.max(h.d, least);
       if (level === 0) rect(h.x + 0.9, h.z + 1.1, w, d, 'rgba(30,22,14,.35)');   // its shadow
-      rect(h.x, h.z, w, d, '#8d7a66');
-      if (level === 0) rect(h.x - 0.35, h.z - 0.45, Math.max(0.5, w - 1.4), Math.max(0.5, d - 1.4), '#a5917a');
+      rect(h.x, h.z, w, d, '#a28c74');
+      if (level === 0) rect(h.x - 0.35, h.z - 0.45, Math.max(0.5, w - 1.4), Math.max(0.5, d - 1.4), '#b8a48b');
     }
     for (const s of mapShapes.big) {
       if (!near(s.x, s.z, Math.max(s.w, s.d))) continue;
@@ -174,7 +174,7 @@ const Carto = (() => {
       else rect(s.x, s.z, s.w, s.d, s.c, s.a);
     }
     if (near(-45, -55, 190)) { wall(); g.strokeStyle = '#3d2f20'; g.lineWidth = Math.max(3, u * 2); g.stroke(); }
-    for (const p of PLATFORMS) if (near(p.x, p.z, p.hx + p.hz)) rect(p.x, p.z, p.hx * 2, Math.max(p.hz * 2, u * 2), '#7a5a36', p.a || 0);
+    for (const p of PLATFORMS) if (near(p.x, p.z, p.hx + p.hz)) rect(p.x, p.z, p.hx * 2, Math.max(p.hz * 2, u * 2), '#8a6a44', p.a || 0);
   }
 
   function make(level, i, j) {
@@ -204,7 +204,7 @@ const Carto = (() => {
   /* Paint the ground on to g, already turned and scaled so that one unit is one pace.
      `view` is the part of the world that shows, `ppu` pixels to a pace, `may` how many new tiles to make now. */
   function paint(g, view, ppu, may) {
-    g.fillStyle = '#b09a72';
+    g.fillStyle = '#e3d2ac';
     g.fillRect(view.x0, view.z0, view.x1 - view.x0, view.z1 - view.z0);
     const want = ppu >= 0.85 ? 0 : ppu >= 0.22 ? 1 : 2;
     let missing = 0;

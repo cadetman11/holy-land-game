@@ -5,7 +5,7 @@ function floatText(text, color) {
   const layer = document.getElementById('fxLayer'); if (!layer || !text) return;
   while (layer.children.length > 5) layer.firstChild.remove();
   const n = document.createElement('div');
-  n.className = 'fxFloat'; n.textContent = text; n.style.color = color || '#ffe2a0';
+  n.className = 'fxFloat'; n.textContent = text; n.style.color = color || '#f4e8cc';
   n.style.left = (50 + (Math.random() * 16 - 8)) + '%';
   layer.append(n);
   setTimeout(() => n.remove(), 2400);
@@ -194,15 +194,11 @@ const Social = (() => {
     const d = board(), wrap = document.createElement('div');
     const rank = d.rich.findIndex(p => p.isMe) + 1;
     const row = (p, i, col) => `<li class="${p.isMe ? 'me' : ''}"><span class="rk">${i + 1}</span><b>${esc(p.name)}</b>${p.title ? `<em>${esc(p.title)}</em>` : ''}<span class="val">${col(p)}</span></li>`;
-    wrap.innerHTML = `<style>#talkBody ul.wb{list-style:none;margin:0 0 10px}#talkBody ul.wb li{display:flex;gap:8px;align-items:center;padding:5px 8px;border-bottom:1px solid #5e4628;font-size:14px}#talkBody ul.wb li.me{background:rgba(201,164,92,.16);border-radius:6px}#talkBody ul.wb .rk{width:20px;color:#d9b35c}#talkBody ul.wb b{flex:1;color:#ffe2a0;font-weight:normal}#talkBody ul.wb em{font-style:normal;font-size:11.5px;color:#bda77c}#talkBody ul.wb .val{color:#ffd76a;min-width:82px;text-align:right}
-      #talkBody .wbGrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:700px){#talkBody .wbGrid{grid-template-columns:1fr}}
-      #talkBody .wbHead{display:flex;justify-content:space-between;align-items:baseline;margin:2px 0 6px}#talkBody .wbHead b{color:#ffe2a0;font-size:16px}#talkBody .wbHead span{font-size:12px;color:#bda77c}
-      #talkBody .wbNote{font-size:12.5px;color:#cdb98f;margin:4px 0 10px;line-height:1.4}</style>
-      <div class="coinline">Your purse: <b>${Quests.state.silver} silver</b> · Your worth (purse, clothes, houses, rare goods, cargo): <b>${netWorth()} silver</b> · Weekly rank: <b>${rank ? '#' + rank : '—'}</b></div>
+    wrap.innerHTML = `<div class="coinline">Your purse: <b>${Quests.state.silver} silver</b> · Your worth (purse, clothes, houses, rare goods, cargo): <b>${netWorth()} silver</b> · Weekly rank: <b>${rank ? '#' + rank : '—'}</b></div>
       <div class="wbGrid">
-        <div><div class="wbHead"><b>★ Richest players</b><span>${d.week}</span></div><ul class="wb">${d.rich.slice(0, 8).map((p, i) => row(p, i, x => (x.wealth || 0) + ' silver')).join('')}</ul></div>
-        <div><div class="wbHead"><b>⚑ Fastest route</b><span>best race time</span></div><ul class="wb">${d.fastest.length ? d.fastest.slice(0, 8).map((p, i) => `<li class="${p.isMe ? 'me' : ''}"><span class="rk">${i + 1}</span><b>${esc(p.name)}</b><em>${esc(p.route)}</em><span class="val">${p.race.toFixed(1)}s</span></li>`).join('') : '<li>No race times yet. Take a race job (J) or the festival camel race.</li>'}</ul>
-        <div class="wbHead" style="margin-top:10px"><b>◈ Most goods sold</b><span>this week</span></div><ul class="wb">${d.sellers.slice(0, 8).map((p, i) => `<li class="${p.isMe ? 'me' : ''}"><span class="rk">${i + 1}</span><b>${esc(p.name)}</b><span class="val">${p.sold || 0} wares</span></li>`).join('')}</ul></div>
+        <div><div class="wbHead"><b>Richest players</b><span>${d.week}</span></div><ul class="wb">${d.rich.slice(0, 8).map((p, i) => row(p, i, x => (x.wealth || 0) + ' silver')).join('')}</ul></div>
+        <div><div class="wbHead"><b>Fastest route</b><span>best race time</span></div><ul class="wb">${d.fastest.length ? d.fastest.slice(0, 8).map((p, i) => `<li class="${p.isMe ? 'me' : ''}"><span class="rk">${i + 1}</span><b>${esc(p.name)}</b><em>${esc(p.route)}</em><span class="val">${p.race.toFixed(1)}s</span></li>`).join('') : '<li>No race times yet. Take a race job (J) or the festival camel race.</li>'}</ul>
+        <div class="wbHead" style="margin-top:10px"><b>Most goods sold</b><span>this week</span></div><ul class="wb">${d.sellers.slice(0, 8).map((p, i) => `<li class="${p.isMe ? 'me' : ''}"><span class="rk">${i + 1}</span><b>${esc(p.name)}</b><span class="val">${p.sold || 0} wares</span></li>`).join('')}</ul></div>
       </div>
       <p class="wbNote">Solo players climb the same boards beside four famous merchants of the week. Sign in (Friends, O) and play together to see real friends on the same lists. Boards reset every Monday.</p>`;
     body.append(wrap);
@@ -285,8 +281,7 @@ const Social = (() => {
     const wrap = document.createElement('div');
     const items = Object.entries(cargo).filter(([, v]) => v && v.n > 0);
     const stored = Object.entries(st).filter(([, n]) => n > 0);
-    wrap.innerHTML = `<style>#talkBody .campRow{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid #4a3a28;font-size:13.5px}#talkBody .campRow b{flex:1;color:#ffe2a0;font-weight:normal}#talkBody .campRow button{font-size:12px;padding:2px 9px;min-width:0}#talkBody .campSec{margin:6px 0 4px;color:#d9b35c;font-size:12px;letter-spacing:.08em;text-transform:uppercase}#talkBody .campRow em{font-style:normal;color:#cdb98f;font-size:12px}</style>
-      <div class="coinline">Purse: <b>${Quests.state.silver} silver</b> · Worth: <b>${netWorth()} silver</b>${c.title ? ` · Title: <b>${esc(c.title)}</b>` : ''}</div>
+    wrap.innerHTML = `<div class="coinline">Purse: <b>${Quests.state.silver} silver</b> · Worth: <b>${netWorth()} silver</b>${c.title ? ` · Title: <b>${esc(c.title)}</b>` : ''}</div>
       <p class="tradeNote" style="margin-bottom:8px">The camp chest is shared with your party. Store goods here to free your camel, or take them back when the road is safe.</p>
       <div class="campSec">In your camel and packs</div>`;
     if (!items.length) wrap.insertAdjacentHTML('beforeend', '<div class="campRow"><em>No goods carried. Buy wares at a market, then store them here.</em></div>');

@@ -1,6 +1,7 @@
 'use strict';
-/* Pictures for the game's windows: small drawn signs (SVG) so a stall, a ship, a ware or a place can show a
-   picture beside its words. The guide, shop, market, shipyard, story cards and house doors all share them. */
+/* Pictures for the game's windows: small 3D renders (icons/*.png, in the game's own low-poly style) so a stall,
+   a ship, a ware or a place can show a picture beside its words. The guide, shop, market, shipyard, story cards
+   and house doors all share them. */
 const Images = (() => {
   const PIC = {
     // weapons and gear
@@ -120,14 +121,8 @@ const Images = (() => {
     [/sailor|fisher|captain|boatman/, 'sailor'], [/errand|story|guide|secrets|rumour|road|chapter/, 'book'], [/key/, 'key'],
     [/your story|your road/, 'book'], [/person|man\b|he\b|she\b/, 'person'],
   ];
-  const cache = new Map();
-  function pic(kind) {
-    kind = PIC[kind] ? kind : 'pin';
-    if (!cache.has(kind)) cache.set(kind, 'data:image/svg+xml,' + encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="#2a1c10"/>` +
-      `<g fill="none" stroke="#e2bd6c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${PIC[kind]}</g></svg>`));
-    return cache.get(kind);
-  }
+  // every kind is a small 3D render in icons/; an unknown kind falls back to the pin
+  function pic(kind) { return `icons/${PIC[kind] ? kind : 'pin'}.png`; }
   function kindOf(name) {
     for (const [test, id] of RULES) if (test.test(String(name).toLowerCase())) return id;
     return 'pin';

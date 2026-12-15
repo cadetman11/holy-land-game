@@ -21,12 +21,12 @@ const Radar = (() => {
   }
 
   function dot(g, x, y, r, colour) {
-    g.fillStyle = colour; g.strokeStyle = '#fff'; g.lineWidth = r / 3;
+    g.fillStyle = colour; g.strokeStyle = '#f8eed6'; g.lineWidth = r / 3;
     g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke();
   }
   function arrow(g, x, y, r, angle) {   // you, pointing the way you face
     g.save(); g.translate(x, y); g.rotate(angle);
-    g.fillStyle = '#fff'; g.strokeStyle = '#111'; g.lineWidth = r / 5; g.lineJoin = 'round';
+    g.fillStyle = '#2a1f16'; g.strokeStyle = '#f8eed6'; g.lineWidth = r / 4.5; g.lineJoin = 'round';
     g.beginPath(); g.moveTo(0, -r * 1.25); g.lineTo(r * 0.85, r * 0.9); g.lineTo(0, r * 0.45); g.lineTo(-r * 0.85, r * 0.9); g.closePath();
     g.fill(); g.stroke(); g.restore();
   }
@@ -37,30 +37,30 @@ const Radar = (() => {
       g.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
     }
     g.closePath();
-    g.fillStyle = '#ffc83a'; g.strokeStyle = '#3a2410'; g.lineWidth = r / 5;
+    g.fillStyle = '#d9a62e'; g.strokeStyle = '#2a1f16'; g.lineWidth = r / 5;
     g.fill(); g.stroke();
   }
   function storyMark(g, x, y, r) {
-    dot(g, x, y, r, '#2c5f9e');
+    dot(g, x, y, r, '#2f5470');
     g.fillStyle = '#fff'; g.font = `bold ${r * 1.3}px Georgia`; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('S', x, y + r * 0.08);
   }
   function pin(g, x, y, r, n) {
-    g.fillStyle = '#a23fc4'; g.strokeStyle = '#fff'; g.lineWidth = r / 4;
+    g.fillStyle = '#8e2a1b'; g.strokeStyle = '#f8eed6'; g.lineWidth = r / 4;
     g.beginPath(); g.moveTo(x, y); g.arc(x, y - r * 1.5, r, Math.PI * 0.8, Math.PI * 2.2); g.closePath(); g.fill(); g.stroke();
-    g.fillStyle = '#fff'; g.font = `bold ${r * 1.2}px Georgia`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#f8eed6'; g.font = `600 ${r * 1.2}px Georgia`; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(String(n), x, y - r * 1.45);
   }
   function route(g, on, width) {
     const trace = pts => { g.beginPath(); pts.forEach(([x, z], i) => { const [a, b] = on(x, z); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.stroke(); };
     g.lineCap = g.lineJoin = 'round';
     if (GPS.path.length > 1) {
-      g.strokeStyle = '#3a0f4a'; g.lineWidth = width + 3; trace(GPS.path);
-      g.strokeStyle = '#c454ea'; g.lineWidth = width; trace(GPS.path);
+      g.strokeStyle = '#3a1a12'; g.lineWidth = width + 3; trace(GPS.path);
+      g.strokeStyle = '#a2301f'; g.lineWidth = width; trace(GPS.path);
     }
     if (GPS.points.length > 1) {
       g.setLineDash([width * 2, width * 2]);
-      g.strokeStyle = '#c454ea'; g.lineWidth = width * 0.6; trace(GPS.points.map(w => [w.x, w.z]));
+      g.strokeStyle = '#a2301f'; g.lineWidth = width * 0.6; trace(GPS.points.map(w => [w.x, w.z]));
       g.setLineDash([]);
     }
   }
@@ -149,13 +149,13 @@ const Radar = (() => {
 
     // north on the rim
     const nx = sin, ny = -cos, k = Math.min((nx > 0 ? w - 11 - cx : cx - 11) / Math.abs(nx || 1e-6), (ny > 0 ? h - 24 - cy : cy - 11) / Math.abs(ny || 1e-6));
-    dot(g, cx + nx * k, cy + ny * k, 9, '#1b1b1b');
-    g.fillStyle = '#fff'; g.font = 'bold 12px Georgia'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    dot(g, cx + nx * k, cy + ny * k, 9, '#2a1f16');
+    g.fillStyle = '#f8eed6'; g.font = '600 12px Georgia'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('N', cx + nx * k, cy + ny * k + 0.5);
     // where you are
     if ((clock += dt) > 0.4 || !spot) { clock = 0; spot = whereAt(p.x, p.z); }
-    g.fillStyle = 'rgba(12,8,4,.62)'; g.fillRect(0, h - 18, w, 18);
-    g.fillStyle = '#f6ead2'; g.font = '13px Palatino, Georgia, serif';
+    g.fillStyle = 'rgba(42,31,22,.85)'; g.fillRect(0, h - 19, w, 19);
+    g.fillStyle = '#f6e9cd'; g.font = '14px "EB Garamond", Georgia, serif';
     g.fillText(spot, cx, h - 8.5);
   }
 
@@ -165,11 +165,11 @@ const Radar = (() => {
     [1750, 300, 'JORDAN'], [1500, 1650, 'PALMYRA ROAD'], [3250, -2650, 'SYRIA'], [3900, -900, 'Syrian Desert'], [5550, 500, 'ARABIA'], [5650, -2300, 'IRAQ'], [7800, -1400, 'IRAQ']];
   function names(g, on, w, h) {
     const taken = [];
-    const put = (text, x, z, size, colour = '#2a1b0c', halo = 'rgba(248,238,212,.92)', lift = 0, italic = '') => {
+    const put = (text, x, z, size, colour = '#2a1f16', halo = 'rgba(246,236,214,.92)', lift = 0, italic = '') => {
       let [a, b] = on(x, z);
       b += lift;
       if (a < -80 || b < -20 || a > w + 80 || b > h + 20) return;
-      g.font = `${italic} bold ${size}px Palatino, Georgia, serif`;
+      g.font = `${italic} 400 ${size}px "IM Fell English", "EB Garamond", Georgia, serif`;
       const half = g.measureText(text).width / 2 + 4, box = [a - half, b - size * 0.6, a + half, b + size * 0.6];
       if (taken.some(t => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1])) return;
       taken.push(box);
@@ -179,10 +179,10 @@ const Radar = (() => {
     };
     const z = view.ppu;
     if (z < 0.55) for (const [x, y, t] of BIG) put(t, x, y, 21);
-    if (z < 0.7) for (const [x, y, t] of REGIONS) put(t, x, y, z < 0.2 ? 17 : 22, '#4a3418', 'rgba(248,238,212,.55)', 0, 'italic');
-    for (const l of LANDMARKS) if (l.town) put(l.name, ...l.at, z < 0.2 ? 13 : 17, '#2a1b0c', 'rgba(248,238,212,.92)', 14);
-    if (z > 0.22) for (const l of LANDMARKS) if (!l.town && (z > 0.9 || l.r >= 24)) put(l.name, ...l.at, z > 1.8 ? 15 : 13, '#2a1b0c', 'rgba(248,238,212,.92)', -12);
-    if (z > 1.3) for (const s of STREETS) if (s.name) put(s.name, (s.from[0] + s.to[0]) / 2, (s.from[1] + s.to[1]) / 2, 12, '#5a4426', 'rgba(248,238,212,.9)', 0, 'italic');
+    if (z < 0.7) for (const [x, y, t] of REGIONS) put(t, x, y, z < 0.2 ? 17 : 22, '#4a3826', 'rgba(246,236,214,.62)', 0, 'italic');
+    for (const l of LANDMARKS) if (l.town) put(l.name, ...l.at, z < 0.2 ? 13 : 17, '#2a1f16', 'rgba(246,236,214,.92)', 14);
+    if (z > 0.22) for (const l of LANDMARKS) if (!l.town && (z > 0.9 || l.r >= 24)) put(l.name, ...l.at, z > 1.8 ? 15 : 13, '#2a1f16', 'rgba(246,236,214,.92)', -12);
+    if (z > 1.3) for (const s of STREETS) if (s.name) put(s.name, (s.from[0] + s.to[0]) / 2, (s.from[1] + s.to[1]) / 2, 12, '#5a4426', 'rgba(246,236,214,.9)', 0, 'italic');
   }
 
   function open() {
@@ -219,12 +219,12 @@ const Radar = (() => {
     arrow(g, ...on(p.x, p.z), 12, Math.PI - player.model.root.rotation.y);
     // a measure of distance, and north
     const unit = [25, 50, 100, 200, 500, 1000, 2000].find(u => u * view.ppu > 70) || 2000;
-    g.fillStyle = 'rgba(20,12,6,.75)'; g.fillRect(12, h - 34, unit * view.ppu + 16, 26);
-    g.strokeStyle = '#f6ead2'; g.lineWidth = 2; g.beginPath(); g.moveTo(20, h - 17); g.lineTo(20 + unit * view.ppu, h - 17); g.stroke();
-    g.fillStyle = '#f6ead2'; g.font = '12px Palatino, Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = 'rgba(42,31,22,.85)'; g.fillRect(12, h - 34, unit * view.ppu + 16, 26);
+    g.strokeStyle = '#f6e9cd'; g.lineWidth = 2; g.beginPath(); g.moveTo(20, h - 17); g.lineTo(20 + unit * view.ppu, h - 17); g.stroke();
+    g.fillStyle = '#f6e9cd'; g.font = '13px "EB Garamond", Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(unit + ' paces', 20 + unit * view.ppu / 2, h - 27);
-    dot(g, w - 30, 30, 15, '#1b1b1b');
-    g.fillStyle = '#fff'; g.font = 'bold 16px Georgia'; g.fillText('N', w - 30, 31);
+    dot(g, w - 30, 30, 15, '#2a1f16');
+    g.fillStyle = '#f8eed6'; g.font = '600 16px Georgia'; g.fillText('N', w - 30, 31);
   }
 
   function zoomBy(factor, sx, sy) {   // keeping the place under the pointer where it is
@@ -357,6 +357,7 @@ const Radar = (() => {
     if (!mapOpen) { drag = null; fingers.clear(); }
     wasOpen = !!mapOpen;
     full.style.display = mapOpen ? 'block' : 'none';
+    document.body.classList.toggle('mapping', !!mapOpen);
     side.style.display = mapOpen ? 'block' : 'none';
     $('mapBar').style.display = mapOpen ? 'flex' : 'none';
     $('msg').style.visibility = mapOpen ? 'hidden' : 'visible';

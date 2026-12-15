@@ -1,29 +1,11 @@
 /* The button bar: a raised button for everything that otherwise needs a key. Each one presses that key,
    so a button and its key always do the same thing. */
 const Buttons = (() => {
-  const ICONS = {
-    map: 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14',
-    pack: 'M6 8h12a2 2 0 012 2v10H4V10a2 2 0 012-2zM9 8V5h6v3M4 13h16',
-    story: 'M12 6c-2-2-6-2-9-1v14c3-1 7-1 9 1 2-2 6-2 9-1V5c-3-1-7-1-9 1zM12 6v14',
-    horse: 'M8 4v8a4 4 0 008 0V4M5 4h5M14 4h5M9 8h1M14 8h1M10 13h1M13 13h1',
-    heal: 'M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z',
-    drink: 'M10 3h4M11 3v5l-5 8a3 3 0 003 5h6a3 3 0 003-5l-5-8V3M8 15h8',
-    mark: 'M12 21s7-6 7-12a7 7 0 00-14 0c0 6 7 12 7 12zM12 7v4M10 9h4',
-    walk: 'M13 4a1.5 1.5 0 100 .1M12 8l-3 4 3 3v6M12 8l3 4 3 1M10 15l-3 6',
-    mask: 'M5 4h14v8c0 5-4 8-7 9-3-1-7-4-7-9zM8 10h3M13 10h3',
-    furnish: 'M6 3v18M6 12h12v9M6 15h12',
-    friends: 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 20c0-4 3-6 6-6s6 2 6 6M17 11a2.5 2.5 0 100-5M17 14c3 0 4 3 4 6',
-    greet: 'M4 5h16v11H11l-5 4v-4H4z',
-    duel: 'M5 4l12 12M19 4L7 16M14 19l5-5M10 19l-5-5M19 19l-2-2M5 19l2-2',
-    guide: 'M9 9a3 3 0 115 2c-2 1-2 2-2 4M12 19v.1',
-    menu: 'M4 7h16M4 12h16M4 17h16',
-    lock: 'M12 3a6 6 0 016 6v6a6 6 0 01-12 0V9a6 6 0 016-6zM12 3v7M6 10h12',
-    slash: 'M19 4l-10 10M19 4v4M19 4h-4M6 13l5 5M5 19l3-3',
-    block: 'M4 5l8-2 8 2v7c0 5-4 8-8 9-4-1-8-4-8-9z',
-    dodge: 'M4 7h9M4 12h6M4 17h9M13 6l6 6-6 6',
-    jump: 'M12 15V4M7 9l5-5 5 5M5 20h14',
-    weapon: 'M7 3c9 3 9 15 0 18M7 3v18M3 12h18M17 9l4 3-4 3',
-    next: 'M12 4a8 8 0 108 8M12 4v3M12 12h.1M17 3l4 4-4 1',
+  // each action shows a small 3D render from icons/ (the file is named after the object it shows)
+  const ICON = {
+    slash: 'sword', block: 'shield', dodge: 'boots', next: 'ui-next', heal: 'bread', drink: 'drink', pack: 'sack', story: 'book',
+    mark: 'pin', walk: 'ui-walk', mask: 'mask', furnish: 'chair', duel: 'ui-duel', greet: 'ui-greet',
+    friends: 'ui-friends', guide: 'ui-guide', menu: 'ui-menu',
   };
   const key = (type, code) => dispatchEvent(new KeyboardEvent(type, { code }));
   const tap = code => { key('keydown', code); key('keyup', code); };
@@ -63,20 +45,20 @@ const Buttons = (() => {
     const body = $('talkBody'), grid = document.createElement('div'); grid.className = 'menuGrid';
     const add = (icon, label, sub, act) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'menuItem';
-      b.innerHTML = `<span class="mi"></span><span class="mt"><b></b><span></span></span>`;
-      b.querySelector('.mi').textContent = icon; b.querySelector('b').textContent = label; b.querySelector('.mt span').textContent = sub;
+      b.innerHTML = `<span class="mi"><img src="icons/${icon}.png" alt="" draggable="false"></span><span class="mt"><b></b><span></span></span>`;
+      b.querySelector('b').textContent = label; b.querySelector('.mt span').textContent = sub;
       b.onclick = () => { Quests.close(); act(); };
       grid.append(b);
     };
-    add('H', 'How to play', 'Main keys, all on one page', () => Tutorial.howto());
-    add('L', 'Lessons', 'Trade, wardrobe, unlocks, combat, travel', () => Tutorial.lessons());
-    add('W', 'Wardrobe and cosmetics', 'Preview, compare, outfits  (B)', () => Cosmetics.open('collection'));
-    add('J', 'Jobs board', 'Escort, cargo, race, desert delivery  (J)', () => Jobs.open());
-    add('F', 'Festival', 'Games, prizes and the weekly town', () => Festival.open());
-    add('$', 'Wealth and weekly boards', 'Richest, fastest route, most goods sold', () => Social.openBoard());
-    add('C', 'Shared camp', 'Mark a camp here and store goods in the chest', () => Social.markCamp());
-    add('O', 'Friends and party', 'Invite, join with a code, see who is online  (O)', () => Net.toggle(true));
-    add('?', 'Field guide', 'Everything in the world, searchable  (/)', () => Guide.open());
+    add('book', 'How to play', 'Main keys, all on one page', () => Tutorial.howto());
+    add('scroll', 'Lessons', 'Trade, wardrobe, unlocks, combat, travel', () => Tutorial.lessons());
+    add('clothes', 'Wardrobe and cosmetics', 'Preview, compare, outfits  (B)', () => Cosmetics.open('collection'));
+    add('ui-jobs', 'Jobs board', 'Escort, cargo, race, desert delivery  (J)', () => Jobs.open());
+    add('ui-festival', 'Festival', 'Games, prizes and the weekly town', () => Festival.open());
+    add('coin', 'Wealth and weekly boards', 'Richest, fastest route, most goods sold', () => Social.openBoard());
+    add('camp', 'Shared camp', 'Mark a camp here and store goods in the chest', () => Social.markCamp());
+    add('ui-friends', 'Friends and party', 'Invite, join with a code, see who is online  (O)', () => Net.toggle(true));
+    add('ui-guide', 'Field guide', 'Everything in the world, searchable  (/)', () => Guide.open());
     body.append(grid);
     const row = document.createElement('div'); row.className = 'menuRow';
     const sBtn = document.createElement('button'); sBtn.type = 'button'; sBtn.textContent = `Sound: ${Sound.state.prefs.sound ? 'on' : 'off'}`;
@@ -100,7 +82,7 @@ const Buttons = (() => {
     b.type = 'button';
     b.dataset.act = name;
     b.title = hint ? `${text} (${hint})` : text;
-    b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name]}"/></svg><span>${text}</span><kbd>${hint}</kbd><em></em>`;
+    b.innerHTML = `<img class="ico" src="icons/${ICON[name]}.png" alt="" draggable="false"><span>${text}</span><kbd>${hint}</kbd><em></em>`;
     b.addEventListener('pointerdown', e => e.preventDefault());   // keeps the keyboard with the game
     if (act) b.onclick = () => { b.blur(); act(); };
     made[name] = b;
@@ -134,18 +116,13 @@ const Buttons = (() => {
 
   /* ---------- weapons in the right corner ---------- */
   const armsHud = $('armsHud'), wSlots = {};
-  const WICON = {
-    sword: 'M19 4 9 14M19 4v4M19 4h-4M6 13l5 5M5 19l3-3',
-    bow: 'M9 3c7 5 7 13 0 18M9 3v18M6 12h13M16 12l3-2v4z',
-    lance: 'M4 20 20 4M16 4h4v4M9 13l2 2M12 10l2 2',
-  };
   const WNAME = { sword: 'Sword', bow: 'Bow', lance: 'Lance' };
   if (armsHud) {
     armsHud.innerHTML = '<h3><span>Weapons</span><span>Z switches</span></h3>';
     for (const k of ['sword', 'bow', 'lance']) {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'slot'; b.dataset.weapon = k; b.hidden = true;
-      b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${WICON[k]}"/></svg><span class="words"><b></b><span></span></span><em></em>`;
+      b.innerHTML = `<img class="wico" src="icons/${k}.png" alt="" draggable="false"><span class="words"><b></b><span></span></span><em></em>`;
       b.addEventListener('pointerdown', e => e.preventDefault());
       b.onclick = () => { b.blur(); Arms.pick(k); armsUpdate(); };
       armsHud.append(b);

@@ -670,3 +670,18 @@ Audio decoding was checked directly; speakers were not listened to.
 **Checked:** Local HD build in a copy of the Caravan Games app (`?hd`), no console errors; renderer about 1 GB. Terrain test: 0 of 46 river samples above water, bed 1.4 m deep, fords 0.3 m deep. Screenshots: menu, character creator, welcome, game start with the mini map, the map with the river and a road-following route to Kerak, River Jordan and the Kerak ford from both banks, the Kerak highway, Kerak hill, Mount Nebo. Solids 21,034, road pieces 7,787, river solids 277.
 
 **Note for Lincoln:** the real Caravan Games window on your desktop was not viewed here; open the app again and choose Play to see the changes.
+
+## Pass 71 — Complete UI redo: hand-drawn manuscript look
+
+**Reported:** "completely redo the UI. it looks to AI-y." Answers given: hand-drawn manuscript style; every screen; HUD stays in the same places; bundle free fonts; icons as "3d renders that would match the game".
+
+**Changed:**
+- Style sheet: the old inline style block in `index.html` (brown/gold, then navy/gold "new look" with rounded cards, gradients, glows and soft shadows) is gone. A new `ui.css` holds one theme: parchment sheets with paper grain, dark ink rules, rubric-red headings and dividers, flat colours, no gradients, no rounded cards, no glow. All text is dark ink on parchment; small text is larger where gold-on-brown was hard to read.
+- Fonts: EB Garamond (body) and IM Fell English + IM Fell English SC (titles) are bundled in `fonts/` with their OFL licence files. Credits added to `CREDITS.md`.
+- Icons: 93 3D icons rendered with Three.js in the game's low-poly style (78 item/place kinds, 17 action, weapon and menu icons, 6 wardrobe category icons) are in `icons/`. `images.js` now returns these PNGs; the action bar, weapons panel, Esc menu, jobs board, lessons and wardrobe use them. Old SVG outline icons and canvas-drawn tiles are gone.
+- Screens themed: loading, main menu, account, controls, character creator, welcome, first-steps card, Esc menu, jobs board, lessons, how to play, guide, pack, shop, market, talk, festival, boards, camp, friends, chat, wardrobe, map controls, event banner, toasts, GPS bar, prompt and place labels. The HUD stays in its old places (health and purse top left, goal below, radar bottom left, menu top right, weapons top right, duel bar bottom centre, map side panel left).
+- Map: canvas colours moved to faded parchment-map tones, labels in IM Fell English, route and pins in rubric red. The event banner, GPS bar, HUD and chat are hidden while the big map is open. The board, camp, festival and jobs windows no longer inject dark styles.
+
+**Checked:** Node syntax check on all JS. Electron probe on a copy of the Caravan Games app at 1440×900 and 900×640: no console errors; no broken icons (20 UI images checked loaded at 256 px, all 93 files in `icons/`); fonts loaded for IM Fell English, IM Fell English SC and EB Garamond, body and title fonts resolve to them; screenshots viewed for loading, main menu, creator, welcome, HUD, Esc menu, jobs, lessons, how to play, guide, wardrobe, boards, festival, camp, market, pack, talk, friends, duel action bar, weapons panel, tutorial card, big map (Jerusalem, Jordan valley, whole kingdom) and chat; goal panel computed style shows the rubric left rule (5 px, rgb(142,42,27)) and parchment background.
+
+**Note for Lincoln:** the real Caravan Games window on your desktop was not viewed here; open the app again (or reload the page) to see the new look.
