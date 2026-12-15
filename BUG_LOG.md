@@ -210,6 +210,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 19 next (map, guide and menus).
 
+## Pass 19 — Map, guide, how-to, journal and menu
+
+**Played:** Opened the great map with M and clicked it to set a waypoint, closed it, marked the current spot with C, opened the field guide with /, searched for “festival”, opened How to play and the story journal with Y, and opened the main menu with Escape.
+
+**Checked:** Map click adds a waypoint, C adds “your mark”, the guide has 13 tabs and the search finds the festival entry, Escape closes the guide and journal without opening the menu, How to play lists its four groups, journal shows “The Bell and the Wall”, and the menu lists all nine entries including Field guide.
+
+**Open:** Pass 20 next (wardrobe collection, buying, compare and outfits).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
