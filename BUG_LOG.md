@@ -255,6 +255,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 24 next (festival camel race and sword contest win).
 
+## Pass 24 — Festival camel race and sword contest win
+
+**Played:** Started the camel race at the Baghdad herald: the festival camel was saddled, W started the clock, then rode through all five gates and back to the start. Then played the sword contest to the end: three fighters, each beaten with real clicks, healing 35 HP between rounds.
+
+**Checked:** Race counts five gates in order, starts timing on movement and wins with +90 silver, the Camel Race Champion title and festival camel paint; the race ends only at the start. Sword contest runs all three rounds, the final win pays +90, gives the Festival Champion title and unlocks the festival clothes; game state clears and duel mode ends.
+
+**Open:** Pass 25 next (caravan guard event to the end, story).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
