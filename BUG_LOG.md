@@ -182,6 +182,16 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 16 next (jobs: escort, cargo, desert delivery, drop, timer fail).
 
+## Pass 16 — Escort, cargo and desert delivery
+
+**Played:** Finished the starter parcel, then took three Safe jobs from the board with real clicks: escorted a merchant to Lydda, ran cargo to Hebron and made a desert delivery to Petra. Walked each one into its destination and read the pay.
+
+**Checked:** Starter parcel pays 36; escort pays 79 with a merchant and camel follower; cargo pays 84 with the loaded camel; desert delivery pays 193 and pays on reaching Petra, 1.9 km away; the job clears and the silver lands in the purse each time.
+
+**Note:** The test fast-travels to the destination; real road walking with the follower is already covered by the Race and starter passes. The board buttons sit inside a scrolling window, so the test scrolls before clicking.
+
+**Open:** Pass 17 next (job timer fail and Bold ambush).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
