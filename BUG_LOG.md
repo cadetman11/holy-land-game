@@ -382,6 +382,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 39 next (friendly duel in two windows).
 
+## Pass 39 — Friendly duel in two windows
+
+**Played:** Host and guest stood two metres apart. Guest pressed G to challenge, host pressed G to accept. Guest moved next to the host and swung with a real mouse click; then pressed G to end the duel.
+
+**Checked:** Both windows show the G challenge prompt; guest's G sends “You challenge Caravan Guard” and host gets “G: accept the duel with Caravan Guard”; host's G starts the duel in both windows with the foe name and “Duel with Caravan Guard”; the guest's real click lands for 16 damage on the host (100 → 84); ending with G clears the duel in both windows and restores the host to 100 HP. A later G press from the host starts a new challenge, which is normal.
+
+**Open:** Pass 40 next (single-window status items: banner, paint, saddle, guards).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
