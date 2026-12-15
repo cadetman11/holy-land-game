@@ -628,6 +628,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 68 next (a fight errand: The oil road at Nablus).
 
+## Pass 68 — Fight errand: The oil road at Nablus
+
+**Played:** Talked to Umm Khalid the soapmaker in Nablus with F, accepted “The oil road” (110 silver) with a real click, rode to the road north of the two mountains, beat the three Oil Thieves with real clicks and returned to her.
+
+**Checked:** Prompt “F: talk to Umm Khalid the soapmaker”; offer text and “Accept (110 silver)” / “Not now”; accepting sets quest `soap`, stage 0 and says “The oil road”; the road ambush spawns Oil Thief (60 HP), Second Thief (60 HP) and Thief Captain (90 HP) tagged as quest foes; all three fall to real clicks and the last kill advances to stage 1 (“Return to Umm Khalid at Nablus”); her return page says “The oil will come… it is yours.” and Farewell adds 110 silver (90 → 200), marks `soap` done and says “The oil road: done  +110 silver”. No console errors. (The probe meant to drop the starter job first missed the Drop button scope, so the job stayed active; the HUD goal therefore showed the job as noted in Pass 67.)
+
+**Open:** Pass 69 next (two-window co-op check with the new job follower code).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
