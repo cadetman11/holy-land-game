@@ -79,7 +79,18 @@ Audio decoding was checked directly; speakers were not listened to.
 - Tutorial buy/sell steps showed the F key while the real buttons are Buy and Sell; hints now say Click and match the market wording.
 - Added a blank favicon to stop a 404 error on every load.
 
-**Open:** Pass 7 next (market tabs, trade hints, travel and combat).
+**Open:** Pass 7 next (mount, travel, jobs board, race gates).
+
+## Pass 7 — Mount, map, jobs board and a real race
+
+**Played:** Real keys and mouse: H to mount and dismount the camel, Shift+W to gallop, J for the jobs board, Drop this job, accept the Race to Ramla on Safe, M map open and close, X auto-walk through the race gates to the finish.
+
+**Fixed:**
+- Race jobs ended after 47 s near gate 1: the finish check used 26 m while a gate only counted inside 20 m, so passing 20–26 m from gate 1 paid the whole race. A race now ends only at the finish line after all three gates. Tested: 23 m from gate 1 does not finish; gates go 1, 2, 3, then the finish pays 93 silver.
+- X auto-walk went to the town centre and missed the race gates. The job waypoint now follows the next gate and then the finish, so X brings you gate by gate (press X again at each stop).
+- Job board payout and time after dropping the starter job are clear and enabled; verified all 4 cards and risk buttons.
+
+**Open:** Pass 8 next (combat, shops, wardrobe by hand).
 
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.

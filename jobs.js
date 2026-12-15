@@ -227,19 +227,24 @@ const Jobs = (() => {
     if (a.started) a.t += dt;
     if (a.started && a.t > a.limit + 0.5) return fail('out of time');
     // race checkpoints
-    let target = { x: a.dest.x, z: a.dest.z, r: a.dest.r || 30 }, label = a.dest.name;
+    let target = { x: a.dest.x, z: a.dest.z, r: a.dest.r || 30 }, label = a.dest.name, gateTarget = false;
     if (a.type === 'race') {
       while (a.stage < a.checkpoints.length) {
         const c = a.checkpoints[a.stage], dc = Math.hypot(p.x - c.x, p.z - c.z);
         if (dc < c.r) { a.stage++; Sound.accept(); floatText?.(`Gate ${a.stage} of ${a.checkpoints.length}`, '#ffe2a0'); Quests.save(); }
         else break;
       }
-      if (a.stage < a.checkpoints.length) { target = a.checkpoints[a.stage]; label = `gate ${a.stage + 1} of ${a.checkpoints.length}`; }
+      if (a.stage < a.checkpoints.length) { target = a.checkpoints[a.stage]; label = `gate ${a.stage + 1} of ${a.checkpoints.length}`; gateTarget = true; }
       else { target = a.dest; label = `finish at ${a.dest.name}`; }
+      // keep the job waypoint on the next gate, so X walks gate by gate
+      if (a.gpsStage !== a.stage) {
+        a.gpsStage = a.stage;
+        waypointAdd(target, gateTarget ? `Race gate ${a.stage + 1}` : `Finish: ${a.dest.name}`);
+      }
     }
     const dTarget = Math.hypot(p.x - target.x, p.z - target.z);
-    // the first parcel ends right at the market scales, so auto-walk leaves you at the F prompt
-    if (dTarget < (a.starter ? 4.2 : (target.r || 30) + 6)) { complete(); return; }
+    // a race only ends at the finish line after every gate is passed; the first parcel ends at the scales
+    if (!gateTarget && dTarget < (a.starter ? 4.2 : (target.r || 30) + 6)) { complete(); return; }
     // ambushes along the road
     const prog = movedNow;
     const total = Math.hypot(a.dest.x - a.sx, a.dest.z - a.sz) || 1;
