@@ -592,6 +592,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 64 next (field guide, how-to, lessons and journal).
 
+## Pass 64 — Egypt: Giza race, Great Pyramid, sand dig, Nilometer and snake charmer
+
+**Played:** Mounted the starter camel with H, teleported to the Giza start and pressed F to race the six red gates on camelback. Climbed the Great Pyramid with F, tried to walk off the top with W, climbed down with F, tried the race on foot, dug in the sand twice, read the Nilometer, and tossed the snake charmer a coin.
+
+**Checked:** The Giza prompt reads “F: race round the pyramids” on a mount and “F: the race (mount first)” on foot (F then says “Come back on a horse or a camel”); starting the race says “Ride through each gate of red flags. Go!”; gates 1–5 each show “Gate N of 6 · T s”; gate 6 ends the race with “The race at Giza — Your time: 3.3 seconds. Your first ride round the pyramids. The village pays you 60 silver…”; silver rises 90 → 150, `raceBest` is 3.3 and `raceDay` is saved. The pyramid F prompt climbs to the capstone at y 31.3 (camera y 36.7) with “The top of the Great Pyramid” and “F: climb down”; W moves only to the 1.2 m ledge edge and the player stays up; F climbs down to [-4244, 2700] and the climb prompt returns (screenshot shows the full view over Cairo and the river). Digging says “Sand, and more sand” or pays coins, saves the day, and a second dig says “You have turned this sand over enough for one day”; the Nilometer opens its dated flood reading; the snake charmer takes 1 silver (150 → 149), says “The basket stirs” and the cobra rises (visible); no console errors.
+
+**Open:** Pass 65 next (hidden tomb under the Great Pyramid).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
