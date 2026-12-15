@@ -374,6 +374,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 38 next (house visiting and friendly duel in two windows).
 
+## Pass 38 — House visit in two windows
+
+**Played:** Host and guest joined. Host took test silver, walked to the Cottage off David Street, pressed F, bought it for 200 with real clicks, went inside, and bought a Low table with P while the guest was visiting.
+
+**Checked:** The buy menu takes 200 silver (390 → 190) and reopens with “Go inside”, “Stable your riding camel” and “Sell for 140”; the host enters room `david`; the guest gets the “is at home. Visit?” prompt and enters with Enter; the host's new Low table (40 silver) appears in the shared house data; the guest stays in the room when the host furnishes it; when the host leaves, the guest is moved out of the house too.
+
+**Open:** Pass 39 next (friendly duel in two windows).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
