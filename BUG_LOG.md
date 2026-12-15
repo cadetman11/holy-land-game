@@ -610,6 +610,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 66 next (fishing from the Egypt piers and swimming).
 
+## Pass 66 — Fishing and swimming
+
+**Played:** Stood on the first Egypt pier and cast with F, let the game run to a bite, pressed F to strike, pulled the line early once, and let another bite run out. Then found deep water near the last pier, swam with Shift + W, came back to the pier and jumped with Space.
+
+**Checked:** The pier prompt reads “F: cast a line” and changes to “F: pull in the line” after casting; a bite says “A bite! Press F” and the prompt becomes “F: strike!”; F then says “A fine fish!  (1 carried)”, puts one perch in the pack (0 → 1) and returns the prompt to “F: cast a line”; pulling at once says “You draw in an empty line” and keeps the fish; letting the bite pass says “It got away” and leaves “F: pull in the line”. In deep water the player treads with head and shoulders above the surface (y −16.47, sea −15.05; screenshot shows the swimmer and the ship at anchor); holding Shift + W swims 6.5–7 m with the crawl stroke (screenshot shows the body flat on the water); stepping back on the pier restores the sword and shield and standing on the ground; Space jumps to rise 0.87 and lands back at 0. No game console errors.
+
+**Open:** Pass 67 next (side errand from a far-town giver, start to finish).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
