@@ -226,6 +226,17 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 21 next (sound, rays, camera and settings).
 
+## Pass 21 — Sound, ray tracing and camera settings
+
+**Played:** Opened the menu and clicked Sound off and on, clicked Ray tracing, and dragged the camera speed slider to 1.6.
+
+**Fixed:**
+- The menu showed a Ray tracing button that did nothing in the browser build, where ray tracing is not available. The button is now hidden unless ray tracing is available; the HD build keeps it.
+
+**Checked:** Sound toggles to “Sound: off”, saves to `holy-land-audio`, and turns back on; camera speed saves 1.6 and applies; the dead Ray tracing button is gone from the browser menu.
+
+**Open:** Pass 22 next (market buy and sell).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.

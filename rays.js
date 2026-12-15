@@ -154,5 +154,5 @@ const Rays = (() => {
   }
   const button = document.getElementById('raysToggle');
   if (button) { button.textContent = label(); button.onclick = toggle; button.hidden = !gl2; }
-  return { render, toggle, label, get on() { return on; }, get size() { return [width, height_, detail]; } };
+  return { render, toggle, label, get available() { return !!gl2 && !gave; }, get on() { return on; }, get size() { return [width, height_, detail]; } };
 })();

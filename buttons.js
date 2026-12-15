@@ -81,8 +81,10 @@ const Buttons = (() => {
     const row = document.createElement('div'); row.className = 'menuRow';
     const sBtn = document.createElement('button'); sBtn.type = 'button'; sBtn.textContent = `Sound: ${Sound.state.prefs.sound ? 'on' : 'off'}`;
     sBtn.onclick = () => { Sound.toggle(); menu(); }; row.append(sBtn);
-    const rBtn = document.createElement('button'); rBtn.type = 'button'; rBtn.textContent = Rays.label();
-    rBtn.onclick = () => { Rays.toggle(); menu(); }; row.append(rBtn);
+    if (Rays.available) {
+      const rBtn = document.createElement('button'); rBtn.type = 'button'; rBtn.textContent = Rays.label();
+      rBtn.onclick = () => { Rays.toggle(); menu(); }; row.append(rBtn);
+    }
     body.append(row);
     const label = document.createElement('label'), slider = $('camSpeed').cloneNode();
     label.className = 'camera'; label.style.display = 'block';
