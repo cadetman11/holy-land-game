@@ -454,6 +454,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 48 next (story chapter 7 extras: witnesses, refugees, hold and race).
 
+## Pass 48 — Story chapter 7 extras: witnesses, hold and race
+
+**Played:** From “Balian wants proof”, talked to Balian, questioned the three witnesses, escorted them to the city, held the steps of the Holy Sepulchre for 85 seconds against pairs of Sergeants, ran the five-point race to the coast road, and answered al-Adil.
+
+**Checked:** The three witness questions work and count 1 of 3 to 3 of 3; the refugee escort walks into the city; the hold shows the countdown (85 → 0 seconds), spawns Sergeants in pairs, shows “(finish them)” at zero and advances only after they fall; the race counts gates 1 of 5 to 5 of 5 with “75 seconds” on the clock; al-Adil's two choices work, “I carry letters, not secrets” sets `kept_faith`, adds 2 peace, gives his reply, pays +100 silver (90 → 190) and opens The Gates.
+
+**Open:** Pass 49 next (story chapter 8: The Gates, terms branch and ending).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
