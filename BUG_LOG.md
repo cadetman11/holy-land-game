@@ -115,6 +115,17 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 10 next (boats, weapons, food, festival herald).
 
+## Pass 10 — Boat, bow and food
+
+**Played:** Real keys and mouse: boarded the skiff at Jaffa, sailed with W, went ashore with F; bought the Horn bow from Karim, switched with Z, held the mouse to draw and loosed an arrow; bought bread from Maryam and ate it with R.
+
+**Fixed:**
+- Boarding a boat removed the current job waypoint and said “You have reached Job: Jerusalem market” from 1.8 km away. The sailing arrival check treated a two-point route as if its start was the destination. It now needs a real route end, so the waypoint stays and the sailing instructions show.
+
+**Checked:** Boat board, sail, ashore; bow shows 30 arrows, draw reaches full, release spends one arrow and puts one in flight; bread heals 25 HP and is used up.
+
+**Open:** Pass 11 next (festival herald and games by hand).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.

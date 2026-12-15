@@ -179,7 +179,8 @@ const GPS = (() => {
     // a spot you have just marked is not somewhere to go until you have walked away from it
     for (const w of list) if (w.fresh && Math.hypot(p.x - w.x, p.z - w.z) > ARRIVE + 3) { delete w.fresh; Quests.save(); }
     let next = list.findIndex(w => !w.fresh);
-    const shipEnd = Boats.aboard && made && path.length > 1 && path[path.length - 2];
+    // a two-point route has no "end" to sail to; without this, boarding anywhere would count as arrival
+    const shipEnd = Boats.aboard && made && path.length > 2 && path[path.length - 2];
     if (next >= 0 && !Homes.inside && (Math.hypot(p.x - list[next].x, p.z - list[next].z) < (Boats.aboard ? 16 : ARRIVE) ||
         (shipEnd && made === list[next].x + ',' + list[next].z + ',1' && Math.hypot(p.x - shipEnd[0], p.z - shipEnd[1]) < 18))) {
       const [at] = list.splice(next, 1);
