@@ -576,6 +576,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 62 next (camel vs horse on sand and hills, and stabling or swapping mounts).
 
+## Pass 62 — Muslim road, chapter 1: The Caravan Road
+
+**Played:** Made a Muslim character through the real creator (faith chip, name Sami, Enter) and skipped the welcome. Walked to the story marker at David's Gate, pressed F, read the chapter card, talked to Salim at the gate, found the four bales on the western road, fought the two waves of robbers, talked to Salim at the caravanserai, walked the caravan into the city through both ambushes, and settled up with Salim, choosing “Bind his wound and let him go”.
+
+**Checked:** The creator sets faith muslim, origin Jerusalem and the starter camel; the marker prompt reads “F: begin the story, The Caravan and the Shield”; the card shows “The Caravan Road — Spring 1177”, “Chapter 1 of 8” and the intro; closing it leaves Salim at the gate and F opens his three pages ending in Farewell; the four bales advance the goal from “Recover the lost bales (0 of 4)” to “Deal with the robbers watching the road”; the fight brings two waves of two Outlaws (4 kills) and moves on to “Meet Salim at the caravanserai”; his two pages start the escort; the caravan sets off when the player is close and says “Stay close to them”; the first ambush brings three Outlaws and the second one Raider; both are beaten with real clicks; reaching David Street advances to “Settle up with Salim”; his three-line step ends with the choice, “Bind his wound and let him go” sets `spared_boy` and peace 2 and replies with the boy limping away; the chapter card says “Chapter 1 done  +40 silver” with the recap and “Chapter 2 of 8”; Continue opens chapter 2 “The Friday Crowd — Spring 1178” with Shaykh Idris at al-Aqsa; story state is c 1, s 0, peace 2; silver 166 (90 + 40 story + 36 starter parcel finished in the city); no console errors.
+
+**Open:** Pass 63 next (Jewish road, chapter 1: The Lost Letter).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
