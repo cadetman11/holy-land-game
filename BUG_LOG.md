@@ -390,6 +390,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 40 next (single-window status items: banner, paint, saddle, guards).
 
+## Pass 40 — Status items: hired guard, banner, paint, saddle
+
+**Played:** With test silver in one window, opened the wardrobe with B, bought and equipped Caravan guard (160), Royal purple banner (200), Saffron caravan paint (60) and Crimson saddle cloth (50), walked 12 m, then reloaded and entered the world again.
+
+**Checked:** Each buy takes the right silver (700 → 630 → 430 → 370 → 320) and marks the item owned or “Worn now”; the hired guard appears beside the player and follows 10 m behind after a 12 m walk; the look now carries the royal banner colours, saffron paint and crimson saddle; after a reload the owned items, equips, silver and hired guard all come back.
+
+**Open:** Pass 41 next (story chapter 2: The Leper King).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
