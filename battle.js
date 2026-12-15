@@ -47,11 +47,18 @@ const Battle = (() => {
     get def() { return FOES[this.index]; },
     reset() {
       clear('hunt');
-      this.index = 0; this.done = false;
-      this.spawn(0);
+      const saved = typeof Quests !== 'undefined' && Quests.store && Quests.store.hunt;
+      this.index = saved && Number.isInteger(saved.index) ? clamp(saved.index, 0, FOES.length - 1) : 0;
+      this.done = !!(saved && saved.done);
+      if (!this.done) this.spawn(this.index);
+    },
+    save() {
+      if (typeof Quests === 'undefined' || !Quests.save) return;
+      Quests.store.hunt = { index: this.index, done: this.done };
+      Quests.save();
     },
     spawn(i) {
-      this.index = i;
+      this.index = i; this.save();
       spawn(FOES[i], { tag: 'hunt', scale: 1 + i * 0.05,
         onDie: f => {
           const loot = [20, 35, 60][i];
@@ -59,9 +66,12 @@ const Battle = (() => {
           Net.reward(loot);
           if (i === FOES.length - 1) {
             this.done = true;
+            this.save();
             f.next = 4;
             return end('The city is safe', 'Your caravan can trade in Jerusalem in peace. There are still people who could use your help, and the S on your map marks where a longer story begins.', 'Keep exploring');
           }
+          this.index = i + 1;
+          this.save();
           say(`${f.data.name} is defeated  +${loot} silver`, 2.4);
         },
         onDown: () => {

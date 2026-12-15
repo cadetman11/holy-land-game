@@ -504,6 +504,16 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 54 next (the three city bounty fights and the city-safe reward).
 
+## Pass 54 — City bounty chain and saving it
+
+**Played:** Fought all three city swordsmen in order with real clicks after lowering each to 1 HP: Road Bandit, Desert Raider and the Knight of the Black Tower. Reloaded after the first kill and again after the city-safe panel.
+
+**Checked:** Rewards pay +20, +35 and +60 (90 → 110 → 145 → 205); the next swordsman waits at the right place and the messages name them; the last kill shows the “The city is safe” panel with “Keep exploring”, which returns to play; after a reload the completed state stays true with no bounty foe back.
+
+**Fixed:** `battle.js`: the city bounty chain was never saved, so every reload or death reset it to the Road Bandit, and finishing it was forgotten. The hunt now saves its target index as soon as a foe falls and saves the done state on the last kill. Loading and restarting after death both resume from the saved target.
+
+**Open:** Pass 55 next (bow shot and arrow hit).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
