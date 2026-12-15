@@ -438,6 +438,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 46 next (story chapter 6: The Night Road to Bethlehem).
 
+## Pass 46 — Story chapter 6: The Night Road to Bethlehem
+
+**Played:** Set a test character to chapter 6 and played all six steps: Agathe's talk at Zion Gate, the pilgrim escort to Bethlehem with its ambushes, Agathe at Bethlehem, the search back along the road, the fight to get the child back, and the good news at Bethlehem.
+
+**Checked:** The pilgrim escort walks the full road to Bethlehem and shows “(ambush!)” when the ambushers hold it; the road trigger starts the search and the fight runs two waves (two Outlaws, two Raiders); the last talk completes the chapter, pays +60 silver (90 → 150) and opens The Letters.
+
+**Open:** Pass 47 next (story chapter 7: The Letters, first half).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
