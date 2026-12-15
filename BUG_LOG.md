@@ -414,6 +414,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 43 next (story chapter 3 extras: ask, fight, jars, race, cart escort).
 
+## Pass 43 — Story chapter 3 extras: ask, race, escort and choice
+
+**Played:** Started at “Miriam has a new worry” and played the extra shared steps: questioned the three sick households with F, fought the water sellers, drew four jar samples at the cistern, ran the seven-point race to the desert monastery, talked with the abbot, escorted the water cart back to Jerusalem, and answered Miriam's choice.
+
+**Checked:** The ask step shows “F: question …” for each neighbour, each page prints their line and the goal counts 1 of 3 to 3 of 3; the fight runs three waves (three Outlaws, two Outlaws, one Sergeant); each sample updates “(1 of 4)” to “(4 of 4)”; the race starts at the first marker with “Ride!” and 113 seconds, each marker updates the gate count from 1 of 7 to 7 of 7, and the last gate gives the abbot message; the abbot talk opens the cart escort; the escort marker walks the route back west into the city; Miriam's two choices work, “Stand beside Miriam” sets `fair_healer`, adds 2 peace, gives her reply, pays +50 silver (90 → 140) and opens The Baker's Yard.
+
+**Open:** Pass 44 next (story chapter 4: The Baker's Yard).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
