@@ -478,6 +478,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 51 next (The Gates `fight_on` branch: escort, ask, hold and ending).
 
+## Pass 51 — Story chapter 8: The Gates, `fight_on` branch ending
+
+**Played:** With the `fight_on` flag set, escorted the survivors to the coast road, questioned the three people still hiding, held David Street for 100 seconds against Sergeants, and talked to Salim at the end of the road.
+
+**Checked:** The refugee escort shows “(ambush!)” and clears its ambushes; the three questions (Agathe, Old Ezra, Nasir) count 1 of 3 to 3 of 3; the hold shows 100 seconds counting down, spawns three Sergeants about every 22 seconds, and ends after the last of them falls; Salim's two pages lead to the ending “The Burning Walls”, pay +250 silver and turn the story off. With high peace the ending shows the “pulled you out of the rubble” line.
+
+**Open:** Pass 52 next (make the chapter 8 branch reachable with a real choice).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
