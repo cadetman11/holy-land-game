@@ -313,6 +313,7 @@ const Homes = (() => {
       home.stable.splice(home.stable.indexOf(k), 1); Quests.give(k); Gear.wear('mount', k);
       Shop.horse.root.position.set(h.step[0] + h.nz * 2, 0, h.step[1] - h.nx * 2);
       say(`${GOODS[k].name} saddled`, 1.6);
+      doorstep(h);
     }]);
     const worth = Math.round(home.paid * 0.7);
     buttons.push([`Sell for ${worth}`, () => menu('Sell this house?', `You will get ${worth} silver. Your furnishings, arms and horses come back to you.`,

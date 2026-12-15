@@ -171,6 +171,17 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 15 next (festival death, jobs, stables and chest).
 
+## Pass 15 — Stables, chest, sleep and festival death
+
+**Played:** Bought the golden-maned stallion from Shimon for 520, mounted with H, stabled it at the cottage, rode it back out; bought a horn bow from Karim, stored it in the house chest and took it back; slept in the bed; died in the festival sword contest and clicked Fight again.
+
+**Fixed:**
+- “Ride out the …” at the house closed the doorstep window, so you had to press F again before you could go inside or see the yard. The doorstep menu now reopens after the mount is saddled.
+
+**Checked:** Stallion buy, H mount, stable and ride out; cottage buy and Go inside; chest Store Horn bow and Take Horn bow; bed heals and sets the home; festival death clears the contest, shows the death screen and Fight again respawns with full HP.
+
+**Open:** Pass 16 next (jobs: escort, cargo, desert delivery, drop, timer fail).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
