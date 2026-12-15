@@ -245,6 +245,16 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 23 next (reload and Continue, Change character).
 
+## Pass 23 — Reload, Continue and Change character
+
+**Played:** Earned 30 silver, saved, reloaded and waited for the loading screen to finish. Clicked Enter the World, walked forward with W. Reloaded again, clicked Change, picked Muslim, typed Sami and entered the world.
+
+**Checked:** The start screen shows Enter the World and Change; Continue keeps 120 silver and the same start spot; W moves the player; Change opens the creator with the current look; the new name and faith save and the game starts with the 120 silver still there.
+
+**Note:** The first reload test read the page at 12 s, before the last scripts had loaded; waiting for the loading screen removes that false alarm.
+
+**Open:** Pass 24 next (festival camel race and sword contest win).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
