@@ -295,6 +295,17 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 29 next (wardrobe status, titles, rare goods).
 
+## Pass 29 — Show off tab and rare goods
+
+**Played:** Opened Show off with porcelain in the collection, Baltic amber and Arabian musk not owned, and two festival titles earned.
+
+**Fixed:**
+- Rare goods you did not own showed “Free” and looked unlocked, but had no button. Unowned rare goods now show as locked with “Win it at the festival auction”; owned ones still show Owned and In your collection.
+
+**Checked:** Guard and fine-house items show their silver price or requirement; Porcelain shows Owned and the collection note; Amber and Musk show the locked auction text; title data is saved on festival wins and shown on the boards and camp.
+
+**Open:** Pass 30 next (greetings, emotes and townsfolk talk).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.

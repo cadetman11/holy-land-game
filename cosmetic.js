@@ -164,9 +164,9 @@ const Cosmetics = (() => {
     if (req.title != null && !cos().titles[req.title]) return false;
     return true;
   };
-  const unlocked = it => match(it.req, it);
+  const unlocked = it => it.rare ? cos().rare.includes(it.rare) : match(it.req, it);
   function unlockText(it) {
-    if (it.rare) return it.gather;
+    if (it.rare) return 'Win it at the festival auction';
     const r = it.req;
     if (!r) return 'For sale';
     if (r.earn != null) return `Earn ${r.earn} coins`;
