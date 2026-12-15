@@ -192,6 +192,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 17 next (job timer fail and Bold ambush).
 
+## Pass 17 — Bold ambush and job timeout
+
+**Played:** Took a Bold cargo job to Hebron (pay 139, 287 s limit) and walked it far enough to trigger the ambush: one Road Bandit appeared 11.7 m ahead and duel mode started. Then let a later Safe cargo job run out of time.
+
+**Checked:** Bold pays more and has one ambush; the bandit spawns with 60 HP and engaged; when the clock runs out the job clears with “Job failed: out of time” and no pay. J does not open the board during a fight, so the test could not abandon the job mid-duel; abandon was already checked on the board in Pass 7.
+
+**Open:** Pass 18 next (weapons, armour, blocking and parry).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
