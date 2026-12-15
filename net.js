@@ -178,7 +178,7 @@ const Net = (() => {
       if (!known) hello(id);                                        // introduce yourself back
       return;
     }
-    if (role === 'guest' && id === hostId && fromLeader(msg)) return;
+    if (role === 'guest' && id === hostId && fromLeader(msg, id)) return;
     const o = others.get(id);
     if (!o) return;
     if (role === 'leader' && fromGuest(msg, o)) return;
@@ -241,7 +241,7 @@ const Net = (() => {
   }
 
   /* what only the leader may tell a companion */
-  function fromLeader(msg) {
+  function fromLeader(msg, id) {
     if (msg.t === 'gone') removePlayer(msg.who);
     else if (msg.t === 'foe') {
       if (Number.isInteger(msg.i) && foeDefs.size < 400) foeDefs.set(msg.i, { name: cleanName(msg.name), look: cleanLook(msg.look), scale: num(msg.scale, 0.9, 1.3, 1) });
@@ -264,7 +264,7 @@ const Net = (() => {
     } else if (msg.t === 'chat') {
       Social.receiveChat(cleanName(msg.name ?? (id === hostId ? hostName : 'Traveller')), text(msg.text, 120), msg.tab === 'local' ? 'local' : 'party');
     } else if (msg.t === 'stat') {
-      if (id === hostId || msg.name) { const nm = cleanName(msg.name ?? (id === hostId ? hostName : 'Traveller')); const oo = others.get(id); const rec = { name: nm, wealth: Math.round(num(msg.wealth, 0, 1e9)), race: msg.race == null ? null : num(msg.race, 0, 9999), raceRoute: text(msg.raceRoute, 40), sold: Math.round(num(msg.sold, 0, 1e6)), title: text(msg.title, 40), isMe: false }; if (oo) oo.stats = rec; else hostStats = rec; }
+      if (id === hostId || msg.name) { const nm = cleanName(msg.name ?? (id === hostId ? hostName : 'Traveller')); const oo = others.get(id); const rec = { name: nm, wealth: Math.round(num(msg.wealth, 0, 1e9)), race: msg.race == null ? null : num(msg.race, 0, 9999), raceRoute: text(msg.raceRoute, 40), sold: Math.round(num(msg.sold, 0, 1e6)), title: text(msg.title, 40), isMe: false }; if (id === hostId) hostStats = rec; if (oo) oo.stats = rec; }
     } else if (msg.t === 'camp') {
       Social.applyCampOp(msg);
     } else if (msg.t === 'job') {

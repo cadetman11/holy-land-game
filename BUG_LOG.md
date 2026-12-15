@@ -346,6 +346,18 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 35 next (friend join and party in a second browser).
 
+## Pass 35 — Friend join and party in two browsers
+
+**Played:** Two separate headless Chrome windows, each with its own save: the host opened Friends, the guest entered the host's friend code with the name GuestB and pressed “Join world”, then both talked in party chat, the host sent stats, and the guest left the party.
+
+**Checked:** Join by friend code works both ways; host becomes leader and guest becomes guest; the guest gets the host's errand in the party panel; party chat works from host to guest and guest to host; the guest can leave through “Leave the party”, and both return to solo; no console errors remain. Guest movement showing on the host was seen in the first two-window run.
+
+**Fixed:**
+- `net.js`: `fromLeader(msg)` used `id` without receiving it, so every chat or stat message from the host threw `ReferenceError: id is not defined` in the guest window. It now receives `id` from the caller.
+- `net.js`: host stats were stored on the host's player entry, which the guest's `Net.stats()` skipped, so the guest saw an empty stats list. Host stats are now also stored in `hostStats`.
+
+**Open:** Pass 36 next (co-op enemies, shared job and pay split in two windows).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
