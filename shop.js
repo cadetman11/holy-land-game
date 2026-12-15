@@ -339,7 +339,7 @@ const Shop = (() => {
       // walking up to a market with your mount left far behind: it comes to you by itself
       if (!coming && typeof Trade !== 'undefined' && Trade.spots && Math.hypot(p.x - at.x, p.z - at.z) > 30 && Trade.spots.some(s => Math.hypot(p.x - s.x, p.z - s.z) < 24)) {
         coming = true;
-        say(`You whistle for your ${horse.camel ? 'camel' : 'horse'}`, 1.4);
+        if (!(msgTimer > 0)) say(`You whistle for your ${horse.camel ? 'camel' : 'horse'}`, 1.4);   // keep a job or story message on screen
         Sound.whistle();
         setTimeout(() => { if (coming) horse.camel ? Sound.grunt(0.8) : Sound.neigh(0.6); }, 1300);
       }

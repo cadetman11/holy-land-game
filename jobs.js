@@ -53,7 +53,7 @@ const Jobs = (() => {
     return [
       mk('escort', escortT, 26 + eo.d * 0.05, `Escort a merchant to ${escortT.name}`, 'A merchant and a pack camel walk with you. Bandits may ambush the caravan on the road.', 'escort'),
       mk('cargo', cargoT, 24 + co.d * 0.055, `Cargo run to ${cargoT.name}`, 'A loaded camel follows you. Deliver the goods before the merchant\'s patience runs out.', 'cargo'),
-      mk('race', raceT, 20 + ro.d * 0.06, `Race to ${raceT.name}`, 'Ride through three gold gates to the finish. The clock starts when you move; a faster time pays more.', 'race'),
+      mk('race', raceT, 20 + ro.d * 0.06, `Race to ${raceT.name}`, 'Ride through three gold gates to the finish. The clock starts when you move; your best time is kept.', 'race'),
       mk('delivery', farT, 75 + Math.max(600, farD) * 0.055, `Desert delivery to ${farT.name}`, 'A long, hot road to a far city. Big pay, and raiders know the desert well.', 'delivery'),
     ];
   }
@@ -361,9 +361,10 @@ const Jobs = (() => {
       const times = {};
       let row = '';
       for (const [k, r] of Object.entries(RISK)) {
-        const pay = riskPay(job, k), lim = timeFor(job, k), amb = r.ambush;
+        const pay = riskPay(job, k), lim = timeFor(job, k), amb = job.type === 'race' ? 0 : r.ambush;
+        const ambText = amb ? amb + ' ambush' + (amb > 1 ? 'es' : '') : 'No ambush';
         times[k] = lim;
-        row += `<button type="button" class="risk ${k}" data-job="${job.id}" data-risk="${k}" ${a ? 'disabled' : ''} title="${amb ? amb + ' ambush' + (amb > 1 ? 'es' : '') : 'No ambushes'} · about ${Math.round(lim / 60)} min limit">${r.label} · ${pay} silver<small>${amb ? amb + ' ambush' + (amb > 1 ? 'es' : '') : 'No ambush'} · ${Math.round(lim / 60)} min</small></button>`;
+        row += `<button type="button" class="risk ${k}" data-job="${job.id}" data-risk="${k}" ${a ? 'disabled' : ''} title="${ambText} · about ${Math.round(lim / 60)} min limit">${r.label} · ${pay} silver<small>${ambText} · ${Math.round(lim / 60)} min</small></button>`;
       }
       card.innerHTML = `<h4><svg viewBox="0 0 24 24"><path d="${ICON[job.type]}"/></svg>${job.title}</h4>
         <p>${job.desc}</p>

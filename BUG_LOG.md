@@ -538,6 +538,16 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 58 next (jobs board: race and escort jobs).
 
+## Pass 58 — Jobs board: race and escort jobs
+
+**Played:** Opened the jobs board with J; it showed the starter parcel as current with all 12 risk buttons disabled. Dropped the starter job with a real click, took “Race to Ramla” on Bold, rode through the three gates and the finish, then took “Escort a merchant to Lydda” on Bold, triggered the ambush, cut down the bandit with real clicks and reached Lydda.
+
+**Checked:** Dropping the starter job clears it and shows the four offers (escort, cargo, race, delivery) with Safe, Bold and Reckless pay; taking a race closes the board, sets 153 silver pay, 294 s limit and three checkpoints; each gate advances the stage and moves the waypoint to the next gate, then “Finish: Ramla”; finishing pays 153 (90 → 243), records the best time 2.5 s in `best` and in profile race records, clears the beacon and the job waypoint and bumps jobs done to 1; the Bold escort triggers one Road Bandit ambush at 36 % of the road, the goal changes to “fight off the bandits!”, killing him clears the ambush, reaching Lydda pays 68 (243 → 311), jobs done 2 and profile race/job stats update.
+
+**Fixed:** `jobs.js`: the race card said Bold and Reckless bring “1 ambush” and “2 ambushes” when the code never ambushes a race, and the race description promised that a faster time pays more when it only records the best time. Race cards now say “No ambush” and the description says the best time is kept. `shop.js`: arriving at a town with the mount left far behind made the automatic horse/camel whistle replace the “Job done: … +N silver” message on the same frame. The auto-whistle now keeps quiet when a message is already showing; the whistle sound still plays and the job message stays (checked on both the race and escort finishes).
+
+**Open:** Pass 59 next (cargo and desert delivery, Reckless ambush, dropping a job and reload).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
