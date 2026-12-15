@@ -462,6 +462,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 49 next (story chapter 8: The Gates, terms branch and ending).
 
+## Pass 49 — Story chapter 8: The Gates, terms branch and ending
+
+**Played:** Set a test character to chapter 8 with no `fight_on` flag and played the whole `terms` branch: al-Adil, the Sultan, eight ransom sacks across the city, Balian, the refugee escort to the coast road, Anselm's extra step, the three people who cannot pay, the four-point race to the counting table, and Miriam's last talk.
+
+**Checked:** Each of the eight sacks updates “(1 of 8)” to “(8 of 8)”; the escort walks the full road to the coast; Anselm's extra ask step shows the three neighbours and counts 1 of 3 to 3 of 3; the race counts gates 1 of 4 to 4 of 4 with “36 seconds” on the clock; Miriam's last talk completes the game, pays +250 silver, sets the ending “The Open Gates”, shows the recap and thanks you, and turns the story off. Note: the `fight_on` branch of this chapter is not reachable in normal play because no earlier step sets that flag. Pass 50 will test it with the flag set and check whether a choice should set it.
+
+**Open:** Pass 50 next (The Gates `fight_on` branch).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
