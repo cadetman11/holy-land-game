@@ -422,6 +422,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 44 next (story chapter 4: The Baker's Yard).
 
+## Pass 44 — Story chapter 4: The Baker's Yard
+
+**Played:** Set a test character to chapter 4 and played all six steps: Widow Agathe's plea, the two-wave fight to stop Karim's captors, Karim's account, the three neighbours' questions, Odo the baker's choice, and the report back to Agathe.
+
+**Checked:** The chapter card opens; the fight runs two waves (two Outlaws, three Outlaws); Karim's talk opens the ask step; the three questions show “F: question …”, print each neighbour's line, and count 1 of 3 to 3 of 3; Odo's three choices show, “Make Odo tell the truth in the street” sets `truth_told`, adds 2 peace, gives his reply, and unlocks the last talk; Agathe's last talk completes the chapter, pays +60 silver (90 → 150) and opens The Hospital at Night.
+
+**Open:** Pass 45 next (story chapter 5: The Hospital at Night).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
