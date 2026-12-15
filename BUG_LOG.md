@@ -92,6 +92,19 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 8 next (combat, shops, wardrobe by hand).
 
+## Pass 8 — Combat and the wardrobe by hand
+
+**Played:** Real mouse clicks and keys: walked into the Road Bandit duel, clicked to slash until he fell, checked the duel HUD and reward. Then B wardrobe, Headwear tab, picked a free item, Compare view, Take, locked item, saved an outfit, closed with B and Esc.
+
+**Fixed:**
+- Compare view put the two looks in a line along the camera, so the new look hid behind the current one. They now stand side by side along the screen, with the Now and item labels over the right figures.
+- The item name and category ran together in the detail card (“Damascus turbanHeadwear”). The name and line now sit on separate lines.
+- B opened the wardrobe but did not close it. B now toggles it, like Esc.
+
+**Checked:** Road Bandit duel starts, dock and weapon panel show, clicks slash, foe HP drops 70 → 0, +20 silver, no player damage. Wardrobe blocks W while open, free item Take equips it, locked items show the unlock text and a disabled button, outfit save works.
+
+**Open:** Pass 9 next (shops, houses, travel and the map).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.

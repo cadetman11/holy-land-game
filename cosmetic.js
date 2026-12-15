@@ -290,13 +290,16 @@ const Cosmetics = (() => {
     if (!previewNow) return;
     if (spinning) spin += dt * 0.6;
     const trial = cur(), showNew = !!previewNew && compare;
-    const a = showNew ? STAGE.x - 0.72 : STAGE.x, b = STAGE.x + 0.72;
-    previewNow.model.root.position.x = a;
+    // the camera looks along x, so put the two looks side by side along z
+    const a = showNew ? STAGE.z - 0.78 : STAGE.z, b = STAGE.z + 0.78;
+    previewNow.model.root.position.x = STAGE.x;
+    previewNow.model.root.position.z = a;
     previewNow.model.root.rotation.y = -Math.PI / 2 + spin;
     applyPose(previewNow, dt);
     if (previewNew) {
       previewNew.model.root.visible = showNew;
-      previewNew.model.root.position.x = b;
+      previewNew.model.root.position.x = STAGE.x;
+      previewNew.model.root.position.z = b;
       previewNew.model.root.rotation.y = -Math.PI / 2 + spin;
       if (showNew) applyPose(previewNew, dt);
     }
@@ -665,7 +668,8 @@ const Cosmetics = (() => {
     addEventListener('keydown', e => {
       if (!isOpen) return;
       if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); return; }
-      if (e.code === 'KeyB' || e.target.tagName === 'INPUT') return;
+      if (e.code === 'KeyB' && e.target.tagName !== 'INPUT') { e.preventDefault(); e.stopImmediatePropagation(); close(); return; }
+      if (e.target.tagName === 'INPUT') return;
       e.stopImmediatePropagation();
     }, true);
     // keyboard: B opens, Esc closes
