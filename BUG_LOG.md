@@ -338,6 +338,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 34 next (pirate ship boarding and deck fight).
 
+## Pass 34 — Pirates of the Great Sea
+
+**Played:** Boarded the boat at Jaffa, called a pirate sail with the hail, brought the ships side by side, pressed F to leap aboard and fought the three pirates on the deck with real clicks.
+
+**Checked:** The pirate ship and three crew spawn; the F prompt “board the pirate ship” appears within 17 m; lashing puts three pirates on deck (54 HP each) and takes you off the helm; beating all three waits two seconds, clears the boarding, returns you to your boat, sinks the pirate ship and pays +70 silver (90 → 160).
+
+**Open:** Pass 35 next (friend join and party in a second browser).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
