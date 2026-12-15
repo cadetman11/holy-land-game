@@ -522,6 +522,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 56 next (death and respawn keep bounty progress).
 
+## Pass 56 — Death and respawn keep bounty progress
+
+**Played:** Killed the Road Bandit, waited for the Desert Raider, stood in front of him with 1 HP and let him strike. Pressed “Fight again” with a real click.
+
+**Checked:** The Desert Raider's blow kills the player; after 1.6 s the panel shows “You have fallen”, the bed or gate text, “Fight again” and “Change character”; clicking “Fight again” puts the player back at the city gate with 100 HP, keeps the 110 silver, keeps the hunt at the Desert Raider (not the Road Bandit) and respawns the Desert Raider, so the saved-hunt fix also holds after death.
+
+**Open:** Pass 57 next (wardrobe compare, trial and outfits).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
