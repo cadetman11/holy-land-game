@@ -496,6 +496,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 53 next (single-window reload and save checks around the new choice, then other systems).
 
+## Pass 53 — Host leaves the party and the guest joins again
+
+**Played:** Host and guest joined in two windows. Host opened Friends with O and pressed “Leave the party”. Guest then opened Friends with O and pressed “Join again”. Finally the guest left through “Leave the party”.
+
+**Checked:** The host leaving ends the party in both windows; each becomes solo, the host sees “You left the party” and the guest sees the “has left, so the party is over” message and gets their own hunt and starter job back; the guest's “Join again” button shows the saved name and joins the host with one click; the guest leaving returns both windows to solo. No console errors.
+
+**Open:** Pass 54 next (the three city bounty fights and the city-safe reward).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
