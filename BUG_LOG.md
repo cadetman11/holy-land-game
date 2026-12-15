@@ -514,6 +514,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 55 next (bow shot and arrow hit).
 
+## Pass 55 — Bow, arrows and quiver
+
+**Played:** Took the bow with Z, stood 15 m from the Road Bandit, faced him, held the left mouse button for a full draw and let go. Lowered him to 5 HP and shot again. Then left the fight and pressed Z again.
+
+**Checked:** Z puts the bow in hand and says “Bow ready · 30 arrows · hold click to draw”; holding the button draws to full (draw 1.00); letting go looses the arrow (arrows 30 → 29) and it hits the Road Bandit for 28 damage (70 → 42); a second shot kills him for +20 silver and saves hunt progress to the Desert Raider; the quiver refills to 30 when nobody is pressing you; Z swaps back to the sword.
+
+**Open:** Pass 56 next (death and respawn keep bounty progress).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
