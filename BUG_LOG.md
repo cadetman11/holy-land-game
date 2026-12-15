@@ -558,6 +558,24 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 60 next (talking to the stable dealer, buying and riding a horse, lance and H dismount).
 
+## Pass 60 — Horse dealer, buying a horse, riding and dismounting
+
+**Played:** Earned 400 silver, stood beside Shimon the horse dealer and talked with F. Bought the Arabian horse with a real click, pressed Z while mounted, rode east with Shift + W, dismounted with H, mounted again with H, then reloaded and pressed H at the gate.
+
+**Checked:** The dealer lists all six mounts; a new traveller already owns the starter Riding camel (shown as Owned), and every new traveller gets that pack camel from the start. Buying the Arabian horse takes 110 silver (490 → 380), marks it owned and in use, places it beside the dealer and shows “Owned”; H mounts it (body raised 0.55, not a camel); Z without a lance keeps the sword and says “Buy a lance from the swordsmith to charge from the saddle”; Shift + W rides 24 m in 1.6 s; H dismounts beside the horse (distance 1.1 m) and H again remounts; after a reload the horse and 416 silver (including the +36 starter parcel finished on the ride) are kept, the horse waits 3 m from the gate and H mounts it.
+
+**Open:** Pass 61 next (swordsmith, Cavalry lance, mounted Z swap and lance charge).
+
+## Pass 61 — Swordsmith, Cavalry lance and lance charge
+
+**Played:** Bought the Cavalry lance from Karim the swordsmith with a real click, left the shop, whistled the starter camel with H, mounted it and pressed Z. Then teleported to the road facing the Road Bandit and galloped at him with Shift + W. Finally dismounted with H and pressed Z again.
+
+**Checked:** The lance costs 60 (390 → 330) and is owned and in use; mounted Z choices are sword and lance; Z puts the lance in hand and says “Lance  Gallop at them”; galloping into the Road Bandit hits for 31.2 damage (70 → 38.8), staggers him and throws him forward; dismounting and pressing Z swaps to bow on foot.
+
+**Fixed:** `shop.js`: after whistling the camel in a crowded market it set off, hit a market stall 8 m from the player and stayed there for good, so H could not mount it (checked at 0.3 s, 1.0 s and 2.5 s). The mount now watches whether the call is making progress; if it has not come closer for 0.6 s, it is placed free of solids beside the player. Retest at the same spot: the camel is beside the player (2.4 m) by 1.0 s, H mounts it and the lance charge works; mounting also clears the call state.
+
+**Open:** Pass 62 next (camel vs horse on sand and hills, and stabling or swapping mounts).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.

@@ -220,7 +220,7 @@ function ride(m, h) {
 
 const Shop = (() => {
   let horse = makeHorse(), coat = 'horse';
-  let mounted = false, coming = false;
+  let mounted = false, coming = false, stuck = 0;
   const last = new THREE.Vector3(), moved = new THREE.Vector3();
   const has = id => Quests.owns(id);
   const mount = () => Gear.worn('mount');
@@ -290,7 +290,7 @@ const Shop = (() => {
 
   function seat(on) {   // put the rider on the horse, or back on their feet
     mounted = on;
-    coming = false;
+    coming = false; stuck = 0;
     const m = player.model;
     m.body.position.y = on ? horse.seat || 0.55 : 0;
     m.legs.forEach((leg, i) => { leg.rotation.z = on ? (i ? 0.6 : -0.6) : 0; });
@@ -343,17 +343,31 @@ const Shop = (() => {
         Sound.whistle();
         setTimeout(() => { if (coming) horse.camel ? Sound.grunt(0.8) : Sound.neigh(0.6); }, 1300);
       }
+      const was = Math.hypot(p.x - at.x, p.z - at.z);
       if (coming) {
-        const d = Math.hypot(p.x - at.x, p.z - at.z);
-        if (d > 45) at.set(p.x - Math.sin(yaw) * 12, 0, p.z - Math.cos(yaw) * 12);
+        const d = was;
+        if (d > 45) { at.set(p.x - Math.sin(yaw) * 12, 0, p.z - Math.cos(yaw) * 12); stuck = 0; }
         else if (d > 1.8) {
           const s = Math.min(d, 13 * dt);
           at.x += (p.x - at.x) / d * s;
           at.z += (p.z - at.z) / d * s;
           horse.root.rotation.y = Math.atan2(p.x - at.x, p.z - at.z);
-        } else coming = false;
+        } else { coming = false; stuck = 0; }
       }
       pushOut(at, horse.camel ? 0.7 : 0.5);
+      if (coming) {
+        // a stall, wall or crowd in the way: if the mount stops getting closer, bring it to the rider's side
+        const d = Math.hypot(p.x - at.x, p.z - at.z);
+        stuck = d > 2.2 && d > was - 13 * dt * 0.35 ? stuck + dt : 0;
+        if (stuck > 0.6) {
+          const py = player.model.root.rotation.y, free = (x, z) => typeof insideSolid !== 'function' || !insideSolid(new THREE.Vector3(x, height(x, z) + 0.9, z), 0.55);
+          let x = p.x + Math.cos(py) * 2.4, z = p.z - Math.sin(py) * 2.4;
+          if (!free(x, z)) { x = p.x - Math.cos(py) * 2.4; z = p.z + Math.sin(py) * 2.4; }
+          if (!free(x, z)) { x = p.x - Math.sin(py) * 2.6; z = p.z - Math.cos(py) * 2.6; }
+          at.set(x, 0, z); pushOut(at, horse.camel ? 0.7 : 0.5);
+          stuck = 0; coming = false;
+        }
+      }
       at.y = height(at.x, at.z);
     }
     moved.copy(at).sub(last).setY(0);
