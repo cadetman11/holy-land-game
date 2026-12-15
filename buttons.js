@@ -34,26 +34,22 @@ const Buttons = (() => {
   let said = 0;
 
   // [name, label, key shown, when to show it, what it does]
+  // Jump, map, mount, mouse lock and weapon have their keys and the Weapons panel in the right corner instead
   const LIST = [
     ['slash', 'Slash', 'J', () => walking() && duel],
     ['block', 'Block', 'K', () => walking() && duel],
     ['dodge', 'Dodge', 'Space', () => walking() && duel, () => tap('Space')],
-    ['jump', 'Jump', 'Space', () => out() && !Boats.aboard && !Swim.wet, () => tap('Space')],
     ['next', 'Switch', 'Tab', () => walking() && duel, () => tap('Tab')],
-    ['weapon', 'Weapon', 'Z', () => walking() && Arms.choices().length > 1, () => tap('KeyZ')],
     ['heal', 'Heal', 'R', () => walking() && (duel || meals() > 0), () => tap('KeyR')],
     ['drink', 'Drink', 'T', () => walking() && Gear.count('draught') > 0, () => tap('KeyT')],
-    ['map', 'Map', 'M', () => out() && !Homes.inside, () => tap('KeyM')],
     ['pack', 'Pack', 'I', out, () => tap('KeyI')],
     ['story', 'Story', 'Y', out, () => tap('KeyY')],
-    ['horse', 'Mount', 'H', () => out() && !Homes.inside && Shop.hasMount, () => tap('KeyH')],
     ['mark', 'Mark', 'C', () => out() && !Homes.inside, () => tap('KeyC')],
     ['walk', 'Auto walk', 'X', () => out() && !Homes.inside, () => tap('KeyX')],
     ['mask', 'Mask', 'V', () => out() && Quests.owns('mask'), () => tap('KeyV')],
     ['furnish', 'Furnish', 'P', () => out() && $('hint').style.display === 'block', () => tap('KeyP')],
     ['duel', 'Duel', 'G', () => walking() && Net.state.links > 0, () => tap('KeyG')],
     ['greet', 'Greet', '1-4', () => out() && Net.state.links > 0, () => tap('Digit' + (said++ % 4 + 1))],
-    ['lock', 'Mouse lock', 'L', () => out() && matchMedia('(pointer: fine)').matches, () => tap('KeyL')],
     ['friends', 'Friends', 'O', out, () => tap('KeyO')],
     ['guide', 'Guide', '?', out, () => tap('Slash')],
     ['menu', 'Menu', '', out, menu],
@@ -107,15 +103,68 @@ const Buttons = (() => {
     const tag = made[name].querySelector('em'), text = n ? String(n) : '';
     if (tag.textContent !== text) tag.textContent = text;
   };
+
+  /* ---------- weapons in the right corner ---------- */
+  const armsHud = $('armsHud'), wSlots = {};
+  const WICON = {
+    sword: 'M19 4 9 14M19 4v4M19 4h-4M6 13l5 5M5 19l3-3',
+    bow: 'M9 3c7 5 7 13 0 18M9 3v18M6 12h13M16 12l3-2v4z',
+    lance: 'M4 20 20 4M16 4h4v4M9 13l2 2M12 10l2 2',
+  };
+  const WNAME = { sword: 'Sword', bow: 'Bow', lance: 'Lance' };
+  if (armsHud) {
+    armsHud.innerHTML = '<h3><span>Weapons</span><span>Z switches</span></h3>';
+    for (const k of ['sword', 'bow', 'lance']) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'slot'; b.dataset.weapon = k; b.hidden = true;
+      b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${WICON[k]}"/></svg><span class="words"><b></b><span></span></span><em></em>`;
+      b.addEventListener('pointerdown', e => e.preventDefault());
+      b.onclick = () => { b.blur(); Arms.pick(k); armsUpdate(); };
+      armsHud.append(b);
+      wSlots[k] = { b, name: b.querySelector('b'), sub: b.querySelector('.words span'), em: b.querySelector('em') };
+    }
+    const bar = document.createElement('div'); bar.className = 'drawbar'; bar.title = 'Draw strength';
+    bar.innerHTML = '<i></i>'; armsHud.append(bar);
+    wSlots.bar = bar; wSlots.barFill = bar.firstChild;
+  }
+  function armsUpdate() {
+    if (!armsHud) return;
+    const show = running && !creating && walking() && !Homes.inside && !Boats.aboard && !Boats.boarding && !Swim.wet && !Net.dueling && Arms.choices().length > 1;
+    armsHud.classList.toggle('on', show);
+    if (!show) return;
+    const list = Arms.choices(), held = Arms.held, sword = Gear.worn('weapon'), bow = Gear.worn('bow');
+    const q = sword?.quick || 1, pct = Math.round((sword?.dmg || 1) * 100);
+    const info = {
+      sword: [sword?.name || 'Arming sword', `Harm ${pct}%${q < 0.95 ? ' · quick' : q > 1.05 ? ' · heavy' : ''}`],
+      bow: [bow?.name || 'Bow', 'Hold click to draw'],
+      lance: ['Cavalry lance', 'Charge from the saddle'],
+    };
+    for (const k of ['sword', 'bow', 'lance']) {
+      const s = wSlots[k], on = list.includes(k);
+      if (s.b.hidden === on) s.b.hidden = !on;
+      if (!on) continue;
+      if (s.b.getAttribute('aria-pressed') !== String(held === k)) s.b.setAttribute('aria-pressed', String(held === k));
+      s.b.title = held === k ? `${WNAME[k]} in hand (Z switches)` : `Take the ${WNAME[k].toLowerCase()} (Z switches)`;
+      if (s.name.textContent !== info[k][0]) s.name.textContent = info[k][0];
+      const sub = k === 'bow' ? `${Arms.arrows} of ${Arms.quiverMax} arrows` : info[k][1];
+      if (s.sub.textContent !== sub) s.sub.textContent = sub;
+      const em = k === 'bow' ? String(Arms.arrows) : '';
+      if (s.em.textContent !== em) s.em.textContent = em;
+    }
+    const drawing = Arms.held === 'bow' && Arms.drawing;
+    wSlots.bar.classList.toggle('on', drawing);
+    wSlots.barFill.style.width = drawing ? Math.round(Arms.draw * 100) + '%' : '0%';
+  }
   function update() {
     for (const [name, , , when] of LIST) {
       const show = running && !creating && when();
       if (made[name].hidden === show) made[name].hidden = !show;
     }
     if (made.block.hidden) lower();
-    if (!running) return;
+    if (!running) { armsHud?.classList.remove('on'); return; }
     count('heal', meals());
     count('drink', Gear.count('draught'));
+    armsUpdate();
   }
   addEventListener('game-loaded', () => { update(); setInterval(update, 120); });
   return { update };

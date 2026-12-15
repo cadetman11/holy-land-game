@@ -1,22 +1,28 @@
 'use strict';
-/* The bow and the lance. Z changes what is in your hand. With the bow, hold the mouse button (or J) to draw
-   and let go to loose; the arrow bends a little toward an enemy you nearly have. The lance is couched from the
-   saddle, and the faster you are riding when it lands, the harder it hits. */
+/* The bow and the lance. Z changes what is in your hand, or click the Weapons panel in the right corner.
+   With the bow, hold the mouse button (or J) to draw and let go to loose; the string bends back, an arrow
+   slides onto it, and the arrow flies fast and bends a little toward an enemy you nearly have. The lance is
+   couched from the saddle, and the faster you are riding when it lands, the harder it hits. */
 POSE.aim = { rs: -1.5, re: -2.3, rw: 0, ro: -0.45, ls: -1.57, le: -0.04, lean: 0, twist: -0.25, crouch: 0.05 };
 POSE.bowRest = { rs: -0.3, re: -0.6, rw: 0, ro: -0.15, ls: -0.55, le: -0.6, lean: 0.04, twist: 0, crouch: 0.03 };
 POSE.couch = { rs: 0.1, re: -1.5, rw: 1.4, ro: -0.12, ls: -0.6, le: -1.1, lean: 0.16, twist: 0.1, crouch: 0.04 };
 
 const Arms = (() => {
-  const QUIVER = 30, FULL = 0.65, GRAVITY = 9;
+  const QUIVER = 30, FULL = 0.62, GRAVITY = 8.2;
   const NAMES = { sword: 'Sword', bow: 'Bow', lance: 'Lance' };
-  let held = 'sword', drawing = false, drawn = 0, arrows = QUIVER, refill = 0, pace = 0;
+  let held = 'sword', drawing = false, drawn = 0, pull = 0, arrows = QUIVER, refill = 0, pace = 0;
   const flying = [], last = new THREE.Vector3(), pointer = new THREE.Vector2(0, 0), ray = new THREE.Raycaster();
   const spent = new Map();   // who your lance has lately struck
 
-  const wood = new THREE.MeshStandardMaterial({ color: linear(0x6a4424), roughness: 0.8 });
-  const horn = new THREE.MeshStandardMaterial({ color: linear(0x3a2414), roughness: 0.5 });
-  const iron = new THREE.MeshStandardMaterial({ color: linear(0xb8bec6), roughness: 0.35, metalness: 0.8 });
+  const wood = new THREE.MeshStandardMaterial({ color: linear(0x7a5330), roughness: 0.75 });
+  const darkWood = new THREE.MeshStandardMaterial({ color: linear(0x4a2e18), roughness: 0.8 });
+  const leather = new THREE.MeshStandardMaterial({ color: linear(0x3a2414), roughness: 0.7 });
+  const horn = new THREE.MeshStandardMaterial({ color: linear(0x2c1a0e), roughness: 0.45 });
+  const iron = new THREE.MeshStandardMaterial({ color: linear(0xb8bec6), roughness: 0.3, metalness: 0.85 });
+  const bright = new THREE.MeshStandardMaterial({ color: linear(0xeef3f7), roughness: 0.25, metalness: 0.85 });
   const pale = new THREE.MeshStandardMaterial({ color: linear(0xe8dcc0), roughness: 0.9 });
+  const red = new THREE.MeshStandardMaterial({ color: linear(0x9a3328), roughness: 0.9 });
+  const gold = new THREE.MeshStandardMaterial({ color: linear(0xc9a45c), roughness: 0.35, metalness: 0.8 });
   const part = (geo, material, parent, x = 0, y = 0, z = 0) => {
     const m = new THREE.Mesh(geo, material);
     m.position.set(x, y, z);
@@ -25,51 +31,104 @@ const Arms = (() => {
     return m;
   };
 
-  // the bow and lance are hung on whatever body you are wearing just now
+  // a quiver on the back, with three fletched arrows peeping out
+  function makeQuiver(model) {
+    const q = new THREE.Group();
+    q.position.set(-0.19, 0.0, -0.2);
+    q.rotation.set(0.3, 0.15, 0.42);
+    model.torso.add(q);
+    part(cyl(0.06, 0.048, 0.44, 12, 1, true), leather, q, 0, 0, 0).material.side = THREE.DoubleSide;
+    part(ball(0.05, 10), darkWood, q, 0, -0.215, 0).scale.y = 0.6;
+    part(torusG(0.061, 0.007, 6, 14), gold, q, 0, 0.2, 0).rotation.x = Math.PI / 2;
+    part(torusG(0.056, 0.006, 6, 14), gold, q, 0, -0.12, 0).rotation.x = Math.PI / 2;
+    for (let i = 0; i < 3; i++) {
+      const a = i / 3 * Math.PI * 2, ox = Math.sin(a) * 0.026, oz = Math.cos(a) * 0.026, top = 0.33 + i * 0.03;
+      part(cyl(0.008, 0.008, 0.36, 6), wood, q, ox, top - 0.02, oz);
+      part(box(0.02, 0.06, 0.022), horn, q, ox, top + 0.05, oz);
+      for (let k = 0; k < 3; k++) {
+        const v = part(box(0.0025, 0.045, 0.085), i === 1 ? red : pale, q, ox + Math.sin(k * 2.094) * 0.019, top + 0.1, oz + Math.cos(k * 2.094) * 0.018);
+        v.rotation.y = k * 2.094;
+      }
+    }
+    return q;
+  }
+
+  // the bow, the string and the nocked arrow hang on whatever body you are wearing just now
   function kit(model) {
     if (model.arms) return model.arms;
     const bow = new THREE.Group();
     bow.position.y = -0.31;
     model.left.elbow.add(bow);
-    const arc = 1.9, limb = new THREE.TorusGeometry(0.62, 0.02, 6, 24, arc);
-    limb.rotateZ(-Math.PI / 2 - arc / 2).rotateY(Math.PI / 2).translate(0, 0.62, 0);
-    part(limb, wood, bow);
-    part(new THREE.CylinderGeometry(0.032, 0.032, 0.16, 8).rotateX(Math.PI / 2), horn, bow, 0, 0.005, 0);
-    part(new THREE.BoxGeometry(0.006, 0.006, 1.01), pale, bow, 0, 0.62 * (1 - Math.cos(arc / 2)), 0);
+    // two recurved limbs: thick at the riser, bending to a horn nock
+    const limb = s => [[0, 0, 0], [0, -0.055, 0.15 * s], [0, -0.094, 0.31 * s], [0, -0.072, 0.46 * s], [0, -0.016, 0.56 * s], [0, 0.05, 0.625 * s]];
+    for (const s of [-1, 1]) {
+      part(taper(limb(s), 0.036, 0.014, 18, 8), wood, bow);
+      part(ball(0.024, 8), horn, bow, 0, 0.05, 0.625 * s).scale.z = 0.8;      // horn nock
+      part(torusG(0.03, 0.006, 6, 12), gold, bow, 0, -0.064, 0.41 * s).rotation.y = Math.PI / 2 * (1 - s);   // binding near the tip
+    }
+    // riser with a wrapped leather grip and a little horn arrow shelf
+    part(cyl(0.045, 0.05, 0.25, 12), darkWood, bow, 0, -0.018, 0).rotation.x = Math.PI / 2;
+    part(cyl(0.043, 0.045, 0.19, 12), leather, bow, 0, -0.01, 0).rotation.x = Math.PI / 2;
+    for (const z of [-0.075, -0.037, 0, 0.037, 0.075]) part(torusG(0.046, 0.0052, 6, 14), gold, bow, 0, -0.01, z);
+    part(box(0.034, 0.014, 0.07), horn, bow, 0.058, -0.002, 0.015);
+    // the string: three points, pulled back when you draw
+    const sg = new THREE.BufferGeometry();
+    sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
+    const string = new THREE.Line(sg, new THREE.LineBasicMaterial({ color: linear(0xe8dcc0) }));
+    string.frustumCulled = false;
+    bow.add(string);
+    // the arrow that lies on the string while you draw
+    const nockArrow = arrowMesh(null);
+    nockArrow.rotation.x = Math.PI / 2;
+    nockArrow.visible = false;
+    bow.add(nockArrow);
+    const quiver = makeQuiver(model);
+
     const sword = model.right.elbow.children[model.right.elbow.children.length - 1];
     const blade = [...sword.children];
     const lance = new THREE.Group();
     sword.add(lance);
-    part(new THREE.CylinderGeometry(0.028, 0.045, 3.4, 8).rotateX(Math.PI / 2), wood, lance, 0, 0, 0.9);
-    part(new THREE.ConeGeometry(0.06, 0.34, 6).rotateX(Math.PI / 2), iron, lance, 0, 0, 2.76);
-    part(new THREE.ConeGeometry(0.13, 0.22, 10).rotateX(Math.PI / 2), iron, lance, 0, 0, 0.26);
-    part(new THREE.BoxGeometry(0.012, 0.16, 0.5), new THREE.MeshStandardMaterial({ color: linear(0x8a2a24), roughness: 1 }), lance, 0, -0.1, 2.3);
-    bow.visible = lance.visible = false;
-    return model.arms = { bow, lance, blade };
+    part(cyl(0.026, 0.04, 3.4, 10).rotateX(Math.PI / 2), wood, lance, 0, 0, 0.9);
+    part(cyl(0.03, 0.034, 0.34, 10).rotateX(Math.PI / 2), leather, lance, 0, 0, 0.05);
+    part(torusG(0.036, 0.008, 6, 12), gold, lance, 0, 0, -0.1).rotation.x = Math.PI / 2;
+    part(cyl(0.042, 0.042, 0.05, 10).rotateX(Math.PI / 2), gold, lance, 0, 0, 0.22);
+    part(coneG(0.06, 0.34, 8).rotateX(Math.PI / 2), iron, lance, 0, 0, 2.76);
+    part(coneG(0.13, 0.22, 10).rotateX(Math.PI / 2), iron, lance, 0, 0, 0.26);
+    const pennant = part(box(0.012, 0.18, 0.5), red, lance, 0, -0.11, 2.25);
+    bow.visible = lance.visible = quiver.visible = false;
+    return model.arms = { bow, lance, blade, string, nockArrow, quiver, pennant };
   }
 
   // from the saddle you have the sword and the lance; on foot, the sword and the bow
   const choices = () => Shop.mounted ? ['sword', ...(Quests.owns('lance') ? ['lance'] : [])] : ['sword', 'bow'];
+  function pick(kind) {
+    if (!running || Quests.talking || mapOpen || player.state === 'dead' || Net.dueling) return false;
+    const list = choices();
+    if (!list.includes(kind)) return false;
+    if (held === kind) return true;
+    held = kind; drawing = false; drawn = 0; pull = 0;
+    if (kind === 'bow') say(`Bow ready  ·  ${arrows} arrows  ·  hold click to draw`, 2.2);
+    else say(NAMES[kind] + (kind === 'lance' ? '  Gallop at them' : ''), 1.4);
+    return true;
+  }
   function swap() {
     if (!running || Quests.talking || mapOpen || player.state === 'dead' || Net.dueling) return;
-    const list = choices(), next = list[(list.indexOf(held) + 1) % list.length];
+    const list = choices();
     if (list.length < 2) return say('Buy a lance from the swordsmith to charge from the saddle', 2);
-    held = next;
-    drawing = false;
-    if (next === 'bow') say(`Bow  (${arrows} arrows)  Hold the mouse button to draw, let go to loose`, 2.4);
-    else say(NAMES[next] + (next === 'lance' ? '  Gallop at them' : ''), 1.4);
+    pick(list[(list.indexOf(held) + 1) % list.length]);
   }
 
   function press() {   // the mouse button or J goes down with the bow in hand
     if (held !== 'bow' || !running || Quests.talking || mapOpen || player.state === 'dead' || Net.dueling) return false;
-    if (arrows < 1) { say('Your quiver is empty', 1.2); return true; }
+    if (arrows < 1) { say('Your quiver is empty. Wait a moment, or look for a quiet spot', 1.5); return true; }
     if (!drawing) { drawing = true; drawn = 0; Sound.draw(); }
     return true;
   }
   function release() {
     if (!drawing) return;
     drawing = false;
-    if (drawn > 0.18) loose();
+    if (drawn > 0.12) loose();
+    drawn = 0;
   }
 
   // who you might be shooting at
@@ -90,10 +149,10 @@ const Arms = (() => {
     let far = clamp(way.length(), 8, 60);
     way.normalize();
     // a little help: lean on to an enemy close to where you are pointing
-    let best = null, off = 0.22;
+    let best = null, off = 0.26;
     for (const m of marks()) {
       const dx = m.pos.x - from.x, dz = m.pos.z - from.z, d2 = Math.hypot(dx, dz);
-      if (d2 > 70 || d2 < 1) continue;
+      if (d2 > 72 || d2 < 1) continue;
       const turn = Math.acos(clamp((dx * way.x + dz * way.z) / d2, -1, 1));
       if (turn < off) { off = turn; best = m; far = d2; }
     }
@@ -102,15 +161,27 @@ const Arms = (() => {
     return { way, far, up: height_ };
   }
 
-  function shaft() {
+  // a fletched arrow: tapered shaft, three vanes, horn nock and a leaf-shaped broadhead
+  function arrowMesh(parent) {
     const g = new THREE.Group();
-    part(new THREE.CylinderGeometry(0.018, 0.018, 0.9, 6).rotateX(Math.PI / 2), wood, g);
-    part(new THREE.ConeGeometry(0.045, 0.14, 6).rotateX(Math.PI / 2), iron, g, 0, 0, 0.5);
-    part(new THREE.BoxGeometry(0.12, 0.008, 0.2), pale, g, 0, 0, -0.38);
-    part(new THREE.BoxGeometry(0.008, 0.12, 0.2), pale, g, 0, 0, -0.38);
-    scene.add(g);
+    part(cyl(0.011, 0.013, 0.9, 8).rotateX(Math.PI / 2), wood, g);
+    part(cyl(0.016, 0.016, 0.05, 8).rotateX(Math.PI / 2), red, g, 0, 0, 0.37);      // painted band
+    part(cyl(0.015, 0.017, 0.036, 8).rotateX(Math.PI / 2), horn, g, 0, 0, -0.455);  // nock
+    for (let k = 0; k < 3; k++) {
+      const v = new THREE.Group();
+      v.rotation.z = k * Math.PI * 2 / 3;
+      g.add(v);
+      part(box(0.0022, 0.042, 0.2), k === 1 ? red : pale, v, 0, 0.028, -0.33);
+    }
+    // broadhead, drawn flat and thin through the middle
+    const head = flatMetal([[0.43, 0], [0.465, 0.03], [0.52, 0.034], [0.6, 0]], 0.011, 0.0025);
+    part(head, bright, g, 0, 0, 0);
+    part(cyl(0.017, 0.019, 0.04, 8).rotateX(Math.PI / 2), iron, g, 0, 0, 0.445);
+    if (parent !== null) (parent || scene).add(g);
     return g;
   }
+  const shaft = () => arrowMesh(scene);
+
   // an arrow in the air; `mine` says whose it is
   function fly(from, way, far, up, speed, power, mine) {
     const time = far / speed, v = way.clone().multiplyScalar(speed);
@@ -120,13 +191,13 @@ const Arms = (() => {
     flying.push({ mesh, v, power, mine, t: 0 });
   }
   function loose() {
-    const full = Math.min(1, drawn / FULL), at = player.model.root.position;
-    const from = at.clone().setY(at.y + 1.5);
+    const full = clamp(drawn / FULL, 0, 1), at = player.model.root.position;
+    const from = at.clone().setY(at.y + 1.52);
     const { way, far, up } = aim(from);
-    from.addScaledVector(way, 0.7);
+    from.addScaledVector(way, 0.75);
     const bow = Gear.worn('bow')?.dmg || 1;
     player.model.root.rotation.y = Math.atan2(way.x, way.z);
-    fly(from, way, far, up, 34 + 30 * full, (9 + 17 * full) * bow, true);
+    fly(from, way, far, up, 48 + 32 * full, (10 + 18 * full) * bow, true);
     arrows--;
     Sound.loose();
   }
@@ -148,9 +219,9 @@ const Arms = (() => {
       let hit = null;
       const targets = a.mine ? marks() : player.state === 'dead' ? [] : [{ pos: player.model.root.position, hit: power => Boats.wound(power) }];
       // tried at several points along the step, so a fast arrow cannot pass through anyone
-      for (let k = 1; k <= 4 && !hit; k++) {
-        const q = was.clone().lerp(p, k / 4);
-        hit = targets.find(m => Math.hypot(m.pos.x - q.x, m.pos.z - q.z) < 0.6 && q.y > m.pos.y && q.y < m.pos.y + 2.2);
+      for (let k = 1; k <= 5 && !hit; k++) {
+        const q = was.clone().lerp(p, k / 5);
+        hit = targets.find(m => Math.hypot(m.pos.x - q.x, m.pos.z - q.z) < 0.68 && q.y > m.pos.y && q.y < m.pos.y + 2.25);
       }
       if (hit) {
         if (hit.foe) hit.foe.chase = 8;
@@ -159,7 +230,7 @@ const Arms = (() => {
         land(a, i);
       } else if (p.y < Math.max(height(p.x, p.z), p.x < -1700 ? SEA.level : -1e3) || insideSolid(p, 0.02)) {
         const sunk = p.x < -1700 && p.y < SEA.level, far = Math.hypot(p.x - player.model.root.position.x, p.z - player.model.root.position.z);
-        a.stuck = sunk ? 0.02 : 4;
+        a.stuck = sunk ? 0.02 : 14;
         if (far < 60) Sound.arrow(sunk ? 'water' : 'wood', 1 - far / 70);
       }
       else if (a.t > 4) land(a, i);
@@ -189,24 +260,35 @@ const Arms = (() => {
     if (!choices().includes(held)) { held = 'sword'; drawing = false; }
     if (drawing) {
       drawn += dt;
-      const { way } = aim(at.clone().setY(at.y + 1.5));
+      const { way } = aim(at.clone().setY(at.y + 1.52));
       player.model.root.rotation.y = Math.atan2(way.x, way.z);
     }
+    pull += ((drawing ? clamp(drawn / FULL, 0, 1) : 0) - pull) * Math.min(1, 18 * dt);
     if (held === 'lance') charge();
     // you gather and fletch arrows again when nobody is pressing you
     if (arrows < QUIVER && !drawing && !Battle.engaged && !Boats.fighting) {
-      if ((refill += dt) > 0.8) { refill = 0; arrows++; }
+      if ((refill += dt) > 0.6) { refill = 0; arrows++; }
     }
     fliers(dt);
   }
 
   // what your arms are doing, laid over the pose of your body
   function pose() {
-    const k = kit(player.model), dead = player.state === 'dead';
-    k.bow.visible = held === 'bow' && !dead;
-    k.lance.visible = held === 'lance' && !dead;
+    const k = kit(player.model), dead = player.state === 'dead', swimming = Swim.wet;
+    k.bow.visible = held === 'bow' && !dead && !swimming;
+    k.lance.visible = held === 'lance' && !dead && !swimming;
+    k.quiver.visible = held === 'bow' && !dead && !swimming;
     for (const m of k.blade) m.visible = held === 'sword' || dead;
     player.model.shield.visible = held !== 'bow' || dead;
+    if (k.bow.visible) {
+      const ny = 0.05 + (drawing ? pull * 0.48 : 0), pos = k.string.geometry.attributes.position;
+      pos.setXYZ(0, 0, 0.05, 0.625); pos.setXYZ(1, 0, ny, 0); pos.setXYZ(2, 0, 0.05, -0.625);
+      pos.needsUpdate = true;
+      k.nockArrow.visible = drawing && pull > 0.005;
+      k.nockArrow.position.set(0, ny - 0.46, 0);
+    } else k.nockArrow.visible = false;
+    if (k.pennant && HD) k.pennant.rotation.x = Math.sin(performance.now() / 160) * 0.12;
+    document.body.classList.toggle('bow-held', !!running && held === 'bow' && !dead);
     if (dead || player.state !== 'idle') return;
     if (held === 'bow') { player.target = drawing ? POSE.aim : POSE.bowRest; player.ease = 18; }
     else if (held === 'lance') { player.target = POSE.couch; player.ease = 12; }
@@ -225,9 +307,10 @@ const Arms = (() => {
   addEventListener('blur', () => { drawing = false; });
 
   return {
-    update, pose, swap, press, release, fly, choices,
+    update, pose, swap, pick, press, release, fly, choices,
     get held() { return held; }, set held(k) { held = k; }, get drawing() { return drawing; }, get arrows() { return arrows; },
+    get quiverMax() { return QUIVER; }, get draw() { return drawing ? clamp(drawn / FULL, 0, 1) : 0; },
     get pace() { return pace; }, get flying() { return flying.length; },
-    reset() { drawing = false; arrows = QUIVER; held = 'sword'; while (flying.length) land(flying[0], 0); spent.clear(); },
+    reset() { drawing = false; arrows = QUIVER; held = 'sword'; drawn = 0; pull = 0; while (flying.length) land(flying[0], 0); spent.clear(); document.body.classList.remove('bow-held'); },
   };
 })();

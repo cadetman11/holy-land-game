@@ -243,68 +243,124 @@ function buildMask(torso) {
 }
 
 /* ---------- weapons ---------- */
+// a flat metal shape drawn in the blade's own plane (u runs out along the blade, v across it), thin through x
+function flatMetal(points, thick, bevel = 0.005) {
+  const s = new THREE.Shape();
+  s.moveTo(points[0][0], points[0][1]);
+  for (let i = 1; i < points.length; i++) s.lineTo(points[i][0], points[i][1]);
+  s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: thick, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel * 0.55, bevelSegments: 1, curveSegments: 12 });
+  g.translate(0, 0, -thick / 2);
+  g.rotateY(-Math.PI / 2);   // out along the blade → +z, thickness → x
+  return g;
+}
 function buildWeapon(sword, look) {
   const kind = look.weapon || look.sword || 'straight';
-  const gold = 0xc9a45c, blade = 0xdfe5ea, wood = 0x5a3a1c;
+  const gold = 0xc9a45c, blade = 0xdfe5ea, wood = 0x5a3a1c, leather = 0x4a2e18;
   const tip = new THREE.Object3D(), mid = new THREE.Object3D();
   let reach = 1.04, rise = 0;
-  const grip = () => {
-    mesh(cyl(0.024, 0.027, 0.2, 12), 0x3a2414, sword, 0, 0, 0.01).rotation.x = Math.PI / 2;
-    for (let i = -3; i <= 3; i++) mesh(torusG(0.026, 0.005, 6, 14), 0x23150a, sword, 0, 0, 0.01 + i * 0.027);
-    mesh(ball(0.043, 14), gold, sword, 0, 0, -0.115, STEEL).scale.z = 0.7;
+  const pommel = (z = -0.115, y = 0) => {
+    mesh(cyl(0.03, 0.037, 0.028, 12), gold, sword, 0, y, z + 0.03, STEEL).rotation.x = Math.PI / 2;
+    mesh(ball(0.043, 14), gold, sword, 0, y, z, STEEL).scale.set(0.92, 1.06, 0.72);
+    mesh(ball(0.016, 8), 0xe6c678, sword, 0, y, z - 0.043, STEEL);
   };
+  const grip = (len = 0.2, dz = 0) => {
+    mesh(cyl(0.026, 0.03, len, 14), leather, sword, 0, 0, dz, { map: 'cloth' }).rotation.x = Math.PI / 2;
+    for (let i = 0; i < 6; i++) {
+      const z = dz - len / 2 + 0.02 + i * (len - 0.04) / 5;
+      mesh(torusG(0.028 + i * 0.0007, 0.0052, 6, 14), 0x7a5430, sword, 0, 0, z, CLOTH);
+    }
+  };
+  // a guard laid across the blade's width, with rounded ends and a boss at the centre
+  const crossguard = (width, z = 0.125) => {
+    const half = width / 2;
+    mesh(box(0.036, width * 0.72, 0.044), gold, sword, 0, 0, z, STEEL);
+    mesh(box(0.044, 0.052, 0.054), gold, sword, 0, 0, z, STEEL);
+    for (const s of [-1, 1]) {
+      mesh(ball(0.031, 10), gold, sword, 0, s * (half - 0.02), z, STEEL);
+      mesh(ball(0.022, 8), 0xe6c678, sword, 0, s * half, z + 0.01, STEEL);
+    }
+    mesh(coneG(0.026, 0.05, 4), gold, sword, 0, 0, z + 0.046, STEEL).rotation.x = Math.PI / 2;
+  };
+
   if (kind === 'axe' || kind === 'mace') {
-    mesh(cyl(0.022, 0.028, 0.86, 12), wood, sword, 0, 0, 0.3, { map: 'wood' }).rotation.x = Math.PI / 2;
-    for (const z of [-0.1, 0.62]) mesh(cyl(0.033, 0.033, 0.05, 12), 0x6a6e74, sword, 0, 0, z, STEEL).rotation.x = Math.PI / 2;
+    mesh(cyl(0.024, 0.032, 0.9, 12), wood, sword, 0, 0, 0.31, { map: 'wood' }).rotation.x = Math.PI / 2;
+    mesh(cyl(0.028, 0.032, 0.2, 12), leather, sword, 0, 0, 0.02, { map: 'cloth' }).rotation.x = Math.PI / 2;
+    for (const z of [-0.06, 0.02, 0.1]) mesh(torusG(0.031, 0.0055, 6, 12), 0x7a5430, sword, 0, 0, z, CLOTH);
+    mesh(ball(0.042, 12), gold, sword, 0, 0, -0.145, STEEL).scale.set(0.9, 1, 0.8);
+    for (const z of [0.5, 0.62]) mesh(cyl(0.035, 0.035, 0.045, 12), 0x7d828a, sword, 0, 0, z, STEEL).rotation.x = Math.PI / 2;
     if (kind === 'axe') {
       const s = new THREE.Shape();
       s.moveTo(0, -0.05); s.lineTo(0.09, -0.04); s.quadraticCurveTo(0.2, -0.16, 0.24, -0.15);
       s.quadraticCurveTo(0.29, 0.02, 0.23, 0.17); s.quadraticCurveTo(0.16, 0.08, 0.08, 0.05); s.lineTo(0, 0.05);
-      const head = mesh(new THREE.ExtrudeGeometry(s, { depth: 0.018, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 1 }), 0xb9c0c6, sword, 0.009, 0, 0.66, STEEL);
+      const head = mesh(new THREE.ExtrudeGeometry(s, { depth: 0.022, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 1 }), 0xc2c9d0, sword, 0.011, 0, 0.64, STEEL);
       head.rotation.set(0, 0, -Math.PI / 2);
       head.rotateX(Math.PI / 2);
       mesh(coneG(0.03, 0.1, 8), 0xaab0b6, sword, 0, 0.075, 0.66, STEEL);
       rise = -0.2; reach = 0.74;
     } else {
-      mesh(cyl(0.055, 0.055, 0.14, 12), 0x7d828a, sword, 0, 0, 0.72, STEEL).rotation.x = Math.PI / 2;
+      mesh(cyl(0.055, 0.062, 0.16, 14), 0x7d828a, sword, 0, 0, 0.73, STEEL).rotation.x = Math.PI / 2;
       for (let i = 0; i < 6; i++) {
         const a = i / 6 * Math.PI * 2;
-        mesh(box(0.014, 0.09, 0.15), 0x8f959c, sword, Math.sin(a) * 0.075, Math.cos(a) * 0.075, 0.72, STEEL).rotation.z = -a;
+        mesh(box(0.016, 0.1, 0.17), 0x9aa2ab, sword, Math.sin(a) * 0.068, Math.cos(a) * 0.068, 0.73, STEEL).rotation.z = -a;
       }
-      mesh(coneG(0.03, 0.09, 8), 0x8f959c, sword, 0, 0, 0.83, STEEL).rotation.x = Math.PI / 2;
-      reach = 0.82;
+      for (const z of [0.63, 0.83]) mesh(cyl(0.068, 0.068, 0.022, 14), gold, sword, 0, 0, z, STEEL).rotation.x = Math.PI / 2;
+      mesh(coneG(0.028, 0.1, 8), 0x8f959c, sword, 0, 0, 0.87, STEEL).rotation.x = Math.PI / 2;
+      reach = 0.86;
     }
   } else if (kind === 'sabre' || kind === 'nomad') {
-    grip();
-    mesh(box(0.2, 0.03, 0.035), gold, sword, 0, 0, 0.12, STEEL);
-    let y = 0, z = 0.12;
-    for (let i = 0; i < 12; i++) {
-      const bend = i * i * 0.0036, len = 0.078;
-      const piece = mesh(box(0.016, 0.068 - i * 0.0022, len * 1.08), kind === 'nomad' ? 0xc4ccd4 : blade, sword, 0, y + Math.sin(bend) * len / 2, z + Math.cos(bend) * len / 2, STEEL);
-      piece.rotation.x = -bend;
-      y += Math.sin(bend) * len * 0.95; z += Math.cos(bend) * len * 0.95;
+    // curved single-edged blade: a deep belly, a rising point, a gold guard with a knuckle bow
+    grip(0.19, 0.01);
+    pommel(-0.12, 0.012);
+    mesh(box(0.036, 0.2, 0.044), gold, sword, 0, 0.012, 0.12, STEEL);
+    mesh(ball(0.03, 10), gold, sword, 0, 0.115, 0.12, STEEL);
+    mesh(ball(0.03, 10), gold, sword, 0, -0.09, 0.125, STEEL);
+    mesh(ball(0.042, 12), gold, sword, 0, 0, 0.12, STEEL).scale.set(0.85, 1.1, 0.65);
+    mesh(taper([[0, -0.085, 0.125], [-0.006, -0.15, 0.06], [-0.006, -0.16, -0.03], [-0.005, -0.1, -0.09]], 0.012, 0.009, 12, 6), gold, sword, 0, 0, 0, STEEL);
+    const L = kind === 'nomad' ? 0.86 : 0.92, bend = 0.17, N = 14, wAt = t => (0.028 - 0.006 * t) * (1 - Math.pow(t, 6));
+    const lower = [], upper = [];
+    for (let i = 0; i <= N; i++) {
+      const t = i / N, z = 0.14 + L * t, c = bend * t * t, wd = wAt(t);
+      lower.push([z, c - wd * 0.6]); upper.push([z, c + wd * 0.45]);
     }
-    rise = 0.14; reach = 0.98;
+    const pts = [...lower, [0.14 + L + 0.03, bend * 1.06], ...upper.slice(0, -1).reverse()];
+    mesh(flatMetal(pts, 0.016, 0.004), kind === 'nomad' ? 0xc4ccd4 : blade, sword, 0, 0, 0, STEEL);
+    for (let i = 0; i < 13; i += 2) {   // bright ground edge along the belly
+      const at = t => { const wd = wAt(t); return [0.14 + L * t, bend * t * t - wd * 0.55]; };
+      const [z0, y0] = at(i / N), [z1, y1] = at(Math.min(1, (i + 2) / N));
+      const seg = mesh(box(0.023, 0.01, Math.hypot(z1 - z0, y1 - y0) * 0.96), 0xf2f6fa, sword, 0, (y0 + y1) / 2, (z0 + z1) / 2, STEEL);
+      seg.rotation.x = -Math.atan2(y1 - y0, z1 - z0);
+    }
+    for (let i = 0; i < 6; i++) {   // dark groove near the spine
+      const t = 0.09 + i * 0.115, z = 0.14 + L * t, c = bend * t * t, wd = wAt(t);
+      mesh(box(0.0225, 0.007, L * 0.085), 0x7d8794, sword, 0, c + wd * 0.12, z, STEEL).rotation.x = -Math.atan2(2 * bend * t, L);
+    }
+    rise = bend * 1.04; reach = 0.14 + L + 0.03;
   } else {
-    grip();
-    const broad = kind === 'broad' || kind === 'great' ? 1.45 : 1;
-    const long = kind === 'great' ? 1.22 : kind === 'arming' ? 1.06 : 1;
-    const metal = kind === 'damascus' ? 0xa9b4c2 : blade;
-    mesh(box(kind === 'great' ? 0.34 : 0.26, 0.032, 0.042), gold, sword, 0, 0, 0.12, STEEL);
-    for (const s of [-1, 1]) mesh(ball(0.026, 10), gold, sword, s * (kind === 'great' ? 0.17 : 0.13), 0, 0.12, STEEL);
-    const steel = mesh(box(0.018, 0.068 * broad, 0.76), metal, sword, 0, 0, 0.14 + 0.38 * long, STEEL);
-    steel.scale.z = long;
-    mesh(box(0.023, 0.013, 0.6 * long), 0x848c95, sword, 0, 0, 0.14 + 0.31 * long, STEEL);
-    if (kind === 'damascus') for (let i = 0; i < 9; i++) {
-      mesh(box(0.0245, 0.012, 0.035), 0x66707e, sword, 0, i % 2 ? 0.021 : -0.021, 0.2 + i * 0.07, STEEL).rotation.x = i % 2 ? 0.7 : -0.7;
+    // straight swords: arming, broad, great, Damascus
+    const broad = kind === 'broad' || kind === 'great' ? 1.36 : 1;
+    const long = kind === 'great' ? 1.24 : kind === 'arming' ? 1.08 : 1;
+    const L = 0.8 * long, w0 = 0.026 * broad;
+    grip(kind === 'great' ? 0.27 : 0.2, 0);
+    pommel(kind === 'great' ? -0.15 : -0.115);
+    crossguard(kind === 'great' ? 0.36 : broad > 1 ? 0.3 : 0.25, 0.125);
+    const pts = [
+      [0.14, -w0], [0.14 + L * 0.22, -w0 * 1.03], [0.14 + L * 0.62, -w0 * 0.9], [0.14 + L * 0.86, -w0 * 0.56], [0.14 + L, 0],
+      [0.14 + L * 0.86, w0 * 0.56], [0.14 + L * 0.62, w0 * 0.9], [0.14 + L * 0.22, w0 * 1.03], [0.14, w0],
+    ];
+    const metal = kind === 'damascus' ? 0xaab6c4 : blade;
+    mesh(flatMetal(pts, 0.018, 0.005), metal, sword, 0, 0, 0, STEEL);
+    mesh(box(0.026, 0.007, L * 0.5), 0x808b98, sword, 0, 0, 0.2 + L * 0.29, STEEL);   // dark fuller
+    for (const s of [-1, 1]) mesh(box(0.0262, 0.0065, L * 0.55), 0xc8d0da, sword, 0, s * w0 * 0.62, 0.2 + L * 0.29, STEEL);   // bright ridge
+    if (kind === 'damascus') for (let i = 0; i < 7; i++) {
+      const z = 0.24 + i * L * 0.075;
+      for (const s of [-1, 1]) mesh(box(0.0268, 0.005, L * 0.09), 0x65707e, sword, 0, s * w0 * 0.28, z, STEEL).rotation.x = i % 2 ? 0.65 : -0.65;
     }
-    const point = mesh(coneG(0.035 * broad, 0.15, 4), metal, sword, 0, 0, 0.14 + 0.76 * long + 0.075, STEEL);
-    point.rotation.x = Math.PI / 2;
-    point.scale.x = 0.3;
-    reach = 0.14 + 0.76 * long + 0.14;
+    mesh(box(0.042, 0.052 * broad, 0.05), gold, sword, 0, 0, 0.155, STEEL);   // gold collar at the guard
+    reach = 0.14 + L + 0.01;
   }
   tip.position.set(0, rise, reach);
-  mid.position.z = 0.4;
+  mid.position.z = 0.42;
   sword.add(tip, mid);
   return { tip, mid };
 }

@@ -16,6 +16,7 @@ const Pack = (() => {
     let parts = [];
     if (g.slot === 'weapon') parts = [diff(g.dmg, now?.dmg || 1, 'more harm', 'less harm'), diff(now?.quick || 1, g.quick || 1, 'faster', 'slower'), g.breaks && !now?.breaks ? 'breaks shields' : !g.breaks && now?.breaks ? 'no longer breaks shields' : ''];
     else if (g.slot === 'armour') parts = [diff(now?.harm || 1, g.harm, 'safer', 'less safe')];
+    else if (g.slot === 'bow' || g.slot === 'lance') parts = [diff(g.dmg, now?.dmg || 1, 'more harm', 'less harm')];
     else if (g.slot === 'shield') parts = [diff(now?.block || 1, g.block, 'easier to hold', 'harder to hold')];
     else if (g.slot === 'mount') parts = [diff(g.speed, now?.speed || 0, 'faster', 'slower')];
     return parts.filter(Boolean).join(', ');

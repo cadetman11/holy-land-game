@@ -244,7 +244,7 @@ const Quests = (() => {
     $('talkName').textContent = name;
     $('talkText').textContent = text;
     $('talkBody').replaceChildren();
-    $('talk').classList.remove('pack');
+    $('talk').classList.remove('pack', 'trade');
     $('talkButtons').replaceChildren(...buttons.map(([label, act]) => {
       const b = document.createElement('button');
       b.type = 'button'; b.textContent = label;
