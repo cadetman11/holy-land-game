@@ -306,6 +306,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 30 next (greetings, emotes and townsfolk talk).
 
+## Pass 30 — Emotes and chat tabs
+
+**Played:** Pressed 5, 6 and 7 in the world; opened chat with Enter and switched to the Nearby tab.
+
+**Checked:** 5, 6 and 7 play wave, cheer and point with “Caravan Guard waves”, “cheers!” and “points the way”; the NearBy tab selects, shows the empty note, and keeps the chat input ready. Solo greetings 1 to 4 only send to a party, so they wait for a two-browser test.
+
+**Open:** Pass 31 next (market day and the town crier).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
