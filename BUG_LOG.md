@@ -366,6 +366,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 37 next (camp storage and shared camp actions in two windows).
 
+## Pass 37 — Shared camp chest in two windows
+
+**Played:** Host and guest joined, went to the shared camp and opened it with F. The host bought two pottery at the Jerusalem market, opened the camp and stored one. The guest opened the camp and took one from the chest.
+
+**Checked:** Buying pottery takes 14 silver and adds two to the host's packs; “Store 1” moves one pottery from the host's packs to the camp chest and the party sees the new chest count; the guest's camp panel shows “Pottery × 1” with “Take 1”; the guest takes it into their own packs and the host's chest becomes empty on both screens.
+
+**Open:** Pass 38 next (house visiting and friendly duel in two windows).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
