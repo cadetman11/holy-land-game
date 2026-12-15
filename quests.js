@@ -2,8 +2,8 @@
 /* Errands from the people of Jerusalem, of all three faiths. */
 const QUEST_KEY = 'holy-land-quests';
 
-function folkAt(x, z, face, role, faith) {
-  addStander(x, z, face, role, faith);
+function folkAt(x, z, face, role, faith, culture) {
+  addStander(x, z, face, role, faith, culture);
   return folk[folk.length - 1];
 }
 const PEOPLE = {
@@ -231,10 +231,16 @@ const Quests = (() => {
   }
 
   /* ---------- talking ---------- */
-  function show(name, text, buttons) {
+  function show(name, text, buttons, pic) {
     talking = true;
     for (const k in keys) keys[k] = false;
     mouseBlock = dragging = false;
+    const face = $('talkPic');
+    if (face) {
+      const src = pic ? (typeof Images !== 'undefined' ? (Images.PIC[pic] ? Images.pic(pic) : Images.for(pic)) : '') : '';
+      face.style.display = src ? 'block' : 'none';
+      if (src) face.src = src;
+    }
     $('talkName').textContent = name;
     $('talkText').textContent = text;
     $('talkBody').replaceChildren();
@@ -253,23 +259,23 @@ const Quests = (() => {
     const t = who.body.root;
     t.rotation.y = Math.atan2(player.model.root.position.x - t.position.x, player.model.root.position.z - t.position.z);
     if (s && s.talk === id) {
-      if (s.needFollowers && followers.some(l => l.mesh.position.distanceTo(t.position) > 9)) return show(who.name, 'I do not see all three yet. Give them a moment to catch up.', [['Wait for them']]);
+      if (s.needFollowers && followers.some(l => l.mesh.position.distanceTo(t.position) > 9)) return show(who.name, 'I do not see all three yet. Give them a moment to catch up.', [['Wait for them']], who.role);
       Net.tell(who.name, s.say);
-      return show(who.name, s.say, [['Farewell', advance]]);
+      return show(who.name, s.say, [['Farewell', advance]], who.role);
     }
     if (s && s.each && s.each[id] && !given.includes(id)) {
-      return show(who.name, s.each[id], [['Farewell', () => { given.push(id); if (given.length === Object.keys(s.each).length) advance(); }]]);
+      return show(who.name, s.each[id], [['Farewell', () => { given.push(id); if (given.length === Object.keys(s.each).length) advance(); }]], who.role);
     }
     if (who.stock) return Shop.open(id);
     const q = open(id);
     if (q) {
       const warn = quest ? `\n\n(Taking this sets aside "${quest.title}".)` : '';
-      return show(who.name, q.offer + warn, [[`Accept (${q.pay} silver)`, () => accept(q)], ['Not now']]);
+      return show(who.name, q.offer + warn, [[`Accept (${q.pay} silver)`, () => accept(q)], ['Not now']], who.role);
     }
     const later = locked(id);
     show(who.name, quest && quest.from === id ? 'Have you done what I asked? Do not let me keep you.'
-      : later ? `I have a weighty matter, but not for a stranger. Serve the people of this city first. (${done.length} of ${later.needs} errands done.)`
-      : 'Peace be with you, traveller.', [['Farewell']]);
+      : later ? `I have a weighty matter, but not for a stranger. Serve the people of this city first. (${done.length} of ${later.need} errands done.)`
+      : 'Peace be with you, traveller.', [['Farewell']], who.role);
   }
   const canTalk = id => Net.guest ? !!PEOPLE[id].stock : (now() && (now().talk === id || (now().each && now().each[id] && !given.includes(id)))) || open(id) || locked(id) || (quest && quest.from === id) || !!PEOPLE[id].stock;
 

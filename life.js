@@ -241,8 +241,8 @@ const Life = (() => {
     basket(x, y, z, fruit) { add('wood', rod(0.34, 0.24, 0.3, 10), x, y + 0.15, z, 0xa8803c); for (let i = 0; i < 9; i++) add('plain', new THREE.SphereGeometry(0.09, 6, 5), x + rnd(-0.2, 0.2), y + 0.33 + rnd(0, 0.07), z + rnd(-0.2, 0.2), fruit); },
   };
   // an awning on poles with a table of goods under it
-  function stallAt(x, z, turn) {
-    const y = height(x, z), c = choose([0x9b3224, 0x2f5573, 0x7a5a22, 0x4a6a34, 0x6a2a5a]), cs = Math.cos(turn), sn = Math.sin(turn), at = (u, v) => [x + u * cs + v * sn, z - u * sn + v * cs];
+  function stallAt(x, z, turn, tint) {
+    const y = height(x, z), c = tint || choose([0x9b3224, 0x2f5573, 0x7a5a22, 0x4a6a34, 0x6a2a5a]), cs = Math.cos(turn), sn = Math.sin(turn), at = (u, v) => [x + u * cs + v * sn, z - u * sn + v * cs];
     for (const u of [-1.4, 1.4]) for (const v of [-0.9, 0.9]) { const [px, pz] = at(u, v); add('wood', rod(0.06, 0.07, 2.5), px, y + 1.25, pz, 0x6a4a28); }
     for (let i = 0; i < 5; i++) { const [px, pz] = at(-1.24 + i * 0.62, 0); add('cloth', cube(0.62, 0.07, 2.3).rotateX(0.14), px, y + 2.52, pz, i % 2 ? 0xe8dcc0 : c, turn); }
     add('wood', cube(2.4, 0.12, 0.9), x, y + 0.85, z, 0x8a6a42, turn);
@@ -278,7 +278,7 @@ const Life = (() => {
     }
     return null;
   }
-  const stander = (x, z, face, role, faith) => { addStander(x, z, face, role, faith); return folk[folk.length - 1]; };
+  const stander = (x, z, face, role, faith, culture) => { addStander(x, z, face, role, faith, culture); return folk[folk.length - 1]; };
   // something carried: it rides on the person's back or in the hand
   function give(p, geo, color, x, y, z) {
     const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: linear(color), roughness: 1 }));
@@ -286,10 +286,74 @@ const Life = (() => {
     p.root.add(m);
   }
 
+  /* ---------- town life: ovens, dovecotes, mills, water lifting, milestones ---------- */
+  function townOven(x, z, cKey, tint) {
+    const y = height(x, z);
+    add('plain', oval(1.15, 0.95, 1.15), x, y + 0.5, z, 0xa97a52);
+    add('plain', cube(0.75, 0.5, 0.25), x, y + 0.4, z + 0.95, 0x3a2418);
+    add('lamp', cube(0.55, 0.3, 0.08), x, y + 0.37, z + 1.08, 0xff8a24);
+    add('paving', rod(1.4, 1.5, 0.14, 10), x, y + 0.07, z, 0x8a7a62);
+    if (tint) add('cloth', cube(1.2, 0.05, 0.5), x + 1.9, y + 0.9, z, tint, 0.3);
+    solid(x, z, 2.4, 2.4, y + 1.3);
+    stander(x + 1.9, z + 0.3, -Math.PI / 2, 'woman', choose(['muslim', 'christian', 'jewish']), cKey);
+  }
+  function doveTower(x, z, cKey) {
+    const y = height(x, z), h = rnd(5.5, 8), w = rnd(2.4, 3.2), tone = cKey === 'egyptian' || cKey === 'fellahin' ? 0xc8a878 : 0xb0906a;
+    add('stone', new THREE.CylinderGeometry(w * 0.5, w * 0.62, h, 8), x, y + h / 2, z, tone);
+    add('stone', new THREE.CylinderGeometry(w * 0.72, w * 0.55, 1.0, 8), x, y + h + 0.4, z, tone);
+    add('wood', rod(w * 0.78, w * 0.78, 0.14, 8), x, y + h + 1.0, z, 0x6a4a2a);
+    for (let i = 0; i < 3; i++) add('cloth', cube(0.5, 0.36, 0.1), x + Math.sin(i * 2.1) * w * 0.5, y + h - 0.6 - i * 1.4, z + Math.cos(i * 2.1) * w * 0.5, 0x2a2220, i * 2.1);
+    add('wood', rod(0.05, 0.05, 1.4), x, y + h + 1.7, z, 0x4a3018);
+    solid(x, z, w + 0.4, w + 0.4, y + h + 0.5);
+  }
+  function millAt(x, z, turn) {
+    const y = height(x, z);
+    add('stone', new THREE.CylinderGeometry(2.1, 2.7, 6.2, 10), x, y + 3.1, z, 0xc9b48a);
+    add('wood', new THREE.ConeGeometry(2.7, 1.8, 10), x, y + 7.1, z, 0x6a4a2a);
+    add('lamp', cube(0.9, 1.6, 0.2), x + Math.sin(turn) * 2.5, y + 1.0, z + Math.cos(turn) * 2.5, 0x3a2a1a, turn);
+    const px = x + Math.sin(turn) * 2.6, pz = z + Math.cos(turn) * 2.6, hy = y + 6.6, ct = Math.cos(turn), st = Math.sin(turn);
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI / 2 + 0.3, lx = -Math.sin(a) * 0.62;
+      add('wood', cube(0.2, 5.6, 0.16).rotateZ(a), px, hy, pz, 0x5a3a1c, turn);
+      add('cloth', cube(0.95, 4.8, 0.06).rotateZ(a), px + lx * ct, hy + Math.cos(a) * 0.62, pz - lx * st, 0xe8dcc0, turn);
+    }
+    add('wood', rod(0.24, 0.24, 0.8, 8).rotateX(Math.PI / 2), px, hy, pz, 0x4a3018, turn);
+    solid(x, z, 5, 5, y + 6);
+  }
+  function shadufAt(x, z, turn) {
+    const y = height(x, z), cs = Math.cos(turn), sn = Math.sin(turn);
+    for (const s of [-0.7, 0.7]) add('wood', rod(0.09, 0.12, 3.2), x + s * cs, y + 1.6, z - s * sn, 0x6a4a28);
+    add('wood', cube(1.7, 0.12, 0.12), x, y + 3.25, z, 0x5a3a1c, turn);
+    add('wood', rod(0.08, 0.1, 5.4).rotateZ(0.36), x - 0.9 * cs, y + 3.35, z + 0.9 * sn, 0x6a4a28, turn);
+    add('wood', rod(0.26, 0.2, 0.42, 8), x - 2.85 * cs, y + 2.0, z + 2.85 * sn, 0x7a5a34);
+    add('cloth', cube(0.03, 1.7, 0.03), x - 2.85 * cs, y + 2.95, z + 2.85 * sn, 0x3a2a1a);
+    add('stone', oval(0.36, 0.34, 0.36), x + 2.3 * cs, y + 3.5, z - 2.3 * sn, 0x8a8078);
+    solid(x, z, 2, 2, y + 3.2, turn);
+  }
+  function wheelAt(x, z, turn) {
+    const y = height(x, z), cs = Math.cos(turn), sn = Math.sin(turn);
+    add('wood', new THREE.TorusGeometry(2.4, 0.16, 6, 18), x, y + 2.9, z, 0x7a5a34, turn);
+    add('wood', rod(0.09, 0.09, 4.8, 6), x, y + 2.9, z, 0x6a4a28, turn);
+    add('wood', rod(0.09, 0.09, 4.8, 6).rotateZ(Math.PI / 2), x, y + 2.9, z, 0x6a4a28, turn);
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; add('wood', cube(0.6, 0.06, 1.5), x + Math.cos(a) * 2.2 * cs, y + 2.9 + Math.sin(a) * 2.2, z - Math.cos(a) * 2.2 * sn, 0x8a6a42, turn); }
+    for (const s of [-2.6, 2.6]) add('stone', cube(1.1, 2.6, 1.1), x + cs * 2.6 - sn * s, y + 1.3, z - sn * 2.6 - cs * s, 0xb09a78, turn);
+    add('wood', cube(1.6, 0.16, 0.5), x - cs * 2.4, y + 4.9, z + sn * 2.4, 0x6a4a28, turn);
+    solid(x, z, 3.2, 3.2, y + 3);
+  }
+  function milepost(x, z) {
+    const y = height(x, z);
+    add('stone', cube(0.55, 1.05, 0.35), x, y + 0.5, z, 0xd8c8a2, rnd(0, 3));
+    add('stone', cube(0.66, 0.16, 0.46), x, y + 1.05, z, 0xc4b48e, rnd(0, 3));
+    solid(x, z, 0.6, 0.5, y + 1.1);
+  }
+
   /* ---------- the harbours ---------- */
   for (const q of QUAYS) {
+    const cKey = TOWNS.find(t => t.name === q.name)?.culture || 'levantine';
+    const cult = typeof CULTURES !== 'undefined' && CULTURES[cKey] ? CULTURES[cKey] : null;
+    const busy = q.size || 1;
     // turn (u out to sea, v along the shore) into the world, measuring from the pier's landward end
-    const ux = Math.sin(q.turn - Math.PI / 2), uz = Math.cos(q.turn - Math.PI / 2), rx = q.end[0] - ux * 15.5, rz = q.end[1] - uz * 15.5;
+    const ux = Math.sin(q.turn - Math.PI / 2), uz = Math.cos(q.turn - Math.PI / 2), rx = q.root ? q.root[0] : q.end[0] - ux * 15.5, rz = q.root ? q.root[1] : q.end[1] - uz * 15.5;
     const at = (u, v) => [rx + ux * u - uz * v, rz + uz * u + ux * v];
     const free = (x, z) => openAt(x, z) && fromRoad(x, z) > 4 && !platformAt(x, z) && !doorway(x, z, 1);
     const along = Math.atan2(ux, uz);
@@ -314,7 +378,7 @@ const Life = (() => {
       const y = height(x, z);
       for (const du of [-4.2, 4.2]) for (const dv of [-3.6, 3.6]) { const [px, pz] = at(-19 + du, side * 10.5 + dv); add('wood', rod(0.14, 0.17, 3.4, 8), px, y + 1.7, pz, 0x6a4a28); solid(px, pz, 0.4, 0.4, y + 3.4); }
       // a pitched awning roof of striped sailcloth
-      for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const [px, pz] = at(-19 - 3.6 + i * 1.2, side * 10.5 + s * 2.1); add('cloth', cube(1.2, 0.1, 4.6).rotateX(0.2 * s * side), px, y + 3.62, pz, i % 2 ? 0xe8dcc0 : side > 0 ? 0x9b3224 : 0x2f5573, along + Math.PI / 2); }
+      for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const [px, pz] = at(-19 - 3.6 + i * 1.2, side * 10.5 + s * 2.1); add('cloth', cube(1.2, 0.1, 4.6).rotateX(0.2 * s * side), px, y + 3.62, pz, i % 2 ? 0xe8dcc0 : cult ? cult.stall[(side > 0 ? 0 : 1) % cult.stall.length] : side > 0 ? 0x9b3224 : 0x2f5573, along + Math.PI / 2); }
       for (let row = 0; row < 3; row++) for (let k = 0; k < 4; k++) {
         const [px, pz] = at(-21.6 + k * 1.5, side * (9 + row * 1.6)), what = kinds[row % 2];
         if (!free(px, pz)) continue;
@@ -325,7 +389,7 @@ const Life = (() => {
     }
     const fish = at(-13, -6);
     if (free(...fish)) {
-      stallAt(...fish, along);
+      stallAt(...fish, along, 0x3a6a7a);
       for (let i = 0; i < 7; i++) add('plain', oval(0.07, 0.06, 0.24), fish[0] + rnd(-0.6, 0.6), height(...fish) + 1.32, fish[1] + rnd(-0.6, 0.6), choose([0x9ab0b8, 0x7a98a8, 0xc0c8c8]), rnd(0, 3));
     }
     // a crane for the cargo
@@ -356,18 +420,26 @@ const Life = (() => {
     for (const [u, v] of [[2, 1], [9, -1]]) { const [x, z] = at(u, v); add('cloth', new THREE.TorusGeometry(0.28, 0.08, 6, 14).rotateX(Math.PI / 2), x, SEA.level + 1.43, z, 0x9a8050); }
     // fishers, porters, and the master with his tally
     for (const [u, v, face] of [[13.5, 1, Math.PI / 2], [6, -1.1, -Math.PI / 2]]) {
-      const [x, z] = at(u, v), p = stander(x, z, Math.atan2(ux, uz) + face, 'townsman', choose(['muslim', 'christian', 'jewish']));
+      const [x, z] = at(u, v), p = stander(x, z, Math.atan2(ux, uz) + face, 'townsman', choose(['muslim', 'christian', 'jewish']), cKey);
       give(p, rod(0.012, 0.025, 2.6).rotateX(1.0), 0x6a4a28, 0.2, 1.7, 1.1);
       give(p, cube(0.006, 2.3, 0.006), 0xd8d0c0, 0.2, 1.3, 2.2);
     }
-    for (let i = 0; i < 4; i++) {
-      const [x0, z0] = at(12 - i * 2, i % 2 ? 0.7 : -0.7), [x1, z1] = at(-9, i % 2 ? 0.7 : -0.7), [x2, z2] = at(-19, (i % 2 ? 3 : -3));
+    for (let i = 0; i < 4 + busy * 2; i++) {
+      const [x0, z0] = at(12 - (i % 5) * 2, i % 2 ? 0.7 : -0.7), [x1, z1] = at(-9, i % 2 ? 0.7 : -0.7), [x2, z2] = at(-19, (i % 2 ? 3 : -3));
       if (!free(x2, z2)) continue;
-      addWalker([[x0, z0], [x1, z1], [x2, z2]], 0.3, choose(['townsman', 'townsman', 'merchant']), rnd(1, 1.5));
+      addWalker([[x0, z0], [x1, z1], [x2, z2]], 0.3, choose(['townsman', 'townsman', 'merchant']), rnd(1, 1.5), undefined, cKey);
       give(folk[folk.length - 1], oval(0.34, 0.24, 0.24), 0xb59a6a, 0, 1.62, -0.22);
     }
+    if (q.great) {   // a great port never sleeps: more cargo about, and ships working the roads
+      for (const [u, v] of [[-8, 12], [-8, -12], [-21, 13], [-21, -13]]) { const [x, z] = at(u, v); if (free(x, z)) thing[choose(['crate', 'barrel', 'sacks'])](x, height(x, z), z); }
+      for (const [u, v, sail] of [[95, -90, 0xb04a34], [110, 95, 0xd8c49a]]) {
+        const [x, z] = at(u, v);
+        voyage(x, z, 22, 28, 0.4, sail, 2.6);
+      }
+      for (let i = 0; i < 2; i++) { const [x0, z0] = at(10 - i * 3, 1.1), [x1, z1] = at(-12, 1.1); addWalker([[x0, z0], [x1, z1]], 0.2, 'merchant', rnd(0.9, 1.3), undefined, cKey); }
+    }
     const s = spot(...at(-13, 0), 3, 9, 0.6);
-    if (s) stander(s[0], s[1], Math.atan2(ux, uz), 'merchant');
+    if (s) stander(s[0], s[1], Math.atan2(ux, uz), 'merchant', undefined, cKey);
     herd('donkey', ...at(-18, 9), 2, 4);
     herd('dog', ...at(-14, -6), 2, 6);
     birds(q.end[0] + ux * 10, q.end[1] + uz * 10, 14, 11, 24, 0xf0f0ec, 1);
@@ -380,29 +452,89 @@ const Life = (() => {
   // further out to sea, up the Nile and on the lake of Galilee
   for (const [x, z, rx, rz] of [[-2150, -700, 90, 260], [-2250, 500, 110, 220], [-3200, 500, 220, 140], [-4400, 900, 260, 150]]) voyage(x, z, rx, rz, 0.9, choose([0xe8dcc0, 0xc8a060, 0x9a4a34]), 7);
   for (const z of [1950, 2150, 3000]) voyage(nileX(0, z), z, 6, 70, 0.34, 0xe8dcc0, 3);
+  for (const z of [1720, 2380, 2680, 3350, 3650]) voyage(nileX(0, z), z, 6, 60, 0.32, choose([0xe8dcc0, 0xd0b48a, 0xb07a4a]), 2.8);
+  for (const [x, z, rx, rz] of [[-2500, -800, 120, 200], [-3900, 1400, 200, 120], [-4700, 400, 180, 160]]) voyage(x, z, rx, rz, 0.8, choose([0xe8dcc0, 0xc8a060, 0xb05a3a]), 6.5);
   for (const [x, z] of [[700, -1500], [760, -1390]]) voyage(x, z, 40, 55, 0.36, choose([0xd8c49a, 0xb07a4a]), 2.4);
   birds(725, -1450, 10, 9, 60, 0xf0f0ec, 0.9);
 
   /* ---------- the towns ---------- */
   const harbourNear = (x, z) => QUAYS.some(q => Math.hypot(q.end[0] - x, q.end[1] - z) < 24);
   for (const t of TOWNS.filter(t => !t.small)) {
-    const { x, z, r } = t, big = r >= 60;
-    for (let i = 0; i < (big ? 4 : 2); i++) { const s = spot(x, z, 8, r * 0.75, 2); if (s && !harbourNear(...s)) { const turn = Math.floor(rnd(0, 4)) * Math.PI / 2; stallAt(...s, turn); stander(s[0] - Math.sin(turn) * 1.1, s[1] - Math.cos(turn) * 1.1, turn, choose(['merchant', 'woman'])); } }
+    const { x, z, r } = t, big = r >= 60, cKey = t.culture || 'levantine';
+    const cult = typeof CULTURES !== 'undefined' && CULTURES[cKey] ? CULTURES[cKey] : null;
+    const faiths = t.faiths || ['christian', 'muslim', 'jewish'];
+    for (let i = 0; i < (big ? 4 : 2) + (t.great ? 2 : 0); i++) { const s = spot(x, z, 8, r * 0.75, 2); if (s && !harbourNear(...s)) { const turn = Math.floor(rnd(0, 4)) * Math.PI / 2; stallAt(...s, turn, cult ? choose(cult.stall) : undefined); stander(s[0] - Math.sin(turn) * 1.1, s[1] - Math.cos(turn) * 1.1, turn, choose(['merchant', 'woman']), undefined, cKey); } }
     for (let i = 0; i < (big ? 3 : 1); i++) { const s = spot(x, z, 14, r * 0.85, 2.4); if (s) laundry(...s, rnd(0, 3.1)); }
     for (let i = 0; i < (big ? 9 : 5); i++) { const s = spot(x, z, 7, r * 0.8, 0.8); if (s) thing[choose(['jars', 'sacks', 'barrel', 'crate'])](s[0], height(...s), s[1]); }
     const hearth = spot(x, z, 16, r * 0.8, 1.6);
-    if (hearth) { fire(...hearth); stander(hearth[0] - 1.3, hearth[1], Math.PI / 2, 'woman'); }
+    if (hearth) { fire(...hearth); stander(hearth[0] - 1.3, hearth[1], Math.PI / 2, 'woman', undefined, cKey); }
     if (big) for (const color of [0x8c2f24, 0x2f5573]) { const s = spot(x, z, 6, 22, 1); if (s) banner(...s, color); }
     const coop = spot(x, z, 14, r * 0.8, 2), yard = spot(x, z, 12, r * 0.8, 1.5), lane = spot(x, z, 6, r * 0.6, 1);
     if (coop) herd('hen', ...coop, big ? 8 : 5, 5);
     if (yard) herd('donkey', ...yard, big ? 2 : 1, 4);
     if (lane) herd('dog', ...lane, big ? 2 : 1, 12);
-    for (let i = 0; i < (big ? 6 : 3); i++) {   // folk about their business
+    for (let i = 0; i < (big ? 6 : 3) + (cult ? 2 : 0); i++) {   // folk about their business
       const a = spot(x, z, 6, r * 0.7, 1), b = spot(x, z, 6, r * 0.7, 1);
-      if (a && b) addWalker([a, b], 0.8, choose(['townsman', 'woman', 'merchant', 'pilgrim', 'child', 'scholar']));
+      if (a && b) addWalker([a, b], 0.8, choose(['townsman', 'woman', 'merchant', 'pilgrim', 'child', 'scholar']), undefined, choose(faiths), cKey);
     }
     const play = spot(x, z, 8, r * 0.6, 3.5);   // children chasing each other round
-    if (play) for (let i = 0; i < 3; i++) addWalker([0, 1, 2, 3, 4].map(k => [play[0] + Math.sin((k + i) * Math.PI / 2) * 3, play[1] + Math.cos((k + i) * Math.PI / 2) * 3]), 0.2, 'child', rnd(2.2, 3.2));
+    if (play) for (let i = 0; i < 3; i++) addWalker([0, 1, 2, 3, 4].map(k => [play[0] + Math.sin((k + i) * Math.PI / 2) * 3, play[1] + Math.cos((k + i) * Math.PI / 2) * 3]), 0.2, 'child', rnd(2.2, 3.2), choose(faiths), cKey);
+    // a public oven and doves on the roofs: every town has them, in every style
+    const oven = spot(x, z, 10, r * 0.7, 1.6);
+    if (oven) townOven(oven[0], oven[1], cKey, cult ? choose(cult.stall) : undefined);
+    birds(x, z, big ? 12 : 7, 14 + r * 0.12, r * 0.8, 0xc8c4bc, 0.62);
+    if (t.great) birds(x, z, 10, 26, r, 0xf0f0ec, 0.9);
+    // Egypt, the desert and the hill country: dovecotes against the sky
+    if (['egyptian', 'fatimid', 'alexandrian', 'fellahin', 'desert', 'samaritan'].includes(cKey)) {
+      for (let i = 0; i < (big ? 2 : 1); i++) {
+        const s = spot(x, z, r * 0.55, r + 22, 3);
+        if (s) { doveTower(s[0], s[1], cKey); birds(s[0], s[1], 12, 9, 16, 0x9a9aa2, 0.55); }
+      }
+    }
+    // flocks kept at the edge of the town in the dry lands and the hills
+    if (['desert', 'fellahin', 'samaritan', 'basalt'].includes(cKey)) {
+      const fold = spot(x, z, r * 0.7, r + 14, 2);
+      if (fold) { herd(cKey === 'desert' ? 'goat' : choose(['sheep', 'goat']), ...fold, 7, 10); stander(fold[0] + 5, fold[1], -Math.PI / 2, 'townsman', choose(faiths), cKey); }
+    }
+  }
+  // life at the shipyards: shipwrights, sawyers, timber and a watchman
+  if (typeof SHIPYARDS !== 'undefined') for (const y of SHIPYARDS) {
+    const cKey = TOWNS.find(t => t.name === y.town)?.culture || 'levantine', faith = choose(['muslim', 'christian', 'jewish']);
+    for (let i = 0; i < 3; i++) {
+      const a = spot(y.x, y.z, 5, 14, 1.4), b = spot(y.x, y.z, 4, 12, 1.4);
+      if (a && b) addWalker([a, b], 0.6, choose(['townsman', 'townsman', 'merchant']), rnd(0.8, 1.2), faith, cKey);
+    }
+    const w = spot(y.x, y.z, 3, 9, 1);
+    if (w) { const p = stander(w[0], w[1], rnd(0, 6.3), 'merchant', faith, cKey); give(p, cube(0.06, 1.4, 0.06), 0x6a4a28, 0.45, 1.2, 0.1); }
+    const stack = spot(y.x, y.z, 4, 12, 1.2);
+    if (stack) for (let k = 0; k < 5; k++) add('wood', rod(0.14, 0.16, rnd(2.2, 3.6), 6).rotateZ(Math.PI / 2), stack[0] + rnd(-0.5, 0.5), height(stack[0], stack[1]) + 0.16 + (k > 2 ? 0.3 : 0), stack[1] + (k % 3) * 0.34, 0x7a5a38, rnd(0, 3));
+    herd('donkey', y.x + rnd(-14, 14), y.z + rnd(-14, 14), 2, 5);
+  }
+  // windmills on the heights near the coast and the lake
+  for (const [name, turn] of [['Jaffa', 0.4], ['Acre', -0.3], ['Ramla', 0.8], ['Ascalon', 0.2], ['Gaza', -0.5], ['Tiberias', 0.6]]) {
+    const t = TOWNS.find(t => t.name === name); if (!t) continue;
+    for (let k = 0; k < 18; k++) {
+      const a = rnd(0, 6.3), d = t.r + rnd(10, 34), x = t.x + Math.sin(a) * d, z = t.z + Math.cos(a) * d;
+      if (openAt(x, z) && !platformAt(x, z) && fromRoad(x, z) > 8) { millAt(x, z, turn + rnd(-0.5, 0.5)); break; }
+    }
+  }
+  // along the Nile: shadufs and waterwheels lifting water to the fields
+  for (const [z, side] of [[1620, 1], [1860, -1], [2080, 1], [2300, -1], [2520, 1], [2760, -1], [3020, 1], [3320, -1]]) {
+    for (const off of [34, 58, 90, 130]) {
+      const x = nileX(0, z) + side * off;
+      if (!openAt(x, z) || Terrain.wet(x, z) || platformAt(x, z)) continue;
+      if (rnd() < 0.34) wheelAt(x, z, side > 0 ? -Math.PI / 2 : Math.PI / 2);
+      else shadufAt(x, z, side > 0 ? Math.PI / 2 : -Math.PI / 2);
+      break;
+    }
+  }
+  // milestones along every high road
+  for (const way of HIGHWAYS) for (let i = 1; i < way.length; i++) {
+    const [ax, az] = way[i - 1], [bx, bz] = way[i], len = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / len, dz = (bz - az) / len;
+    for (let s = 60; s < len; s += 260) {
+      const side = Math.floor((i + s) / 260) % 2 ? 1 : -1, off = 4.2, x = ax + dx * s - dz * off * side, z = az + dz * s + dx * off * side;
+      if (openAt(x, z) && !platformAt(x, z) && !doorway(x, z, 1)) milepost(x, z);
+    }
   }
   // game for the bow: ibex on the rocks, boar in the reeds, hares everywhere
   for (const [name, x, z, n, roam] of [['ibex', 410, 640, 6, 22], ['ibex', 620, 960, 5, 22], ['ibex', -2350, 2150, 6, 26], ['ibex', 900, -700, 5, 24],

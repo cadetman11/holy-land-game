@@ -645,8 +645,8 @@ function buildTempleMount() {
   mapShapes.big.push({ x: cx, z: cz, w: 22, d: 22, c: '#d8a830', round: true }, { x: 50, z: 39, w: 24, d: 17, c: '#8a8f96' });
 }
 
-function stall(x, z, face) {   // face is the direction toward the street
-  const cloth = [0xb8432f, 0x2f6f8f, 0xd8a43a, 0x6f8a3a, 0x7a3f6a, 0xe4d6b4][Math.floor(srand(0, 6))];
+function stall(x, z, face, tint) {   // face is the direction toward the street
+  const cloth = tint || [0xb8432f, 0x2f6f8f, 0xd8a43a, 0x6f8a3a, 0x7a3f6a, 0xe4d6b4][Math.floor(srand(0, 6))];
   const a = face > 0 ? Math.PI / 2 : -Math.PI / 2;
   block('wood', x, z, 2.6, 0.9, 1, WOOD, a);
   // four posts, each cut to where the sloping cloth passes over it
@@ -713,49 +713,91 @@ function houseDetail(x, z, w, d, h, kind, color, doors) {
   }
 }
 
-function house(x, z, w, d) {
-  const h = srand(3.2, 6.6);
-  const kind = srand() < 0.55 ? 'plaster' : 'stone';
-  const color = [0xeed9ae, 0xe2c490, 0xf2e4c2, 0xd9b788, 0xe8cfa6, 0xcfae82][Math.floor(srand(0, 6))];
+const HOUSE_DEFAULT = { kinds: ['plaster', 'plaster', 'stone'], colors: [0xeed9ae, 0xe2c490, 0xf2e4c2, 0xd9b788, 0xe8cfa6, 0xcfae82],
+  cloth: [0xb8432f, 0xd8c9a0, 0x55707f], roofs: ['dome', 'box', 'shade', 'flat', 'flat'], trim: STONE2, lattice: 0x6a4424, tile: 0xb4552f,
+  dome: 0xf0e2c2, shutters: [0x3f6a6a, 0x8a4a2a, 0x5a7a3a], tall: 6.6, short: 3.1 };
+/* A flat-roofed house of the Levant, or whatever the town's own builders raise: st sets the stone, the roofs
+   and the small things by the doors. The walls and doorway are taken up later by buildShells(). */
+function house(x, z, w, d, style) {
+  const st = style ? Object.assign({}, HOUSE_DEFAULT, style) : HOUSE_DEFAULT;
+  const h = srand(st.short, st.tall);
+  const kind = st.kinds[Math.floor(srand(0, st.kinds.length))];
+  const color = st.colors[Math.floor(srand(0, st.colors.length))];
   const sides = [];
   for (const [dx, dz, lw, ld] of [[0, d / 2 - 0.15, w, 0.3], [0, -d / 2 + 0.15, w, 0.3], [w / 2 - 0.15, 0, 0.3, d], [-w / 2 + 0.15, 0, 0.3, d]]) {
     add(kind, box(lw, 0.55, ld), x + dx, h + 0.27, z + dz, color);
   }
-  const roll = srand();
-  if (roll < 0.28) dome('plaster', x, h, z, Math.min(w, d) * 0.3, 0xf0e2c2, 0.8);
-  else if (roll < 0.5) add(kind, box(w * 0.45, 2, d * 0.45), x - w * 0.2, h + 1, z - d * 0.2, color);
-  else if (roll < 0.62) {   // a shade on the roof, on its four poles
-    add('cloth', box(w * 0.6, 0.06, d * 0.35), x, h + 1.5, z, [0xb8432f, 0xd8c9a0, 0x55707f][Math.floor(srand(0, 3))]);
+  const roll = srand(), roofs = st.roofs, roof = roofs[Math.min(roofs.length - 1, Math.floor(roll * roofs.length))];
+  if (roof === 'dome') dome('plaster', x, h, z, Math.min(w, d) * 0.3, st.dome, 0.8);
+  else if (roof === 'box') add(kind, box(w * 0.45, 2, d * 0.45), x - w * 0.2, h + 1, z - d * 0.2, color);
+  else if (roof === 'shade') {   // an awning on the roof, on its four poles
+    add('cloth', box(w * 0.6, 0.06, d * 0.35), x, h + 1.5, z, st.cloth[Math.floor(srand(0, st.cloth.length))]);
     for (const i of [-1, 1]) for (const k of [-1, 1]) add('wood', cyl(0.05, 0.05, 1.5, 6), x + i * w * 0.29, h + 0.75, z + k * d * 0.165, 0x6a4424);
+  } else if (roof === 'pitched') {   // a hipped roof of country tiles, the Frankish and Italian way
+    const alongX = w >= d, len = (alongX ? w : d) + 0.6, span = (alongX ? d : w) + 0.6, rise = span * 0.36 + 0.25;
+    const tile = st.tile + Math.floor(srand(0, 3)) * 0x060402;
+    const g = new THREE.ConeGeometry(span / Math.SQRT2, rise, 4).rotateY(Math.PI / 4);
+    g.scale(alongX ? len / span : 1, 1, alongX ? 1 : len / span);
+    add('plain', g, x, h + rise / 2, z, tile);
+    add('plain', box(alongX ? len * 0.55 : 0.18, 0.18, alongX ? 0.18 : len * 0.55), x, h + rise - 0.08, z, 0x7a4a30);
+    if (srand() < 0.5) add('stone', box(0.55, 1.2, 0.55), x + srand(-0.25, 0.25) * w, h + rise * 0.55, z - d * 0.18, STONE2);
+  } else if (roof === 'pigeon') {   // a pigeon tower, its face pierced for the birds (Egypt and the coast)
+    const px = x + srand(-0.25, 0.25) * w, pz = z + srand(-0.25, 0.25) * d, th = 3.2, tw = Math.min(2.4, Math.min(w, d) * 0.42);
+    add('plaster', box(tw, th, tw), px, h + th / 2, pz, 0xdcc090);
+    add('wood', box(tw + 0.5, 0.16, tw + 0.5), px, h + th + 0.08, pz, 0x6a4424);
+    for (let i = 0; i < 3; i++) for (const s of [-1, 1]) add('plain', box(tw * 0.16, tw * 0.16, 0.08), px + (i - 1) * tw * 0.27, h + th * 0.35, pz + s * (tw / 2 + 0.02), 0x2a1d12);
+  } else if (roof === 'wind') {   // a windcatcher, to catch the breeze off the roof (misr)
+    const px = x + w * 0.18, pz = z - d * 0.1, tw = 1.5, th = 2.4;
+    add(kind, box(tw, th, tw * 0.8), px, h + th / 2, pz, color);
+    for (const s of [-1, 1]) add('plain', box(tw * 0.62, th * 0.72, 0.06), px, h + th * 0.48, pz + s * (tw * 0.4 + 0.03), 0x2a1d12);
+    add('wood', box(tw + 0.3, 0.14, tw * 0.9), px, h + th + 0.07, pz, 0x6a4424);
+  } else if (roof === 'flat') {   // a stair hut and a few jars up on the roof
+    if (srand() < 0.55) add(kind, box(1.7, 1.7, 1.9), x + w * 0.24, h + 0.85, z - d * 0.2, color);
+    for (let i = 0, n = Math.floor(srand(0, 3)); i < n; i++) add('plain', ball(0.2, 8).scale(1, 1.25, 1), x + srand(-0.3, 0.3) * w, h + 0.82, z + srand(-0.3, 0.3) * d, 0xb0643a);
   }
   // doors, windows and shutters on every side
   const doors = [];
+  let bay = false;
   for (const [nx, nz, a, span, out] of [[0, 1, 0, w, d / 2], [0, -1, Math.PI, w, d / 2], [1, 0, Math.PI / 2, d, w / 2], [-1, 0, -Math.PI / 2, d, w / 2]]) {
     const put = (kindName, geo, off, y, depth, c) => add(kindName, geo, x + nx * (out + depth) + nz * off, y, z + nz * (out + depth) - nx * off, c, a);
     const at = srand(-span * 0.25, span * 0.25);
     doors.push([x + nx * out + nz * at, z + nz * out - nx * at, nx, nz]);
     sides.push({ nx, nz, at, span, out, frame() {   // the stonework round the way in, on whichever side that is
-      put('stone', new THREE.TorusGeometry(0.66, 0.14, 5, 10, Math.PI), at, 2, 0.04, STONE2);
-      for (const k of [-1, 1]) put('stone', box(0.18, 2, 0.2), at + k * 0.66, 1, 0.05, STONE2);   // door posts
-      put('stone', box(1.5, 0.14, 0.45), at, 0.07, 0.2, STONE2);                                  // step
+      put('stone', new THREE.TorusGeometry(0.66, 0.14, 5, 10, Math.PI), at, 2, 0.04, st.trim);
+      for (const k of [-1, 1]) put('stone', box(0.18, 2, 0.2), at + k * 0.66, 1, 0.05, st.trim);   // door posts
+      put('stone', box(1.5, 0.14, 0.45), at, 0.07, 0.2, st.trim);                                  // step
     } });
-    if (srand() < 0.2) {   // a water jar by the door
-      put('plain', new THREE.SphereGeometry(0.24, 9, 7).scale(1, 1.3, 1), at + 1.15, 0.31, 0.3, 0xb0643a);
-      put('plain', cyl(0.11, 0.09, 0.14, 9), at + 1.15, 0.66, 0.3, 0x9a5430);
+    if (st.awning && srand() < st.awning) {   // a cloth over the door, held on two poles
+      put('cloth', box(1.9, 0.07, 1.15).rotateX(0.25), at, 2.45, 0.55, st.cloth[Math.floor(srand(0, st.cloth.length))]);
+      for (const k of [-1, 1]) put('wood', cyl(0.04, 0.05, 2.3, 6), at + k * 0.88, 1.15, 1.05, 0x6a4424);
+    }
+    if (srand() < 0.25) {   // a water jar or a bench by the door
+      if (srand() < 0.5) { put('plain', new THREE.SphereGeometry(0.24, 9, 7).scale(1, 1.3, 1), at + 1.15, 0.31, 0.3, 0xb0643a); put('plain', cyl(0.11, 0.09, 0.14, 9), at + 1.15, 0.66, 0.3, 0x9a5430); }
+      else put('stone', box(1.3, 0.42, 0.42), at - 1.05, 0.21, 0.32, STONE);
+    }
+    // a projecting wooden window on one side of some Egyptian and Levantine houses
+    if (st.bay && !bay && srand() < 0.45) {
+      bay = true;
+      put('wood', box(1.35, 1.55, 0.5), 0, h - 1.5, 0.3, st.lattice);
+      put('wood', box(1.5, 0.12, 0.66), 0, h - 0.68, 0.3, st.lattice);
+      put('plain', box(0.5, 0.95, 0.06), -0.32, h - 1.5, 0.57, 0x2b1d14);
+      put('plain', box(0.5, 0.95, 0.06), 0.32, h - 1.5, 0.57, 0x2b1d14);
+      for (const s of [-0.34, 0, 0.34]) put('wood', box(0.05, 1, 0.06), s, h - 1.5, 0.58, 0x8a6a42);
+      continue;
     }
     for (let k = -1; k <= 1; k += 2) {
       if (srand() < 0.25) continue;
       const wx = k * span * 0.3, y = h - 1.3;
       put('plain', box(0.6, 0.85, 0.08), wx, y, 0.01, 0x2b1d14);
-      put('stone', box(0.9, 0.14, 0.24), wx, y - 0.5, 0.08, STONE2);
-      put('stone', box(0.82, 0.16, 0.14), wx, y + 0.5, 0.05, STONE2);                            // lintel
-      put('wood', box(0.05, 0.85, 0.05), wx, y, 0.06, 0x6a4424);                                 // lattice
-      put('wood', box(0.6, 0.05, 0.05), wx, y, 0.06, 0x6a4424);
-      if (srand() < 0.35) put('wood', box(0.3, 0.85, 0.07), wx + 0.47, y, 0.05, [0x3f6a6a, 0x8a4a2a, 0x5a7a3a][Math.floor(srand(0, 3))]);
+      put('stone', box(0.9, 0.14, 0.24), wx, y - 0.5, 0.08, st.trim);
+      put('stone', box(0.82, 0.16, 0.14), wx, y + 0.5, 0.05, st.trim);                            // lintel
+      put('wood', box(0.05, 0.85, 0.05), wx, y, 0.06, st.lattice);                                 // lattice
+      put('wood', box(0.6, 0.05, 0.05), wx, y, 0.06, st.lattice);
+      if (srand() < 0.35) put('wood', box(0.3, 0.85, 0.07), wx + 0.47, y, 0.05, st.shutters[Math.floor(srand(0, st.shutters.length))]);
     }
   }
   // corner stones, and the ends of the roof beams
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add('stone', box(0.34, h, 0.34), x + sx * (w / 2 - 0.13), h / 2, z + sz * (d / 2 - 0.13), STONE2);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add('stone', box(0.34, h, 0.34), x + sx * (w / 2 - 0.13), h / 2, z + sz * (d / 2 - 0.13), st.trim);
   for (let k = -w / 2 + 0.8; k < w / 2 - 0.5; k += 1.3) add('wood', box(0.16, 0.16, 0.34), x + k, h - 0.35, z + d / 2 + 0.12, 0x6a4424);
   if (HD) houseDetail(x, z, w, d, h, kind, color, doors);
   mapShapes.houses.push({ x, z, w, d, doors });

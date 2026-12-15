@@ -229,10 +229,45 @@ const Shop = (() => {
   }
   function open(id) {
     const who = PEOPLE[id];
-    const lines = who.stock.map(k => `${GOODS[k].name} (${GOODS[k].price}): ${GOODS[k].about}${status(k)}`);
-    const buttons = who.stock.filter(k => GOODS[k].stack ? Gear.count(k) < GOODS[k].stack : !has(k))
-      .map(k => [`Buy ${GOODS[k].name}`, () => buy(id, k)]);
-    Quests.show(who.name, `${who.greet}\n\n${lines.join('\n')}\n\nYou carry ${Quests.state.silver} silver.`, [...buttons, ['Your pack and selling', () => Pack.open(true)], ['Leave']]);
+    Quests.show(who.name, '', [['Your pack and selling', () => Pack.open(true)], ['Leave']], who.role);
+    $('talk').classList.add('pack');
+    drawShop(id);
+  }
+  function drawShop(id) {
+    const who = PEOPLE[id], body = document.createDocumentFragment(), mk = (tag, cls, text) => {
+      const n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text != null) n.textContent = text;
+      return n;
+    };
+    const head = mk('div', 'townHead');
+    head.append(Images.el(who.role === 'woman' ? 'woman' : 'merchant', 'pic'));
+    const info = mk('div');
+    info.append(mk('b', '', who.name), mk('span', '', who.greet));
+    head.append(info); body.append(head);
+    body.append(mk('div', 'coinline', `You carry ${Quests.state.silver} silver.`));
+    const list = mk('ul');
+    for (const k of who.stock) {
+      const g = GOODS[k], have = g.stack ? Gear.count(k) : (Quests.owns(k) ? 1 : 0);
+      const full = g.stack ? have >= g.stack : have > 0;
+      const li = mk('li', have ? 'worn' : '');
+      li.append(Images.el(g.name, 'pic'));
+      const words = mk('div');
+      words.append(mk('b', '', have ? `${g.name}  ×${have}` : g.name), mk('span', '', g.about));
+      words.append(mk('em', '', `${g.price} silver${g.stack ? ` · you carry ${have} of ${g.stack}` : have ? ' · you own this' : ''}`));
+      li.append(words);
+      const box = mk('div', 'do'), b = mk('button', '', have && !g.stack ? 'Owned' : `Buy (${g.price})`);
+      b.type = 'button';
+      b.disabled = full || Quests.state.silver < g.price;
+      if (Quests.state.silver < g.price) b.title = 'Not enough silver';
+      b.onclick = () => { buy(id, k); drawShop(id); };
+      box.append(b); li.append(box); list.append(li);
+    }
+    body.append(list);
+    const pic = $('talkPic');
+    if (pic) pic.style.display = 'none';
+    $('talkText').textContent = '';
+    $('talkBody').replaceChildren(body);
   }
   function buy(id, k) {
     const g = GOODS[k];

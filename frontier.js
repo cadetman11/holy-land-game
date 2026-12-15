@@ -99,9 +99,11 @@ QUESTS.push(
   };
   const faiths = Object.keys(keepers);
   SHOPS.forEach((s, i) => {
-    const faith = faiths[i % 3], name = keepers[faith][Math.floor(i / 3) % 4], [title, stock, greet] = trade[s.kind];
-    const w = PEOPLE['keeper' + i] = { name: `${name} ${title}`, at: [s.x, s.z], face: s.face, role: /Agnes|Theodora|Amina|Zainab|Miriam|Dalia/.test(name) ? 'woman' : 'merchant', faith, stock, greet };
-    w.body = folkAt(s.x, s.z, s.face, w.role, faith);
+    const faith = faiths[i % 3], town = TOWNS.find(t => t.name === s.town), culture = town?.culture || 'levantine';
+    const { name, woman } = typeof cultureName === 'function' ? cultureName(culture, faith, Math.floor(i / 3)) : { name: keepers[faith][Math.floor(i / 3) % 4], woman: /Agnes|Theodora|Amina|Zainab|Miriam|Dalia/.test(keepers[faith][Math.floor(i / 3) % 4]) };
+    const [title, stock, greet] = trade[s.kind];
+    const w = PEOPLE['keeper' + i] = { name: `${name} ${title}`, at: [s.x, s.z], face: s.face, role: woman ? 'woman' : 'merchant', faith, stock, greet, culture };
+    w.body = folkAt(s.x, s.z, s.face, w.role, faith, culture);
   });
 })();
 
@@ -114,10 +116,10 @@ QUESTS.push(
       const role = faiths.length === 1 && faiths[0] === 'christian' && i < 2 ? 'templar' : crowd[(i + t.x + 9999) % crowd.length | 0];
       if (i % 2 || t.small) {   // standing about
         const a = i * 2.4, d = 5 + (i % 3) * 2;
-        addStander(t.x + Math.sin(a) * d, t.z + Math.cos(a) * d, a + Math.PI, role, faiths[i % faiths.length]);
+        addStander(t.x + Math.sin(a) * d, t.z + Math.cos(a) * d, a + Math.PI, role, faiths[i % faiths.length], t.culture);
       } else {
         const k = 12 + (i % 3);
-        addWalker([[t.x - k, t.z - k], [t.x + k, t.z - k], [t.x + k, t.z + k], [t.x - k, t.z + k], [t.x - k, t.z - k]], 1, role);
+        addWalker([[t.x - k, t.z - k], [t.x + k, t.z - k], [t.x + k, t.z + k], [t.x - k, t.z + k], [t.x - k, t.z - k]], 1, role, undefined, faiths[i % faiths.length], t.culture);
       }
     }
     for (let i = 0; i < t.camels; i++) addRestingCamel(t.x - 14 + i * 4, t.z + 14, i * 2);

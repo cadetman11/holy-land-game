@@ -1,7 +1,7 @@
 'use strict';
 /* The guide (press ?): how to play, where everything is, every key and everything you can own, all searchable. */
 const Guide = (() => {
-  const TABS = [['now', 'Start here'], ['how', 'How to play'], ['places', 'Places'], ['keys', 'Keys'], ['weapon', 'Weapons'], ['armour', 'Armour'], ['clothes', 'Cloaks and boots'], ['mount', 'Horses'], ['food', 'Food and drink'], ['home', 'Houses and furniture'], ['silver', 'Earning silver'], ['secrets', 'Rumours']];
+  const TABS = [['now', 'Start here'], ['how', 'How to play'], ['places', 'Places'], ['keys', 'Keys'], ['weapon', 'Weapons'], ['armour', 'Armour'], ['clothes', 'Cloaks and boots'], ['mount', 'Horses'], ['ships', 'Ships'], ['food', 'Food and drink'], ['home', 'Houses and furniture'], ['silver', 'Earning silver'], ['secrets', 'Rumours']];
   const WHERE = {
     smith: 'in the Triple Market, on the Cardo', armourer: 'in the Triple Market, on the Cardo', herbalist: 'in the Triple Market, on the Cardo',
     tailor: 'just west of the Cardo, by the Triple Market', dealer: 'on David Street, by the Tower of David',
@@ -15,10 +15,11 @@ const Guide = (() => {
     ['Things to do in Egypt', 'Fish from the end of any pier. At Giza, climb the Great Pyramid, dig before the Sphinx once a day, and race your horse or camel round the pyramids. In Cairo watch the snake charmer in the market, read the Nilometer by the river and hear a lesson at al-Azhar. The old synagogue and church of Fustat have their own stories.'],
   ['Life on the road', 'Townsfolk pray, work, go to market and sleep as the day passes. Camel trains, patrols and pedlars travel the high roads. Each day a different town holds a market (traders there pay more), another has a juggler and another a wedding. Lend a hand to fishermen hauling their nets. Away from the towns, beware of ambushes.'],
   ['Hunting', 'Take the bow (Z) and shoot hares, gazelle, ibex and boar in open country. The meat restores health (R). Flocks belong to their shepherds and cannot be hunted.'],
-  ['Caravan trading', 'Every town has a market, marked by a pair of scales: press F there. With a camel beside you, buy what is plentiful in one town and sell it where it is wanted. Linen is cheap in Egypt, spices at Alexandria, soap at Nablus, glass at Acre and Hebron. A riding camel carries ten loads, a racing dromedary seven.'],
+  ['Caravan trading', 'Every town has a market, marked by a pair of scales: press F there. Each town makes a few wares and wants others, so buy where a thing is made and sell it where it is wanted. Olive oil, soap and glass come from the hill towns, linen and papyrus from Egypt, spices and incense from the desert roads, fish from the coast, copper and pottery from the mines and kilns. Prices drift a little every day and move when you buy or sell. Tabs sort the stall into made here, wanted here and what you carry. Your camel carries ten loads (a dromedary seven), and a ship lying at that port adds her hold.'],
   ['Riding', 'Buy a horse or a camel from the dealer on David Street, then press H to mount it or call it to you. Horses are best on roads and hills; a camel is slow there and very fast on sand. Sell either from your pack at any merchant, for half its price.'],
     ['Swimming', 'Walk or jump into deep water. W A S D to swim, Shift to swim hard. Your arms are put away until your feet find the bottom. Walk up the shore to come out.'],
-    ['Sailing', 'Walk to the end of a harbour pier and press F to board your boat. W and S raise and lower the sail, A and D steer, F goes ashore. Harbours: Jaffa, Acre, Alexandria, Damietta and Cairo.'],
+    ['Sailing', 'Walk to the end of a harbour pier and press F to board your ship. W and S raise and lower the sail, A and D steer, F goes ashore. Your crew bring the ship round whenever you walk to a harbour: Jaffa, Acre, Alexandria, Damietta and Cairo.'],
+    ['Ships and shipyards', 'You start with a fishing skiff with a hold of six loads. Five ports have a shipyard: Jaffa, Acre, Damietta, Cairo and Alexandria. The yard stands on the shore near the harbour; walk there and press F. Buy a felucca, coastal qarib, Frankish cog, pilgrim galley or great dhow from the shipwright, who takes your old ship in part exchange for half its price. Bigger ships carry more (up to 54 loads) and some are faster. Great harbours such as Acre and Alexandria have long stone moles, lantern towers and ships riding at anchor.'],
     ['The wind', 'It comes mostly out of the north-west and shifts through the day. No ship sails straight into it: hold her half across the wind, then come about and take the other side, zigzag, until you are there. Q hauls the sheet in and E lets it out, best when the yard lies over the green mark. A gust with all sail set will lay her over, so reef with S. Shift puts out the oars.'],
     ['Pirates', 'They hunt the open sea. Press Z for your bow, or lay alongside and press F to board them for their silver.'],
     ['Homes', 'Press F at a door with a little board to buy or rent. Inside your own house, P sets out furniture.'],
@@ -31,59 +32,8 @@ const Guide = (() => {
     ['Above the monastery', 'At Mount Sinai the monks cut steps up the mountain east of their walls. Few pilgrims climb to the little chapel at the end.'],
     ['The hermits of Carmel', 'Lamps burn before the caves where Elijah is said to have prayed, on the western side of the mountain.'],
   ];
-  /* ---------- pictures ---------- */
-  const PIC = {
-    sword: '<path d="M16 48 46 18"/><path d="M28 26l10 10"/><path d="M14 50l6-2-4-4"/>',
-    bow: '<path d="M40 10c-14 8-14 36 0 44"/><path d="M40 10v44"/><path d="M22 32h20"/>',
-    lance: '<path d="M12 52 46 18"/><path d="M42 12l10 10"/><path d="M32 22l8 8"/>',
-    helmet: '<path d="M16 36a16 16 0 0 1 32 0v8H16z"/><path d="M32 28v16"/>',
-    shield: '<path d="M32 8l16 6v16c0 14-10 20-16 24-6-4-16-10-16-24V14z"/>',
-    mail: '<path d="M22 14h20l4 8-6 28H24L18 22z"/><path d="M22 26h20M24 38h16"/>',
-    clothes: '<path d="M24 12l8 6 8-6 8 8-6 6v26H22V26l-6-6z"/>',
-    cloak: '<path d="M32 12l12 8 6 32H14l6-32z"/><path d="M32 12v40"/>',
-    boots: '<path d="M24 10v28h18c4 0 6 4 6 8v6H18V10z"/><path d="M18 46h30"/>',
-    horse: '<path d="M14 46h6l4-10h12l6 10h6"/><path d="M22 36l4-12 12-6 6 8"/><path d="M24 46v6M42 46v6"/>',
-    camel: '<path d="M12 48h6c4-10 10-10 14 0h4c4-12 10-12 14 0"/><path d="M20 44l2-10 8-4"/><path d="M32 40v8M44 48v6"/>',
-    bread: '<ellipse cx="32" cy="32" rx="18" ry="12"/><path d="M22 28l4 4M30 26l4 4M38 30l4 4"/>',
-    fish: '<path d="M46 32c-8-10-22-10-30 0 8 10 22 10 30 0z"/><path d="M46 32l8-6v12z"/>',
-    drink: '<path d="M22 14h20l-3 16a8 8 0 0 1-14 0z"/><path d="M32 38v12M22 52h20"/>',
-    herb: '<path d="M32 52V28"/><path d="M32 34c-10 0-14-6-14-12 8 0 14 4 14 12z"/><path d="M32 28c10 0 14-6 14-12-8 0-14 4-14 12z"/>',
-    jar: '<path d="M24 18h16v6c6 4 6 22 0 26H24c-6-4-6-22 0-26z"/><path d="M22 18h20"/>',
-    sack: '<path d="M24 20h16l6 24c-10 6-24 6-34 0z"/><path d="M26 16h12v4H26z"/>',
-    scroll: '<rect x="16" y="18" width="26" height="30" rx="3"/><path d="M42 18a6 6 0 0 1 0 12v20a6 6 0 0 0 6 6"/><path d="M24 28h12M24 36h12"/>',
-    ring: '<circle cx="32" cy="36" r="12"/><path d="M26 22h12l-6-8z"/>',
-    coin: '<circle cx="32" cy="32" r="16"/><path d="M32 24v16"/>',
-    house: '<path d="M12 30 32 14l20 16"/><path d="M18 28v22h28V28"/><path d="M28 50V38h8v12"/>',
-    chair: '<path d="M20 16v24h24"/><path d="M20 40h24v10"/><path d="M24 50v4M40 50v4"/>',
-    mask: '<path d="M16 24c10-6 22-6 32 0 0 14-8 20-16 20s-16-6-16-20z"/><path d="M24 30h4M36 30h4"/>',
-    pin: '<path d="M32 52c-10-12-16-18-16-26a16 16 0 0 1 32 0c0 8-6 14-16 26z"/><circle cx="32" cy="26" r="6"/>',
-    boat: '<path d="M10 40h44l-8 10H18z"/><path d="M32 12v28M32 16l14 16H32"/>',
-    gate: '<path d="M16 52V22a16 16 0 0 1 32 0v30"/><path d="M24 52V24a8 8 0 0 1 16 0v28"/><path d="M12 52h40"/>',
-    tower: '<path d="M22 52V20h20v32"/><path d="M18 20h6v-6h4v6h4v-6h4v6h6"/><path d="M28 36h8v16h-8z"/>',
-    book: '<path d="M32 18c-6-4-14-4-20-2v30c6-2 14-2 20 2 6-4 14-4 20-2V16c-6-2-14-2-20 2z"/><path d="M32 18v30"/>',
-    key: '<circle cx="24" cy="24" r="8"/><path d="M30 30l16 16M40 40l6-6M36 36l4-4"/>',
-  };
-  // the first rule that matches the name of the entry picks the picture
-  const RULES = [
-    [/mask/, 'mask'], [/sword|sabre|blade|knife/, 'sword'], [/bow|arrow/, 'bow'], [/lance|spear/, 'lance'],
-    [/helmet|helm|turban|skullcap|felt cap|fur cap|veil|head cloth|hood/, 'helmet'], [/shield/, 'shield'],
-    [/mail|armour|plate|lamellar/, 'mail'], [/cloak|cape/, 'cloak'], [/boot|shoe/, 'boots'],
-    [/horse/, 'horse'], [/camel/, 'camel'], [/bread|loaf|flour|wheat|dates/, 'bread'], [/fish|perch/, 'fish'],
-    [/jar|bucket/, 'jar'], [/wine|water|drink|draught|ale|sherbet/, 'drink'], [/herb|root|sage|medicine|fever/, 'herb'],
-    [/sack|bale|bag/, 'sack'], [/scroll|letter|map/, 'scroll'], [/ring/, 'ring'], [/mask/, 'mask'],
-    [/coin|silver|dinar|money/, 'coin'], [/house|home|room|furniture/, 'house'], [/chair|table|bed|carpet|lamp|chest/, 'chair'],
-    [/harbour|pier|boat|ship|sail/, 'boat'], [/gate|wall/, 'gate'], [/tower/, 'tower'], [/church|mosque|synagogue|sepulchre|monastery|aqsa|dome/, 'gate'],
-    [/errand|story|guide|secrets|rumour/, 'book'], [/key/, 'key'], [/your story|your road/, 'book'],
-  ];
-  const pictures = new Map();
-  function picture(name) {
-    let kind = 'pin';
-    for (const [test, id] of RULES) if (test.test(name.toLowerCase())) { kind = id; break; }
-    if (!pictures.has(kind)) pictures.set(kind, 'data:image/svg+xml,' + encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="#2a1c10"/>` +
-      `<g fill="none" stroke="#e2bd6c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${PIC[kind]}</g></svg>`));
-    return pictures.get(kind);
-  }
+  // pictures come from images.js, shared with the shop, market and shipyard windows
+  const picture = Images.for;
 
   const group = g => g.stack ? 'food' : g.slot === 'weapon' || g.slot === 'bow' || g.slot === 'lance' ? 'weapon' : g.slot === 'armour' || g.slot === 'shield' ? 'armour' : g.slot === 'mount' ? 'mount' : 'clothes';
   const region = ([x, z]) => x < -1900 ? 'Egypt and Sinai' : x > -260 && x < 130 && z > -240 && z < 140 ? 'In Jerusalem'
@@ -130,12 +80,19 @@ const Guide = (() => {
     }
     if (id === 'places') {
       const dist = at => Math.hypot(at[0] - p.x, at[1] - p.z);
-      out.push('Harbours');
-      for (const q of QUAYS) add(`${q.name} harbour`, [['span', 'A pier, and your boat waiting at it.'], ['em', far(q.end)]], [q.end, `${q.name} harbour`]);
+      out.push('Harbours and shipyards');
+      for (const q of QUAYS) add(`${q.name} harbour`, [['span', q.note || (q.great ? 'A great port: long moles, lantern towers and ships riding at anchor. Your ship waits here.' : q.size === 2 ? 'A busy port with a stone mole and a lantern tower. Your ship waits here.' : 'A pier, and your ship waiting at it.')], ['em', far(q.end)]], [q.end, `${q.name} harbour`]);
+      if (typeof SHIPYARDS !== 'undefined') for (const y of SHIPYARDS) add(`${y.town} shipyard`, [['span', 'Slipways, timber and a pitch cauldron. Press F here to buy a ship or trade in the one you sail.'], ['em', far([y.x, y.z])]], [[y.x, y.z], `${y.town} shipyard`]);
       for (const name of ['In Jerusalem', 'Around Jerusalem', 'North: Acre and Galilee', 'South: Hebron and the desert', 'Egypt and Sinai']) {
         out.push(name);
         for (const l of LANDMARKS.filter(l => region(l.at) === name).sort((a, b) => dist(a.at) - dist(b.at))) add(l.name, [['span', l.note], ['em', far(l.at)]], [l.at, l.name]);
       }
+      return out;
+    }
+    if (id === 'ships') {
+      add(`Your ship: ${Boats.shipName()}`, [['span', `Her hold takes ${Boats.capacity()} loads. Board her at the end of any harbour pier; buy another at a shipyard.`], ['em', 'F at a harbour boards her. F at a yard opens the shipwright\'s list.']]);
+      for (const [key, d] of Object.entries(Boats.ships)) add(d.name, [['span', d.about], ['span', `${d.price ? `${d.price} silver at a shipyard` : 'You begin with her'}  ·  hold ${d.cap} loads  ·  speed ${Math.round((d.top || 0.82) * 100)}%${d.oars ? '  ·  rowed with oars' : ''}`], ['em', key === Boats.shipId ? 'this is your ship' : '']]);
+      for (const y of SHIPYARDS) add(`${y.town} shipyard`, [['span', 'The shipwright builds and sells ships here, and takes your old one in part exchange.'], ['em', far([y.x, y.z])]], [[y.x, y.z], `${y.town} shipyard`]);
       return out;
     }
     if (id === 'secrets') {

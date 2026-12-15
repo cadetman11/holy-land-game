@@ -121,7 +121,7 @@ const Routines = (() => {
         const fx = house.x + house.way[0] * (house.w / 2 + 2.2), fz = house.z + house.way[1] * (house.d / 2 + 2.2);
         pray = { at: somewhere(fx, fz, 0, 2.8), look: [house.x, house.z] };
       }
-      people.push({ faith, role: ['townsman', 'woman', 'merchant', 'townsman', 'woman', 'scholar', 'child'][i % 7],
+      people.push({ faith, culture: t.culture, role: ['townsman', 'woman', 'merchant', 'townsman', 'woman', 'scholar', 'child'][i % 7],
         early: rand(-0.6, 0.6), speed: rand(1.2, 1.7), load: i % 4 === 1 ? 'sack' : i % 6 === 2 ? 'jar' : null, home, pray, work, market,
         lane: [rand(-0.5, 0.5), rand(-0.5, 0.5)] });
     }
@@ -138,7 +138,7 @@ const Routines = (() => {
   const goalOf = (q, what) => what === 'home' ? q.home.at : [q[what].at[0] + q.lane[0], q[what].at[1] + q.lane[1]];
 
   function body(q) {
-    const p = makePerson(q.role, q.faith);
+    const p = makePerson(q.role, q.faith, q.culture);
     Object.assign(p, { speed: q.speed });
     if (q.load && q.role !== 'child') {
       const m = new THREE.Mesh(q.load === 'sack' ? ball(0.24, 10).scale(1.3, 1, 1) : new THREE.CylinderGeometry(0.1, 0.16, 0.36, 10),

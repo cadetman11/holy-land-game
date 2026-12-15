@@ -291,7 +291,7 @@ const Homes = (() => {
   }
 
   /* ---------- menus ---------- */
-  const menu = (title, text, buttons) => Quests.show(title, text, [...buttons, ['Close']]);
+  const menu = (title, text, buttons, pic) => Quests.show(title, text, [...buttons, ['Close']], pic);
   function doorstep(h) {
     const home = mine(h.id);
     if (!home) {
@@ -301,7 +301,7 @@ const Homes = (() => {
           data().homes[h.id] = { paid: h.price, items: [], chest: [], stable: [] };
           if (!data().home) data().home = h.id;
           Quests.save(); Sound.coin(); say(h.id.startsWith('apt') ? 'The apartment is yours' : 'The house is yours', 2.2); doorstep(h);
-        }]]);
+        }]], 'house');
     }
     const buttons = [['Go inside', () => enter(h)]];
     const riding = Shop.hasMount && Gear.worn('mount');
@@ -316,8 +316,8 @@ const Homes = (() => {
     }]);
     const worth = Math.round(home.paid * 0.7);
     buttons.push([`Sell for ${worth}`, () => menu('Sell this house?', `You will get ${worth} silver. Your furnishings, arms and horses come back to you.`,
-      [[`Yes, sell it`, () => sell(h, worth)]])]);
-    menu(h.name, `Your ${h.id.startsWith('apt') ? 'apartment' : 'house'}.${data().home === h.id ? ' You start your days here.' : ''}${home.stable.length ? `\nIn the yard: ${home.stable.map(k => GOODS[k].name).join(', ')}.` : ''}`, buttons);
+      [[`Yes, sell it`, () => sell(h, worth)]], 'coin')]);
+    menu(h.name, `Your ${h.id.startsWith('apt') ? 'apartment' : 'house'}.${data().home === h.id ? ' You start your days here.' : ''}${home.stable.length ? `\nIn the yard: ${home.stable.map(k => GOODS[k].name).join(', ')}.` : ''}`, buttons, 'house');
   }
   function sell(h, worth) {
     const home = mine(h.id);
@@ -352,7 +352,7 @@ const Homes = (() => {
       lines.push(GOODS[k].name);
       buttons.push([`Take ${GOODS[k].name}`, () => { home.chest.splice(home.chest.indexOf(k), 1); Quests.give(k); refresh(); chest(); }]);
     }
-    menu('Your chest', lines.length ? 'Kept here:\n' + lines.join('\n') : 'Nothing is kept here yet. Weapons, armour and cloaks you store will hang on the wall.', buttons);
+    menu('Your chest', lines.length ? 'Kept here:\n' + lines.join('\n') : 'Nothing is kept here yet. Weapons, armour and cloaks you store will hang on the wall.', buttons, 'key');
   }
   function placeAhead(k) {
     const home = mine(inside.id), [hw, hd] = half(), f = FURNITURE[k];
@@ -385,7 +385,7 @@ const Homes = (() => {
       Sound.coin();
       placeAhead(k);
     }]);
-    menu('Furnish your house', `It will be set down in front of you. Walk up to a piece and press F to turn it or put it away.\n\nYou carry ${Quests.state.silver} silver.`, buttons);
+    menu('Furnish your house', `It will be set down in front of you. Walk up to a piece and press F to turn it or put it away.\n\nYou carry ${Quests.state.silver} silver.`, buttons, 'chair');
   }
   function handle(it) {
     menu(FURNITURE[it.k].name, 'What would you like to do with it?', [

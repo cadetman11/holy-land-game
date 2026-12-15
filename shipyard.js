@@ -182,5 +182,14 @@ const Shipyard = (() => {
     }
     return group;
   }
-  return { parts, make, DECK };
+  /* Ships for sale at the yards: cargo in loads, speed against a fair wind, size on the water. Prices in silver. */
+  const SHIPS = {
+    skiff:   { name: 'Fishing skiff', price: 0, cap: 6, top: 0.82, scale: 0.56, sail: 0xcfc0a0, stripe: null, trim: 0x8a5a3a, about: 'A small open boat: a few loads along the coast, and through the river mouths.' },
+    felucca: { name: 'Felucca', price: 220, cap: 12, top: 0.95, scale: 0.76, sail: 0xe8dcc0, stripe: 0x2f4a7a, trim: 0x2f4a7a, about: 'A nimble lateen-rigged boat for river and shore. Twice the skiff’s hold, and quicker.' },
+    qarib:   { name: 'Coastal qarib', price: 520, cap: 24, top: 1.0, scale: 0.95, sail: 0xd9cdae, stripe: 0x9a3b2c, trim: 0x8a2f22, about: 'The merchant dhow of the Levantine coast. Room for twenty-four loads.' },
+    cog:     { name: 'Frankish cog', price: 1050, cap: 36, top: 1.06, scale: 1.08, sail: 0xf2eee2, stripe: 0x8a2a24, trim: 0x8a2a24, about: 'A stout round ship of the Italian quarters: steady in a sea, with a deep hold.' },
+    galley:  { name: 'Pilgrim galley', price: 1850, cap: 28, top: 1.22, scale: 1.1, sail: 0xe8d6b0, stripe: 0x243a63, trim: 0x243a63, oars: true, shields: true, about: 'Long and fast, with oars when the wind fails. The lord of a quick passage.' },
+    dhow:    { name: 'Great dhow', price: 2900, cap: 54, top: 0.94, scale: 1.28, sail: 0xd8b06a, stripe: 0x6a2a24, trim: 0x6a2a24, about: 'A deep-sea trader with a hold for fifty-four loads. Slow, but she pays for herself.' },
+  };
+  return { parts, make, DECK, SHIPS };
 })();

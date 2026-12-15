@@ -42,6 +42,13 @@
   #talkBody li.head { border-bottom: 2px solid #c9a45c; padding-top: 12px; color: #c9a45c; font-weight: bold; letter-spacing: .04em; }
   #talkBody input.find { width: 100%; box-sizing: border-box; margin-bottom: 10px; padding: 7px 10px; font: inherit; font-size: 14px; color: #f6ead0; background: #2a1c10; border: 1px solid #8a7040; border-radius: 6px; }
   #talkBody input.find ~ ul { max-height: max(150px, calc(100vh - 430px)); }
+  #talkBody .townHead { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; }
+  #talkBody .townHead img.pic { width: 52px; height: 52px; flex: none; border-radius: 8px; background: #2a1c10; }
+  #talkBody .townHead b { display: block; color: #ffe2a0; font-size: 16px; }
+  #talkBody .townHead span { display: block; font-size: 13px; color: #e6d6b0; }
+  #talkBody .coinline { margin-bottom: 8px; font-size: 13px; color: #e2bd6c; }
+  #talkBody .do { display: flex; flex-direction: column; gap: 4px; flex: none; }
+  #talkBody .do button { min-width: 78px; }
   #talkBody .tabs { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 8px; }
   #talkBody .do { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
   .camera { margin-bottom: 10px; font-size: 14px; color: #e2bd6c; }
@@ -127,7 +134,15 @@
   @media (max-width: 900px) and (min-height: 700px) { #prompt { bottom: max(30%, 300px); } }   /* clear of the buttons when they wrap */
   #talk { display: none; max-height: calc(100vh - 110px); overflow-y: auto; position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); width: min(560px, 92vw); padding: 16px 20px;
     background: rgba(43,29,18,.96); border: 2px solid #c9a45c; line-height: 1.45; z-index: 2; }
+  #talkPic { display: none; float: right; width: 52px; height: 52px; margin: 0 0 8px 10px; border-radius: 8px; background: #2a1c10; border: 1px solid #8a7040; }
   #talkName { display: block; color: #ffe2a0; font-size: 20px; margin-bottom: 4px; }
+  #talkBody ul.rows { list-style: none; max-height: 46vh; overflow-y: auto; margin-bottom: 12px; }
+  #talkBody ul.rows li { display: flex; gap: 10px; align-items: center; padding: 7px 8px; border-bottom: 1px solid #6a5030; }
+  #talkBody ul.rows li > div:first-of-type { flex: 1; min-width: 0; }
+  #talkBody .townHead { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; font-size: 13px; color: #cdb98f; }
+  #talkBody .townHead img { width: 52px; height: 52px; border-radius: 8px; flex: none; }
+  #talkBody .townHead b { display: block; color: #ffe2a0; font-size: 16px; }
+  #talkBody .coinline { margin-bottom: 8px; color: #e2bd6c; font-size: 14px; }
   #talkText { white-space: pre-line; margin-bottom: 12px; }
   #talkButtons { display: flex; gap: 8px; flex-wrap: wrap; padding-bottom: 6px; }
   #fade { position: fixed; inset: 0; background: #0b0704; opacity: 0; pointer-events: none; }
@@ -221,7 +236,7 @@
 <button id="prompt" type="button"></button>
 <div id="hint">P: furnish</div>
 <div id="fade"></div>
-<div id="talk" role="dialog" aria-labelledby="talkName"><b id="talkName"></b><p id="talkText"></p><div id="talkBody"></div><div id="talkButtons"></div></div>
+<div id="talk" role="dialog" aria-labelledby="talkName"><img id="talkPic" alt=""><b id="talkName"></b><p id="talkText"></p><div id="talkBody"></div><div id="talkButtons"></div></div>
 <div id="panel">
   <div>
     <h1 id="title">Road to Jerusalem</h1>
@@ -282,9 +297,11 @@
 <script type="text/game" src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script type="text/game" src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script type="text/game" src="hd.js"></script>
+<script type="text/game" src="images.js"></script>
 <script type="text/game" src="sound.js"></script>
 <script type="text/game" src="terrain.js"></script>
 <script type="text/game" src="world.js"></script>
+<script type="text/game" src="landmarks.js"></script>
 <script type="text/game" src="shipyard.js"></script>
 <script type="text/game" src="towns.js"></script>
 <script type="text/game" src="country.js"></script>

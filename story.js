@@ -150,7 +150,7 @@ const Story = (() => {
     const part = `Chapter ${data().c + 1} of ${road().length}`;
     Net.tell(`${ch.title}  (${ch.year})`, ch.intro);
     Quests.show(`${ch.title}  —  ${ch.year}`, [note, recap ? `What just happened: ${recap}` : '', `${part}. ${ch.intro}`,
-      'Your progress is saved. Press Y to set the story aside or look at it again.'].filter(Boolean).join('\n\n'), [['Continue']]);
+      'Your progress is saved. Press Y to set the story aside or look at it again.'].filter(Boolean).join('\n\n'), [['Continue']], 'book');
   }
   function finish(last) {
     const d = data(), peace = !d.flags.fight_on;
@@ -173,7 +173,7 @@ const Story = (() => {
         d.flags.sold_secret ? 'You never spend the last of the Sultan\'s coins.' : ''];
     const recap = last && last.summary ? `What just happened: ${last.summary}` : '';
     Quests.show(`The end: ${d.ending}  —  ${titleOf()}`, [recap, ...lines].filter(Boolean).join('\n\n') +
-      `\n\nYou walked ${titleOf()}. Thank you for walking it. Press Y if you ever wish to walk it again.`, [['Continue']]);
+      `\n\nYou walked ${titleOf()}. Thank you for walking it. Press Y if you ever wish to walk it again.`, [['Continue']], 'gate');
   }
   function converse(s) {
     const who = CAST[s.talk];
@@ -186,9 +186,9 @@ const Story = (() => {
         Quests.show(who.name, s.choose.ask, s.choose.options.map(([label, peace, flag, reply]) => [label, () => {
           const d = data();
           d.peace += peace; d.flags[flag] = true;
-          Quests.show(who.name, reply, [['Continue', advance]]);
-        }]));
-      }]]);
+          Quests.show(who.name, reply, [['Continue', advance]], who.name);
+        }]), who.name);
+      }]], who.name);
     };
     page(0);
   }
@@ -201,15 +201,22 @@ const Story = (() => {
   }
   function restart() { tidy(); }   // after a fall: the step is set up afresh
 
+  const LABEL = { christian: 'Christian', muslim: 'Muslim', jewish: 'Jewish' };
+  /** A note for the journal when the character's faith no longer matches the road this story began on. */
+  function changedFaith(d) {
+    if (!d.faith || !choice || d.faith === choice.faith) return '';
+    return `You began this road as ${LABEL[d.faith]}. Your character is now ${LABEL[choice.faith] || choice.faith}, so the story stays on its own road. Start over chooses the road for your new faith.`;
+  }
   function journal() {
-    const d = data(), ch = chapter(), title = titleOf(), total = road().length;
-    if (!ch) return Quests.show(title, `You finished the story: ${d.ending}.`, [['Start it again', () => { tidy(); Quests.store.story = fresh(); save(); }], ['Close']]);
+    const d = data(), ch = chapter(), title = titleOf(), total = road().length, note = changedFaith(d);
+    if (!ch) return Quests.show(title, [`You finished the story: ${d.ending}.`, note].filter(Boolean).join('\n\n'),
+      [['Start it again', () => { tidy(); Quests.store.story = fresh(); save(); }], ['Close']], 'book');
     if (!d.on) {
-      return Quests.show(title, d.c || d.s ? `You left off in chapter ${d.c + 1} of ${total}: ${ch.title}.` : 'Your road begins at the S on your map.',
-        [...(d.c || d.s ? [['Take it up again', begin]] : []), ['Close']]);
+      return Quests.show(title, [d.c || d.s ? `You left off in chapter ${d.c + 1} of ${total}: ${ch.title}.` : 'Your road begins at the S on your map.', note].filter(Boolean).join('\n\n'),
+        [...(d.c || d.s ? [['Take it up again', begin]] : []), ['Close']], 'book');
     }
-    Quests.show(`${ch.title}  —  ${ch.year}`, `${title}. Chapter ${d.c + 1} of ${total}.\n\n${step().goal}.`,
-      [['Set it aside', () => { data().on = false; tidy(); save(); }], ['Start over', () => Quests.show('Start the story over?', 'All your story progress will be lost. The next road is chosen by the faith your character has then.', [['Yes, start over', () => { tidy(); Quests.store.story = fresh(); save(); }], ['No']])], ['Close']]);
+    Quests.show(`${ch.title}  —  ${ch.year}`, [`${title}. Chapter ${d.c + 1} of ${total}.`, step().goal, note].filter(Boolean).join('\n\n'),
+      [['Set it aside', () => { data().on = false; tidy(); save(); }], ['Start over', () => Quests.show('Start the story over?', 'All your story progress will be lost. The next road is chosen by the faith your character has then.', [['Yes, start over', () => { tidy(); Quests.store.story = fresh(); save(); }], ['No']])], ['Close']], 'book');
   }
 
   /* ---------- where the S stands ---------- */

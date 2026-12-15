@@ -67,7 +67,11 @@ function robeSkirt(length, wide, color, trim) {   // from the hem (0) up to the 
   const geo = lathe(rows.map(y => [flare(y), y]), 28, 7, 0.085).scale(wide, 1, 0.86);
   return painted(geo, y => (y < 0.046 ? trim : color));
 }
-function makePersonHD(role, faith) {
+function cultureWear(culture) {
+  if (!culture || typeof CULTURES === 'undefined') return null;
+  return CULTURES[culture]?.wear || null;
+}
+function makePersonHD(role, faith, culture) {
   faith = faith || FAITHS[turn++ % 3];
   const lands = HOMELANDS[faith].lands, land = Math.floor(rand(0, lands.length));
   const [landName, skinAt, hairAt, headKind, clothAt, outfit, tunicAt, , , , , beard] = lands[land];
@@ -76,6 +80,8 @@ function makePersonHD(role, faith) {
   let robe = PAINTS[Math.random() < 0.6 ? tunicAt : Math.floor(rand(0, PAINTS.length))];
   let cloth = PAINTS[Math.random() < 0.6 ? clothAt : Math.floor(rand(0, PAINTS.length))];
   let head = civilianHead(headKind, faith), length = outfit === 'robe' ? 0.76 : 0.55;
+  const wear = cultureWear(culture);
+  if (wear) { robe = pick(wear.robes); cloth = pick(wear.cloth); head = pick(wear.heads); length = 0.7; }
   const trim = robe === PAINTS[6] ? PAINTS[0] : PAINTS[6];
   if (role === 'woman') { length = 0.86; head = 'veil'; }
   if (role === 'merchant') length = 0.78;
@@ -238,7 +244,7 @@ function makePersonHD(role, faith) {
 }
 
 /* The downloaded game has the finer people, with joints and moving clothes; the website keeps the lighter ones. */
-function makePersonPlain(role, faith) {
+function makePersonPlain(role, faith, culture) {
   faith = faith || FAITHS[turn++ % 3];
   const lands = HOMELANDS[faith].lands, land = Math.floor(rand(0, lands.length));
   const [landName, skinAt, hairAt, headKind, clothAt, outfit, tunicAt, , , , , beard] = lands[land];
@@ -247,6 +253,8 @@ function makePersonPlain(role, faith) {
   let robe = PAINTS[Math.random() < 0.6 ? tunicAt : Math.floor(rand(0, PAINTS.length))];
   let cloth = PAINTS[Math.random() < 0.6 ? clothAt : Math.floor(rand(0, PAINTS.length))];
   let head = civilianHead(headKind, faith), length = outfit === 'robe' ? 0.76 : 0.55;
+  const wear = cultureWear(culture);
+  if (wear) { robe = pick(wear.robes); cloth = pick(wear.cloth); head = pick(wear.heads); length = 0.7; }
   const trim = robe === PAINTS[6] ? PAINTS[0] : PAINTS[6];
   if (role === 'woman') { length = 0.86; head = 'veil'; }
   if (role === 'merchant') length = 0.78;
@@ -353,11 +361,11 @@ function makePersonPlain(role, faith) {
   scene.add(root);
   return { root, frame, legs, arms, carry, staff, step: rand(0, 6), pace: 0, role, faith, land: landName };
 }
-function makePerson(role, faith) { return HD ? makePersonHD(role, faith) : makePersonPlain(role, faith); }
+function makePerson(role, faith, culture) { return HD ? makePersonHD(role, faith, culture) : makePersonPlain(role, faith, culture); }
 
 /* ---------- where people go ---------- */
-function addWalker(route, width, type, speed) {
-  const p = makePerson(type, type === 'templar' ? 'christian' : undefined);
+function addWalker(route, width, type, speed, faith, culture) {
+  const p = makePerson(type, type === 'templar' ? 'christian' : faith, culture);
   Object.assign(p, { route, width, speed: speed || rand(1.1, 1.8), lane: rand(-width, width), dir: Math.random() < 0.5 ? 1 : -1, pause: 0, stuck: 0, kind: 'walk' });
   const i = Math.floor(rand(0, route.length - 1)), t = Math.random();
   p.next = p.dir > 0 ? i + 1 : i;
@@ -365,8 +373,8 @@ function addWalker(route, width, type, speed) {
   folk.push(p);
   return p;
 }
-function addStander(x, z, face, type, faith) {
-  const p = makePerson(type, faith);
+function addStander(x, z, face, type, faith, culture) {
+  const p = makePerson(type, faith, culture);
   Object.assign(p, { kind: 'stand', home: [x, z], face, speed: 1.6 });
   p.root.position.set(x, 0, z);
   p.root.rotation.y = face;

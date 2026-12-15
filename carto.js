@@ -211,6 +211,7 @@ const Carto = (() => {
     clothes: 'M9 4l-6 4 3 4 2-1v9h8v-9l2 1 3-4-6-4c-1 2-5 2-6 0z',
     home: 'M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6',
     harbour: 'M12 7a2 2 0 100-4 2 2 0 000 4zM12 7v14M6 11h12M4 14c0 4 4 7 8 7s8-3 8-7',
+    shipyard: 'M4 16h16l-3 4H7zM12 3v9M9 6h6M8 10l-4 3M16 10l4 3',
     church: 'M12 3v18M6 8h12',
     mosque: 'M15 4a8 8 0 100 16 6.5 6.5 0 110-16z',
     synagogue: 'M12 3l8 13H4zM12 21L4 8h16z',
@@ -221,7 +222,7 @@ const Carto = (() => {
     errand: 'M12 4v10M12 19v.5',
   };
   const COLOURS = { smith: '#4d5a66', armourer: '#4d5a66', stable: '#8a5a2e', food: '#6a7a34', clothes: '#7a4a6a', home: '#2f7a3a', house: '#a87818',
-    harbour: '#2c6a8a', church: '#6a5a8a', mosque: '#2f7a6a', synagogue: '#3a5a9a', camp: '#a03028', boat: '#2c6a8a', horse: '#8a5a2e', pirate: '#a01a14', errand: '#d8a018' };
+    harbour: '#2c6a8a', shipyard: '#8a5a2e', church: '#6a5a8a', mosque: '#2f7a6a', synagogue: '#3a5a9a', camp: '#a03028', boat: '#2c6a8a', horse: '#8a5a2e', pirate: '#a01a14', errand: '#d8a018' };
   const glyphs = {};
   function icon(g, kind, x, y, r) {
     g.save();
@@ -247,6 +248,7 @@ const Carto = (() => {
     for (const [id, who] of Object.entries(PEOPLE)) if (TRADES[id]) list.push({ kind: TRADES[id], x: who.at[0], z: who.at[1], name: who.name });
     for (const s of SHOPS) list.push({ kind: SELLS[s.kind] || 'food', x: s.x, z: s.z, name: s.town });
     for (const q of QUAYS) list.push({ kind: 'harbour', x: q.end[0], z: q.end[1], name: q.name + ' harbour' });
+    if (typeof SHIPYARDS !== 'undefined') for (const y of SHIPYARDS) list.push({ kind: 'shipyard', x: y.x, z: y.z, name: y.town + ' shipyard' });
     for (const p of mapShapes.pray || []) list.push({ kind: p.kind === 'mosque' || p.kind === 'synagogue' ? p.kind : 'church', x: p.x, z: p.z, name: p.kind });
     list.push({ kind: 'church', x: -38, z: -12, name: 'Church of the Holy Sepulchre' }, { kind: 'mosque', x: 50, z: 37, name: 'Al-Aqsa Mosque' });
     return still = list.filter(p => p.x < 5000);

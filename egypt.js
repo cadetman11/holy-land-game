@@ -5,7 +5,7 @@ const Egypt = (() => {
   const day = () => Math.floor(Date.now() / 86400000);
   const me = () => player.model.root.position;
   const near = (x, z, r) => Math.hypot(me().x - x, me().z - z) < r;
-  const tell = (title, text) => Quests.show(title, text, [['Close']]);
+  const tell = (title, text, pic) => Quests.show(title, text, [['Close']], pic || 'scroll');
 
   for (const b of BAZAARS) b.sellers.forEach(([x, z, face], i) => folkAt(x, z, face, ['merchant', 'woman', 'merchant', 'townsman'][i], ['muslim', 'christian', 'jewish', 'muslim'][i]));
 
@@ -110,7 +110,7 @@ const Egypt = (() => {
     quit();
     if (!paid) Quests.earn(prize); else Quests.save();
     Sound.fanfare();
-    tell('The race at Giza', `Your time: ${t} seconds.\n${best ? `Your best before: ${best} seconds.` : 'Your first ride round the pyramids.'}\n\n${paid ? 'You have had your purse for today. Ride for glory.' : `The village pays you ${prize} silver. Under 60 seconds earns more, and under 45 the most.`}`);
+    tell('The race at Giza', `Your time: ${t} seconds.\n${best ? `Your best before: ${best} seconds.` : 'Your first ride round the pyramids.'}\n\n${paid ? 'You have had your purse for today. Ride for glory.' : `The village pays you ${prize} silver. Under 60 seconds earns more, and under 45 the most.`}`, 'pyramid');
   }
 
   /* ---------- the snake charmer ---------- */
@@ -171,7 +171,7 @@ const Egypt = (() => {
     const i = (Quests.store.lessons ||= {})[h.title] || 0;
     Quests.store.lessons[h.title] = i + 1;
     Quests.save();
-    tell(h.title, h.texts[i % h.texts.length]);
+    tell(h.title, h.texts[i % h.texts.length], 'book');
   }
   function flood() {
     const m = new Date().getMonth();
@@ -179,7 +179,7 @@ const Egypt = (() => {
       : m >= 10 || m <= 1 ? 'The water is falling from the fields and leaving black earth behind. Sowing time.'
       : m <= 5 ? 'The river is low and slow. Farmers lift water to their plots and wait for the summer.'
       : 'The river has begun to climb. Criers in Cairo will call the new height every morning until it peaks.';
-    tell('The Nilometer', `A tall column stands in the well, cut with marks an arm apart.\n\n${text}`);
+    tell('The Nilometer', `A tall column stands in the well, cut with marks an arm apart.\n\n${text}`, 'well');
   }
   function dig() {
     const store = Quests.store;

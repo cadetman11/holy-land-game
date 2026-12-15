@@ -6,9 +6,10 @@ const Events = (() => {
   const towns = () => Routines.towns;
   const me = () => player.model.root.position;
   const from = (x, z) => Math.hypot(me().x - x, me().z - z);
-  const tell = (title, text) => Quests.show(title, text, [['Close']]);
+  const tell = (title, text, pic) => Quests.show(title, text, [['Close']], pic || title);
   const FAITH = ['muslim', 'christian', 'jewish'];
-  const person = (role, i) => makePerson(role, FAITH[i % 3]);
+  let cultureNow = null;
+  const person = (role, i) => makePerson(role, FAITH[i % 3], cultureNow);
   const stand = (p, x, z, face) => { p.root.position.set(x, height(x, z), z); p.root.rotation.y = face; };
 
   // open ground near a point, with room round it
@@ -36,7 +37,9 @@ const Events = (() => {
         }
         if (!now && near) {
           const things = [], add = g => (scene.add(g), things.push(g), g);
+          cultureNow = t.culture;
           const made = build(t, add);
+          cultureNow = null;
           if (made) now = { town: t, day: dayNo(), things, ...made };
         }
         now?.step?.(dt);
@@ -297,7 +300,7 @@ const Events = (() => {
   spotSources.push(() => {
     if (Boats.aboard || gang) return [];
     const out = [];
-    if (market.live) out.push({ x: market.live.crier[0], z: market.live.crier[1], r: 3, label: 'F: hear the crier', act: () => tell('Market day', `"Come one, come all! It is market day at ${market.town.name}!"\n\nTraders pay a fifth more today for whatever your camel carries.`) });
+    if (market.live) out.push({ x: market.live.crier[0], z: market.live.crier[1], r: 3, label: 'F: hear the crier', act: () => tell('Market day', `"Come one, come all! It is market day at ${market.town.name}!"\n\nTraders pay a fifth more today for whatever your camel or ship carries.`) });
     if (show.live) out.push({ x: show.live.at[0], z: show.live.at[1], r: 3, label: 'F: toss the juggler a coin', act: listen });
     const w = wedding.live;
     if (w) out.push({ x: w.bride.x, z: w.bride.z, r: 3, label: 'F: wish the couple joy', act: bless });

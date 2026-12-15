@@ -23,6 +23,7 @@ const SITES = {
   latrun: [-800, -75, 50], hebron: [-100, 1100, 90], beersheba: [-500, 1650, 55], nablus: [-50, -1560, 75], nazareth: [190, -1790, 60],
   tiberias: [485, -1450, 60], kerak: [1310, 900, 70], nebo: [1290, 100, 45], rachel: [-78, 470, 22], jacob: [-16, -1440, 22],
   engedi: [560, 900, 40], qumran: [515, 500, 30],
+  ramla: [-1390, -110, 58], baytjibrin: [-880, 1220, 46], capernaum: [665, -1735, 40], nain: [310, -1700, 36],
   // Egypt and Sinai
   arish: [-2500, 1620, 55], pelusium: [-3100, 1620, 55], damietta: [-3400, 1460, 55], bilbeis: [-3600, 2120, 60],
   cairo: [-3855, 2500, 112], fustat: [-3870, 2765, 75], giza: [-4125, 2765, 45], alexandria: [-4870, 1720, 100],
