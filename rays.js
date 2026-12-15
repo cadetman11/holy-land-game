@@ -4,8 +4,9 @@
    you or behind: what they strike shuts out the sky, and sunlit walls and ground send their colour back. */
 const Rays = (() => {
   const gl2 = renderer.capabilities.isWebGL2 && HD;   // the downloaded game only
+  // off until someone turns it on: some graphics cards draw a black picture with it
   let on = false;
-  try { const saved = localStorage.getItem('rtj-rays'); on = gl2 && (saved === null ? HD : saved === 'on'); } catch (e) { on = gl2 && HD; }
+  try { on = gl2 && localStorage.getItem('rtj-rays') === 'on'; } catch (e) { on = false; }
 
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), flat = new THREE.Scene(), eye = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   quad.frustumCulled = false;
@@ -125,30 +126,50 @@ const Rays = (() => {
     renderer.setRenderTarget(target);
     renderer.render(flat, eye);
   }
+  let proven = false, gave = false;
+  const pixel = new Uint8Array(4), gl = renderer.getContext();
+  function blackFrame() {   // the ray passes ran, but the picture on screen is black
+    const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
+    for (let i = 1; i <= 4; i++) for (let j = 1; j <= 3; j++) {
+      gl.readPixels(Math.round(w * i / 5), Math.round(h * j / 4), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+      if (pixel[0] + pixel[1] + pixel[2] > 12) return false;
+    }
+    return true;
+  }
   function render() {
     if (!on) return renderer.render(scene, camera);
-    pace();
-    fit();
-    renderer.setRenderTarget(picture);
-    renderer.render(scene, camera);
-    shared.proj.value.copy(camera.projectionMatrix);
-    shared.unproj.value.copy(camera.projectionMatrixInverse);
-    trace.uniforms.sunDir.value.copy(SUN_DIR).transformDirection(camera.matrixWorldInverse);
-    RayCity.update();
-    trace.uniforms.camWorld.value.copy(camera.matrixWorld);
-    pass(trace, traced);
-    pass(compose, null);
-    if (!proven) {   // a graphics card that cannot run the passes gets the ordinary picture, not a black one
-      proven = true;
-      if (renderer.info.programs.some(q => q.diagnostics && !q.diagnostics.runnable)) { on = false; gave = true; label_(); renderer.render(scene, camera); }
+    try {
+      pace();
+      fit();
+      renderer.setRenderTarget(picture);
+      renderer.render(scene, camera);
+      shared.proj.value.copy(camera.projectionMatrix);
+      shared.unproj.value.copy(camera.projectionMatrixInverse);
+      trace.uniforms.sunDir.value.copy(SUN_DIR).transformDirection(camera.matrixWorldInverse);
+      RayCity.update();
+      trace.uniforms.camWorld.value.copy(camera.matrixWorld);
+      pass(trace, traced);
+      pass(compose, null);
+      if (!proven) {   // a graphics card that cannot run the passes gets the ordinary picture, not a black one
+        proven = true;
+        if (renderer.info.programs.some(q => q.diagnostics && !q.diagnostics.runnable) || blackFrame()) {
+          on = false; gave = true; label_();
+          renderer.setRenderTarget(null);
+          renderer.render(scene, camera);
+        }
+      }
+    } catch (e) {   // any trouble in the ray passes: show the ordinary picture instead of stopping the game
+      on = false; gave = true; label_();
+      renderer.setRenderTarget(null);
+      renderer.render(scene, camera);
     }
   }
-  let proven = false, gave = false;
   const label = () => `Ray tracing: ${on ? 'on' : 'off'}`;
   const label_ = () => { const b = document.getElementById('raysToggle'); if (b) b.textContent = label(); };
   function toggle() {
     if (!gl2 || gave) return;
     on = !on;
+    proven = false;
     try { localStorage.setItem('rtj-rays', on ? 'on' : 'off'); } catch (e) { /* not kept, then */ }
     label_();
   }
