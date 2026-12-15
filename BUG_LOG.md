@@ -237,6 +237,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 22 next (market buy and sell).
 
+## Pass 22 — Market buy, sell and capacity
+
+**Played:** Opened the Jerusalem market with F, chose 5, bought 5 pottery and sold them; chose 10, filled the camel with 10 pottery, then chose All and sold all 10.
+
+**Checked:** Buying 5 pottery costs 35 (126 → 91) and selling them brings 30 (→ 121); buying 10 fills the camel to 10 of 10 and disables other Buy buttons; Sell all (10) empties the camel and brings 60 (→ 116). The amount buttons 1, 5, 10 and All switch the Buy and Sell labels.
+
+**Open:** Pass 23 next (reload and Continue, Change character).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
