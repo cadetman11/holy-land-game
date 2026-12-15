@@ -618,6 +618,16 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 67 next (side errand from a far-town giver, start to finish).
 
+## Pass 67 — Far-town errands: Madder on the hill and The flock at dusk
+
+**Played:** Went to Hebron, talked to Rivka the dyer with F and accepted “Madder on the hill” (60 silver) with a real click. Dug the four madder roots on the hill, came back and pressed Farewell. Then talked to Salim the shepherd, accepted “The flock at dusk” (65 silver), found the three lambs south of town and led them back to Salim and pressed Farewell.
+
+**Checked:** The talk prompt reads “F: talk to Rivka the dyer”; her offer shows the offer text and “Accept (60 silver)” / “Not now”; accepting sets quest `dye`, stage 0, clears the dialog and says “Madder on the hill”; each root auto-picks up with “You dug up a root.” and the fourth advances to stage 1; Rivka's return page says “Good deep colour in these. Thank you.” and Farewell adds 60 silver (90 → 150), marks `dye` done and says “Madder on the hill: done  +60 silver”. Salim's offer works the same way; each lamb says “A lamb follows you”; after the third the stage moves to 1; at Salim the prompt is “F: talk to Salim the shepherd”, his page says “Every one. Sit, drink something; you have walked far for another man's sheep.” and Farewell adds 65 silver (150 → 215), marks `strays` done and says “The flock at dusk: done  +65 silver”. No console errors.
+
+**Note for Lincoln:** while a timed job is active, the HUD goal line shows the job (timer and metres) and not the active story or errand text; the gold markers still lead to the errand people and items. This looks deliberate so the timed job is not lost, but it means a new player who keeps the starter parcel job while accepting an errand sees only the job on the goal line until the job ends.
+
+**Open:** Pass 68 next (a fight errand: The oil road at Nablus).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
