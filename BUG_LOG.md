@@ -314,6 +314,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 31 next (market day and the town crier).
 
+## Pass 31 — Story fight waves
+
+**Played:** After Brother Anselm's talk, walked to the fight marker on the Jaffa road and beat the robbers with real clicks. The market-day crier was not live at this hour, so the story fight was tested instead.
+
+**Checked:** The fight starts two waves: two Outlaws, then three after a short pause; the goal shows “wave 1 of 2” and “wave 2 of 2”; clearing both advances to “Gather what the robbers dropped (0 of 3)” and moves the marker to the first sack.
+
+**Open:** Pass 32 next (sacks, Widow Agathe and the pilgrim escort).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
