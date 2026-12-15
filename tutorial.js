@@ -10,8 +10,8 @@ const Tutorial = (() => {
     { id: 'move', keys: ['WASD', 'Shift'], text: 'Hold W A S D to walk to the gold marker. Hold Shift to run.' },
     { id: 'look', keys: ['Mouse'], text: 'Drag the mouse on the scene to look around.' },
     { id: 'talk', keys: ['F', 'H'], text: 'Walk to the gold marker and press F to open the market. Far from your camel? Press H to call it.' },
-    { id: 'buy', keys: ['F'], text: 'Buy one ware in the market. Pick 1, 5 or 10, then press Buy.' },
-    { id: 'sell', keys: ['F'], text: 'Carry that ware to a town that wants it and sell it for a profit.' },
+    { id: 'buy', keys: ['Click'], text: 'Pick 1, 5 or 10, then click Buy on a ware.' },
+    { id: 'sell', keys: ['Click'], text: 'Click Sell on that ware. Other towns pay more for goods they want.' },
     { id: 'deliver', keys: ['J'], text: 'Deliver your first parcel to the gold marker on the map.' },
     { id: 'done', keys: ['J', 'B', 'Esc'], text: 'Well done! Press J for jobs, B for your wardrobe, and Esc for the menu.' },
   ];
@@ -206,7 +206,8 @@ const Tutorial = (() => {
     } else if (st.id === 'look') {
       if (lookAcc > 0) { lookAcc = 0; stepDone(); }
     } else if (st.id === 'talk') {
-      const open = $('talk').style.display === 'block';
+      // only the market counter counts here, not a menu or another dialog
+      const open = $('talk').style.display === 'block' && $('talk').classList.contains('trade');
       if (open && !wasTalking) { wasTalking = true; stepDone(); }
       wasTalking = open;
     } else if (st.id === 'buy') {

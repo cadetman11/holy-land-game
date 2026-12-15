@@ -286,7 +286,8 @@ const Trade = (() => {
 
   /* ---------- where the markets are ---------- */
   const spots = TOWNS.filter(t => MARKETS[t.name]).map(t => ({ town: t.name, x: t.x, z: t.z }));
-  spots.push({ town: 'Jerusalem', x: -44, z: 12 });
+  // on David Street, a short walk before the Road Bandit, so the first market trip is not a fight
+  spots.push({ town: 'Jerusalem', x: -64, z: 12.5 });
   // a pair of scales on a post marks each one
   for (const s of spots) {
     const g = new THREE.Group(), wood = { map: 'wood' };

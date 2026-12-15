@@ -66,6 +66,21 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Result:** No new small bugs found. All JS files pass a syntax build; no page errors in the final run.
 
+## Pass 6 — Real keys and mouse: the first minute by hand
+
+**Played:** Fresh start with real mouse clicks and real key presses (W, Shift+W, mouse drag, X auto-walk, F, Escape, market Buy/Sell buttons). Ran the start screen → creator → welcome → first job → walk → market → buy → sell → tutorial finish.
+
+**Fixed:**
+- Jerusalem market sat on the same spot as the Road Bandit, so walking to the first job started a forced duel and blocked the F prompt. Moved the Jerusalem market scales to a clear spot on David Street at (-64, 12.5), 20 m before the bandit, and kept the starter job at 120 m.
+- Auto-walk stopped 9 m from the scales and the first job ended 19 m away, leaving no F prompt. The starter parcel now completes within 4.2 m of the scales, so auto-walk, the gold marker, the F prompt and the parcel payout line up.
+- Market trade was blocked on the tutorial trip because the free camel stayed at the start gate. Walking near a market with your mount more than 30 m behind now calls it automatically.
+- Pressing Escape with a dialog open closed it and opened the main menu in the same press. Closing a dialog now stops that key press.
+- Opening any dialog (even the menu) counted as "talk to the market" in the tutorial. Only the market counter counts now.
+- Tutorial buy/sell steps showed the F key while the real buttons are Buy and Sell; hints now say Click and match the market wording.
+- Added a blank favicon to stop a 404 error on every load.
+
+**Open:** Pass 7 next (market tabs, trade hints, travel and combat).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.

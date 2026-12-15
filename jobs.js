@@ -238,7 +238,8 @@ const Jobs = (() => {
       else { target = a.dest; label = `finish at ${a.dest.name}`; }
     }
     const dTarget = Math.hypot(p.x - target.x, p.z - target.z);
-    if (dTarget < (target.r || 30) + 6) { complete(); return; }
+    // the first parcel ends right at the market scales, so auto-walk leaves you at the F prompt
+    if (dTarget < (a.starter ? 4.2 : (target.r || 30) + 6)) { complete(); return; }
     // ambushes along the road
     const prog = movedNow;
     const total = Math.hypot(a.dest.x - a.sx, a.dest.z - a.sz) || 1;

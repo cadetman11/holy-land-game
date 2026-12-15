@@ -424,5 +424,5 @@ $('prompt').onclick = () => Quests.interact();
 addEventListener('keydown', e => {
   if (creating || e.repeat || e.target.tagName === 'INPUT') return;
   if (e.code === 'KeyF') Quests.interact();
-  if (e.code === 'Escape' && Quests.talking) Quests.close();
+  if (e.code === 'Escape' && Quests.talking) { Quests.close(); e.stopImmediatePropagation(); }
 });
