@@ -584,6 +584,14 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Open:** Pass 63 next (Jewish road, chapter 1: The Lost Letter).
 
+## Pass 63 — Jewish road, chapter 1: The Lost Letter
+
+**Played:** Made a Jewish character through the real creator (faith chip, name Yosef, Enter) and skipped the welcome. Started the story at Tanners Street with F, read the card, talked to Miriam, followed the Jaffa road, beat the two waves, picked up the three letters, freed Eli in talk, then brought the letters to Rabbi Eleazar and chose “Give it to the widow unread and say nothing”.
+
+**Checked:** The creator sets faith jewish, origin Jerusalem and the starter camel; the marker prompt reads “F: begin the story, The Road of the Physician”; the card shows “The Lost Letter — Spring 1177”, “Chapter 1 of 8” and its intro; Miriam's three pages end in Farewell and set the go step to the Jaffa road; reaching the gate says “A donkey with no owner. A satchel in the ditch.” and starts the fight; four foes in two waves (2 Outlaws, 2 Raiders) are beaten with real clicks and the goal moves to “Pick up the letters they scattered”; three letters auto-pick up with “Letters in three hands, one of them very old” and advance to Eli; Eli's prompt opens his two pages and Farewell sends the player to the rabbi; the rabbi's three pages lead to the choice with three real buttons; “Give it to the widow unread and say nothing” sets `kept_secret`, peace 2 and the reply about what a community does not say; the chapter card says “Chapter 1 done  +40 silver” and “The Water of Ein Karem — Winter 1177” with “Chapter 2 of 8” and the recap; Continue opens chapter 2 with the village elder; silver 130 (90 + 40), story state c 1, s 0, peace 2; no console errors.
+
+**Open:** Pass 64 next (field guide, how-to, lessons and journal).
+
 **Still open (need your choice or more than one machine):**
 - Multiplayer friend join by code, party of 4, co-op job pay split and live seeing other players' looks/caravans are coded but not tested between two real browsers/devices here.
 - The account server / online friend list needs your sign-in; without it the game uses direct friend codes.
