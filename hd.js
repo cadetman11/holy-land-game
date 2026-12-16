@@ -3,8 +3,9 @@
    The website stays light; add ?hd to its address to try the same detail there.
    Nothing here may move a wall or change a seeded random number: both versions must be the same city. */
 const HD = location.protocol === 'game:' || /[?&]hd\b/.test(location.search);
+let segFine = true;   // false while building the lighter people of the far towns
 // more sides on round things; shapes with fewer than 8 are meant to look angular
-const seg = n => (HD && n >= 8 ? Math.round(n * 1.55) : n);
+const seg = n => (HD && segFine && n >= 8 ? Math.round(n * 1.25) : n);
 const sphereG = (r, w, h, ...rest) => (r < 0.07 ? new THREE.SphereGeometry(r, w, h, ...rest) : new THREE.SphereGeometry(r, seg(w), seg(h), ...rest));
 const pebble = r => new THREE.IcosahedronGeometry(r, 0);   // twenty faces: enough for tiny things, and there are thousands
 const cylinderG = (a, b, h, n, ...rest) => new THREE.CylinderGeometry(a, b, h, seg(n), ...rest);

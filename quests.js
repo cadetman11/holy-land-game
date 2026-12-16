@@ -2,8 +2,8 @@
 /* Errands from the people of Jerusalem, of all three faiths. */
 const QUEST_KEY = 'holy-land-quests';
 
-function folkAt(x, z, face, role, faith, culture) {
-  addStander(x, z, face, role, faith, culture);
+function folkAt(x, z, face, role, faith, culture, lite) {
+  addStander(x, z, face, role, faith, culture, lite);
   return folk[folk.length - 1];
 }
 const PEOPLE = {

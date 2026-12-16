@@ -4,19 +4,31 @@ const folk = [], camels = [];
 const folkMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, envMapIntensity: 0.25, side: THREE.DoubleSide });
 
 function part(list) {   // [geometry, colour, x, y, z] pieces joined into one mesh
-  const pos = [], nor = [], col = [];
+  const geos = [];
+  let n = 0;
   for (const [geo, color, x = 0, y = 0, z = 0] of list) {
     const g = geo.index ? geo.toNonIndexed() : geo;
     g.translate(x, y, z);
-    const c = linear(color);
-    pos.push(...g.attributes.position.array);
-    nor.push(...g.attributes.normal.array);
-    for (let i = 0; i < g.attributes.position.count; i++) col.push(c.r, c.g, c.b);
+    geos.push([g, linear(color)]);
+    n += g.attributes.position.count;
+  }
+  // one typed pass: plain arrays of boxed numbers took far too much memory for the townsfolk
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  let at = 0;
+  for (const [g, c] of geos) {
+    const count = g.attributes.position.count;
+    pos.set(g.attributes.position.array, at * 3);
+    nor.set(g.attributes.normal.array, at * 3);
+    for (let i = 0; i < count; i++) {
+      const k = (at + i) * 3;
+      col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b;
+    }
+    at += count;
   }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const m = new THREE.Mesh(g, folkMat);
   m.castShadow = true;
   return m;
@@ -319,7 +331,7 @@ function makePersonPlain(role, faith, culture) {
   if (role === 'merchant') body.push([tube(0.222, 0.34, 0.8), PAINTS[Math.floor(rand(0, PAINTS.length))], 0, 0.94, -0.012], [box(0.14, 0.17, 0.09), 0x4a3018, 0.2, 0.9, 0.12]);
   else if (outfit === 'robe' && role !== 'pilgrim' && !guard && head !== 'monk') body.push([box(0.03, 0.46, 0.02), trim, 0, 1.22, 0.208]);
   if (role === 'pilgrim') body.push([box(0.2, 0.22, 0.12), 0x5a3a20, 0.22, 0.95, 0.05]);
-  if (HD) {
+  if (HD && segFine) {
     for (const s of [-1, 1]) body.push(
       [ball(0.0035, 6), 0xffffff, s * 0.045 + 0.004, 1.714, 0.1385],
       [ball(0.005, 6), 0x3a2016, s * 0.01, 1.657, 0.152],
@@ -348,15 +360,15 @@ function makePersonPlain(role, faith, culture) {
     [bent([[0, -0.66, 0], [0, -0.86, 0]], 0.062, 0.062), 0x3a2414],
     [bent([[0, -0.868, -0.02], [0, -0.878, 0.07], [0, -0.884, 0.15]], 0.06, 0.042), 0x3a2414],
     [ball(0.06, 8), 0x3a2414, 0, -0.868, -0.02], [ball(0.042, 8), 0x3a2414, 0, -0.884, 0.15],
-    ...(HD ? [-0.7, -0.76].map(y => [torusG(0.064, 0.007, 6, 16).rotateX(Math.PI / 2), 0x6a4a2a, 0, y, 0]) : [])]));
+    ...(HD && segFine ? [-0.7, -0.76].map(y => [torusG(0.064, 0.007, 6, 16).rotateX(Math.PI / 2), 0x6a4a2a, 0, y, 0]) : [])]));
   const sleeve = guard ? 0x8a9098 : robe;
   const arms = [-1, 1].map(s => jointed(0.245 * s * wide, 1.42, [
     [ball(0.082, 10), sleeve, -0.01 * s, -0.01, 0],
     [bent([[0, 0, 0], [0.018 * s, -0.28, -0.02], [0.012 * s, -0.5, 0.03]], 0.078, 0.052), sleeve],
     [ball(0.04, 8).scale(0.8, 1.2, 1), skin, 0.012 * s, -0.56, 0.042],
     [bent([[-0.008 * s, -0.535, 0.055], [-0.022 * s, -0.575, 0.075]], 0.016, 0.01), skin],
-    ...(HD ? [-1, 0, 1].map(i => [bent([[0.012 * s + i * 0.018, -0.575, 0.045], [0.012 * s + i * 0.018, -0.615, 0.062], [0.012 * s + i * 0.018, -0.628, 0.042]], 0.0095, 0.006), skin]) : []),
-    ...(HD ? [[torusG(0.055, 0.008, 6, 16).rotateX(Math.PI / 2), 0x3a2414, 0.014 * s, -0.49, 0.028]] : [])]));
+    ...(HD && segFine ? [-1, 0, 1].map(i => [bent([[0.012 * s + i * 0.018, -0.575, 0.045], [0.012 * s + i * 0.018, -0.615, 0.062], [0.012 * s + i * 0.018, -0.628, 0.042]], 0.0095, 0.006), skin]) : []),
+    ...(HD && segFine ? [[torusG(0.055, 0.008, 6, 16).rotateX(Math.PI / 2), 0x3a2414, 0.014 * s, -0.49, 0.028]] : [])]));
 
   let carry = null, staff = null;
   if (role === 'pilgrim') {   // the staff is held in the hand and plants with each step
@@ -377,11 +389,17 @@ function makePersonPlain(role, faith, culture) {
   scene.add(root);
   return { root, frame, legs, arms, robes, carry, staff, step: rand(0, 6), pace: 0, role, faith, land: landName };
 }
-function makePerson(role, faith, culture) { return HD ? makePersonHD(role, faith, culture) : makePersonPlain(role, faith, culture); }
+function makePerson(role, faith, culture, lite) {
+  if (!HD) return makePersonPlain(role, faith, culture);
+  if (!lite) return makePersonHD(role, faith, culture);
+  // the far towns of the wider world use the lighter people, with plain segment counts
+  segFine = false;
+  try { const p = makePersonPlain(role, faith, culture); p.plain = true; return p; } finally { segFine = true; }
+}
 
 /* ---------- where people go ---------- */
-function addWalker(route, width, type, speed, faith, culture) {
-  const p = makePerson(type, type === 'templar' ? 'christian' : faith, culture);
+function addWalker(route, width, type, speed, faith, culture, lite) {
+  const p = makePerson(type, type === 'templar' ? 'christian' : faith, culture, lite);
   Object.assign(p, { route, width, speed: speed || rand(1.1, 1.8), lane: rand(-width, width), dir: Math.random() < 0.5 ? 1 : -1, pause: 0, stuck: 0, kind: 'walk', culture });
   const i = Math.floor(rand(0, route.length - 1)), t = Math.random();
   p.next = p.dir > 0 ? i + 1 : i;
@@ -389,8 +407,8 @@ function addWalker(route, width, type, speed, faith, culture) {
   folk.push(p);
   return p;
 }
-function addStander(x, z, face, type, faith, culture) {
-  const p = makePerson(type, faith, culture);
+function addStander(x, z, face, type, faith, culture, lite) {
+  const p = makePerson(type, faith, culture, lite);
   Object.assign(p, { kind: 'stand', home: [x, z], face, speed: 1.6, culture });
   p.root.position.set(x, 0, z);
   p.root.rotation.y = face;
@@ -456,7 +474,14 @@ function addStander(x, z, face, type, faith, culture) {
 
 /* ---------- camels ---------- */
 const CAMEL_HIDE = 0xc29660, CAMEL_HIDE2 = 0xa87c48;
-function makeCamel(resting, mine) {   // `mine`: a riding camel of this coat, saddled and carrying no bales
+function makeCamel(resting, mine, lite) {   // `mine`: a riding camel of this coat, saddled and carrying no bales
+  if (lite) {
+    segFine = false;
+    try { return buildCamel(resting, mine); } finally { segFine = true; }
+  }
+  return buildCamel(resting, mine);
+}
+function buildCamel(resting, mine) {
   const root = new THREE.Group(), frame = new THREE.Group();
   root.add(frame);
   const rug = mine ? 0x8d2f24 : pick([0x9b3224, 0x2f5573, 0x7a5a22]);
@@ -488,7 +513,7 @@ function makeCamel(resting, mine) {   // `mine`: a riding camel of this coat, sa
       [torusG(0.175, 0.018, 6, 16).rotateY(Math.PI / 2), 0x4a3322, 0.3, 2.5, -0.5],
     ]),
   ]));
-  if (HD) frame.add(part([
+  if (HD && segFine) frame.add(part([
     ...Array.from({ length: 70 }, (_, i) => {   // shaggy tufts over the hump and chest
       const front = i > 44, a = i * 2.4, r = 0.06 + (i % 9) * 0.028;
       return [coneG(0.03, 0.11, 5).rotateX(front ? 2.6 : -0.5), i % 3 ? HIDE2 : HIDE,
@@ -517,8 +542,8 @@ function makeCamel(resting, mine) {   // `mine`: a riding camel of this coat, sa
     [torusG(0.108, 0.016, 8, 20), 0x8c2f24, 0, 0.83, 1.12],
     [torusG(0.155, 0.014, 8, 20).scale(0.9, 1, 1), 0x8c2f24, 0, 0.9, 0.9],
     [ball(0.035, 8).scale(1, 1.8, 1), 0xd8b050, 0, 0.66, 1.1],
-    ...(HD ? [-1, 1].flatMap(s => Array.from({ length: 4 }, (_, i) => [bent([[0.15 * s, 0.958, 0.9 + i * 0.016], [0.185 * s, 0.956, 0.906 + i * 0.018]], 0.0035, 0.001), 0x1c120a])) : []),
-    ...(HD ? Array.from({ length: 16 }, (_, i) => [coneG(0.028, 0.12, 5).rotateX(-2.4), HIDE2, (i % 2 ? 0.03 : -0.03), -0.17 + (i / 16) * 0.55, 0.24 + i * 0.03]) : []),
+    ...(HD && segFine ? [-1, 1].flatMap(s => Array.from({ length: 4 }, (_, i) => [bent([[0.15 * s, 0.958, 0.9 + i * 0.016], [0.185 * s, 0.956, 0.906 + i * 0.018]], 0.0035, 0.001), 0x1c120a])) : []),
+    ...(HD && segFine ? Array.from({ length: 16 }, (_, i) => [coneG(0.028, 0.12, 5).rotateX(-2.4), HIDE2, (i % 2 ? 0.03 : -0.03), -0.17 + (i / 16) * 0.55, 0.24 + i * 0.03]) : []),
   ]));
   frame.add(neck);
   const legs = [];
@@ -556,15 +581,15 @@ function makeCamel(resting, mine) {   // `mine`: a riding camel of this coat, sa
   }
   return { root, frame, neck, legs, load, step: mine ? 0 : rand(0, 6), pace: 0, resting };
 }
-function addCaravan(route, speed) {
-  const c = makeCamel(false);
-  const lead = makePerson('merchant');
+function addCaravan(route, speed, lite) {
+  const c = makeCamel(false, null, lite);
+  const lead = makePerson('merchant', undefined, undefined, lite);
   Object.assign(c, { route, speed, next: 1, dir: 1, lead });
   c.root.position.set(route[0][0], 0, route[0][1]);
   camels.push(c);
 }
-function addRestingCamel(x, z, face) {
-  const c = makeCamel(true);
+function addRestingCamel(x, z, face, lite) {
+  const c = makeCamel(true, null, lite);
   c.root.position.set(x, 0, z);
   c.root.rotation.y = face;
   camels.push(c);
@@ -653,7 +678,7 @@ function swingPlain(p, dt, speed) {
     for (const robe of p.robes) flutter(robe, legs, p.pace, p.step, p.pace * 0.55, 0, { hipY: 0.92, yaw: 0 });
   }
 }
-function swing(p, dt, speed) { (HD ? swingHD : swingPlain)(p, dt, speed); }
+function swing(p, dt, speed) { (HD && !p.plain ? swingHD : swingPlain)(p, dt, speed); }
 
 const want = new THREE.Vector3();
 // fight: the middle of a duel, or null. hero: where the player stands.

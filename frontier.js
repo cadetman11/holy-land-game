@@ -103,7 +103,7 @@ QUESTS.push(
     const { name, woman } = typeof cultureName === 'function' ? cultureName(culture, faith, Math.floor(i / 3)) : { name: keepers[faith][Math.floor(i / 3) % 4], woman: /Agnes|Theodora|Amina|Zainab|Miriam|Dalia/.test(keepers[faith][Math.floor(i / 3) % 4]) };
     const [title, stock, greet] = trade[s.kind];
     const w = PEOPLE['keeper' + i] = { name: `${name} ${title}`, at: [s.x, s.z], face: s.face, role: woman ? 'woman' : 'merchant', faith, stock, greet, culture };
-    w.body = folkAt(s.x, s.z, s.face, w.role, faith, culture);
+    w.body = folkAt(s.x, s.z, s.face, w.role, faith, culture, !!town?.remote);
   });
 })();
 
@@ -112,17 +112,18 @@ QUESTS.push(
   const crowd = ['townsman', 'woman', 'merchant', 'townsman', 'woman', 'pilgrim', 'child', 'scholar'];
   for (const t of TOWNS) {
     const faiths = t.faiths || ['christian', 'muslim', 'jewish'];
-    for (let i = 0; i < t.people; i++) {
+    const remote = !!t.remote, people = remote ? Math.min(t.people, 4) : t.people, camels = remote ? Math.min(t.camels, 1) : t.camels;
+    for (let i = 0; i < people; i++) {
       const role = faiths.length === 1 && faiths[0] === 'christian' && i < 2 ? 'templar' : crowd[(i + t.x + 9999) % crowd.length | 0];
       if (i % 2 || t.small) {   // standing about
         const a = i * 2.4, d = 5 + (i % 3) * 2;
-        addStander(t.x + Math.sin(a) * d, t.z + Math.cos(a) * d, a + Math.PI, role, faiths[i % faiths.length], t.culture);
+        addStander(t.x + Math.sin(a) * d, t.z + Math.cos(a) * d, a + Math.PI, role, faiths[i % faiths.length], t.culture, remote);
       } else {
         const k = 12 + (i % 3);
-        addWalker([[t.x - k, t.z - k], [t.x + k, t.z - k], [t.x + k, t.z + k], [t.x - k, t.z + k], [t.x - k, t.z - k]], 1, role, undefined, faiths[i % faiths.length], t.culture);
+        addWalker([[t.x - k, t.z - k], [t.x + k, t.z - k], [t.x + k, t.z + k], [t.x - k, t.z + k], [t.x - k, t.z - k]], 1, role, undefined, faiths[i % faiths.length], t.culture, remote);
       }
     }
-    for (let i = 0; i < t.camels; i++) addRestingCamel(t.x - 14 + i * 4, t.z + 14, i * 2);
+    for (let i = 0; i < camels; i++) addRestingCamel(t.x - 14 + i * 4, t.z + 14, i * 2, remote);
   }
 })();
 
@@ -134,13 +135,14 @@ QUESTS.push(
     const len = long(way);
     // the long caravan roads of the wider world carry a few travellers each, not a crowd at every few paces
     const far = wi >= farFrom;
-    const n = far ? (len > 7000 ? 2 : 1) : Math.max(1, Math.round(len / 230));
-    for (let i = 0; i < n; i++) addWalker(way, 1.6, ['pilgrim', 'pilgrim', 'merchant', 'townsman', 'woman'][(i + wi) % 5], 1.5);
-    // a caravan sets out from somewhere along it
-    const cars = far ? (len > 9000 ? 1 : 0) : Math.ceil(len / 900);
+    // roads are long now: a few light travellers each, not a crowd every few paces
+    const n = far ? (len > 14000 ? 1 : 0) : Math.max(1, Math.min(3, Math.round(len / 1800)));
+    for (let i = 0; i < n; i++) addWalker(way, 1.6, ['pilgrim', 'pilgrim', 'merchant', 'townsman', 'woman'][(i + wi) % 5], 1.5, undefined, undefined, true);
+    // a caravan sets out from somewhere along the long roads
+    const cars = far ? (len > 22000 ? 1 : 0) : (len > 11000 ? 1 : 0);
     for (let k = 0; k < cars; k++) {
       const from = (k * 2) % Math.max(1, way.length - 1);
-      addCaravan([...way.slice(from), ...way.slice(0, from).reverse()].slice(0, way.length - from), 1.2);
+      addCaravan([...way.slice(from), ...way.slice(0, from).reverse()].slice(0, way.length - from), 1.2, true);
     }
   }
 })();

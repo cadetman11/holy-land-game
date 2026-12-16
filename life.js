@@ -271,7 +271,7 @@ const Life = (() => {
     }
     return null;
   }
-  const stander = (x, z, face, role, faith, culture) => { addStander(x, z, face, role, faith, culture); return folk[folk.length - 1]; };
+  const stander = (x, z, face, role, faith, culture, lite) => { addStander(x, z, face, role, faith, culture, lite); return folk[folk.length - 1]; };
   // something carried: it rides on the person's back or in the hand
   function give(p, geo, color, x, y, z) {
     const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: linear(color), roughness: 1 }));
@@ -342,7 +342,8 @@ const Life = (() => {
 
   /* ---------- the harbours ---------- */
   for (const q of QUAYS) {
-    const cKey = TOWNS.find(t => t.name === q.name)?.culture || 'levantine';
+    const qTown = TOWNS.find(t => t.name === q.name);
+    const cKey = qTown?.culture || 'levantine', remote = !!qTown?.remote;
     const cult = typeof CULTURES !== 'undefined' && CULTURES[cKey] ? CULTURES[cKey] : null;
     const busy = q.size || 1;
     // turn (u out to sea, v along the shore) into the world, measuring from the pier's landward end
@@ -413,14 +414,14 @@ const Life = (() => {
     for (const [u, v] of [[2, 1], [9, -1]]) { const [x, z] = at(u, v); add('cloth', new THREE.TorusGeometry(0.28, 0.08, 6, 14).rotateX(Math.PI / 2), x, SEA.level + 1.43, z, 0x9a8050); }
     // fishers, porters, and the master with his tally
     for (const [u, v, face] of [[13.5, 1, Math.PI / 2], [6, -1.1, -Math.PI / 2]]) {
-      const [x, z] = at(u, v), p = stander(x, z, Math.atan2(ux, uz) + face, 'townsman', choose(['muslim', 'christian', 'jewish']), cKey);
+      const [x, z] = at(u, v), p = stander(x, z, Math.atan2(ux, uz) + face, 'townsman', choose(['muslim', 'christian', 'jewish']), cKey, remote);
       give(p, rod(0.012, 0.025, 2.6).rotateX(1.0), 0x6a4a28, 0.2, 1.7, 1.1);
       give(p, cube(0.006, 2.3, 0.006), 0xd8d0c0, 0.2, 1.3, 2.2);
     }
     for (let i = 0; i < 4 + busy * 2; i++) {
       const [x0, z0] = at(12 - (i % 5) * 2, i % 2 ? 0.7 : -0.7), [x1, z1] = at(-9, i % 2 ? 0.7 : -0.7), [x2, z2] = at(-19, (i % 2 ? 3 : -3));
       if (!free(x2, z2)) continue;
-      addWalker([[x0, z0], [x1, z1], [x2, z2]], 0.3, choose(['townsman', 'townsman', 'merchant']), rnd(1, 1.5), undefined, cKey);
+      addWalker([[x0, z0], [x1, z1], [x2, z2]], 0.3, choose(['townsman', 'townsman', 'merchant']), rnd(1, 1.5), undefined, cKey, remote);
       give(folk[folk.length - 1], oval(0.34, 0.24, 0.24), 0xb59a6a, 0, 1.62, -0.22);
     }
     if (q.great) {   // a great port never sleeps: more cargo about, and ships working the roads
@@ -429,10 +430,10 @@ const Life = (() => {
         const [x, z] = at(u, v);
         voyage(x, z, 22, 28, 0.4, sail, 2.6);
       }
-      for (let i = 0; i < 2; i++) { const [x0, z0] = at(10 - i * 3, 1.1), [x1, z1] = at(-12, 1.1); addWalker([[x0, z0], [x1, z1]], 0.2, 'merchant', rnd(0.9, 1.3), undefined, cKey); }
+      for (let i = 0; i < 2; i++) { const [x0, z0] = at(10 - i * 3, 1.1), [x1, z1] = at(-12, 1.1); addWalker([[x0, z0], [x1, z1]], 0.2, 'merchant', rnd(0.9, 1.3), undefined, cKey, remote); }
     }
     const s = spot(...at(-13, 0), 3, 9, 0.6);
-    if (s) stander(s[0], s[1], Math.atan2(ux, uz), 'merchant', undefined, cKey);
+    if (s) stander(s[0], s[1], Math.atan2(ux, uz), 'merchant', undefined, cKey, remote);
     herd('donkey', ...at(-18, 9), 2, 4);
     herd('dog', ...at(-14, -6), 2, 6);
     birds(q.end[0] + ux * 10, q.end[1] + uz * 10, 14, 11, 24, 0xf0f0ec, 1);
@@ -456,6 +457,15 @@ const Life = (() => {
     const { x, z, r } = t, big = r >= 60, cKey = t.culture || 'levantine';
     const cult = typeof CULTURES !== 'undefined' && CULTURES[cKey] ? CULTURES[cKey] : null;
     const faiths = t.faiths || ['christian', 'muslim', 'jewish'];
+    if (t.remote) {   // far towns: one stall and a few folk in the lighter crowd
+      const s = spot(x, z, 8, r * 0.75, 2);
+      if (s && !harbourNear(...s)) { const turn = Math.floor(rnd(0, 4)) * Math.PI / 2; stallAt(...s, turn, cult ? choose(cult.stall) : undefined); stander(s[0] - Math.sin(turn) * 1.1, s[1] - Math.cos(turn) * 1.1, turn, choose(['merchant', 'woman']), undefined, cKey, true); }
+      for (let i = 0; i < 2; i++) {
+        const a = spot(x, z, 6, r * 0.7, 1), b = spot(x, z, 6, r * 0.7, 1);
+        if (a && b) addWalker([a, b], 0.8, choose(['townsman', 'woman', 'merchant', 'pilgrim', 'child', 'scholar']), undefined, choose(faiths), cKey, true);
+      }
+      continue;
+    }
     for (let i = 0; i < (big ? 4 : 2) + (t.great ? 2 : 0); i++) { const s = spot(x, z, 8, r * 0.75, 2); if (s && !harbourNear(...s)) { const turn = Math.floor(rnd(0, 4)) * Math.PI / 2; stallAt(...s, turn, cult ? choose(cult.stall) : undefined); stander(s[0] - Math.sin(turn) * 1.1, s[1] - Math.cos(turn) * 1.1, turn, choose(['merchant', 'woman']), undefined, cKey); } }
     for (let i = 0; i < (big ? 3 : 1); i++) { const s = spot(x, z, 14, r * 0.85, 2.4); if (s) laundry(...s, rnd(0, 3.1)); }
     for (let i = 0; i < (big ? 9 : 5); i++) { const s = spot(x, z, 7, r * 0.8, 0.8); if (s) thing[choose(['jars', 'sacks', 'barrel', 'crate'])](s[0], height(...s), s[1]); }
@@ -534,7 +544,7 @@ const Life = (() => {
   // milestones along every high road (sparser on the long caravan roads of the wider world)
   const farFrom = typeof WIDER_HIGHWAYS_FROM === 'number' ? WIDER_HIGHWAYS_FROM : HIGHWAYS.length;
   for (const [wi, way] of HIGHWAYS.entries()) {
-    const far = wi >= farFrom, gap = far ? 1400 : 260;
+    const far = wi >= farFrom, gap = far ? 5000 : 1300;
     for (let i = 1; i < way.length; i++) {
       const [ax, az] = way[i - 1], [bx, bz] = way[i], len = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / len, dz = (bz - az) / len;
       for (let s = far ? 300 : 60; s < len; s += gap) {
@@ -562,17 +572,18 @@ const Life = (() => {
   };
   let n = 0;
   for (const [wi, way] of HIGHWAYS.entries()) {
-    const far = wi >= farFrom, gap = far ? 3800 : 190;
-    let gone = far ? 900 : 110;
-    for (let i = 1; i < way.length; i++) {
+    const far = wi >= farFrom, gap = far ? 12000 : 6000, maxStops = far ? 1 : 3;
+    let gone = far ? 900 : 110, stops = 0;
+    for (let i = 1; i < way.length && stops < maxStops; i++) {
       const [ax, az] = way[i - 1], [bx, bz] = way[i], len = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / len, dz = (bz - az) / len;
-      for (; gone < len; gone += gap) {
+      for (; gone < len && stops < maxStops; gone += gap) {
         const side = rnd() < 0.5 ? 1 : -1, off = rnd(18, 34), x = ax + dx * gone - dz * off * side, z = az + dz * gone + dx * off * side;
         if (settled(x, z, 30) || !openAt(x, z) || fromRoad(x, z) < 12 || Terrain.wet(x + 8, z) || Terrain.wet(x - 8, z)) continue;
-        const kind = far ? [3, 0, 3, 1][n++ % 4] : n++ % 4;
+        const kind = far ? [3, 0, 1, 3][n++ % 4] : n++ % 4;
+        stops++;
       if (kind === 0) {   // a shepherd and his flock
-        herd(rnd() < 0.6 ? 'sheep' : 'goat', x, z, Math.round(rnd(7, 12)), 11);
-        stander(x + 9, z, -Math.PI / 2, 'townsman', choose(['muslim', 'christian', 'jewish']));
+        herd(rnd() < 0.6 ? 'sheep' : 'goat', x, z, far ? 4 : Math.round(rnd(7, 12)), 11);
+        stander(x + 9, z, -Math.PI / 2, 'townsman', choose(['muslim', 'christian', 'jewish']), undefined, true);
         herd('dog', x + 7, z + 3, 1, 9);
       } else if (kind === 1) {   // travellers camped by the road
         const y = height(x, z), c = choose([0x2a221c, 0x5a4434, 0x8a3a28]);
@@ -581,18 +592,18 @@ const Life = (() => {
         add('cloth', cube(4, 0.05, 4.4), x, y + 0.03, z, 0x8a5a3a);
         solid(x, z, 4.4, 4, y + 1.6);
         const fx = x + 5, fz = z + 1;
-        if (openAt(fx, fz)) { fire(fx, fz); stander(fx + 1.5, fz, -Math.PI / 2, choose(['pilgrim', 'merchant'])); stander(fx - 0.2, fz - 1.6, 0, choose(['townsman', 'woman'])); }
+        if (openAt(fx, fz)) { fire(fx, fz); stander(fx + 1.5, fz, -Math.PI / 2, choose(['pilgrim', 'merchant']), undefined, undefined, true); stander(fx - 0.2, fz - 1.6, 0, choose(['townsman', 'woman']), undefined, undefined, true); }
         if (openAt(x - 5, z)) herd('donkey', x - 5, z, 2, 3);
         for (let k = 0; k < 4; k++) { const px = x + rnd(-4, 4), pz = z + rnd(3.5, 6); if (openAt(px, pz)) thing[choose(['sacks', 'jars', 'crate'])](px, height(px, pz), pz); }
       } else if (kind === 2) {
         if (arid(x, z)) herd('gazelle', x - dz * side * 40, z + dx * side * 40, 7, 16);
         else {   // a field being worked
           const y = height(x, z);
-          for (let row = -5; row <= 5; row++) for (let k = -6; k <= 6; k++) {
+          for (let row = -3; row <= 3; row++) for (let k = -3; k <= 3; k++) {
             const px = x + row * 1.5, pz = z + k * 1.3 + rnd(-0.2, 0.2);
             if (openAt(px, pz)) add('grass', new THREE.ConeGeometry(0.22, rnd(0.45, 0.75), 5), px, height(px, pz) + 0.3, pz, choose([0xb8a040, 0xc8ac48, 0x8a9a38]));
           }
-          stander(x + 9.5, z + 2, -Math.PI / 2, 'townsman'); stander(x + 9.5, z - 3, -Math.PI / 2, 'woman');
+          stander(x + 9.5, z + 2, -Math.PI / 2, 'townsman', undefined, undefined, true); stander(x + 9.5, z - 3, -Math.PI / 2, 'woman', undefined, undefined, true);
           thing.basket(x + 9, y, z, 0xc8ac48);
         }
       } else {   // a wayside well
@@ -603,7 +614,7 @@ const Life = (() => {
         for (const s of [-1, 1]) add('wood', rod(0.08, 0.09, 2.2), x + s * 1.15, y + 1.1, z, 0x6a4a28);
         add('wood', cube(2.6, 0.14, 0.14), x, y + 2.2, z, 0x6a4a28);
         solid(x, z, 2.4, 2.4, y + 0.9);
-        stander(x, z + 2, Math.PI, 'woman');
+        stander(x, z + 2, Math.PI, 'woman', undefined, undefined, true);
         thing.jars(x + 1.8, height(x + 1.8, z), z);
         herd(rnd() < 0.5 ? 'goat' : 'donkey', x + 6, z, 3, 6);
       }

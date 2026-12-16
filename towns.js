@@ -2,6 +2,7 @@
 /* The towns, castles and holy places of the wider Kingdom. Each is raised on the level ground the terrain
    made for it. Every house and hall here has its door standing open: you simply walk in. */
 const TOWNS = [];   // where people are to be found, for frontier.js
+let buildingFar = false;   // the towns of the wider world use the lighter crowd in the desktop app
 // outlaws' camps in the wild places
 const BANDIT_CAMPS = [[-800, -420], [-1350, 250], [-500, 1000], [350, 1000], [-600, -1150], [300, -1200], [1050, -300], [1350, 380], [-1200, 1450]];
 const QUAY_SPOTS = {"Jaffa":{"x":-2133,"z":-1420,"ux":-1,"uz":0,"river":false,"size":2},"Acre":{"x":-833,"z":-5795,"ux":-1,"uz":0,"river":false,"size":3},"Alexandria":{"x":-22995,"z":2547,"ux":0,"uz":-1,"river":false,"size":3},"Yanbu":{"x":12155,"z":38475,"ux":-0.5593,"uz":0.829,"river":false,"size":3},"Jeddah":{"x":16919,"z":51409,"ux":-0.9949,"uz":0.1005,"river":false,"size":3},"Qatif":{"x":64070,"z":26216,"ux":0.9707,"uz":-0.2402,"river":false,"size":2},"Hormuz":{"x":92124,"z":22950,"ux":0.4191,"uz":0.908,"river":false,"size":2},"Tarsus":{"x":-1714,"z":-25087,"ux":-0.3903,"uz":0.9207,"river":false,"size":2},"Antalya":{"x":-19408,"z":-25354,"ux":0.4831,"uz":0.8756,"river":false,"size":2},"Alanya":{"x":-14056,"z":-23909,"ux":-0.5,"uz":0.866,"river":false,"size":2},"Famagusta":{"x":-5478,"z":-16766,"ux":0.9949,"uz":-0.1005,"river":false,"size":2},"Limassol":{"x":-9444,"z":-14504,"ux":0.6283,"uz":0.7779,"river":false,"size":2},"Paphos":{"x":-12278,"z":-14963,"ux":-0.9326,"uz":0.361,"river":false,"size":2},"Ayla":{"x":-1142,"z":11195,"ux":-1,"uz":0,"river":false,"size":1},"Damietta":{"x":-14797,"z":1767,"ux":-0.9897,"uz":-0.1429,"river":true,"size":2},"Cairo":{"x":-17309,"z":8745,"ux":-0.9929,"uz":-0.1186,"river":true,"size":1},"Aswan":{"x":-10119,"z":38279,"ux":-0.9762,"uz":-0.2168,"river":true,"size":2},"Luxor":{"x":-11254,"z":30469,"ux":-0.8799,"uz":-0.4752,"river":true,"size":2},"Qus":{"x":-10764,"z":29310,"ux":-0.8343,"uz":-0.5514,"river":true,"size":1},"Asyut":{"x":-17431,"z":23026,"ux":0.2279,"uz":-0.9737,"river":true,"size":1},"Minya":{"x":-19357,"z":18373,"ux":0.7212,"uz":-0.6927,"river":true,"size":1},"Beni Suef":{"x":-17782,"z":13369,"ux":0.8162,"uz":0.5777,"river":true,"size":1},"Basra":{"x":54804,"z":6413,"ux":0.8462,"uz":-0.5329,"river":true,"size":3},"Ubulla":{"x":54443,"z":5748,"ux":-0.797,"uz":0.604,"river":true,"size":2},"Al-Wajh":{"x":5190,"z":27678,"ux":-0.8486,"uz":0.529,"river":false,"size":1},"Al-Luhayya":{"x":32487,"z":79984,"ux":-0.9914,"uz":-0.1307,"river":false,"size":1},"Mocha":{"x":34670,"z":92181,"ux":-0.9999,"uz":-0.0144,"river":false,"size":2},"Aden":{"x":42503,"z":94913,"ux":0.9961,"uz":0.0884,"river":false,"size":3},"Zafar":{"x":81665,"z":73748,"ux":0,"uz":1,"river":false,"size":2},"Sohar":{"x":93198,"z":37085,"ux":0.7501,"uz":-0.6613,"river":false,"size":2},"Muscat":{"x":101120,"z":40640,"ux":0.7016,"uz":-0.7125,"river":false,"size":3},"Tyre":{"x":-164,"z":-7460,"ux":-0.8251,"uz":0.565,"river":false,"size":2},"Beirut":{"x":1163,"z":-10742,"ux":-0.153,"uz":-0.9882,"river":false,"size":2},"Tripoli":{"x":2512,"z":-13455,"ux":-0.84,"uz":-0.5426,"river":false,"size":2},"Latakia":{"x":2338,"z":-18708,"ux":-0.6349,"uz":0.7726,"river":false,"size":2},"Siraf":{"x":73342,"z":20244,"ux":-0.7129,"uz":0.7012,"river":false,"size":2},"Samsun":{"x":4893,"z":-47613,"ux":0.9279,"uz":-0.3728,"river":false,"size":1},"Trabzon":{"x":19470,"z":-46268,"ux":0.1552,"uz":-0.9879,"river":false,"size":2},"Qulzum":{"x":-11655,"z":9095,"ux":-0.2936,"uz":0.9559,"river":false,"size":1},"El-Tur":{"x":-7036,"z":17676,"ux":-0.797,"uz":0.604,"river":false,"size":1},"Qusayr":{"x":-4063,"z":28373,"ux":0.9582,"uz":-0.2862,"river":false,"size":2},"Aydhab":{"x":5593,"z":47250,"ux":0.445,"uz":-0.8955,"river":false,"size":2},"Zeila":{"x":35712,"z":102154,"ux":0.9979,"uz":-0.0646,"river":false,"size":1}};
@@ -329,7 +330,7 @@ function town(spec) {
   if (spec.after) { lift = height(x, z); spec.after(x, z, r, culture); }
   lift = height(x, z);
   LANDMARKS.push({ name: spec.name, at: [x, z], r: r * 0.8, note: spec.note, town: true, culture: culture.label });
-  TOWNS.push({ name: spec.name, x, z, r, people: spec.people ?? 7, faiths: spec.faiths, camels: spec.camels || 0, culture: cName, label: culture.label, great: !!spec.great });
+  TOWNS.push({ name: spec.name, x, z, r, people: spec.people ?? 7, faiths: spec.faiths, camels: spec.camels || 0, culture: cName, label: culture.label, great: !!spec.great, remote: buildingFar });
   lift = 0;
 }
 
@@ -338,7 +339,7 @@ function shrine(name, x, z, r, note, build, people = 2, faiths) {
   lift = height(x, z);
   build();
   LANDMARKS.push({ name, at: [x, z], r, note });
-  TOWNS.push({ name, x, z, r, people, faiths, camels: 0, small: true });
+  TOWNS.push({ name, x, z, r, people, faiths, camels: 0, small: true, remote: buildingFar });
   lift = 0;
 }
 
@@ -525,8 +526,10 @@ function buildTowns() {
   shrine('Masada', 535, 2270, 55, 'A fortress on a crag, silent since the Romans took it.', () => { ruins(535, 2270, 44, 40, 14); ruins(525, 2260, 16, 12, 4); }, 0);
   buildEgypt();
   buildEast();
+  buildingFar = true;
   buildNewLands();
   buildMoreLands();
+  buildingFar = false;
 }
 
 /* ---------- Egypt and Sinai, in the last years of the Fatimids ---------- */
