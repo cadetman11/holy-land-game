@@ -65,25 +65,47 @@ const Radar = (() => {
     }
   }
 
-  // everything that moves or changes, for either map; `put(x, z, keep, draw)` places it
-  function marks(put, size, close, harbours = true) {
-    for (const p of Carto.places()) if (close || (p.kind === 'harbour' && harbours)) put(p.x, p.z, false, (g, x, y) => Carto.icon(g, p.kind, x, y, size));
-    const marked = [];
-    for (const h of [...Homes.houses].sort((a, b) => !!Homes.mine(b.id) - !!Homes.mine(a.id))) {
-      const own = !!Homes.mine(h.id);
-      if (!own && marked.some(([x, z]) => Math.hypot(h.x - x, h.z - z) < 16)) continue;
-      marked.push([h.x, h.z]);
-      if (own || close) put(h.x, h.z, false, (g, x, y) => Carto.icon(g, own ? 'home' : 'house', x, y, size * (own ? 1.15 : 0.8)));
+  // town dots: a plain atlas mark instead of a game icon when the map is pulled back
+  function townDots(g, on, ppu, close) {
+    for (const t of TOWNS) {
+      if (t.small && !close) continue;
+      const [a, b] = on(t.x, t.z);
+      if (a < -12 || b < -12 || a > g.canvas.clientWidth + 12 || b > g.canvas.clientHeight + 12) continue;
+      if (t.great) {
+        const r = close ? 3.2 : ppu < 0.15 ? 3.4 : 2.8;
+        g.fillStyle = '#f6edda'; g.beginPath(); g.arc(a, b, r + 1.3, 0, 7); g.fill();
+        g.fillStyle = '#7d2a1c'; g.beginPath(); g.arc(a, b, r, 0, 7); g.fill();
+        g.strokeStyle = '#3c1c14'; g.lineWidth = 0.7; g.stroke();
+      } else if (!t.small && (ppu > 0.16 || t.people > 9000)) {
+        const r = close ? 2.2 : 1.7;
+        g.fillStyle = '#f6edda'; g.beginPath(); g.arc(a, b, r + 1, 0, 7); g.fill();
+        g.fillStyle = '#4b3523'; g.beginPath(); g.arc(a, b, r, 0, 7); g.fill();
+      }
     }
-    for (const c of Camps.list) if (c.rest <= 0) put(c.x, c.z, false, (g, x, y) => Carto.icon(g, 'camp', x, y, size));
-    if (Shop.hasMount && !Shop.mounted) put(Shop.horse.root.position.x, Shop.horse.root.position.z, false, (g, x, y) => Carto.icon(g, 'horse', x, y, size));
-    if (!Boats.aboard && !Boats.boarding) put(Boats.x, Boats.z, false, (g, x, y) => Carto.icon(g, 'boat', x, y, size * 1.1));
+  }
+
+  // everything that moves or changes, for either map; `put(x, z, keep, draw)` places it
+  function marks(put, size, close) {
+    if (close) for (const p of Carto.places()) put(p.x, p.z, false, (g, x, y) => Carto.icon(g, p.kind, x, y, size));
+    if (close) {
+      const marked = [];
+      for (const h of [...Homes.houses].sort((a, b) => !!Homes.mine(b.id) - !!Homes.mine(a.id))) {
+        const own = !!Homes.mine(h.id);
+        if (!own && marked.some(([x, z]) => Math.hypot(h.x - x, h.z - z) < 16)) continue;
+        marked.push([h.x, h.z]);
+        if (own) put(h.x, h.z, false, (g, x, y) => Carto.icon(g, 'home', x, y, size * 1.15));
+        else if (close === true) put(h.x, h.z, false, (g, x, y) => Carto.icon(g, 'house', x, y, size * 0.8));
+      }
+      for (const c of Camps.list) if (c.rest <= 0) put(c.x, c.z, false, (g, x, y) => Carto.icon(g, 'camp', x, y, size));
+      if (Shop.hasMount && !Shop.mounted) put(Shop.horse.root.position.x, Shop.horse.root.position.z, false, (g, x, y) => Carto.icon(g, 'horse', x, y, size));
+      if (!Boats.aboard && !Boats.boarding) put(Boats.x, Boats.z, false, (g, x, y) => Carto.icon(g, 'boat', x, y, size * 1.1));
+    }
     for (const [x, z] of Quests.offers()) put(x, z, false, (g, a, b) => Carto.icon(g, 'errand', a, b - size, size));
     for (const [x, z] of Quests.targets()) put(x, z, true, (g, a, b) => star(g, a, b, size * 1.2));
     const story = Story.marker();
     if (story) put(story[0], story[1], true, (g, x, y) => storyMark(g, x, y, size * 1.1));
     for (const at of Net.positions()) put(at.x, at.z, true, (g, x, y) => dot(g, x, y, size * 0.75, '#2f9f50'));
-    if (Boats.pirate && !Boats.pirate.sinking) put(Boats.pirate.x, Boats.pirate.z, true, (g, x, y) => Carto.icon(g, 'pirate', x, y, size * 1.2));
+    if (close && Boats.pirate && !Boats.pirate.sinking) put(Boats.pirate.x, Boats.pirate.z, true, (g, x, y) => Carto.icon(g, 'pirate', x, y, size * 1.2));
     for (const f of Battle.list) if (f.state !== 'dead') {
       const p = f.model.root.position;
       put(p.x, p.z, f.engaged, (g, x, y) => dot(g, x, y, size * 0.65, '#d0261a'));
@@ -205,67 +227,125 @@ const Radar = (() => {
 
   /* ---------- the great map ---------- */
   const REGIONS = [
-    [-5200, -3000, 'The Great Sea'], [1700, -8450, 'The Black Sea'], [8050, -6500, 'The Caspian Sea'],
-    [-110, 6050, 'The Red Sea'], [-2760, 3300, 'Gulf of Suez'], [-1930, 2620, 'Gulf of Aqaba'],
-    [8420, 1900, 'The Persian Gulf'], [9700, 3330, 'Gulf of Oman'], [10500, 6900, 'The Arabian Sea'], [3900, 8000, 'The Gulf of Aden'],
-    [-250, -6950, 'ANATOLIA'], [-2500, -3610, 'CYPRUS'], [-5660, -4340, 'CRETE'], [-8200, -6600, 'EUROPE'],
-    [-5900, 3300, 'EGYPT'], [-4900, 6050, 'UPPER EGYPT'], [-3760, 7550, 'NUBIA'], [-2420, 2750, 'SINAI'],
-    [750, 4300, 'THE HEJAZ'], [1600, 6550, 'ARABIA'], [3300, 6950, 'YEMEN'], [9350, 5000, 'OMAN'],
-    [3650, -2700, 'SYRIA'], [6000, -2250, 'MESOPOTAMIA'], [6650, -350, 'BABYLONIA'], [9750, -400, 'PERSIA'],
-    [5000, -5200, 'ARMENIA'], [6400, -8300, 'THE CAUCASUS'],
-    [-1640, -1220, 'Carmel'], [-300, -1250, 'Galilee'], [-450, 700, 'Judea'], [1250, -200, 'Moab'], [-700, 1800, 'The Negev'], [800, 800, 'Dead Sea'], [725, -1450, 'Sea of Galilee'],
-    [1750, 300, 'JORDAN'], [1500, 1650, 'PALMYRA ROAD'], [3900, -900, 'Syrian Desert'],
+    [-5350, -3050, 'MEDITERRANEAN SEA', 1], [1700, -8450, 'BLACK SEA', 1], [8050, -6500, 'CASPIAN SEA', 1],
+    [-110, 6050, 'RED SEA', 1], [-2760, 3300, 'Gulf of Suez', 1], [-1930, 2620, 'Gulf of Aqaba', 1],
+    [8420, 1650, 'PERSIAN GULF', 1], [9800, 3330, 'Gulf of Oman', 1], [10600, 6900, 'ARABIAN SEA', 1], [3900, 8100, 'GULF OF ADEN', 1],
+    [-250, -6950, 'ANATOLIA', 0], [-250, -2200, 'LEVANT', 0], [-5700, 3600, 'EGYPT', 0], [-4900, 6050, 'UPPER EGYPT', 0], [-3760, 7550, 'NUBIA', 0], [-2450, 2800, 'SINAI', 0],
+    [200, 5000, 'THE HEJAZ', 0], [1050, 5700, 'ARABIA', 0], [3300, 7150, 'YEMEN', 0], [9350, 5000, 'OMAN', 0],
+    [2750, -2350, 'SYRIA', 0], [6000, -2350, 'MESOPOTAMIA', 0], [6650, -520, 'BABYLONIA', 0], [9750, -500, 'PERSIA', 0],
+    [4900, -5350, 'ARMENIA', 0], [6200, -8950, 'THE CAUCASUS', 0],
+    [-1640, -1220, 'Carmel', 2], [-300, -1250, 'Galilee', 2], [-450, 700, 'Judea', 2], [1250, -200, 'Moab', 2], [-700, 1800, 'The Negev', 2],
+    [800, 800, 'Dead Sea', 2], [725, -1450, 'Sea of Galilee', 2], [1750, 300, 'JORDAN', 2], [1500, 1650, 'PALMYRA ROAD', 2],
   ];
-  const LOCAL_LABELS = new Set(['Carmel', 'Galilee', 'Judea', 'Moab', 'The Negev', 'Dead Sea', 'Sea of Galilee', 'JORDAN', 'PALMYRA ROAD', 'Syrian Desert', 'SINAI']);
+  const LOCAL_LABELS = new Set(['Carmel', 'Galilee', 'Judea', 'Moab', 'The Negev', 'Dead Sea', 'Sea of Galilee', 'JORDAN', 'PALMYRA ROAD', 'BABYLONIA', 'Gulf of Suez', 'Gulf of Aqaba']);
+  // mountains, deserts, rivers and lakes, in a quieter letter than the great names of the lands
+  const GEO_LABELS = [
+    ['ZAGROS MOUNTAINS', 9000, 550, 12, 'rgba(84,62,42,.8)', '', '1.5px', 0.65],
+    ['ALBORZ MOUNTAINS', 7800, -4970, 12, 'rgba(84,62,42,.8)', '', '1.5px', 0.65],
+    ['TAURUS MOUNTAINS', 180, -5360, 12, 'rgba(84,62,42,.8)', '', '1.5px', 0.65],
+    ['MOUNT ARARAT', 6740, -7320, 10.5, 'rgba(84,62,42,.84)', '', '1px', 0.6],
+    ['HAJAR MOUNTAINS', 9920, 3620, 10.5, 'rgba(84,62,42,.76)', '', '1px', 0.6],
+    ['HEJAZ MOUNTAINS', -520, 3780, 10.5, 'rgba(84,62,42,.7)', '', '1px', 0.5],
+    ['MOUNT LEBANON', 1930, -3100, 10, 'rgba(84,62,42,.78)', '', '0.8px', 0.35],
+    ['SYRIAN DESERT', 3650, -250, 12.5, 'rgba(106,74,40,.78)', 'italic', '1.3px', 0.7],
+    ["AN-NAFUD", 1050, 3400, 12, 'rgba(106,74,40,.78)', 'italic', '1.3px', 0.7],
+    ["RUB' AL KHALI", 3050, 6420, 14, 'rgba(106,74,40,.78)', 'italic', '1.4px', 0.7],
+    ['LIBYAN DESERT', -6500, 3850, 12, 'rgba(106,74,40,.68)', 'italic', '1.3px', 0.55],
+    ['Nile', -3640, 3900, 13, 'rgba(42,86,112,.86)', 'italic', '', 0.8],
+    ['Euphrates', 5520, -700, 12, 'rgba(42,86,112,.86)', 'italic', '', 0.8],
+    ['Tigris', 6620, -2810, 12, 'rgba(42,86,112,.86)', 'italic', '', 0.8],
+    ['Jordan', 745, -520, 10.5, 'rgba(42,86,112,.86)', 'italic', '', 0.6],
+    ['Orontes', 2280, -2930, 10, 'rgba(42,86,112,.82)', 'italic', '', 0.4],
+    ['Dead Sea', 770, 790, 10.5, 'rgba(42,86,112,.88)', 'italic', '', 0.8],
+    ['Sea of Galilee', 725, -1450, 10, 'rgba(42,86,112,.88)', 'italic', '', 0.8],
+    ['Lake Van', 6420, -5940, 11, 'rgba(42,86,112,.86)', 'italic', '', 0.8],
+    ['Lake Urmia', 7780, -5150, 10.5, 'rgba(42,86,112,.86)', 'italic', '', 0.8],
+    ['Lake Assad', 3920, -3450, 9.5, 'rgba(42,86,112,.76)', 'italic', '', 0.45],
+  ];
   const TOWN_NAMES = new Set(TOWNS.map(t => t.name));
+
+  function graticule(g, on, w, h) {
+    if (typeof HYDRO === 'undefined' || !HYDRO.graticule) return;
+    g.save();
+    g.strokeStyle = 'rgba(70, 88, 96, .15)'; g.lineWidth = 1; g.setLineDash([4, 4]);
+    const draw = segs => { for (const seg of segs) { g.beginPath(); let pen = false; for (const [x, z] of seg) { const [a, b] = on(x, z); if (a < -200 || a > w + 200 || b < -200 || b > h + 200) { pen = false; continue; } if (pen) g.lineTo(a, b); else { g.moveTo(a, b); pen = true; } } g.stroke(); } };
+    for (const l of HYDRO.graticule.lon) draw(l.segs);
+    for (const l of HYDRO.graticule.lat) draw(l.segs);
+    g.setLineDash([]);
+    g.font = '500 10px "EB Garamond", Georgia, serif'; g.fillStyle = 'rgba(54,74,86,.6)'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    try { g.letterSpacing = '0.4px'; } catch (e) { /* older canvas */ }
+    for (const l of HYDRO.graticule.lon) {
+      const seg = l.segs[0]; if (!seg) continue;
+      for (const pt of [seg[0], seg[seg.length - 1]]) { const [a, b] = on(pt[0], pt[1]); if (a > 24 && a < w - 24 && b > 16 && b < h - 16) { g.fillStyle = 'rgba(246,238,219,.72)'; g.fillRect(a - 13, b - 6, 26, 12); g.fillStyle = 'rgba(54,74,86,.7)'; g.fillText(l.deg + '°E', a, b + 0.5); } }
+    }
+    for (const l of HYDRO.graticule.lat) {
+      const seg = l.segs[0]; if (!seg) continue;
+      for (const pt of [seg[0], seg[seg.length - 1]]) { const [a, b] = on(pt[0], pt[1]); if (a > 24 && a < w - 24 && b > 16 && b < h - 16) { g.fillStyle = 'rgba(246,238,219,.72)'; g.fillRect(a - 13, b - 6, 26, 12); g.fillStyle = 'rgba(54,74,86,.7)'; g.fillText(l.deg + '°N', a, b + 0.5); } }
+    }
+    try { g.letterSpacing = '0px'; } catch (e) { /* ignore */ }
+    g.restore();
+  }
+
   function names(g, on, w, h) {
     const taken = [];
-    const put = (text, x, z, size, colour = '#3b2b1c', halo = 'rgba(240,228,202,.88)', lift = 0, italic = '', spacing = '0px') => {
+    const put = (text, x, z, size, colour = '#3b2b1c', halo = 'rgba(244,236,214,.88)', lift = 0, italic = '', spacing = '0px') => {
       let [a, b] = on(x, z);
       b += lift;
-      if (a < -160 || b < -30 || a > w + 160 || b > h + 30) return false;
-      g.font = `${italic} 400 ${size}px "IM Fell English", "EB Garamond", Georgia, serif`;
+      if (a < -180 || b < -30 || a > w + 180 || b > h + 30) return false;
+      g.font = `${italic} 500 ${size}px "EB Garamond", "IM Fell English", Georgia, serif`;
       try { g.letterSpacing = spacing; } catch (e) { /* older canvas */ }
-      const tw = g.measureText(text).width, half = tw / 2 + 5, box = [a - half, b - size * 0.62, a + half, b + size * 0.62];
+      const tw = g.measureText(text).width, half = tw / 2 + 5, box = [a - half, b - size * 0.68, a + half, b + size * 0.68];
       if (taken.some(t => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1])) { try { g.letterSpacing = '0px'; } catch (e) { /* ignore */ } return false; }
       taken.push(box);
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-      const lw = Math.max(2.5, size * 0.22);
+      const lw = Math.max(2.6, size * 0.24);
       g.lineWidth = lw; g.strokeStyle = halo; g.strokeText(text, a, b);
       g.fillStyle = colour; g.fillText(text, a, b);
       try { g.letterSpacing = '0px'; } catch (e) { /* ignore */ }
       return true;
     };
     const z = view.ppu;
-    // the great cities first, so they win a place against the smaller names
+    // the seas and great lands first; on the whole map only the great names
+    if (z < 0.85) for (const [x, y, t, kind] of REGIONS) {
+      if (kind === 2 && z < 0.78) continue;
+      if (z < 0.15 && (kind === 2 || LOCAL_LABELS.has(t))) continue;
+      const sea = kind === 1 || /Sea|Gulf|off/.test(t);
+      const upper = t === t.toUpperCase();
+      const size = sea ? (z < 0.2 ? 14.5 : 18) : (z < 0.2 ? 14 : 18);
+      put(t, x, y, size, sea ? 'rgba(39,74,99,.9)' : 'rgba(72,52,33,.82)', sea ? 'rgba(240,234,217,.62)' : 'rgba(244,236,214,.68)', 0, sea ? 'italic' : '', upper ? (z < 0.2 ? '1.7px' : '2.6px') : '0.6px');
+    }
+    // the great cities next, so they win a place against the smaller names
     if (z < 1.5) {
       const great = TOWNS.filter(t => t.great).sort((a, b) => (b.people || 0) - (a.people || 0));
       for (const t of great) {
-        const size = z < 0.2 ? 15 : z < 0.6 ? 17 : 16;
-        put(t.name.toUpperCase(), t.x, t.z, size, '#332417', 'rgba(240,228,202,.9)', 12, '', size > 17 ? '1.5px' : '0.8px');
+        const size = z < 0.2 ? 13.5 : z < 0.6 ? 17 : 16;
+        put(t.name.toUpperCase(), t.x, t.z, size, '#2b1d12', 'rgba(248,240,220,.94)', z < 0.2 ? 11 : 12, '', z < 0.2 ? '0.7px' : '1.2px');
       }
     }
-    // the names of the lands and seas, in spaced italic letters; on the whole map only the great names
-    if (z < 0.78) for (const [x, y, t] of REGIONS) {
-      if (z < 0.15 && LOCAL_LABELS.has(t)) continue;
-      const sea = /Sea|Gulf|off/.test(t);
-      put(t, x, y, z < 0.2 ? 14 : 18, sea ? 'rgba(58,78,86,.82)' : 'rgba(78,58,38,.78)', sea ? 'rgba(238,226,200,.5)' : 'rgba(238,226,200,.55)', 0, 'italic', z < 0.2 ? '1px' : '2px');
+    // the names of mountains, deserts, rivers and lakes
+    for (const [t, x, y, size, colour, italic, spacing, minZ] of GEO_LABELS) {
+      const local = t === 'MOUNT LEBANON' || t === 'HEJAZ MOUNTAINS' || t === 'Orontes' || t === 'Lake Assad';
+      // the whole map carries the ranges, deserts, great rivers and lakes; the middle views carry the local features
+      if (z < 0.15) { if (local) continue; }
+      else if (z < 0.95) { if (!local) continue; }
+      else continue;
+      put(t, x, y, z < 0.2 ? size + 0.5 : size + 2, colour, 'rgba(244,236,214,.62)', 0, italic, spacing);
     }
     // every ordinary town, and the small shrines and villages when close enough to read them
     for (const t of TOWNS) {
       if (t.great) continue;
       if (t.small) {
-        if (z >= 0.55) put(t.name, t.x, t.z, 11, '#4a3725', 'rgba(240,228,202,.82)', 10, 'italic');
-      } else if (z >= 0.22) put(t.name, t.x, t.z, z < 0.45 ? 12 : 13, '#3b2b1c', 'rgba(240,228,202,.86)', 11);
+        if (z >= 0.55) put(t.name, t.x, t.z, 11, '#4a3725', 'rgba(244,236,214,.86)', 10, 'italic');
+      } else if (z >= 0.22) put(t.name, t.x, t.z, z < 0.45 ? 12 : 13, '#3b2b1c', 'rgba(244,236,214,.88)', 11);
     }
     // the landmarks: harbours and shipyards at close range, great buildings from farther out
     for (const l of LANDMARKS) {
       if (TOWN_NAMES.has(l.name)) continue;
       const port = / harbour$| shipyard$/.test(l.name);
       const show = port ? z > 0.95 : (z > 0.68 || (l.r >= 24 && z > 0.36));
-      if (show) put(l.name, l.at[0], l.at[1], z > 1.7 ? 14 : 12, '#42301e', 'rgba(240,228,202,.84)', -12, port ? '' : 'italic');
+      if (show) put(l.name, l.at[0], l.at[1], z > 1.7 ? 14 : 12, '#42301e', 'rgba(244,236,214,.86)', -12, port ? '' : 'italic');
     }
-    if (z > 1.5) for (const s of STREETS) if (s.name) put(s.name, (s.from[0] + s.to[0]) / 2, (s.from[1] + s.to[1]) / 2, 12, '#5a4426', 'rgba(240,228,202,.86)', 0, 'italic');
+    if (z > 1.5) for (const s of STREETS) if (s.name) put(s.name, (s.from[0] + s.to[0]) / 2, (s.from[1] + s.to[1]) / 2, 12, '#5a4426', 'rgba(244,236,214,.86)', 0, 'italic');
   }
 
   function overview() {   // the whole Middle East, fitted beside the side panel
@@ -302,6 +382,8 @@ const Radar = (() => {
     Carto.paint(g, { x0: view.x - w / 2 / view.ppu, z0: view.z - h / 2 / view.ppu, x1: view.x + w / 2 / view.ppu, z1: view.z + h / 2 / view.ppu }, view.ppu, { left: goal ? 2 : 5 });
     g.restore();
     route(g, on, 5);
+    graticule(g, on, w, h);
+    townDots(g, on, view.ppu, view.ppu > 0.55);
     names(g, on, w, h);
     const size = view.ppu > 1.5 ? 11 : 9;
     marks((x, z, keep, draw) => { const [a, b] = on(x, z); if (a > -20 && b > -20 && a < w + 20 && b < h + 30) draw(g, a, b); }, size, view.ppu > 0.55, view.ppu >= 0.1);

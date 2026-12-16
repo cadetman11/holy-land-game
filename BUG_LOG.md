@@ -685,3 +685,22 @@ Audio decoding was checked directly; speakers were not listened to.
 **Checked:** Node syntax check on all JS. Electron probe on a copy of the Caravan Games app at 1440×900 and 900×640: no console errors; no broken icons (20 UI images checked loaded at 256 px, all 93 files in `icons/`); fonts loaded for IM Fell English, IM Fell English SC and EB Garamond, body and title fonts resolve to them; screenshots viewed for loading, main menu, creator, welcome, HUD, Esc menu, jobs, lessons, how to play, guide, wardrobe, boards, festival, camp, market, pack, talk, friends, duel action bar, weapons panel, tutorial card, big map (Jerusalem, Jordan valley, whole kingdom) and chat; goal panel computed style shows the rubric left rule (5 px, rgb(142,42,27)) and parchment background.
 
 **Note for Lincoln:** the real Caravan Games window on your desktop was not viewed here; open the app again (or reload the page) to see the new look.
+
+## Pass 72 — Map pass 1: real rivers, lakes and an atlas palette
+
+**Goal:** make the whole map look like a real physical atlas of the Middle East, keeping scale, bounds, town positions and journey lengths unchanged.
+
+**Changed:**
+- Added `hydro.js`: Natural Earth 10m rivers and lakes projected into the game's map space with the same warp used for `coastline.js`. It carries the Nile (with delta mouths), Tigris, Euphrates, Jordan, Orontes, Kura, Aras and Karkheh, and lakes Van, Urmia, Dead Sea, Galilee, Assad, Tharthar and Habbaniyah. The Nile south of Aswan and the delta branches are drawn from the game's own river line where the world data stops.
+- Rewrote the map's land palette and relief in `carto.js`: blue atlas sea with a pale shelf, green along the Nile, delta, Levant, Jordan, Cyprus, river banks and oases, sand and dune ripples for the Syrian desert, Nafud and Rub al Khali, red rock for Sinai and Edom, and shaded mountain ranges (Hijaz, Zagros, Elburz, Caucasus, Ararat, Taurus, Lebanon, Judea, Sinai, Yemen, Hajar) with lighter rock and snow caps. Real lake outlines and rivers are now drawn over the terrain.
+- At the widest view the map stops drawing house roofs, town walls and minor roads, keeping only the great roads, so the atlas is not covered in game clutter.
+- Expanded the map labels in `radar.js`: all seven great seas, spaced-capital land names (Anatolia, Levant, Egypt, Arabia, Mesopotamia, Persia), mountain ranges, deserts, rivers and lakes. Added a faint latitude/longitude graticule from the same map projection, town dots, and plain atlas labels.
+
+**Rendered and compared:** Captured the whole map (1440×900) and compared it with the geography of the region. The coastline, seas, Nile delta, Tigris/Euphrates, Persian Gulf and Arabian peninsula read correctly. Issues found and queued for pass 2:
+- The east edge cuts off at x = 11000 with a straight seam and smeared land because `height()` returns 0 there for indoor rooms.
+- Quest offer icons and all 22 "great" town labels crowd the Levant; Jerusalem has no main label.
+- Relief shadows are too dark and the lowland embossing too noisy; the Levant green is too flat; snow is too faint.
+- The Nile still loops west below Aswan; the graticule labels float inside the map and in the margins.
+- Region names such as Arabia and the deserts are being dropped by label collisions.
+
+**Open:** Pass 2: fix the east seam, thin the labels and icons, soften relief, brighten snow, tidy the Nile and graticule.
