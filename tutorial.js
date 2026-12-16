@@ -9,7 +9,7 @@ const Tutorial = (() => {
   const STEPS = [
     { id: 'move', keys: ['WASD', 'Shift'], text: 'Hold W A S D to walk to the gold marker. Hold Shift to run.' },
     { id: 'look', keys: ['Mouse'], text: 'Drag the mouse on the scene to look around.' },
-    { id: 'talk', keys: ['F', 'H'], text: 'Walk to the gold marker and press F to open the market. Far from your camel? Press H to call it.' },
+          { id: 'talk', keys: ['F'], text: 'Walk to the gold marker and press F to open the market. Your pack camel waits at the market to carry what you buy.' },
     { id: 'buy', keys: ['Click'], text: 'Pick 1, 5 or 10, then click Buy on a ware.' },
     { id: 'sell', keys: ['Click'], text: 'Click Sell on that ware. Other towns pay more for goods they want.' },
     { id: 'deliver', keys: ['J'], text: 'Deliver your first parcel to the gold marker on the map.' },
@@ -19,7 +19,9 @@ const Tutorial = (() => {
     trade: { title: 'Trade and caravans', steps: [
       { keys: ['F'], text: 'Press F at a market post (the scales on a post) to open the market.', done: () => $('talk').style.display === 'block' && $('talk').classList.contains('trade') },
       { keys: ['1', '5', '10'], text: 'Pick an amount, press Buy, and read the best-sale hint on each ware.' },
-      { keys: [], text: 'Sell where the hint points to make a profit. A camel carries more goods: buy one from a horse dealer (H to mount).' },
+      { keys: [], text: 'Sell where the hint points to make a profit. Your camel and any ship at the quay each have a hold; pick a carrier before you buy.' },
+      { keys: ['Carriers'], text: 'Hire more camels (up to six in a team) or dismiss one in the Carriers tab. Each carries its own goods.' },
+      { keys: ['Dispatch'], text: 'The Dispatch box sends goods to another town for a fee. They arrive after a wait; guards cut the risk of loss. Carriers ask for a little upkeep each day.' },
     ] },
     wardrobe: { title: 'Cosmetic preview', steps: [
       { keys: ['B'], text: 'Press B (or Menu, then Wardrobe) to open your wardrobe.', done: () => Cosmetics.openState },
@@ -29,17 +31,17 @@ const Tutorial = (() => {
     unlocks: { title: 'Unlocks and collection', steps: [
       { keys: [], text: 'Open the All / Collection tab in the wardrobe. Locked items are greyed out.', done: () => Cosmetics.openState && Cosmetics.tab === 'collection' },
       { keys: ['Earn', 'Jobs', 'Travel'], text: 'Each locked item says how to unlock it: earn coins, finish jobs, visit a town or win a festival game.' },
-      { keys: [], text: 'Mix any unlocked line: clothes from Jerusalem with a Damascus blade and a festival banner. Origin sets the start, not a limit.' },
+      { keys: [], text: 'Mix any unlocked line: clothes from Jerusalem with a Damascus blade and a festival cloak. Origin sets the start, not a limit.' },
     ] },
     combat: { title: 'Combat', steps: [
       { keys: ['Click'], text: 'Click to slash in a duel. Up to three blows land in a row.' },
       { keys: ['K', 'Space'], text: 'Hold K or right-click to block. Block just as a blow lands to parry. Press Space in a fight to dodge.' },
-      { keys: ['Tab', 'Z'], text: 'Tab switches target. Z changes weapon: sword, bow, or lance from the saddle. Hold click with the bow to draw and loose.' },
+      { keys: ['Tab', 'Z'], text: 'Tab switches target. Z changes weapon: sword, bow, lance from the saddle, or empty hands (0 puts the weapon away). Hold click with the bow to draw and loose.' },
     ] },
     travel: { title: 'Travel to a new town', steps: [
       { keys: ['M'], text: 'Press M for the great map. Click a town or a spot to set a waypoint.' },
       { keys: ['X'], text: 'Close the map and press X to walk or sail to the waypoint by itself.' },
-      { keys: ['H', 'G'], text: 'Own a horse or camel and press H to mount (the horse dealer sells them). Press J at the jobs board to earn silver on the road.' },
+      { keys: ['H', 'G'], text: 'Own a horse or camel and press H to mount (the horse dealer sells them). Press J at the jobs board to earn silver on the road. At a shipyard you can send a ship by road to another sea for a fee and a wait.' },
     ] },
   };
 
@@ -175,7 +177,7 @@ const Tutorial = (() => {
     const groups = [
       ['Move and look', [['W A S D', 'Walk'], ['Shift', 'Run'], ['Drag mouse', 'Look around'], ['Arrow keys', 'Walk and turn'], ['L', 'Mouse lock on or off'], ['Space', 'Jump; in a fight, dodge']]],
       ['People, trade and jobs', [['F', 'Talk, trade and use posts'], ['1 2 3 4', 'Greet'], ['5 6 7', 'Emote: wave, cheer, point'], ['Enter', 'Chat (tabs: All, Party, Nearby)'], ['J', 'Jobs board: escort, cargo, race, desert delivery'], ['I', 'Pack: weapons, armour, food, cloaks'], ['B', 'Wardrobe & collection: clothes, preview, outfits']]],
-      ['Fight', [['Click or J', 'Slash'], ['Right click or K', 'Block; block as a blow lands to parry'], ['Tab', 'Switch target'], ['Z', 'Switch weapon: sword, bow, lance'], ['Hold click', 'Draw the bow, let go to loose'], ['G', 'Duel a friend'], ['R / T', 'Heal / drink a draught']]],
+      ['Fight', [['Click or J', 'Slash'], ['Right click or K', 'Block; block as a blow lands to parry'], ['Tab', 'Switch target'], ['Z / 0', 'Switch weapon: sword, bow, lance, or empty hands (0)'], ['Hold click', 'Draw the bow, let go to loose'], ['G', 'Duel a friend'], ['R / T', 'Heal / drink a draught']]],
       ['Road and world', [['M', 'Great map; click to set a waypoint'], ['X', 'Walk or sail to the waypoint by itself'], ['C', 'Mark this spot'], ['H', 'Mount or call your horse or camel'], ['P', 'Furnish your house'], ['Y', 'Your story'], ['O', 'Friends, party and join by code'], ['Esc', 'Close a window or open the menu'], ['?', 'Guide: items, trade and more']]],
     ];
     const wrap = document.createElement('div');

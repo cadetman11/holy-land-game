@@ -151,70 +151,130 @@ function speckle(g, s, n, alpha) {
     g.fillRect(srand(0, s), srand(0, s), srand(1, 4), srand(1, 4));
   }
 }
-function courses(g, s, rows, cols, gap, lo, hi, mortar) {
+const __texSeed = seed;   // painting the textures must not move the city's own seeded numbers
+function courses(g, s, rows, cols, gap, lo, hi, mortar, chip = 0.16) {
   g.fillStyle = grey(mortar);
   g.fillRect(0, 0, s, s);
   const h = s / rows, w = s / cols;
   for (let r = 0; r < rows; r++) {
-    const shift = (r % 2) * w / 2 + srand(0, 8);
+    const shift = (r % 2) * w / 2 + srand(-3, 8);
     for (let c = -1; c <= cols; c++) {
       const v = Math.round(srand(lo, hi)), x = c * w + shift;
       for (const off of [0, s, -s]) {
+        const bx = x + off + gap / 2, by = r * h + gap / 2, bw = w - gap, bh = h - gap;
         g.fillStyle = grey(v);
-        g.fillRect(x + off + gap / 2, r * h + gap / 2, w - gap, h - gap);
-        g.fillStyle = 'rgba(255,255,255,.25)';
-        g.fillRect(x + off + gap / 2, r * h + gap / 2, w - gap, 2);
-        g.fillStyle = 'rgba(0,0,0,.18)';
-        g.fillRect(x + off + gap / 2, (r + 1) * h - gap / 2 - 3, w - gap, 3);
+        g.fillRect(bx, by, bw, bh);
+        g.fillStyle = `rgba(255,250,235,${0.16 + srand(0, 0.12)})`;
+        g.fillRect(bx, by, bw, 1.8);
+        g.fillRect(bx, by, 1.6, bh);
+        g.fillStyle = 'rgba(40,26,12,.28)';
+        g.fillRect(bx, by + bh - 2.4, bw, 2.4);
+        g.fillRect(bx + bw - 2, by, 2, bh);
+        if (chip) {   // worn corners and little cracks
+          g.fillStyle = `rgba(60,42,22,${srand(0.04, 0.12)})`;
+          for (let k = 0; k < 2; k++) { const cx = bx + srand(0, bw), cy = by + srand(0, bh); g.beginPath(); g.ellipse(cx, cy, srand(2, bw * 0.22), srand(1.5, bh * 0.2), srand(0, 3), 0, 7); g.fill(); }
+          if (srand() < 0.3) { g.strokeStyle = `rgba(45,32,18,${srand(0.12, 0.3)})`; g.lineWidth = 0.9; g.beginPath(); const cx = bx + srand(0.15, 0.85) * bw, cy = by + 1; g.moveTo(cx, cy); g.lineTo(cx + srand(-5, 5), cy + srand(5, bh * 0.45)); g.lineTo(cx + srand(-7, 7), cy + srand(bh * 0.5, bh * 0.85)); g.stroke(); }
+        }
       }
     }
   }
 }
 const TEX = {
-  ashlar: paint((g, s) => { courses(g, s, 6, 3, 3, 195, 245, 140); speckle(g, s, 2600, 0.14); }),
+  ashlar: paint((g, s) => {
+    courses(g, s, 6, 3, 3.4, 190, 246, 126, 0.2);
+    for (let i = 0; i < 16; i++) { g.fillStyle = `rgba(70,52,28,${srand(0.02, 0.07)})`; g.beginPath(); g.arc(srand(0, s), srand(0, s), srand(8, 32), 0, 7); g.fill(); }
+    speckle(g, s, 3200, 0.15);
+  }),
   plaster: paint((g, s) => {
-    g.fillStyle = grey(232); g.fillRect(0, 0, s, s);
-    for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(120,95,60,${srand(0.02, 0.09)})`; g.beginPath(); g.arc(srand(0, s), srand(0, s), srand(6, 34), 0, 7); g.fill(); }
-    speckle(g, s, 3000, 0.13);
+    g.fillStyle = grey(230); g.fillRect(0, 0, s, s);
+    for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(${srand() < 0.5 ? '126,98,60' : '246,236,214'},${srand(0.03, 0.11)})`; g.beginPath(); g.arc(srand(0, s), srand(0, s), srand(8, 44), 0, 7); g.fill(); }
+    // trowel sweeps
+    g.strokeStyle = 'rgba(255,250,238,.13)'; g.lineWidth = 5;
+    for (let i = 0; i < 11; i++) { const x = srand(0, s), y = srand(0, s); g.beginPath(); g.arc(x, y, srand(22, 70), srand(0, 2), srand(2.4, 3.8)); g.stroke(); }
+    // hairline cracks and rain streaks
+    g.strokeStyle = 'rgba(70,52,30,.28)'; g.lineWidth = 0.9;
+    for (let i = 0; i < 7; i++) { let x = srand(0, s), y = srand(0, s * 0.7); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 5; k++) { x += srand(-11, 11); y += srand(5, 16); g.lineTo(x, y); } g.stroke(); }
+    for (let i = 0; i < 9; i++) { g.fillStyle = `rgba(92,70,42,${srand(0.025, 0.06)})`; g.fillRect(srand(0, s), srand(0, s * 0.4), srand(1.2, 4), srand(24, 100)); }
+    speckle(g, s, 3400, 0.12);
   }),
   cobble: paint((g, s) => {
-    g.fillStyle = grey(160); g.fillRect(0, 0, s, s);
+    g.fillStyle = grey(148); g.fillRect(0, 0, s, s);
     for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
-      g.fillStyle = grey(Math.round(srand(185, 228)));
-      g.beginPath();
-      g.ellipse(x * 32 + 16 + (y % 2) * 12 + srand(-3, 3), y * 32 + 16 + srand(-3, 3), srand(12, 16), srand(11, 14), srand(0, 3), 0, 7);
-      g.fill();
+      const cx = x * 32 + 16 + (y % 2) * 12 + srand(-3.5, 3.5), cy = y * 32 + 16 + srand(-3.5, 3.5), rx = srand(11, 15.5), ry = srand(10, 13.5), rot = srand(0, 3);
+      g.fillStyle = 'rgba(35,24,12,.35)'; g.beginPath(); g.ellipse(cx + 1.3, cy + 2, rx, ry, rot, 0, 7); g.fill();
+      g.fillStyle = grey(Math.round(srand(182, 232))); g.beginPath(); g.ellipse(cx, cy, rx, ry, rot, 0, 7); g.fill();
+      g.fillStyle = 'rgba(255,248,232,.22)'; g.beginPath(); g.ellipse(cx - rx * 0.22, cy - ry * 0.3, rx * 0.5, ry * 0.38, rot, 0, 7); g.fill();
     }
-    speckle(g, s, 2000, 0.15);
+    speckle(g, s, 2400, 0.16);
   }),
-  flag: paint((g, s) => { courses(g, s, 4, 3, 3, 205, 245, 160); speckle(g, s, 1800, 0.1); }),
+  flag: paint((g, s) => {
+    courses(g, s, 4, 2, 2.8, 200, 246, 164, 0.08);
+    // pale veining in the marble slabs
+    g.strokeStyle = 'rgba(110,96,74,.14)'; g.lineWidth = 0.8;
+    for (let i = 0; i < 16; i++) { let x = srand(0, s), y = srand(0, s); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 4; k++) { x += srand(8, 26); y += srand(-12, 12); g.lineTo(x, y); } g.stroke(); }
+    speckle(g, s, 1900, 0.1);
+  }),
   earth: paint((g, s) => {
-    g.fillStyle = grey(215); g.fillRect(0, 0, s, s);
-    for (let i = 0; i < 120; i++) { g.fillStyle = `rgba(90,65,30,${srand(0.02, 0.1)})`; g.beginPath(); g.arc(srand(0, s), srand(0, s), srand(4, 26), 0, 7); g.fill(); }
-    speckle(g, s, 5000, 0.2);
+    g.fillStyle = grey(214); g.fillRect(0, 0, s, s);
+    for (let i = 0; i < 130; i++) { g.fillStyle = `rgba(${srand() < 0.55 ? '92,66,32' : '242,228,198'},${srand(0.02, 0.1)})`; g.beginPath(); g.arc(srand(0, s), srand(0, s), srand(4, 28), 0, 7); g.fill(); }
+    g.strokeStyle = 'rgba(80,56,26,.14)'; g.lineWidth = 0.9;
+    for (let i = 0; i < 12; i++) { let x = srand(0, s), y = srand(0, s); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 4; k++) { x += srand(-14, 14); y += srand(-14, 14); g.lineTo(x, y); } g.stroke(); }
+    for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(${srand() < 0.5 ? '248,238,214' : '90,70,40'},${srand(0.2, 0.45)})`; g.beginPath(); g.ellipse(srand(0, s), srand(0, s), srand(0.8, 2.4), srand(0.6, 1.6), 0, 0, 7); g.fill(); }
+    speckle(g, s, 5400, 0.2);
   }),
   wood: paint((g, s) => {
-    for (let x = 0; x < s; x += 32) { g.fillStyle = grey(Math.round(srand(160, 225))); g.fillRect(x, 0, 30, s); g.fillStyle = grey(70); g.fillRect(x + 30, 0, 2, s); }
-    speckle(g, s, 1500, 0.2);
+    for (let x = 0; x < s; x += 32) {
+      const base = Math.round(srand(158, 222));
+      g.fillStyle = grey(base); g.fillRect(x, 0, 30, s);
+      g.fillStyle = grey(64); g.fillRect(x + 30, 0, 2, s);
+      g.fillStyle = 'rgba(255,240,210,.12)'; g.fillRect(x + 1.5, 0, 2, s);
+      // wavy grain lines and a knot or two in each board
+      for (let k = 0; k < 5; k++) {
+        const gx = x + srand(4, 27); g.strokeStyle = `rgba(52,32,14,${srand(0.08, 0.22)})`; g.lineWidth = srand(0.5, 1.3); g.beginPath(); g.moveTo(gx, 0);
+        for (let y = 8; y <= s; y += 8) g.lineTo(gx + Math.sin(y * 0.045 + k * 1.7 + x) * srand(0.6, 1.8), y); g.stroke();
+      }
+      if (srand() < 0.55) { const kx = x + srand(7, 23), ky = srand(10, s - 10); g.strokeStyle = 'rgba(48,28,12,.3)'; g.lineWidth = 1; for (let rr = 2.5; rr < 7; rr += 2) { g.beginPath(); g.ellipse(kx, ky, rr * 0.7, rr * 1.3, 0, 0, 7); g.stroke(); } g.fillStyle = 'rgba(40,24,10,.35)'; g.beginPath(); g.ellipse(kx, ky, 1.8, 2.6, 0, 0, 7); g.fill(); }
+    }
+    speckle(g, s, 1700, 0.17);
   }),
   tile: paint((g, s) => {
-    g.fillStyle = '#2b5f8f'; g.fillRect(0, 0, s, s);
+    g.fillStyle = '#1b2c3e'; g.fillRect(0, 0, s, s);
     for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
-      g.fillStyle = (x + y) % 2 ? '#2f8a8a' : '#1f477a'; g.fillRect(x * 32 + 2, y * 32 + 2, 28, 28);
-      g.fillStyle = '#e4d9b4'; g.save(); g.translate(x * 32 + 16, y * 32 + 16); g.rotate(Math.PI / 4); g.fillRect(-5, -5, 10, 10); g.restore();
+      const px = x * 32 + 16, py = y * 32 + 16, kind = (x + y * 3 + x * y) % 4;
+      const bg = kind === 0 ? '#1f4f8f' : kind === 1 ? '#2a8b8c' : kind === 2 ? '#18406e' : '#3a7e86';
+      g.fillStyle = bg; g.fillRect(x * 32 + 2, y * 32 + 2, 28, 28);
+      g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(x * 32 + 2, y * 32 + 2, 28, 2); g.fillRect(x * 32 + 2, y * 32 + 2, 2, 28);
+      g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(x * 32 + 2, y * 32 + 27, 28, 3); g.fillRect(x * 32 + 27, y * 32 + 2, 3, 28);
+      g.save(); g.translate(px, py);
+      g.rotate(Math.PI / 4);
+      g.fillStyle = kind === 1 ? '#e8dcb4' : '#d9c690'; g.fillRect(-7, -7, 14, 14);
+      g.fillStyle = kind === 1 ? '#1f4f8f' : '#2a8b8c'; g.fillRect(-3.5, -3.5, 7, 7);
+      g.rotate(-Math.PI / 4);
+      if (kind === 0 || kind === 2) { g.fillStyle = '#c9a45c'; for (let k = 0; k < 4; k++) { g.save(); g.rotate(k * Math.PI / 2); g.beginPath(); g.ellipse(0, -11, 2.4, 4.2, 0, 0, 7); g.fill(); g.restore(); } }
+      else { g.fillStyle = '#e8dcb4'; g.beginPath(); g.arc(0, 0, 3.2, 0, 7); g.fill(); g.fillStyle = '#c9a45c'; g.beginPath(); g.arc(0, 0, 1.4, 0, 7); g.fill(); }
+      g.restore();
     }
+    g.fillStyle = 'rgba(255,255,255,.08)'; for (let i = 0; i < 12; i++) g.fillRect(srand(0, s), srand(0, s), srand(4, 14), srand(3, 8));
   }),
   mail: paint((g, s) => {
-    g.fillStyle = grey(120); g.fillRect(0, 0, s, s);
-    g.strokeStyle = grey(225); g.lineWidth = 3;
-    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { g.beginPath(); g.arc(x * 16 + (y % 2) * 8, y * 16 + 8, 6, 0, 7); g.stroke(); }
+    g.fillStyle = grey(96); g.fillRect(0, 0, s, s);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const cx = x * 16 + (y % 2) * 8, cy = y * 16 + 8;
+      g.strokeStyle = 'rgba(30,30,34,.55)'; g.lineWidth = 3.4; g.beginPath(); g.arc(cx + 0.8, cy + 1, 6, 0, 7); g.stroke();
+      g.strokeStyle = grey(Math.round(srand(170, 235))); g.lineWidth = 2.4; g.beginPath(); g.arc(cx, cy, 6, 0, 7); g.stroke();
+    }
   }),
   cloth: paint((g, s) => {
     g.fillStyle = grey(230); g.fillRect(0, 0, s, s);
-    for (let i = 0; i < s; i += 4) { g.fillStyle = 'rgba(0,0,0,.09)'; g.fillRect(i, 0, 1, s); g.fillRect(0, i, s, 1); }
-    speckle(g, s, 1500, 0.12);
+    for (let i = 0; i < s; i += 4) {
+      g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(i, 0, 1.2, s); g.fillRect(0, i, s, 1.2);
+      g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(i + 2, 0, 1, s); g.fillRect(0, i + 2, s, 1);
+    }
+    for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(${srand() < 0.5 ? '255,250,238' : '60,48,32'},${srand(0.02, 0.07)})`; g.fillRect(srand(0, s), 0, srand(0.8, 2.6), s); }
+    speckle(g, s, 1600, 0.1);
   }),
 };
+seed = __texSeed;
 
 /* ---------- static geometry, merged by material so the city draws quickly ---------- */
 const KINDS = {
@@ -514,33 +574,63 @@ function buildGround() {
 
 function merlons(x, z, len, a, y, depth, color) {
   for (let d = -len / 2 + 0.9; d < len / 2 - 0.4; d += 2.1) {
-    add('stone', box(1.1, 0.9, depth), x + d * Math.cos(a), y + 0.45, z - d * Math.sin(a), color, a);
+    const px = x + d * Math.cos(a), pz = z - d * Math.sin(a);
+    add('stone', box(1.1, 0.9, depth), px, y + 0.45, pz, color, a);
+    add('stone', box(1.24, 0.14, depth + 0.07), px, y + 0.94, pz, STONE2, a);       // cap stone
+    add('plain', box(0.18, 0.34, depth + 0.04), px, y + 0.42, pz, 0x2a1d12, a);      // loophole
   }
 }
 function tower(x, z, w, h, a = 0, color = STONE2) {
   block('stone', x, z, w, h, w, color, a);
-  add('stone', box(w + 0.6, 0.5, w + 0.6), x, h + 0.25, z, STONE, a);
+  // a battered plinth and a corbelled parapet give the tower a stronger silhouette
+  add('stone', box(w + 0.55, 1.1, w + 0.55), x, 0.55, z, STONE2, a);
+  add('stone', box(w + 0.9, 0.34, w + 0.9), x, h - 0.5, z, STONE2, a);
+  add('stone', box(w + 0.62, 0.5, w + 0.62), x, h + 0.25, z, STONE, a);
   const half = w / 2;
   for (const [lx, lz, rot] of [[0, half, 0], [0, -half, 0], [half, 0, Math.PI / 2], [-half, 0, Math.PI / 2]]) {
     merlons(x + lx * Math.cos(a) + lz * Math.sin(a), z - lx * Math.sin(a) + lz * Math.cos(a), w, a + rot, h + 0.5, 0.5, STONE);
   }
-  for (const s of [-1, 1]) add('plain', box(0.3, 1.2, w + 0.1), x + s * Math.cos(a) * w * 0.2, h * 0.65, z - s * Math.sin(a) * w * 0.2, 0x2a1d12, a);
+  for (const s of [-1, 1]) {
+    const px = x + s * Math.cos(a) * w * 0.2, pz = z - s * Math.sin(a) * w * 0.2;
+    add('plain', box(0.26, 1.15, w + 0.1), px, h * 0.66, pz, 0x241810, a);
+    add('stone', box(0.4, 0.14, w + 0.16), px, h * 0.66 - 0.62, pz, STONE, a);
+    add('stone', box(0.4, 0.14, w + 0.16), px, h * 0.66 + 0.62, pz, STONE, a);
+  }
+  for (const s of [-1, 1]) add('plain', box(0.2, 0.95, w + 0.06), x + s * Math.sin(a) * w * 0.2, h * 0.34, z + s * Math.cos(a) * w * 0.2, 0x241810, a + Math.PI / 2);
   if (HD) {
-    add('stone', box(w + 0.3, 0.22, w + 0.3), x, h * 0.45, z, STONE, a);   // string courses
-    add('stone', box(w + 0.24, 0.3, w + 0.24), x, 0.15, z, STONE2, a);
-    for (const s of [-1, 1]) add('plain', box(w + 0.08, 0.9, 0.16), x + s * Math.sin(a) * w * 0.2, h * 0.32, z + s * Math.cos(a) * w * 0.2, 0x241810, a + Math.PI / 2);   // arrow slits
+    for (const y of [h * 0.5, h * 0.82]) add('stone', box(w + 0.18, 0.16, w + 0.18), x, y, z, STONE, a);   // string courses
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {   // dressed corner stones
+      const cx = x + a * 0 + (sx * Math.cos(a) + sz * Math.sin(a)) * (w / 2 - 0.02), cz = z + (-sx * Math.sin(a) + sz * Math.cos(a)) * (w / 2 - 0.02);
+      add('stone', box(0.5, h - 0.4, 0.5), cx, h / 2, cz, STONE, a);
+    }
+    for (const s of [-1, 1]) add('plain', box(w + 0.04, 0.8, 0.14), x + s * Math.sin(a) * w * 0.2, h * 0.34, z + s * Math.cos(a) * w * 0.2, 0x1c120c, a + Math.PI / 2);
     for (let k = -half + 0.5; k < half - 0.3; k += 1.8) for (const s of [-1, 1]) {   // corbels under the parapet
-      add('stone', box(0.22, 0.3, 0.3), x + k * Math.cos(a) + s * half * Math.sin(a), h - 0.12, z - k * Math.sin(a) + s * half * Math.cos(a), STONE2, a);
+      add('stone', box(0.24, 0.36, 0.34), x + k * Math.cos(a) + s * half * Math.sin(a), h - 0.12, z - k * Math.sin(a) + s * half * Math.cos(a), STONE2, a);
     }
   }
 }
 function door(x, z, a, w, h) {   // standing open: darkness within, a leaf flung back to either side
   add('plain', box(w, h, 0.3), x, h / 2, z, 0x140d08, a);
   add('plain', new THREE.CylinderGeometry(w / 2, w / 2, 0.3, 16, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), x, h, z, 0x140d08, a);
-  for (const s of [-1, 1]) {
-    const off = s * w * 0.76;
-    add('wood', box(w / 2, h, 0.38), x + Math.cos(a) * off, h / 2, z - Math.sin(a) * off, WOOD, a);
+  // dressed stones round the arch
+  for (let i = 0; i < 7; i++) {
+    const th = Math.PI * (i + 0.5) / 7, sx = Math.cos(th), sy = Math.sin(th);
+    const g = box(0.28, 0.36, 0.46); g.rotateZ(th - Math.PI / 2);
+    add('stone', g, x + Math.cos(a) * sx * (w / 2 + 0.16), h + sy * (w / 2 + 0.16), z - Math.sin(a) * sx * (w / 2 + 0.16), STONE2, a);
   }
+  for (const s of [-1, 1]) {
+    add('stone', box(0.34, h + 0.05, 0.42), x + Math.cos(a) * s * (w / 2 + 0.16), (h + 0.05) / 2, z - Math.sin(a) * s * (w / 2 + 0.16), STONE2, a);
+    const off = s * w * 0.78;
+    const lx = x + Math.cos(a) * off, lz = z - Math.sin(a) * off;
+    add('wood', box(w / 2, h, 0.34), lx, h / 2, lz, WOOD, a);
+    // boards, iron straps and studs on the open leaf
+    for (let k = -1; k <= 1; k++) add('wood', box(0.045, h - 0.16, 0.37), lx + Math.cos(a) * k * w * 0.14, h / 2, lz - Math.sin(a) * k * w * 0.14, 0x5a3a1c, a);
+    for (const y of [h * 0.25, h * 0.76]) {
+      add('plain', box(w / 2 + 0.03, 0.11, 0.38), lx, y, lz, 0x3a3632, a);
+      for (let k = -1; k <= 1; k++) add('plain', new THREE.SphereGeometry(0.035, 6, 5), lx + Math.cos(a) * k * w * 0.2, y, lz - Math.sin(a) * k * w * 0.2, 0x8a8680);
+    }
+  }
+  add('stone', box(w + 0.7, 0.13, 0.85), x, 0.065, z, STONE2, a);   // worn threshold
 }
 
 function buildWalls() {
@@ -550,10 +640,30 @@ function buildWalls() {
     const dx = q[0] - p[0], dz = q[1] - p[1], len = Math.hypot(dx, dz), a = Math.atan2(-dz, dx);
     const piece = (from, to) => {
       if (to - from < 0.5) return;
-      const m = (from + to) / 2 / len, x = p[0] + dx * m, z = p[1] + dz * m;
-      block('stone', x, z, to - from, H, 2.4, STONE, a);
-      add('stone', box(to - from, 0.35, 2.9), x, H - 0.4, z, STONE2, a);
-      merlons(x, z, to - from, a, H, 2.4, STONE);
+      const seglen = to - from, m = (from + to) / 2 / len, x = p[0] + dx * m, z = p[1] + dz * m;
+      block('stone', x, z, seglen, H, 2.4, STONE, a);
+      // battered plinth, string course and the cap under the battlements
+      add('stone', box(seglen, 1.15, 3.05), x, 0.57, z, STONE2, a);
+      add('stone', box(seglen, 0.26, 2.86), x, 4.7, z, STONE2, a);
+      add('stone', box(seglen, 0.35, 2.95), x, H - 0.4, z, STONE2, a);
+      add('stone', box(seglen, 0.16, 2.7), x, H + 0.05, z, STONE, a);
+      merlons(x, z, seglen, a, H, 2.4, STONE);
+      // loopholes along the wall, with stone sills on the finer setting
+      const step = HD ? 5.4 : 10.5;
+      for (let d = from + step * 0.6; d < to - 1.5; d += step) {
+        const px = p[0] + dx * d / len, pz = p[1] + dz * d / len;
+        for (const side of [-1, 1]) {
+          add('plain', box(0.24, 1.0, 0.1), px + Math.sin(a) * side * 1.23, 5.75, pz + Math.cos(a) * side * 1.23, 0x231810, a);
+          if (HD) {
+            add('stone', box(0.48, 0.13, 0.2), px + Math.sin(a) * side * 1.24, 5.16, pz + Math.cos(a) * side * 1.24, STONE2, a);
+            add('stone', box(0.48, 0.13, 0.2), px + Math.sin(a) * side * 1.24, 6.34, pz + Math.cos(a) * side * 1.24, STONE2, a);
+          }
+        }
+      }
+      if (HD) for (let d = from + 4.2; d < to - 3; d += 11) {   // shallow buttresses on both faces
+        const px = p[0] + dx * d / len, pz = p[1] + dz * d / len;
+        for (const side of [-1, 1]) add('stone', box(0.75, H - 1.2, 0.5), px + Math.sin(a) * side * 1.42, (H - 1.2) / 2, pz + Math.cos(a) * side * 1.42, STONE2, a);
+      }
     };
     let start = 0;
     for (const g of GATES.filter(g => g.seg === i).sort((a, b) => a.t - b.t)) {
@@ -561,10 +671,34 @@ function buildWalls() {
       piece(start, c - 3);
       start = c + 3;
       const [gx, gz] = along(i, g.t), ux = dx / len, uz = dz / len;
-      for (const s of [-1, 1]) tower(gx + ux * s * 4.6, gz + uz * s * 4.6, 4, 11.5, a);
-      add('stone', box(5.4, 3, 3), gx, 7, gz, STONE, a);
-      merlons(gx, gz, 5.4, a, 8.5, 3, STONE);
+      for (const s of [-1, 1]) {
+        const tx = gx + ux * s * 4.6, tz = gz + uz * s * 4.6;
+        tower(tx, tz, 4.1, 12.2, a);
+        // a pennant on each gate tower
+        add('wood', cyl(0.05, 0.06, 2.0, 6), tx, 14.1, tz, 0x5a3a1c);
+        add('cloth', box(0.06, 1.0, 0.07), tx + Math.sin(a) * 0, 14.55, tz - Math.cos(a) * 0.62, 0x9a3328, a);
+        add('cloth', box(0.05, 0.26, 0.42), tx + Math.cos(a) * 0.2, 14.68, tz - Math.sin(a) * 0.2, 0xd8b050, a);
+      }
+      add('stone', box(5.4, 3.4, 3.2), gx, 7.15, gz, STONE, a);
+      add('stone', box(6.3, 0.32, 3.8), gx, 8.7, gz, STONE2, a);
+      for (let k = -2.4; k <= 2.4; k += 0.8) for (const s of [-1, 1]) add('stone', box(0.24, 0.38, 0.34), gx + Math.cos(a) * k + Math.sin(a) * s * 1.62, 8.45, gz - Math.sin(a) * k + Math.cos(a) * s * 1.62, STONE2, a);
+      merlons(gx, gz, 5.4, a, 9.0, 3.2, STONE);
       add('stone', new THREE.TorusGeometry(2.6, 0.45, 6, 18, Math.PI), gx, 3.1, gz, STONE2, a);
+      // voussoirs round the gate arch, and the great doors folded back open
+      for (let k = 0; k < 9; k++) {
+        const th = Math.PI * (k + 0.5) / 9, vg = box(0.36, 0.52, 0.5); vg.rotateZ(th - Math.PI / 2);
+        add('stone', vg, gx + Math.cos(a) * Math.cos(th) * 3.02, 3.1 + Math.sin(th) * 3.02, gz - Math.sin(a) * Math.cos(th) * 3.02, STONE2, a);
+      }
+      for (const s of [-1, 1]) {
+        const lx = gx + ux * s * 2.55, lz = gz + uz * s * 2.55;
+        add('wood', box(0.24, 4.2, 2.1), lx, 2.15, lz - Math.cos(a) * 0 + 0, 0x5a3a1c, a + Math.PI / 2);
+        for (const y of [1.2, 3.1]) {
+          add('plain', box(0.28, 0.16, 2.14), lx, y, lz, 0x302e2c, a + Math.PI / 2);
+          for (const off of [-0.7, 0, 0.7]) add('plain', new THREE.SphereGeometry(0.055, 6, 5), lx + ux * off, y, lz + uz * off, 0x8a8680);
+        }
+        add('wood', cyl(0.06, 0.06, 2.0, 6), gx + Math.cos(a) * s * 1.45, 3.0, gz - Math.sin(a) * s * 1.45, 0x5a3a1c, a);
+        add('lamp', ball(0.13, 8), gx + Math.cos(a) * s * 1.45, 2.1, gz - Math.sin(a) * s * 1.45, 0xffb050);
+      }
       mapShapes.big.push({ x: gx, z: gz, w: 7, d: 4, a, c: '#8a5a2a' });
     }
     piece(start, len);
@@ -590,45 +724,138 @@ function cross(x, y, z) {
 
 function buildSepulchre() {
   // rotunda to the west, church to the east, courtyard and bell tower to the south
-  add('stone', cyl(7.2, 7.2, 11, 24), -44, 5.5, -18, STONE);
-  solid(-44, -18, 12.5, 12.5, 11);
-  add('stone', cyl(7.6, 7.6, 0.5, 24), -44, 11.2, -18, STONE2);
-  add('stone', cyl(5.4, 5.6, 2.4, 24), -44, 12.6, -18, STONE);
-  ring(12, 5.55, -44, -18, (x, z, a) => add('plain', box(0.7, 1.3, 0.2), x, 12.6, z, 0x2a1d12, a));
-  dome('lead', -44, 13.8, -18, 5.5, 0x8d97a0);
-  cross(-44, 19.6, -18);
+  const RX = -44, RZ = -18;
+  add('stone', cyl(7.2, 7.2, 11, 28), RX, 5.5, RZ, STONE);
+  solid(RX, RZ, 12.5, 12.5, 11);
+  // plinth, cornice and a ring of engaged marble columns round the rotunda
+  add('stone', cyl(7.55, 7.75, 1.0, 28), RX, 0.5, RZ, STONE2);
+  add('stone', cyl(7.62, 7.62, 0.42, 28), RX, 7.3, RZ, STONE2);
+  add('stone', cyl(7.6, 7.6, 0.5, 28), RX, 11.2, RZ, STONE2);
+  ring(16, 7.35, RX, RZ, (x, z, a) => {
+    add('marble', cyl(0.2, 0.24, 5.7, 10), x, 4.15, z, 0xe9dcc0);
+    add('marble', box(0.48, 0.2, 0.48), x, 1.35, z, 0xeadfc4, a);
+    add('marble', box(0.58, 0.24, 0.58), x, 6.9, z, 0xe9dcc0, a);
+    add('stone', box(0.72, 1.15, 0.16), x, 8.7, z, 0x2a1d12, a);
+    add('stone', new THREE.TorusGeometry(0.4, 0.12, 5, 10, Math.PI), x, 9.27, z, STONE2, a);
+  });
+  add('stone', cyl(5.4, 5.6, 2.4, 24), RX, 12.6, RZ, STONE);
+  ring(12, 5.55, RX, RZ, (x, z, a) => {
+    add('plain', box(0.7, 1.3, 0.2), x, 12.6, z, 0x2a1d12, a);
+    add('stone', box(0.92, 0.13, 0.24), x, 11.92, z, STONE2, a);
+  });
+  dome('lead', RX, 13.8, RZ, 5.5, 0x8d97a0);
+  // ribs on the lead dome and a little lantern at its crown
+  if (HD) for (let i = 0; i < 12; i++) {
+    const a = i / 12 * Math.PI * 2, pts = [];
+    for (let k = 0; k <= 6; k++) { const f = k / 6 * Math.PI * 0.46, r = 5.52 * Math.cos(f); pts.push(new THREE.Vector3(RX + Math.sin(a) * r, 13.8 + 5.52 * Math.sin(f), RZ + Math.cos(a) * r)); }
+    add('lead', new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 10, 0.075, 5, false), 0, 0, 0, 0x7d868e);
+  }
+  add('stone', cyl(1.25, 1.4, 1.3, 12), RX, 19.05, RZ, STONE);
+  dome('lead', RX, 19.7, RZ, 1.25, 0x8d97a0, 0.9);
+  cross(RX, 21.0, RZ);
+  // the church to the east, with a gabled lead roof and lantern
   block('stone', -32, -18, 14, 9, 11, STONE);
-  dome('lead', -32, 9, -18, 4, 0x8d97a0);
-  cross(-32, 13.2, -18);
-  add('stone', cyl(3, 3, 8, 16), -25, 4, -18, STONE2);
+  add('stone', box(14.5, 0.45, 11.5), -32, 8.9, -18, STONE2);
+  // two slopes of lead over the nave
+  for (const s of [-1, 1]) { const g = box(6.2, 0.18, 11.8); g.rotateZ(s * 0.62); add('lead', g, -32 + s * 2.05, 10.35, -18, 0x8d97a0); }
+  add('stone', cyl(4.35, 4.45, 1.1, 20), -32, 11.4, -18, STONE);
+  ring(10, 4.4, -32, -18, (x, z, a) => add('plain', box(0.5, 0.85, 0.16), x, 11.45, z, 0x2a1d12, a));
+  add('lead', cyl(4.6, 4.6, 0.2, 20), -32, 11.98, -18, 0x8d97a0);
+  dome('lead', -32, 12.05, -18, 4.15, 0x8d97a0, 0.95);
+  add('gold', ball(0.26, 10), -32, 16.35, -18, 0xd8b050);
+  cross(-32, 16.5, -18);
+  // the small eastern apse chapel
+  add('stone', cyl(3.05, 3.15, 8.2, 18), -25, 4.1, -18, STONE2);
+  add('stone', new THREE.TorusGeometry(3.1, 0.18, 6, 18).rotateX(Math.PI / 2), -25, 8.15, -18, STONE);
   dome('lead', -25, 8, -18, 3, 0x8d97a0);
-  tower(-46, -8, 4.6, 16, 0, STONE);
-  dome('lead', -46, 17.4, -8, 1.8, 0x8d97a0);
+  cross(-25, 11.05, -18);
+  // south front: pilasters, carved portal, rose window and a pair of arched doors
+  for (const x of [-40.2, -37, -32.6, -29.4, -26]) add('stone', box(0.55, 9.0, 0.4), x, 4.5, -12.35, STONE2);
+  add('stone', new THREE.TorusGeometry(1.65, 0.3, 6, 16, Math.PI), -37, 3.2, -12.22, STONE2);
+  add('stone', new THREE.TorusGeometry(1.65, 0.3, 6, 16, Math.PI), -32.6, 3.2, -12.22, STONE2);
+  for (let k = 0; k < 7; k++) { const th = Math.PI * (k + 0.5) / 7; const g = box(0.34, 0.26, 0.42); g.rotateZ(th - Math.PI / 2); add('stone', g, -34.8 + Math.cos(th) * 1.5, 5.7 + Math.sin(th) * 1.5, -12.25, 0xe8d6b0); }
   for (const x of [-37, -32.6]) {
     door(x, -12.3, 0, 2.6, 3);
-    add('stone', new THREE.TorusGeometry(1.6, 0.3, 6, 16, Math.PI), x, 3, -12.2, STONE2);
     add('plain', box(1.4, 1.8, 0.2), x, 6.2, -12.4, 0x2a1d12);
   }
+  add('wood', box(2.6, 0.32, 0.55), -34.8, 4.05, -12.45, 0x4a2e18);
+  add('plain', box(3.4, 0.7, 0.16), -34.8, 3.2, -12.42, 0x2a1d12);
+  // the bell tower, rebuilt in the Crusader manner with a belfry and stone spire
+  tower(-46, -8, 4.6, 16, 0, STONE);
+  add('stone', box(5.0, 0.34, 5.0), -46, 16.1, -8, STONE2);
+  for (const s of [-1, 1]) {
+    add('plain', box(0.9, 2.0, 4.7), -46 + s * 2.32, 17.4, -8, 0x2a1d12);
+    add('plain', box(4.7, 2.0, 0.9), -46, 17.4, -8 + s * 2.32, 0x2a1d12);
+    add('stone', box(0.3, 2.1, 4.76), -46, 17.4, -8 + s * 0.55, STONE);
+    add('stone', box(4.76, 2.1, 0.3), -46 + s * 0.55, 17.4, -8, STONE);
+  }
+  add('stone', box(5.3, 0.42, 5.3), -46, 18.6, -8, STONE2);
+  add('stone', box(4.9, 0.3, 4.9), -46, 19.9, -8, STONE);
+  add('stone', new THREE.ConeGeometry(3.35, 5.2, 4).rotateY(Math.PI / 4), -46, 22.6, -8, STONE2);
+  cross(-46, 25.2, -8);
+  // courtyard paving, arcade and cloister walk
   const court = new THREE.PlaneGeometry(18, 11);
   court.rotateX(-Math.PI / 2);
   add('marble', court, -34, 0.02, -6.5, 0xe8d6b0);
+  add('paving', box(19.5, 0.08, 1.4), -34, 0.03, -11.4, 0xdcc9a2);
   for (const x of [-43, -25]) for (let z = -10; z <= -2; z += 4) {
-    add('marble', cyl(0.35, 0.4, 3.4, 10), x, 1.7, z, 0xf0e2c4);
+    add('marble', cyl(0.35, 0.4, 3.4, 12), x, 1.7, z, 0xf0e2c4);
+    add('marble', box(0.82, 0.18, 0.82), x, 0.09, z, 0xe8d6b0);
     add('marble', box(1, 0.3, 1), x, 3.55, z, 0xf0e2c4);
+    add('marble', cyl(0.48, 0.34, 0.18, 10), x, 3.8, z, 0xf0e2c4);
     solid(x, z, 0.8, 0.8, 3.6);
   }
+  for (const z of [-10, -6, -2]) {
+    add('stone', new THREE.TorusGeometry(2, 0.2, 5, 12, Math.PI), -43, 4.55, z + 2, STONE2, Math.PI / 2);
+    add('stone', new THREE.TorusGeometry(2, 0.2, 5, 12, Math.PI), -25, 4.55, z + 2, STONE2, Math.PI / 2);
+  }
+  for (const x of [-43, -25]) add('stone', box(0.5, 0.44, 9.4), x, 4.85, -6, STONE2);
   mapShapes.big.push({ x: -44, z: -18, w: 13, d: 13, c: '#9a8a78', round: true }, { x: -30, z: -18, w: 16, d: 11, c: '#9a8a78' });
 }
 
 function buildCitadel() {
+  // the Tower of David: a stout keep on a battered plinth with corner turrets and a machicolated parapet
   block('stone', -71, 27, 13, 9, 14, STONE2);
+  add('stone', box(14.0, 1.2, 15.0), -71, 0.6, 27, STONE2);
+  add('stone', box(13.6, 0.32, 14.6), -71, 4.9, 27, STONE);
+  add('stone', box(13.9, 0.42, 14.9), -71, 9.05, 27, STONE);
+  for (let k = -5.6; k <= 5.7; k += 1.4) {
+    for (const s of [-1, 1]) {
+      add('stone', box(0.3, 0.42, 0.55), -71 + k, 8.75, 27 + s * 7.25, STONE2);
+      add('stone', box(0.55, 0.42, 0.3), -71 + s * 6.75, 8.75, 27 + k, STONE2);
+    }
+  }
   merlons(-71, 20, 13, 0, 9, 0.7, STONE);
+  add('stone', box(13, 0.14, 0.92), -71, 9.9, 20, STONE2);
   merlons(-71, 34, 13, 0, 9, 0.7, STONE);
+  add('stone', box(13, 0.14, 0.92), -71, 9.9, 34, STONE2);
   merlons(-77.5, 27, 14, Math.PI / 2, 9, 0.7, STONE);
+  add('stone', box(0.92, 0.14, 14), -77.5, 9.9, 27, STONE2);
   merlons(-64.5, 27, 14, Math.PI / 2, 9, 0.7, STONE);
+  add('stone', box(0.92, 0.14, 14), -64.5, 9.9, 27, STONE2);
+  // arrow loops on the keep
+  for (const s of [-1, 1]) for (const k of [-3.4, 0, 3.4]) {
+    add('plain', box(0.24, 1.0, 0.16), -71 + k, 6.0, 27 + s * 7.04, 0x231810);
+    add('plain', box(0.16, 1.0, 0.24), -71 + s * 6.54, 5.2, 27 + k, 0x231810);
+  }
   tower(-73, 30, 7, 19, 0, STONE);
   tower(-65, 21, 4.5, 13);
+  // corner bartizans on the keep
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const tx = -71 + sx * 6.3, tz = 27 + sz * 6.8;
+    add('stone', cyl(0.98, 0.4, 1.5, 10), tx, 9.9, tz, STONE2);
+    add('stone', cyl(1.12, 1.12, 0.24, 10), tx, 10.7, tz, STONE);
+    add('stone', box(0.42, 1.2, 0.42), tx, 11.4, tz, STONE);
+    add('stone', new THREE.ConeGeometry(0.72, 1.2, 4).rotateY(Math.PI / 4), tx, 12.4, tz, STONE2);
+  }
+  // the gateway and a banner on the great tower
   door(-71, 19.9, 0, 2.6, 2.8);
+  add('stone', box(4.2, 0.4, 1.4), -71, 3.6, 19.9, STONE2);
+  add('wood', cyl(0.06, 0.07, 2.8, 6), -73, 20.6, 30, 0x5a3a1c);
+  add('cloth', box(0.08, 1.5, 1.7), -73 + 0.86, 21.55, 30, 0x9a3328);
+  add('cloth', box(0.09, 0.35, 1.3), -73 + 0.86, 21.4, 30, 0xd8b050);
+  add('wood', cyl(0.05, 0.06, 2.0, 6), -65, 14.6, 21, 0x5a3a1c);
+  add('cloth', box(0.06, 1.0, 1.15), -64.5, 15.2, 21, 0x2f4a7a);
   mapShapes.big.push({ x: -71, z: 27, w: 13, d: 14, c: '#a87848' });
 }
 
@@ -641,17 +868,24 @@ function buildPool() {
 }
 
 function arcade(x, z, len, a, h = 3.4) {
-  const n = Math.floor(len / 3);
+  const n = Math.max(1, Math.floor(len / 3));
+  const r = len / n / 2;
   for (let i = 0; i <= n; i++) {
     const d = -len / 2 + i * len / n, px = x + d * Math.cos(a), pz = z - d * Math.sin(a);
-    add('marble', cyl(0.24, 0.28, h, 8), px, h / 2, pz, 0xf0e2c4);
+    add('marble', cyl(0.34, 0.4, 0.22, 10), px, 0.11, pz, 0xe8d6b0);                 // plinth
+    add('marble', cyl(0.23, 0.28, h - 0.5, 10), px, h / 2 + 0.05, pz, 0xf0e2c4);        // shaft
+    add('marble', cyl(0.3, 0.24, 0.26, 10), px, 0.34, pz, 0xe6d4ae);                    // base
+    add('marble', box(0.66, 0.2, 0.66), px, h - 0.1, pz, 0xead7b2, a);                  // capital
+    add('gold', box(0.72, 0.08, 0.72), px, h, pz, 0xd8b050, a);
     solid(px, pz, 0.55, 0.55, h);
     if (i < n) {
-      const m = d + len / n / 2;
-      add('marble', new THREE.TorusGeometry(len / n / 2, 0.2, 5, 10, Math.PI), x + m * Math.cos(a), h, z - m * Math.sin(a), 0xead7b2, a);
+      const m = d + r;
+      add('marble', new THREE.TorusGeometry(r, 0.2, 6, 12, Math.PI), x + m * Math.cos(a), h + 0.12, z - m * Math.sin(a), 0xead7b2, a);
+      add('marble', box(0.36, 0.42, 0.7), x + m * Math.cos(a), h + 0.12 + r + 0.05, z - m * Math.sin(a), 0xe4d0a8, a);   // keystone
     }
   }
-  add('marble', box(len, 0.5, 0.6), x, h + len / n / 2 + 0.2, z, 0xead7b2, a);
+  add('marble', box(len + 0.6, 0.42, 0.86), x, h + r + 0.32, z, 0xead7b2, a);
+  add('marble', box(len + 0.8, 0.16, 1.0), x, h + r + 0.6, z, 0xe2d0aa, a);
 }
 
 function buildTempleMount() {
@@ -666,15 +900,54 @@ function buildTempleMount() {
 
   // Dome of the Rock: octagon, tiled drum, golden dome
   const cx = 50, cz = -4;
-  add('marble', cyl(17, 17.5, 0.14, 8), cx, 0.07, cz, 0xf2e6c8);
-  add('marble', new THREE.CylinderGeometry(11, 11, 4, 8, 1).rotateY(Math.PI / 8), cx, 2, cz, 0xf4ead2);
-  add('tile', new THREE.CylinderGeometry(11.05, 11.05, 3.2, 8, 1).rotateY(Math.PI / 8), cx, 5.6, cz, 0xffffff);
-  add('marble', new THREE.CylinderGeometry(11.4, 11.4, 0.5, 8).rotateY(Math.PI / 8), cx, 7.4, cz, 0xeee0c0);
-  add('lead', new THREE.CylinderGeometry(6.4, 11, 1.4, 8).rotateY(Math.PI / 8), cx, 8.3, cz, 0x9aa2a8);
+  add('marble', cyl(17.5, 18, 0.16, 8), cx, 0.08, cz, 0xf2e6c8);
+  add('marble', cyl(15.5, 16, 0.3, 8), cx, 0.34, cz, 0xe8d9b8);
+  // steps up to the platform on three sides
+  for (const [dx, dz, a] of [[0, -1, 0], [-1, 0, Math.PI / 2], [0, 1, 0]]) for (let k = 0; k < 5; k++) {
+    add('marble', box(9 - k * 0.4, 0.16, 0.8), cx + dx * (17.6 + k * 0.05) + (dz ? 0 : 0), 0.12 + k * 0.14, cz + dz * (17.6 + k * 0.05), 0xf0e2c0, a);
+  }
+  add('marble', new THREE.CylinderGeometry(10.25, 10.25, 4.0, 8, 1).rotateY(Math.PI / 8), cx, 2.0, cz, 0xf4ead2);
+  add('marble', new THREE.CylinderGeometry(10.5, 10.5, 0.85, 8, 1).rotateY(Math.PI / 8), cx, 0.55, cz, 0xe8d8b4);
+  add('marble', new THREE.CylinderGeometry(10.45, 10.45, 0.28, 8, 1).rotateY(Math.PI / 8), cx, 3.25, cz, 0xd8c49a);
+  add('tile', new THREE.CylinderGeometry(10.32, 10.32, 2.75, 8, 1).rotateY(Math.PI / 8), cx, 5.55, cz, 0xffffff);
+  add('gold', new THREE.CylinderGeometry(10.4, 10.4, 0.16, 8, 1).rotateY(Math.PI / 8), cx, 4.02, cz, 0xd8b050);
+  add('gold', new THREE.CylinderGeometry(10.4, 10.4, 0.16, 8, 1).rotateY(Math.PI / 8), cx, 7.02, cz, 0xd8b050);
+  add('marble', new THREE.CylinderGeometry(11.1, 11.1, 0.5, 8).rotateY(Math.PI / 8), cx, 7.4, cz, 0xeee0c0);
+  add('lead', new THREE.CylinderGeometry(6.4, 10.7, 1.4, 8).rotateY(Math.PI / 8), cx, 8.3, cz, 0x9aa2a8);
+  // eight faces of marble arcades, with tiled panels over the arches
+  for (let i = 0; i < 8; i++) {
+    const a = (i + 0.5) * Math.PI / 4, ox = Math.sin(a), oz = Math.cos(a), px = cx + ox * 10.42, pz = cz + oz * 10.42;
+    const tx = Math.cos(a), tz = -Math.sin(a);
+    for (const k of [-2.2, 0, 2.2]) {
+      add('marble', cyl(0.2, 0.24, 2.6, 8), px + tx * k + ox * 0.12, 2.3, pz + tz * k + oz * 0.12, 0xe9dcc0);
+      add('marble', box(0.44, 0.18, 0.44), px + tx * k + ox * 0.12, 3.66, pz + tz * k + oz * 0.12, 0xead7b2, a);
+    }
+    for (const k of [-1.1, 1.1]) {
+      add('plain', box(1.65, 2.1, 0.18), px + tx * k + ox * 0.02, 2.35, pz + tz * k + oz * 0.02, 0x1d1a18, a);
+      add('marble', new THREE.TorusGeometry(0.84, 0.16, 5, 12, Math.PI), px + tx * k + ox * 0.08, 3.42, pz + tz * k + oz * 0.08, 0xd8c8a4, a);
+    }
+    add('tile', box(4.4, 0.62, 0.14), px + ox * 0.05, 4.2, pz + oz * 0.05, 0xffffff, a);
+  }
   add('tile', cyl(6.3, 6.3, 3.4, 32), cx, 10.6, cz, 0xffffff);
-  ring(16, 6.4, cx, cz, (x, z, a) => add('plain', box(0.8, 1.7, 0.15), x, 10.6, z, 0x1d2a3a, a));
-  add('gold', cyl(6.6, 6.6, 0.45, 32), cx, 12.5, cz, 0xe8b83c);
+  add('lead', cyl(6.5, 6.5, 0.3, 32), cx, 8.95, cz, 0x8a949c);
+  ring(16, 6.42, cx, cz, (x, z, a) => {
+    add('plain', box(0.8, 1.7, 0.15), x, 10.6, z, 0x1d2a3a, a);
+    add('gold', box(0.94, 0.12, 0.2), x, 9.72, z, 0xe8b83c, a);
+    add('gold', box(0.94, 0.12, 0.2), x, 11.5, z, 0xe8b83c, a);
+    add('gold', box(0.12, 1.7, 0.2), x, 10.6, z, 0xe8b83c, a);
+  });
+  add('gold', cyl(6.62, 6.62, 0.45, 32), cx, 12.5, cz, 0xe8b83c);
   dome('gold', cx, 12.7, cz, 6.4, 0xf0c248, 1.18);
+  // ribs and a crescent finial on the golden dome
+  const ribN = HD ? 16 : 8;
+  for (let i = 0; i < ribN; i++) {
+    const a = i / ribN * Math.PI * 2, pts = [];
+    for (let k = 0; k <= 7; k++) { const f = k / 7 * Math.PI * 0.47, r = 6.44 * Math.cos(f); pts.push(new THREE.Vector3(cx + Math.sin(a) * r, 12.7 + 6.44 * 1.18 * Math.sin(f), cz + Math.cos(a) * r)); }
+    add('gold', new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 10, 0.07, 5, false), 0, 0, 0, 0xd8ae3c);
+  }
+  add('gold', cyl(0.12, 0.16, 1.5, 8), cx, 20.9, cz, 0xe8b83c);
+  add('gold', ball(0.36, 10), cx, 21.3, cz, 0xf0c848);
+  add('gold', new THREE.TorusGeometry(0.42, 0.07, 6, 14, Math.PI * 1.25), cx, 22.0, cz, 0xe8b83c);
   ring(8, 10.3, cx, cz, (x, z, a) => {
     add('plain', box(1.8, 2.8, 0.25), x, 1.6, z, 0x35261a, a);
     add('marble', new THREE.TorusGeometry(1.05, 0.2, 5, 12, Math.PI), x, 3, z, 0xcbb58c, a);
@@ -683,13 +956,42 @@ function buildTempleMount() {
   solid(cx, cz, 20.5, 20.5, 8, Math.PI / 4);
   for (const [x, z, a] of [[cx, cz - 18, 0], [cx - 18, cz, Math.PI / 2], [cx, cz + 17, 0]]) arcade(x, z, 12, a);
 
-  // Al-Aqsa mosque
+  // Al-Aqsa mosque: a long gabled hall, a raised central nave, lead roofs and a dome on a drum
   block('stone', 50, 39, 24, 7, 17, STONE);
+  add('marble', box(24.6, 0.5, 17.6), 50, 7.0, 39, 0xe8dcc0);
+  add('stone', box(9.0, 0.35, 18.6), 50, 9.4, 39, STONE2);
   block('stone', 50, 39, 8, 9.5, 18, STONE);
-  dome('lead', 50, 9.5, 34, 4.2, 0x7d868e);
-  arcade(50, 28.5, 24, 0, 3.2);
-  for (let x = 41; x <= 59; x += 4.5) add('plain', box(2, 3, 0.2), x, 1.5, 30.4, 0x35261a);
-  merlons(50, 30.5, 24, 0, 7, 0.5, STONE);
+  // lead gable over the central nave
+  for (const s of [-1, 1]) { const g = box(4.6, 0.2, 18.8); g.rotateZ(s * 0.66); add('lead', g, 50 + s * 1.72, 10.85, 39, 0x7d868e); }
+  // lower lead roofs over the side aisles
+  for (const s of [-1, 1]) { const g = box(8.2, 0.16, 17.4); g.rotateZ(s * 0.24); add('lead', g, 50 + s * 8.0, 7.85, 39, 0x8a949c); }
+  // the lead dome on its drum with windows, and a crescent
+  add('stone', cyl(5.6, 5.8, 1.8, 24), 50, 10.1, 33.5, STONE);
+  ring(12, 5.72, 50, 33.5, (x, z, a) => add('plain', box(0.62, 1.05, 0.16), x, 10.1, z, 0x2a1d12, a));
+  add('lead', cyl(5.9, 5.9, 0.26, 24), 50, 11.07, 33.5, 0x9aa2a8);
+  dome('lead', 50, 11.1, 33.5, 5.3, 0x7d868e, 1.05);
+  add('gold', ball(0.25, 10), 50, 16.85, 33.5, 0xd8b050);
+  add('gold', new THREE.TorusGeometry(0.34, 0.055, 6, 12, Math.PI * 1.2), 50, 17.45, 33.5, 0xd8b050);
+  // the seven-arched portico facing the court, with marble columns and a mosaic band
+  arcade(50, 28.7, 24, 0, 3.4);
+  for (let x = 40.6; x <= 59.5; x += 3.1) {
+    add('plain', box(2.05, 2.7, 0.22), x, 1.4, 30.3, 0x2a211a);
+    add('marble', new THREE.TorusGeometry(1.05, 0.2, 5, 12, Math.PI), x, 2.75, 30.36, 0xd8c8a4);
+    add('stone', box(0.36, 2.9, 0.42), x - 1.55, 1.45, 30.32, STONE2);
+  }
+  add('tile', box(24.2, 0.52, 0.16), 50, 4.75, 30.36, 0xffffff);
+  add('plain', box(24.2, 0.3, 0.12), 50, 5.08, 30.36, 0xe8dcc0);
+  // a gabled pediment above the portico
+  for (const s of [-1, 1]) { const g = box(6.6, 0.34, 0.5); g.rotateZ(-s * 0.55); add('stone', g, 50 + s * 2.85, 8.35, 30.25, 0xe2d4b0); }
+  // tall lancet windows and buttresses along the sides
+  for (const s of [-1, 1]) for (const z of [33, 36.5, 40, 43.5, 47]) {
+    add('plain', box(0.16, 1.8, 0.85), 50 + s * 12.05, 5.3, z, 0x241c14);
+    add('stone', box(0.3, 2.0, 1.1), 50 + s * 12.02, 5.3, z - 0.75, STONE2);
+    add('stone', box(0.6, 4.8, 0.4), 50 + s * 12.2, 3.4, z + 0.75, STONE2);
+  }
+  add('paving', box(27, 0.08, 11), 50, 0.05, 25.4, 0xd8c39a);
+  for (let k = 0; k < 3; k++) add('marble', box(24.5, 0.16, 0.8), 50, 0.14 + k * 0.12, 20.2 + k * 0.55, 0xe8dcc0);
+  merlons(50, 30.5, 24, 0, 7.3, 0.5, STONE);
   mapShapes.big.push({ x: cx, z: cz, w: 22, d: 22, c: '#d8a830', round: true }, { x: 50, z: 39, w: 24, d: 17, c: '#8a8f96' });
 }
 
@@ -710,27 +1012,47 @@ function stall(x, z, face, tint) {   // face is the direction toward the street
   for (let i = 0; i < 2; i++) {
     add('plain', ball(0.3, 10).scale(0.8, 1.2, 0.8), x - face * 0.6, 0.36, z + srand(-1.6, 1.6), 0xa85a34);
   }
+  // the front beam of the awning, a hanging lantern and stacked jars on the ground
+  add('wood', cyl(0.045, 0.045, 2.75, 6).rotateX(Math.PI / 2), x, 2.09, z, 0x6a4424, 0);
+  add('wood', box(0.05, 0.4, 0.05), x + face * 0.7, 2.14, z + 0.9, 0x3a2414);
+  add('gold', cyl(0.075, 0.06, 0.16, 8), x + face * 0.7, 1.9, z + 0.9, 0xb08a3c);
+  add('lamp', ball(0.055, 8), x + face * 0.7, 1.88, z + 0.9, 0xffc060);
+  for (const s of [-1, 1]) {
+    add('plain', sphereG(0.19, 10, 8).scale(1, 1.25, 1), x - face * 0.55, 0.32, z + s * 1.55, 0xb0643a);
+    add('plain', cyl(0.085, 0.08, 0.12, 9), x - face * 0.55, 0.65, z + s * 1.55, 0x9a5430);
+  }
   if (HD) {
     for (let i = -1; i <= 1; i++) {   // fruit and spice heaped in the baskets
       const fruit = goods[Math.floor(hr(0, 5))];
-      for (let n = 0; n < 5; n++) {
+      for (let n = 0; n < 6; n++) {
         const t = hr(0, 6.283), r = Math.sqrt(hr()) * 0.24;
         add('plain', pebble(0.07), x + Math.cos(t) * r, 1.24 + (0.24 - r) * 0.7, z + i * 0.8 + Math.sin(t) * r, fruit);
       }
       add('wood', torusG(0.3, 0.025, 5, 16).rotateX(Math.PI / 2), x, 1.2, z + i * 0.8, 0x7a5a32);
+      add('wood', torusG(0.31, 0.018, 5, 16).rotateX(Math.PI / 2), x, 1.09, z + i * 0.8, 0x6a4a28);
     }
-    for (let k = -0.9; k <= 0.9; k += 0.45) add('cloth', coneG(0.09, 0.22, 4).rotateX(Math.PI), x + face * 0.88, 2.24, z + k * 1.0, k % 0.4 ? cloth : 0xe4d6b4);   // fringe
+    // folded striped cloth on the counter and cones of spice
+    add('cloth', box(1.4, 0.04, 0.72), x, 0.94, z, cloth, a);
+    for (let i = 0; i < 3; i++) add('plain', coneG(0.14, 0.24, 8), x + face * 0.22, 1.13, z - 1.06 + i * 0.22, [0xd8702a, 0xc8a030, 0x9a3a20][i]);
+    for (let k = -0.9; k <= 0.9; k += 0.45) add('cloth', coneG(0.09, 0.22, 4).rotateX(Math.PI), x + face * 0.88, 2.24, z + k * 1.0, k % 0.4 ? cloth : 0xe4d6b4);   // scalloped fringe
     for (let k = 0; k < 2; k++) add('plain', pebble(0.075).scale(1, 2.2, 1), x + face * 0.3, 2.3, z - 1 + k * 1.32, goods[Math.floor(hr(0, 5))]);   // hanging bunches
+    for (const s of [-1, 1]) add('wood', torusG(0.06, 0.012, 5, 12), x + face * 0.8, 1.72 - s * 0.25, z + s * 1.25, 0x6a4a2a);   // rope lashings on the rear post
   }
 }
 
 // jars, rugs, vines and lanterns: nothing here is solid
 function houseDetail(x, z, w, d, h, kind, color, doors) {
   const rugs = [0x9b3224, 0x2f5573, 0xb08030, 0x5a7a4a, 0xe4d6b4];
-  for (let i = 0, n = Math.floor(hr(0, 2)); i < n; i++) {   // jars on the flat roof
+      for (let i = 0, n = Math.floor(hr(0, 2)); i < n; i++) {   // jars on the flat roof
     const jx = x + hr(-0.32, 0.32) * w, jz = z + hr(0.18, 0.34) * d, s = hr(0.7, 1.15);
     add('plain', sphereG(0.24 * s, 10, 8).scale(1, 1.25, 1), jx, h + 0.3 * s, jz, 0xb0643a);
     add('plain', torusG(0.1 * s, 0.025 * s, 6, 12).rotateX(Math.PI / 2), jx, h + 0.6 * s, jz, 0x9a5430);
+  }
+  if (hr() < 0.32) {   // washing hung on a line across the roof
+    const pz = z - d * 0.3, px = w * 0.25, py = h + 1.25;
+    for (const s of [-1, 1]) add('wood', cyl(0.035, 0.045, 1.3, 6), x + s * px, h + 0.65, pz, 0x6a4424);
+    add('plain', cyl(0.014, 0.014, px * 2, 5).rotateZ(Math.PI / 2), x, py, pz, 0xd8c8a8);
+    for (let k = -2; k <= 2; k++) if (k !== 1) add('cloth', box(0.36, hr(0.38, 0.62), 0.03), x + k * px * 0.33 + hr(-0.05, 0.05), py - 0.34, pz + 0.02, [0xe4d6b4, 0x9b3224, 0x2f5573, 0xb08030][Math.floor(hr(0, 4))]);
   }
   if (hr() < 0.35) {   // a rug hung over the parapet to air
     const rx = x + hr(-0.2, 0.2) * w, c = rugs[Math.floor(hr(0, 5))];
@@ -753,11 +1075,20 @@ function houseDetail(x, z, w, d, h, kind, color, doors) {
     add('wood', cyl(0.035, 0.06, top, 6), x + sx * (w / 2 - 0.25), top / 2, z + d / 2 + 0.04, 0x5a4228);
   }
   for (const [dx, dz, nx, nz] of doors) {
-    if (hr() > 0.22) continue;   // a lantern beside some doors
+    if (hr() > 0.22) {   // otherwise a clay pot of herbs may stand by the door
+      if (hr() < 0.3) {
+        const px = dx - nx * 0.3 - nz * 1.15, pz = dz - nz * 0.3 + nx * 1.15;
+        add('plain', sphereG(0.2, 9, 7).scale(1, 1.15, 1), px, 0.22, pz, 0xb0643a);
+        add('plain', cyl(0.1, 0.09, 0.1, 8), px, 0.46, pz, 0x9a5430);
+        for (let k = 0; k < 5; k++) add('plain', pebble(0.1).scale(1.2, 1.4, 1.2), px + hr(-0.13, 0.13), 0.58 + hr(0, 0.16), pz + hr(-0.13, 0.13), [0x557a36, 0x6a8a4a, 0x48682c][k % 3]);
+      }
+      continue;
+    }
     const lx = dx + nx * 0.22 - nz * 0.95, lz = dz + nz * 0.22 + nx * 0.95;
     add('wood', box(0.05, 0.05, 0.3), lx - nx * 0.1, 2.35, lz - nz * 0.1, 0x3a2414, Math.atan2(nx, nz));
     add('gold', cyl(0.09, 0.07, 0.2, 8), lx, 2.17, lz, 0x9a7a38);
     add('plain', coneG(0.12, 0.1, 8), lx, 2.34, lz, 0x3a2414);
+    add('lamp', ball(0.05, 7), lx, 2.17, lz, 0xffc060);
   }
 }
 
@@ -848,6 +1179,23 @@ function house(x, z, w, d, style) {
   // corner stones, and the ends of the roof beams
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) add('stone', box(0.34, h, 0.34), x + sx * (w / 2 - 0.13), h / 2, z + sz * (d / 2 - 0.13), st.trim);
   for (let k = -w / 2 + 0.8; k < w / 2 - 0.5; k += 1.3) add('wood', box(0.16, 0.16, 0.34), x + k, h - 0.35, z + d / 2 + 0.12, 0x6a4424);
+  // a stone plinth course at the foot of the walls and coping stones along the parapet
+  add('stone', box(w + 0.14, 0.46, 0.14), x, 0.23, z + d / 2 + 0.02, STONE2);
+  add('stone', box(w + 0.14, 0.46, 0.14), x, 0.23, z - d / 2 - 0.02, STONE2);
+  add('stone', box(0.14, 0.46, d + 0.14), x + w / 2 + 0.02, 0.23, z, STONE2);
+  add('stone', box(0.14, 0.46, d + 0.14), x - w / 2 - 0.02, 0.23, z, STONE2);
+  add(kind, box(w + 0.16, 0.11, 0.46), x, h + 0.6, z + d / 2 - 0.15, st.trim);
+  add(kind, box(w + 0.16, 0.11, 0.46), x, h + 0.6, z - d / 2 + 0.15, st.trim);
+  add(kind, box(0.46, 0.11, d + 0.16), x + w / 2 - 0.15, h + 0.6, z, st.trim);
+  add(kind, box(0.46, 0.11, d + 0.16), x - w / 2 + 0.15, h + 0.6, z, st.trim);
+  if (HD && roof === 'flat' && hr() < 0.3) {   // a vine-shaded pergola on the roof
+    const px = w * 0.25, pz = d * 0.18, py = h + 2.0;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) add('wood', cyl(0.045, 0.055, 2.0, 6), x + sx * px, h + 1.0, z + sz * pz, 0x6a4424);
+    for (const sz of [-1, 1]) add('wood', box(px * 2 + 0.4, 0.09, 0.09), x, py, z + sz * pz, 0x5a3a1e);
+    for (let k = -2; k <= 2; k++) add('wood', box(0.06, 0.05, pz * 2 + 0.3), x + k * px * 0.5, py + 0.07, z, 0x6a4424);
+    add('cloth', box(px * 1.9, 0.035, pz * 1.8), x, py + 0.12, z, st.cloth[Math.floor(hr(0, st.cloth.length))]);
+    for (let k = 0; k < 7; k++) add('plain', pebble(hr(0.11, 0.2)), x + hr(-px, px), py + 0.14, z + hr(-pz, pz), [0x4f7a2c, 0x6a8a36][k % 2]);
+  }
   if (HD) houseDetail(x, z, w, d, h, kind, color, doors);
   mapShapes.houses.push({ x, z, w, d, doors });
   shells.push({ x, z, w, d, h, kind, color, sides, base: lift });
@@ -966,8 +1314,14 @@ function buildHouses() {
 
 function palm(x, z) {
   const h = srand(4.5, 6.5), lean = srand(-0.02, 0.02);
-  for (let i = 0; i < 9; i++) add('wood', cyl(0.17, 0.24, h / 9 + 0.04, 8), x + i * i * lean, h / 9 * (i + 0.5), z, i % 2 ? 0x9a7246 : 0x86603a);
+  // flared foot, then nine slightly offset trunk rings
+  add('wood', cyl(0.31, 0.4, 0.55, 8), x, 0.27, z, 0x7a5a36);
+  for (let i = 0; i < 9; i++) {
+    add('wood', cyl(0.16, 0.24, h / 9 + 0.03, 8), x + i * i * lean, h / 9 * (i + 0.5), z, i % 2 ? 0x9a7246 : 0x86603a);
+    if (HD) add('wood', torusG(0.19 + 0.03 * (1 - i / 9), 0.032, 5, 12).rotateX(Math.PI / 2), x + i * i * lean, h / 9 * i + 0.04, z, 0x6f5030);
+  }
   const tx = x + 81 * lean;
+  add('plain', sphereG(0.27, 10, 7), tx, h - 0.02, z, 0x5c6a32);   // crown boss
   for (let i = 0; i < 9; i++) {
     const a = i / 9 * Math.PI * 2;
     for (let j = 0; j < 4; j++) {
@@ -980,22 +1334,43 @@ function palm(x, z) {
   }
   solid(x, z, 0.5, 0.5, h);
   if (HD) {
-    for (let i = 1; i < 6; i++) add('wood', torusG(0.21 - i * 0.003, 0.035, 5, 12).rotateX(Math.PI / 2), x + (i * 9 / 16) ** 2 * lean, h * i / 16, z, 0x6f5030);   // old leaf scars
-    for (let i = 0; i < 3; i++) {   // bunches of dates
-      const t = i * 1.26;
-      for (let n = 0; n < 4; n++) add('plain', pebble(0.07).scale(1, 1.35, 1), tx + Math.cos(t) * 0.32 + hr(-0.11, 0.11), h - 0.32 - hr(0, 0.42), z + Math.sin(t) * 0.32 + hr(-0.11, 0.11), n % 3 ? 0xb8641c : 0xd89a2c);
+    for (let i = 0; i < 3; i++) {   // bunches of dates under the crown
+      const t = i * 2.09 + 0.4;
+      for (let n = 0; n < 4; n++) add('plain', pebble(0.07).scale(1, 1.35, 1), tx + Math.cos(t) * 0.3 + hr(-0.1, 0.1), h - 0.3 - hr(0, 0.36), z + Math.sin(t) * 0.3 + hr(-0.1, 0.1), n % 3 ? 0xb8641c : 0xd89a2c);
     }
-    for (let i = 0; i < 9; i++) for (let j = 1; j < 4; j++) for (const side of [-1, 1]) {   // leaflets along each frond
-      const leaf = coneG(0.075, 0.75 - j * 0.04, 4);
-      leaf.scale(1, 1, 0.15); leaf.rotateX(Math.PI / 2); leaf.translate(0, 0, 0.36 - j * 0.015); leaf.rotateY(side * 1.05);
-      leaf.translate(side * 0.04, 0.34 - (j / 3.2) ** 2 * 0.16, 0.3 + j * 0.27);
-      add('plain', leaf, tx, h, z, (j + i) % 2 ? 0x55803a : 0x487a30, i / 9 * Math.PI * 2);
+    for (let i = 0; i < 9; i++) {
+      const a = i / 9 * Math.PI * 2;
+      for (let j = 1; j < 4; j++) for (const side of [-1, 1]) {   // leaflets along each frond, following its droop
+        const leaf = coneG(0.075, 0.8 - j * 0.05, 4);
+        leaf.scale(1, 1, 0.15); leaf.rotateX(Math.PI / 2); leaf.translate(0, 0, 0.4);
+        leaf.rotateX(j * 0.3 + 0.28); leaf.rotateY(side * 1.05);
+        leaf.translate(side * 0.05, 0.3 - j * j * 0.14 - 0.03, 0.35 + j * 0.62);
+        add('plain', leaf, tx, h, z, (j + i) % 2 ? 0x5e8a3e : 0x487a30, a);
+      }
+    }
+    for (let i = 0; i < 2; i++) {   // a pair of dry fronds hanging under the crown
+      const a = hr(0, 6.283);
+      for (let j = 0; j < 3; j++) {
+        const leaf = coneG(0.16 - j * 0.03, 0.8, 4); leaf.scale(1, 1, 0.16);
+        leaf.rotateX(Math.PI / 2 + 0.85 + j * 0.28);
+        leaf.translate(0, 0.12 - j * 0.36 - j * j * 0.07, 0.25 + j * 0.52);
+        add('plain', leaf, tx, h, z, j % 2 ? 0x9a7a3c : 0x8a6a32, a);
+      }
     }
   }
 }
 function olive(x, z, size) {
   const s = size || srand(0.8, 1.4), y = ground(x, z);
-  add('wood', cyl(0.16 * s, 0.32 * s, 1.5 * s, 7), x, y + 0.75 * s, z, 0x6a5238);
+  // gnarled, fluted trunk on a flared root foot
+  const trunk = new THREE.CylinderGeometry(0.13 * s, 0.3 * s, 1.55 * s, 8);
+  trunk.rotateY(0.4); trunk.translate(0, 0.775 * s, 0);
+  add('wood', trunk, x, y, z, 0x6a5238);
+  add('wood', cyl(0.27 * s, 0.46 * s, 0.36 * s, 8), x, y + 0.16 * s, z, 0x5c4630);
+  for (let i = 0; i < 4; i++) {   // roots gripping the ground
+    const a = i * 1.57 + 0.5, root = cylinderG(0.05 * s, 0.13 * s, 0.72 * s, 6);
+    root.translate(0, 0.36 * s, 0); root.rotateZ(1.05); root.rotateY(a);
+    add('wood', root, x + Math.cos(a) * 0.18 * s, y + 0.05 * s, z - Math.sin(a) * 0.18 * s, 0x5c4630);
+  }
   for (let i = 0; i < 4; i++) {
     // (the seeded numbers are drawn in this order in both versions)
     const r = srand(0.7, 1.1) * s, cx = x + srand(-0.7, 0.7) * s, cy = y + srand(1.6, 2.3) * s, cz = z + srand(-0.7, 0.7) * s;
@@ -1017,6 +1392,10 @@ function olive(x, z, size) {
       const t = hr(0, 6.283), r = hr(0.6, 1.35) * s;
       add('plain', new THREE.IcosahedronGeometry(hr(0.16, 0.34) * s, 0).scale(1, 0.6, 1), x + Math.cos(t) * r, y + hr(1.45, 2.65) * s, z + Math.sin(t) * r, [0x74835a, 0x5f7048, 0x879468, 0x55663c][i % 4]);
     }
+    for (let i = 0; i < 6; i++) {   // dark olives hanging in the shade of the leaves
+      const t = hr(0, 6.283), r = hr(0.5, 1.2) * s;
+      add('plain', pebble(0.055 * s).scale(1, 1.25, 1), x + Math.cos(t) * r, y + hr(1.55, 2.5) * s, z + Math.sin(t) * r, i % 3 ? 0x3a3a22 : 0x5a4a28);
+    }
   }
   solid(x, z, 0.6, 0.6, y + 3);
 }
@@ -1033,7 +1412,22 @@ function buildCountry() {
     if (x > 330 && z > -120 && i % 7) continue;   // the desert toward Jericho is bare
     if (!clearOf(x, z)) continue;
     if (i % 2) olive(x, z);
-    else { const r = srand(0.2, 0.9); add('stone', new THREE.DodecahedronGeometry(r), x, height(x, z) + 0.15, z, 0xbfa478); solid(x, z, r * 1.5, r * 1.5, height(x, z) + r * 1.4); }
+    else {
+      const r = srand(0.2, 0.9), gy = height(x, z), phase = x * 1.7 + z * 0.9;
+      const rock = new THREE.DodecahedronGeometry(r, 0);
+      rock.scale(1.08 + 0.22 * Math.sin(x * 0.61), 0.66 + 0.18 * Math.sin(z * 0.47), 0.9 + 0.26 * Math.cos(x * 0.33 + z * 0.29));
+      rock.rotateY(phase); rock.rotateZ(0.18 * Math.sin(phase * 0.7));
+      add('stone', rock, x, gy + r * 0.38, z, [0xbfa478, 0xb0986c, 0xc6ac82, 0xa99470][Math.floor((Math.abs(Math.sin(phase * 3.1)) * 3.99))]);
+      // a smaller companion stone at the foot
+      const cr = r * 0.42, ang = phase * 1.3;
+      const peb = new THREE.DodecahedronGeometry(cr, 0); peb.scale(1.2, 0.7, 0.95); peb.rotateY(phase * 2.1);
+      add('stone', peb, x + Math.cos(ang) * (r * 0.95 + cr), gy + cr * 0.36, z + Math.sin(ang) * (r * 0.95 + cr), 0xb29a72);
+      if (HD) {
+        const cr2 = cr * 0.62;
+        add('stone', pebble(cr2), x + Math.cos(ang + 1.9) * (r * 0.8 + cr2), gy + cr2 * 0.45, z + Math.sin(ang + 1.9) * (r * 0.8 + cr2), 0xbca47c);
+      }
+      solid(x, z, r * 1.5, r * 1.5, gy + r * 1.4);
+    }
   }
   for (let i = 0; i < 110; i++) { const x = srand(115, 210), z = srand(-85, 55); if (clearOf(x, z) && Math.hypot(x - OLIVET.x, z - OLIVET.z) > 17) olive(x, z); }
   for (const [x, z] of [[-95, 19], [-97, 4], [-106, 20], [-78, 8], [-54, -8], [-70, -15], [24, -28], [26, 22], [28, 44], [74, 24], [72, -28], [30, -30], [76, 44], [-28, -4], [-22, -10],

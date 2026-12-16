@@ -93,15 +93,46 @@ const Story = (() => {
     }
   }
   function makeCart() {
-    const root = new THREE.Group();
-    mesh(box(1.5, 0.5, 2.1), 0x8a5c34, root, 0, 0.85, 0, { map: 'wood' });
-    for (let i = 0; i < 6; i++) mesh(ball(0.26, 12), 0xb0643a, root, i % 2 ? 0.35 : -0.35, 1.32, -0.7 + Math.floor(i / 2) * 0.7).scale.y = 1.3;
-    for (const x of [-0.85, 0.85]) {
-      const wheel = mesh(new THREE.TorusGeometry(0.5, 0.08, 8, 22), 0x4a3018, root, x, 0.58, 0, { map: 'wood' });
-      wheel.rotation.y = Math.PI / 2;
-      for (let k = 0; k < 4; k++) mesh(box(0.06, 0.95, 0.06), 0x4a3018, root, x, 0.58, 0).rotation.x = k * Math.PI / 4;
+    const root = new THREE.Group(), wood = { map: 'wood' };
+    // bed of planks on two long beams, with side rails and corner stakes
+    mesh(box(1.5, 0.42, 2.1), 0x8a5c34, root, 0, 0.86, 0, wood);
+    mesh(box(1.6, 0.1, 2.14), 0x6a4424, root, 0, 0.63, 0, wood);
+    for (const x of [-0.47, 0, 0.47]) mesh(box(0.03, 0.02, 2.0), 0x5a3a1e, root, x, 1.08, 0, wood);
+    for (const s of [-1, 1]) {
+      mesh(box(0.07, 0.34, 2.05), 0x9a6a3e, root, s * 0.74, 1.22, 0, wood);
+      mesh(box(0.1, 0.08, 2.16), 0x6a4424, root, s * 0.74, 1.4, 0, wood);
+      for (const z of [-0.98, 0, 0.98]) mesh(box(0.09, 0.7, 0.09), 0x5a3a1e, root, s * 0.74, 1.12, z, wood);
     }
-    mesh(box(0.1, 0.1, 1.8), 0x6a4424, root, 0, 0.7, 1.9, { map: 'wood' });
+    for (const z of [-1.02, 1.02]) {   // headboard and tailboard
+      mesh(box(1.46, 0.36, 0.07), 0x9a6a3e, root, 0, 1.24, z, wood);
+      mesh(box(1.56, 0.08, 0.11), 0x6a4424, root, 0, 1.44, z, wood);
+    }
+    // jars and sacks of the merchant's load, roped down under a cloth
+    for (let i = 0; i < 6; i++) {
+      const jx = i % 2 ? 0.34 : -0.34, jz = -0.72 + Math.floor(i / 2) * 0.72;
+      mesh(ball(0.25, 12), i % 3 === 0 ? 0xd0a878 : 0xb0643a, root, jx, 1.34, jz).scale.set(0.95, 1.34, 0.95);
+      mesh(cyl(0.1, 0.085, 0.12, 9), 0x9a5430, root, jx, 1.68, jz);
+      mesh(cyl(0.115, 0.1, 0.1, 9), 0xd8c8a0, root, jx, 1.67, jz);
+    }
+    mesh(ball(0.3, 12), 0xc9b088, root, 0, 1.25, 0.9, wood).scale.set(1.2, 0.6, 0.6);
+    mesh(box(1.58, 0.03, 2.14), 0xd8c8a8, root, 0, 1.46, 0, { map: 'cloth', side: THREE.DoubleSide });
+    for (const z of [-0.6, 0.15, 0.75]) mesh(new THREE.TorusGeometry(0.82, 0.02, 5, 16, Math.PI), 0x6a4a2a, root, 0, 1.0, z).rotation.x = Math.PI / 2 - 0.25;
+    // two spoked wheels with hubs and iron rims
+    for (const x of [-0.85, 0.85]) {
+      const wheel = mesh(new THREE.TorusGeometry(0.5, 0.065, 8, 24), 0x4a3018, root, x, 0.58, 0, wood);
+      wheel.rotation.y = Math.PI / 2;
+      const rim = mesh(new THREE.TorusGeometry(0.565, 0.028, 6, 24), 0x2e2c2a, root, x, 0.58, 0, { metal: 0.6, rough: 0.5 });
+      rim.rotation.y = Math.PI / 2;
+      mesh(cyl(0.12, 0.12, 0.16, 12), 0x3a2414, root, x, 0.58, 0).rotation.z = Math.PI / 2;   // hub
+      for (let k = 0; k < 8; k++) {
+        const a = k * Math.PI / 8;
+        mesh(box(0.045, 0.95, 0.045), 0x5a3a1e, root, x, 0.58, 0).rotation.x = a;
+      }
+    }
+    // axle, shafts and a crossbar for the team
+    mesh(cyl(0.055, 0.055, 1.9, 8), 0x3a2414, root, 0, 0.58, 0).rotation.z = Math.PI / 2;
+    for (const s of [-1, 1]) mesh(box(0.09, 0.09, 2.0), 0x6a4424, root, s * 0.46, 0.7, 2.0, wood);
+    mesh(box(1.2, 0.08, 0.1), 0x6a4424, root, 0, 0.78, 2.96);
     scene.add(root);
     return { root, legs: [] };
   }

@@ -31,15 +31,22 @@ const Nature = (() => {
   /* ---------- fish and dolphins ---------- */
   const skin = color => new THREE.MeshStandardMaterial({ color: linear(color), roughness: 0.45, metalness: 0.15 });
   function swimmer(size, color) {
-    const g = new THREE.Group(), m = skin(color);
-    const body = new THREE.Mesh(ball(0.5, 14).scale(0.55, 0.65, 2.2), m);
-    const fin = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.5, 4).scale(0.25, 1, 1), m);
-    fin.position.set(0, 0.38, -0.1);
-    fin.rotation.x = -0.6;
-    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.45, 4).scale(1, 1, 0.2), m);
-    tail.position.z = -1.2;
-    tail.rotation.x = Math.PI / 2;
-    g.add(body, fin, tail);
+    const g = new THREE.Group(), m = skin(color), dark = skin(new THREE.Color(color).multiplyScalar(0.72).getHex()), pale = skin(new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.35).getHex());
+    const body = new THREE.Mesh(ball(0.5, 16).scale(0.5, 0.62, 2.15), m);
+    const belly = new THREE.Mesh(ball(0.44, 14).scale(0.46, 0.4, 1.7), pale); belly.position.set(0, -0.16, 0.1);
+    const back = new THREE.Mesh(ball(0.46, 14).scale(0.46, 0.3, 1.55), dark); back.position.set(0, 0.22, -0.05);
+    const fin = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.52, 6).scale(0.22, 1, 1), dark);
+    fin.position.set(0, 0.38, -0.1); fin.rotation.x = -0.55;
+    const fluke = new THREE.Mesh(ball(0.32, 10).scale(1.15, 0.1, 0.65), dark); fluke.position.z = -1.32; fluke.rotation.x = 0.25;
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.6, 6).scale(1, 1, 0.45), m);
+    tail.position.z = -1.18; tail.rotation.x = Math.PI / 2;
+    g.add(body, belly, back, fin, fluke, tail);
+    for (const s of [-1, 1]) {
+      const pec = new THREE.Mesh(ball(0.16, 8).scale(1.3, 0.18, 0.7), dark);
+      pec.position.set(s * 0.34, -0.18, 0.32); pec.rotation.z = s * 0.45; pec.rotation.y = -s * 0.4; g.add(pec);
+      const eye = new THREE.Mesh(ball(0.032, 6), skin(0x12100e)); eye.position.set(s * 0.21, 0.08, 0.78); g.add(eye);
+    }
+    const snout = new THREE.Mesh(ball(0.2, 10).scale(0.62, 0.52, 0.8), m); snout.position.z = 1.04; g.add(snout);
     g.scale.setScalar(size);
     g.rotation.order = 'YXZ';
     g.visible = false;

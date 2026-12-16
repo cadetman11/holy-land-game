@@ -81,10 +81,18 @@ function hall(x, z, w, d, h, way, kind, color = PALE) {
 }
 function bellTower(x, z, h) { tower(x, z, 3.6, h, 0, STONE); cross(x, h + 1.4, z); }
 function minaret(x, z, h) {
+  add('stone', cyl(1.55, 1.7, 1.0, 12), x, 0.5, z, SAND);
   add('stone', cyl(1.2, 1.5, h, 12), x, h / 2, z, PALE);
+  add('stone', cyl(1.34, 1.36, 0.2, 12), x, h * 0.45, z, SAND);
   add('stone', cyl(1.9, 1.3, 0.6, 12), x, h, z, SAND);
+  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; add('stone', box(0.13, 0.55, 0.13), x + Math.sin(a) * 1.75, h + 0.55, z + Math.cos(a) * 1.75, PALE, a); }
+  add('stone', torusG(1.75, 0.06, 5, 14).rotateX(Math.PI / 2), x, h + 0.85, z, SAND);
   add('stone', cyl(0.9, 0.9, 2, 12), x, h + 1.3, z, PALE);
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.78; add('plain', box(0.26, 0.7, 0.07), x + Math.sin(a) * 0.92, h + 1.5, z + Math.cos(a) * 0.92, 0x2a1d12, a); }
+  add('stone', cyl(1.04, 0.92, 0.2, 12), x, h + 2.25, z, SAND);
   dome('lead', x, h + 2.3, z, 1.1, 0x6f9a90);
+  add('gold', cyl(0.04, 0.06, 0.5, 6), x, h + 3.6, z, 0xd8b050);
+  add('gold', ball(0.16, 8), x, h + 3.85, z, 0xd8b050);
   solid(x, z, 2.6, 2.6, h);
 }
 // a church, mosque or synagogue with what stands outside it
@@ -97,10 +105,35 @@ function holyHouse(x, z, way, kind, w = 13, d = 15, h = 7) {
 }
 
 function well(x, z) {
+  // a ring of dressed stone with a timber frame, windlass, little roof, bucket and trough
   block('stone', x, z, 2.4, 0.9, 2.4, STONE);
+  add('stone', box(2.7, 0.22, 2.7), x, 0.11, z, STONE2);                                   // low step
+  add('stone', box(2.56, 0.16, 2.56), x, 0.92, z, STONE2);                                 // coping
   add('water', cyl(0.9, 0.9, 0.1, 14), x, 0.95, z, 0x3f7f86);
-  for (const s of [-1.1, 1.1]) add('wood', cyl(0.08, 0.08, 2.2, 6), x + s, 1.1, z, WOOD);
-  add('wood', box(2.4, 0.14, 0.14), x, 2.25, z, WOOD);
+  for (const s of [-1.1, 1.1]) {
+    add('wood', cyl(0.085, 0.1, 2.5, 6), x + s, 1.25, z, WOOD);
+    add('wood', cyl(0.07, 0.07, 0.8, 5).rotateZ(s * 0.7), x + s * 0.78, 2.1, z, WOOD);    // knee braces
+  }
+  add('wood', box(2.7, 0.16, 0.16), x, 2.48, z, WOOD);                                    // top beam
+  add('wood', box(2.4, 0.12, 0.12), x, 2.28, z + 0.42, WOOD);
+  add('wood', box(2.4, 0.12, 0.12), x, 2.28, z - 0.42, WOOD);
+  add('wood', cyl(0.1, 0.1, 2.05, 8).rotateZ(Math.PI / 2), x, 2.08, z, 0x6a4a2a);           // windlass drum
+  add('cloth', cyl(0.115, 0.115, 0.8, 8).rotateZ(Math.PI / 2), x + 0.15, 2.08, z, 0xb8a070); // rope wound on the drum
+  add('wood', cyl(0.035, 0.035, 0.42, 5).rotateX(Math.PI / 2), x + 1.16, 1.9, z + 0.2, 0x5a3a1c);   // crank
+  add('wood', box(0.06, 0.06, 0.5), x + 1.16, 1.9, z + 0.42, 0x5a3a1c);
+  add('cloth', cyl(0.022, 0.022, 1.55, 5), x + 0.05, 1.32, z, 0xb8a070);                     // rope down the shaft
+  add('wood', cyl(0.14, 0.11, 0.3, 8), x + 0.05, 0.58, z, 0x7a5a32);                         // bucket
+  add('wood', torusG(0.14, 0.025, 5, 10).rotateX(Math.PI / 2), x + 0.05, 0.73, z, 0x5a3a1c);
+  add('stone', new THREE.TorusGeometry(0.75, 0.1, 5, 10, Math.PI), x, 0.95, z, 0x5a3a1c);    // bucket handle arc (iron rim)
+  // a stone trough for the animals, standing beside the well
+  add('stone', box(0.7, 0.42, 1.7), x - 1.75, 0.21, z + 0.3, STONE);
+  add('stone', box(0.52, 0.12, 1.5), x - 1.75, 0.4, z + 0.3, 0x4a6a6a);
+  add('water', box(0.44, 0.06, 1.4), x - 1.75, 0.44, z + 0.3, 0x3f7f86);
+  // pitched little roof on the frame
+  for (const s of [-1, 1]) add('wood', box(2.7, 0.08, 1.05).rotateX(s * 0.5), x, 2.98, z + s * 0.5, 0x8a6a44);
+  add('wood', box(2.9, 0.1, 0.14), x, 3.22, z, 0x5a3a1c);
+  add('cloth', box(0.12, 0.06, 2.4), x + 1.32, 2.52, z, 0x8a6a44);
+  add('wood', box(0.1, 0.65, 0.1), x, 2.58, z, 0x5a3a1c);
 }
 function ruins(x, z, r, n, columns = 0) {   // what is left of older work
   for (let i = 0; i < n; i++) {
@@ -128,6 +161,9 @@ function townWall(x, z, r, color = STONE2, crenel = STONE) {
       const t = (k + 0.5) / parts, px = ax + (bx - ax) * t, pz = az + (bz - az) * t;
       if (fromRoad(px, pz) < 7 || Terrain.wet(px, pz) || wet(px, pz, 7)) continue;
       block('stone', px, pz, len / parts + 0.3, 5.5, 1.8, color, turn);
+      add('stone', box(len / parts + 0.34, 0.85, 2.12), px, 0.43, pz, crenel, turn);
+      add('stone', box(len / parts + 0.34, 0.24, 1.96), px, 4.9, pz, crenel, turn);
+      if (HD) add('plain', box(len / parts > 4 ? 0.26 : 0.18, 0.85, 0.1), px - Math.sin(turn) * 0.92, 2.9, pz - Math.cos(turn) * 0.92, 0x231810, turn);
       merlons(px, pz, len / parts, turn, 5.5, 1.8, crenel);
     }
     if (i % 2 === 0 && fromRoad(ax, az) > 9 && !wet(ax, az, 9)) tower(ax, az, 4, 8, a, color);
@@ -171,6 +207,57 @@ function quay(name, x, z, way, river = false, opts = {}) {
   for (const [u, v] of [[2, half - 0.3], [endU - 4, -half + 0.3], [endU * 0.5, half - 0.3]]) {
     const [px, pz] = at(u, v);
     add('cloth', new THREE.TorusGeometry(0.28, 0.08, 6, 14).rotateX(Math.PI / 2), px, y + 0.12, pz, 0x9a8050);
+    add('cloth', new THREE.TorusGeometry(0.2, 0.05, 5, 12).rotateX(Math.PI / 2), px + 0.04, y + 0.22, pz - 0.03, 0x8a7248);
+  }
+  // dressed kerb stones along both edges of the walkway, and rope loops on the bollards
+  for (let k = 0; k < n; k += 2) for (const s of [-1, 1]) {
+    const [px, pz] = at(-10 + k * 2.2 + 1.1, s * (width / 2 - 0.1));
+    add('stone', box(1.4, 0.26, 0.3), px, y + 0.07, pz, k % 4 ? 0xb8a88a : 0xc4b494, turn);
+  }
+  for (let u = 0; u <= endU - 2; u += 6) for (const s of [-half, half]) {
+    const [px, pz] = at(u, s);
+    const side = s < 0 ? -1 : 1;
+    add('cloth', torusG(0.2, 0.045, 5, 12).rotateX(Math.PI / 2), px, y + 0.36 + (Math.round(u / 6) % 2) * 0.1, pz, 0x9a8050);
+    add('stone', box(0.28, 0.1, 0.5), px, y + 0.04, pz + side * 0.06, 0xaaa08c, turn);
+  }
+  // ladders down the side of the pier to the water
+  for (const [lu, s] of [[endU * 0.32, -half - 0.12], [endU * 0.72, half + 0.12]]) {
+    for (const w of [-0.24, 0.24]) {
+      const [px, pz] = at(lu + w, s);
+      add('wood', cyl(0.045, 0.05, 2.6, 6), px, y - 0.5, pz, 0x6a4a2c);
+    }
+    for (let r = 0; r < 6; r++) {
+      const [px, pz] = at(lu, s);
+      add('wood', box(0.5, 0.06, 0.07), px, y + 0.5 - r * 0.34, pz, 0x7a5a32, turn + Math.PI / 2);
+    }
+  }
+  // cargo waiting on the quay by the shore end: crates, casks and jars
+  for (const [cu, cv, kind] of [[-11.8, half + 1.0, 'crate'], [-12.4, half + 1.9, 'barrel'], [-11.3, -half - 1.1, 'crate'], [-12.0, -half - 1.9, 'jar'], [-13.4, half + 1.5, 'jar']]) {
+    const [px, pz] = at(cu, cv);
+    if (Terrain.wet(px, pz)) continue;
+    if (kind === 'crate') {
+      add('wood', box(0.9, 0.8, 0.9), px, 0.42, pz, 0x9a7a4a, turn + 0.2);
+      add('wood', box(0.94, 0.14, 0.94), px, 0.72, pz, 0x7a5a32, turn + 0.2);
+    } else if (kind === 'barrel') {
+      add('wood', cyl(0.34, 0.34, 0.9, 10), px, 0.47, pz, 0x7a5a34);
+      add('cloth', torusG(0.35, 0.025, 5, 12).rotateX(Math.PI / 2), px, 0.32, pz, 0x3a3632);
+      add('cloth', torusG(0.35, 0.025, 5, 12).rotateX(Math.PI / 2), px, 0.62, pz, 0x3a3632);
+    } else {
+      add('plain', sphereG(0.26, 9, 7).scale(1, 1.3, 1), px, 0.36, pz, 0xb0643a);
+      add('plain', cyl(0.11, 0.09, 0.12, 8), px, 0.72, pz, 0x9a5430);
+    }
+  }
+  // a timber hoist on the pier for unloading cargo, with its rope and load swinging clear
+  if (size >= 2) {
+    const s = half + 0.35, [cpx, cpz] = at(midU, s), [jpx, jpz] = at(midU, s + 1.15), [hpx, hpz] = at(midU, half + 2.55);
+    add('wood', cyl(0.14, 0.17, 3.6, 8), cpx, y + 1.65, cpz, 0x6a4a2c);
+    const jib = box(2.8, 0.14, 0.14); jib.rotateZ(0.32);
+    add('wood', jib, jpx, y + 3.4, jpz, 0x7a5a32, turn);
+    add('wood', box(0.12, 1.2, 0.12).rotateZ(0.7), cpx, y + 2.8, cpz, 0x5a3a1c, turn);
+    add('wood', cyl(0.2, 0.2, 0.18, 10), hpx, y + 3.86, hpz, 0x4a3018, turn);
+    add('cloth', cyl(0.022, 0.022, 2.9, 5), hpx, y + 2.35, hpz, 0xb8a070);
+    add('wood', box(0.62, 0.5, 0.62), hpx, y + 0.78, hpz, 0x8a6a42, turn + 0.3);
+    add('cloth', box(0.66, 0.08, 0.1), hpx, y + 1.06, hpz, 0x5a3a1c, turn + 0.3);
   }
   // lamps up the pier
   for (let k = 0; k < Math.floor(n / 5); k++) {
@@ -231,10 +318,44 @@ const harbour = (name, z, opts = {}) => quay(name, SEA.edge(z), z, [-1, 0], fals
 const quaySpot = (name, opts = {}) => { const q = QUAY_SPOTS[name]; return quay(name, q.x, q.z, [q.ux, q.uz], q.river, { ...opts, size: opts.size || q.size }); };
 function fort(x, z) {   // a castle: curtain walls, towers, a gate to the south and the lord's hall within
   const W = 44, D = 38;
-  const wall = (px, pz, w, d) => { block('stone', px, pz, w, 8, d, STONE2); merlons(px, pz, Math.max(w, d), w > d ? 0 : Math.PI / 2, 8, Math.min(w, d), STONE); };
-  wall(x, z - D / 2, W, 2); wall(x - W / 2, z, 2, D); wall(x + W / 2, z, 2, D);
+  const wall = (px, pz, w, d, along = w > d) => {
+    block('stone', px, pz, w, 8, d, STONE2);
+    add('stone', along ? box(w + 0.1, 1.0, d + 0.35) : box(w + 0.35, 1.0, d + 0.1), px, 0.5, pz, STONE);            // plinth
+    add('stone', along ? box(w + 0.1, 0.26, d + 0.3) : box(w + 0.3, 0.26, d + 0.1), px, 7.15, pz, STONE);              // string course
+    if (HD) for (let k = -Math.floor((along ? w : d) / 2) + 2.5; k < (along ? w : d) / 2 - 1.5; k += 5) {
+      for (const s of [-1, 1]) {
+        add('plain', box(along ? 0.26 : 0.1, 0.95, along ? 0.1 : 0.26), px + (along ? k : s * (d / 2 + 0.02)), 4.4, pz + (along ? s * (d / 2 + 0.02) : k), 0x231810);
+        add('stone', box(along ? 0.5 : 0.18, 0.12, along ? 0.18 : 0.5), px + (along ? k : s * (d / 2 + 0.04)), 3.9, pz + (along ? s * (d / 2 + 0.04) : k), STONE);
+      }
+    }
+    merlons(px, pz, Math.max(w, d), along ? 0 : Math.PI / 2, 8, Math.min(w, d), STONE);
+  };
+  wall(x, z - D / 2, W, 2); wall(x - W / 2, z, 2, D, false); wall(x + W / 2, z, 2, D, false);
   wall(x - 13, z + D / 2, 18, 2); wall(x + 13, z + D / 2, 18, 2);
+  // the gatehouse: a great arch between the twin towers, with doors folded open and a portcullis
+  add('stone', box(10.6, 2.4, 2.9), x, 6.8, z + D / 2, STONE2);
+  add('stone', box(11.4, 0.32, 3.4), x, 5.55, z + D / 2, STONE2);
+  for (let k = -4.4; k <= 4.5; k += 1.1) for (const s of [-1, 1]) add('stone', box(0.32, 0.46, 0.42), x + k, 5.4, z + D / 2 + s * 1.46, STONE2);
+  merlons(x, z + D / 2, 10.6, 0, 8.0, 2.9, STONE);
+  add('stone', new THREE.TorusGeometry(2.2, 0.4, 6, 16, Math.PI), x, 2.9, z + D / 2 + 0.05, STONE2);
+  for (let k = 0; k < 7; k++) { const th = Math.PI * (k + 0.5) / 7, vg = box(0.32, 0.42, 0.48); vg.rotateZ(th - Math.PI / 2); add('stone', vg, x + Math.cos(th) * 2.62, 2.9 + Math.sin(th) * 2.62, z + D / 2 + 0.08, STONE); }
+  for (const s of [-1, 1]) {
+    add('wood', box(0.24, 4.0, 2.0), x + s * 2.4, 2.05, z + D / 2 - 0.3, 0x5a3a1c, Math.PI / 2);
+    for (const y of [1.1, 2.9]) { add('plain', box(0.28, 0.16, 2.04), x + s * 2.4, y, z + D / 2 - 0.3, 0x2e2c2a, Math.PI / 2); for (const off of [-0.65, 0.65]) add('plain', new THREE.SphereGeometry(0.055, 5, 4), x + s * 2.4, y, z + D / 2 - 0.3 + off, 0x8a8680); }
+  }
+  for (let k = 0; k < 6; k++) add('plain', box(0.12, 0.8, 0.12), x - 1.0 + k * 0.4, 5.0, z + D / 2 + 0.1, 0x3a3632);
+  for (const s of [-1, 1]) {   // burning braziers flanking the gate
+    add('stone', cyl(0.26, 0.2, 0.9, 8), x + s * 3.3, 0.45, z + D / 2 + 1.9, STONE);
+    add('gold', cyl(0.36, 0.2, 0.26, 8), x + s * 3.3, 1.0, z + D / 2 + 1.9, 0x8a6a3a);
+    add('lamp', ball(0.2, 8), x + s * 3.3, 1.1, z + D / 2 + 1.9, 0xffa030);
+  }
   for (const [cx, cz] of [[-W / 2, -D / 2], [W / 2, -D / 2], [-W / 2, D / 2], [W / 2, D / 2], [-5, D / 2], [5, D / 2]]) tower(x + cx, z + cz, 5.5, 12);
+  // banners on the towers
+  for (const [cx, cz, col] of [[-W / 2, -D / 2, 0x9a2f24], [W / 2, -D / 2, 0x2f4a7a], [-5, D / 2, 0x9a2f24], [5, D / 2, 0x2f4a7a]]) {
+    add('wood', cyl(0.06, 0.07, 3.0, 6), x + cx, 13.3, z + cz, 0x5a3a1c);
+    add('cloth', box(0.08, 1.2, 1.5), x + cx + 0.77, 14.1, z + cz, col);
+    add('gold', box(0.09, 0.26, 1.1), x + cx + 0.77, 13.85, z + cz, 0xe0c060);
+  }
   hall(x, z - 7, 18, 13, 8, [0, 1], 'hall', 0xcdb08a);
   for (const s of [-1, 1]) merlons(x, z - 7 + s * 6.4, 18, 0, 8.2, 0.6, STONE);
   well(x + 12, z + 7);

@@ -1,11 +1,12 @@
 'use strict';
 /* Wardrobe, looks and show-off items. Origin and faith set the first clothes; everything else unlocks
    by earning silver, finishing jobs, visiting towns and winning festival games. Looks never change
-   strength or speed. Other players see your clothes, banner, saddle and paint in the world. */
+   strength or speed. Other players see your clothes, headwear, saddle and paint in the world. */
 const Cosmetics = (() => {
   const LINES = { jerusalem: 'Line of Jerusalem', damascus: 'Line of Damascus', petra: 'Line of Petra', baghdad: 'Line of Baghdad',
-    cairo: 'Line of Cairo', acre: 'Line of Acre', christian: 'Pilgrim line', muslim: 'Line of the Star', jewish: 'Sabbath line', festival: 'Festival prize' };
-  const CATS = { clothes: 'Clothes', headwear: 'Headwear', dye: 'Dyes', sword: 'Swords', saddle: 'Saddles', banner: 'Banners', paint: 'Caravan paint', status: 'Show off' };
+    cairo: 'Line of Cairo', acre: 'Line of Acre', mecca: 'Line of the Hejaz', nile: 'Line of the Nile', gulf: 'Line of the Gulf', anatolia: 'Line of Anatolia', cyprus: 'Line of Cyprus',
+    christian: 'Pilgrim line', muslim: 'Line of the Star', jewish: 'Sabbath line', festival: 'Festival prize' };
+  const CATS = { clothes: 'Clothes', headwear: 'Headwear', dye: 'Dyes', sword: 'Swords', saddle: 'Saddles', paint: 'Caravan paint', status: 'Show off' };
   const CAT_ICON = { clothes: 'M24 10l8 6 8-6 8 8-6 6v28H20V24l-6-6z', headwear: 'M12 40c0-16 10-26 20-26s20 10 20 26M20 40h24M14 46h36', dye: 'M32 8c8 12 16 20 16 30a16 16 0 01-32 0c0-10 8-18 16-30z',
     sword: 'M48 10 22 36M36 24l8 8M18 40l6-2-4-4zM10 50l12-12', saddle: 'M12 42c4-14 12-20 20-20s16 6 20 20h-8l-6 10H26l-6-10z', banner: 'M16 8v46M16 12h30l-6 10 6 10H16',
     paint: 'M14 46c0-10 8-18 18-18h8V18h8v22c0 8-6 14-16 14H22a8 8 0 01-8-8zM40 12v8', status: 'M32 8l7 15 17 2-12 12 3 17-15-8-15 8 3-17L8 25l17-2z' };
@@ -16,8 +17,13 @@ const Cosmetics = (() => {
     baghdad: { name: 'Baghdad', blurb: 'The round city of the Abbasids: ink blue, court gold and the great blade.', lands: { christian: 10, muslim: 3, jewish: 3 } },
     cairo: { name: 'Cairo', blurb: 'The Nile city: pale linen, teal and striped turbans.', lands: { christian: 9, muslim: 1, jewish: 1 } },
     acre: { name: 'Acre', blurb: 'The harbour of the crusaders: sea blue, wool and merchant coats.', lands: { christian: 10, muslim: 0, jewish: 0 } },
+    mecca: { name: 'Hejaz (Mecca)', blurb: 'The holy cities of the Hejaz: white and cream cloth, a rose-red sash and the head cloth of the Red Sea road.', lands: { christian: 11, muslim: 10, jewish: 10 } },
+    nile: { name: 'Nile Valley (Egypt)', blurb: 'The towns of the upper Nile: pale linen, indigo and saffron, and tall felt caps and turbans.', lands: { christian: 12, muslim: 11, jewish: 11 } },
+    gulf: { name: 'Persian Gulf', blurb: 'The pearling ports: pearl white, deep gulf teal and black, with gold thread and soft head cloths.', lands: { christian: 13, muslim: 12, jewish: 12 } },
+    anatolia: { name: 'Anatolia', blurb: 'The plateau and southern shore: warm wool, rust and teal kaftans, and tall felt caps.', lands: { christian: 14, muslim: 13, jewish: 13 } },
+    cyprus: { name: 'Cyprus', blurb: 'The island of wine and carob: pale linen, teal and wine-red cloth, and light caps and head cloths.', lands: { christian: 15, muslim: 14, jewish: 14 } },
   };
-  const FAITH_BLURB = { christian: 'Pilgrim wool, a cowl and the cross banner.', muslim: 'White thobe, a white turban and the green star banner.', jewish: 'Sabbath blue, a cap and the menorah banner.' };
+  const FAITH_BLURB = { christian: 'Pilgrim wool, a cowl and a plain cross sword.', muslim: 'White thobe, a white turban and a curved scimitar.', jewish: 'Sabbath blue, a cap and a straight well-balanced blade.' };
 
   const LIST = [], BY = {};
   function I(id, name, cat, price, x = {}) {
@@ -39,6 +45,16 @@ const Cosmetics = (() => {
   I('cai_cloth2', 'Cairo linen coat', 'clothes', 130, { line: 'cairo', req: { earn: 300 }, outfit: 'surcoat', tunic: 0xf2eee2, trim: 0x2a7078, sash: 0xb8862c, about: 'Fine white linen of the Egyptian looms.' });
   I('acre_cloth1', 'Acre merchant coat', 'clothes', 0, { starter: ['origin:acre'], line: 'acre', outfit: 'surcoat', tunic: 0x2f5573, trim: 0xe6ddc6, sash: 0x8a2f24, about: 'Sea-blue wool for the harbour wind.' });
   I('acre_cloth2', 'Acre velvet coat', 'clothes', 150, { line: 'acre', req: { earn: 350 }, outfit: 'surcoat', tunic: 0x4a1f2a, trim: 0xe6c46a, sash: 0x1c1a20, about: 'Deep velvet from the Italian quarters.' });
+  I('mec_cloth1', 'Hejazi white robe', 'clothes', 0, { starter: ['origin:mecca'], line: 'mecca', outfit: 'robe', tunic: 0xf2ecdc, trim: 0xd9b35c, sash: 0x8a2f22, trousers: 0xd8c9a0, about: 'Clean cream-white cloth with a rose-red sash of the holy cities.' });
+  I('mec_cloth2', 'Hejazi rose festival robe', 'clothes', 140, { line: 'mecca', req: { earn: 350 }, outfit: 'robe', tunic: 0xe8d6b2, trim: 0xd9a05c, sash: 0x8a2f22, about: 'Warm rose and cream for feast days on the Red Sea road.' });
+  I('nil_cloth1', 'Upper Nile robe', 'clothes', 0, { starter: ['origin:nile'], line: 'nile', outfit: 'robe', tunic: 0xe8dcc0, trim: 0x2a7078, sash: 0xc86a2c, about: 'Nile linen with a teal band and a saffron sash.' });
+  I('nil_cloth2', 'Luxor indigo robe', 'clothes', 130, { line: 'nile', req: { earn: 300 }, outfit: 'robe', tunic: 0x1f4a7a, trim: 0xe8dcc0, sash: 0xc86a2c, about: 'Deep indigo cloth from the upper river towns.' });
+  I('gul_cloth1', 'Gulf pearl robe', 'clothes', 0, { starter: ['origin:gulf'], line: 'gulf', outfit: 'robe', tunic: 0xf4eedc, trim: 0x1f5f6a, sash: 0x232124, about: 'Pearl-white cloth with a black and teal sash of the gulf ports.' });
+  I('gul_cloth2', 'Basra indigo coat', 'clothes', 150, { line: 'gulf', req: { earn: 350 }, outfit: 'surcoat', tunic: 0x1f4a6a, trim: 0xe4c76a, sash: 0x232124, about: 'A merchant’s coat from the date markets of Basra.' });
+  I('ana_cloth1', 'Anatolian wool kaftan', 'clothes', 0, { starter: ['origin:anatolia'], line: 'anatolia', outfit: 'robe', tunic: 0x7a3a24, trim: 0xd9c79c, sash: 0x2f5a5a, about: 'Warm rust wool with a teal sash of the plateau.' });
+  I('ana_cloth2', 'Konya teal kaftan', 'clothes', 150, { line: 'anatolia', req: { earn: 350 }, outfit: 'robe', tunic: 0x2f5a5a, trim: 0xd8a43a, sash: 0x7a3a24, about: 'Teal cloth with gold edging, worn by plateau merchants.' });
+  I('cyp_cloth1', 'Cypriot linen tunic', 'clothes', 0, { starter: ['origin:cyprus'], line: 'cyprus', outfit: 'surcoat', tunic: 0xf0e6cc, trim: 0x2f6a6a, sash: 0x8a3a52, about: 'Pale island linen with a teal hem and wine-red sash.' });
+  I('cyp_cloth2', 'Famagusta wine coat', 'clothes', 150, { line: 'cyprus', req: { earn: 350 }, outfit: 'surcoat', tunic: 0x8a3a52, trim: 0xe6c46a, sash: 0x2f3a4a, about: 'Wine-red wool of the harbour merchants of Cyprus.' });
   I('chr_cloth1', 'Pilgrim wool robe', 'clothes', 0, { starter: ['faith:christian'], line: 'christian', outfit: 'robe', tunic: 0x7a5a3a, trim: 0xd9c79c, sash: 0xcdbb92, about: 'Rough warm wool for the road to the holy places.' });
   I('chr_cloth2', 'Pilgrim best robe', 'clothes', 110, { line: 'christian', req: { earn: 250 }, outfit: 'robe', tunic: 0x8a6a44, trim: 0xf0e2bc, sash: 0x7a2a22, about: 'Kept for feast days and the arrival at the gate.' });
   I('mus_cloth1', 'White thobe', 'clothes', 0, { starter: ['faith:muslim'], line: 'muslim', outfit: 'robe', tunic: 0xefe9d8, trim: 0xd9b35c, sash: 0x1f4a3a, about: 'Clean white cloth for the heat of the day.' });
@@ -63,6 +79,16 @@ const Cosmetics = (() => {
   I('cai_hat2', 'Cairo striped turban', 'headwear', 80, { line: 'cairo', req: { earn: 220 }, head: 'turban', cloth: 0xb8862c, about: 'Saffron cloth for the markets.' });
   I('acre_hat1', 'Acre hood', 'headwear', 0, { starter: ['origin:acre'], line: 'acre', head: 'hood', cloth: 0x2f5573, about: 'Blue hood for the sea wind.' });
   I('acre_hat2', 'Acre steel cap', 'headwear', 100, { line: 'acre', req: { jobs: 2 }, head: 'kettle', cloth: 0x8b9096, about: 'A shipman\'s cap of steel.' });
+  I('mec_hat1', 'Hejazi head cloth', 'headwear', 0, { starter: ['origin:mecca'], line: 'mecca', head: 'headcloth', cloth: 0xf2ecdc, about: 'White cloth bound with a dark cord against the desert sun.' });
+  I('mec_hat2', 'Mecca gold turban', 'headwear', 95, { line: 'mecca', req: { earn: 250 }, head: 'turban', cloth: 0xd9b35c, about: 'Gold cloth wound for the pilgrimage season.' });
+  I('nil_hat1', 'Nile striped turban', 'headwear', 0, { starter: ['origin:nile'], line: 'nile', head: 'turban', cloth: 0x2a7078, about: 'Teal cloth wound low, cool on the river.' });
+  I('nil_hat2', 'Upper Nile felt cap', 'headwear', 85, { line: 'nile', req: { earn: 230 }, head: 'felt', cloth: 0xc86a2c, about: 'A tall saffron felt cap of the upper Nile towns.' });
+  I('gul_hat1', 'Gulf head cloth', 'headwear', 0, { starter: ['origin:gulf'], line: 'gulf', head: 'headcloth', cloth: 0xf4eedc, about: 'White cloth for the salt wind of the gulf.' });
+  I('gul_hat2', 'Pearl merchant turban', 'headwear', 110, { line: 'gulf', req: { earn: 280 }, head: 'turban', cloth: 0x1f5f6a, about: 'Deep teal cloth with a dark cord.' });
+  I('ana_hat1', 'Anatolian felt cap', 'headwear', 0, { starter: ['origin:anatolia'], line: 'anatolia', head: 'felt', cloth: 0x7a3a24, about: 'A warm rust felt cap of the high plateau.' });
+  I('ana_hat2', 'Anatolian wool turban', 'headwear', 100, { line: 'anatolia', req: { earn: 260 }, head: 'turban', cloth: 0x2f5a5a, about: 'Thick teal wool wound against the mountain cold.' });
+  I('cyp_hat1', 'Cypriot cap', 'headwear', 0, { starter: ['origin:cyprus'], line: 'cyprus', head: 'cap', cloth: 0x2f6a6a, about: 'A neat teal cap for the island roads.' });
+  I('cyp_hat2', 'Cypriot head cloth', 'headwear', 85, { line: 'cyprus', req: { earn: 220 }, head: 'headcloth', cloth: 0x8a3a52, about: 'Wine-red cloth tied for the sea wind.' });
   I('chr_hat1', 'Pilgrim cowl', 'headwear', 0, { starter: ['faith:christian'], line: 'christian', head: 'hood', cloth: 0x7a5a3a, about: 'A soft hood against sun and dust.' });
   I('chr_hat2', 'Pilgrim broad hat', 'headwear', 50, { line: 'christian', req: { earn: 150 }, head: 'felt', cloth: 0x3a2a1a, about: 'Wide felt hat with a scallop pin.' });
   I('mus_hat1', 'White turban', 'headwear', 0, { starter: ['faith:muslim'], line: 'muslim', head: 'turban', cloth: 0xf0e9d8, about: 'White cloth, clean and cool.' });
@@ -195,7 +221,7 @@ const Cosmetics = (() => {
   function dress(look, equip = cos().equip, trial = null) {
     const eq = { ...equip };
     if (trial && trial.cat !== 'status') eq[trial.cat] = trial.id;
-    for (const cat of ['clothes', 'headwear', 'dye', 'sword', 'saddle', 'banner', 'paint']) {
+    for (const cat of ['clothes', 'headwear', 'dye', 'sword', 'saddle', 'paint']) {
       const it = BY[eq[cat]];
       if (it && (owns(it) || (trial && trial.id === it.id))) apply(look, it);
     }
@@ -361,7 +387,7 @@ const Cosmetics = (() => {
     }
     const grid = document.getElementById('cosGrid');
     grid.replaceChildren();
-    const list = tab === 'collection' ? LIST : LIST.filter(it => it.cat === tab);
+    const list = (tab === 'collection' ? LIST.filter(it => it.cat !== 'banner') : LIST.filter(it => it.cat === tab));
     let lastCat = '';
     for (const it of list) {
       if (tab === 'collection' && it.cat !== lastCat) { lastCat = it.cat; el('h4', 'cosGroup', CATS[it.cat], grid); }
@@ -453,26 +479,27 @@ const Cosmetics = (() => {
   }
   function startKit(force = false) {
     const c = cos();
-    // origin & faith starting clothes, headwear, banners and sword styles are owned from the start
+    // origin & faith starting clothes, headwear and sword styles are owned from the start
     for (const it of LIST) if ((it.starter || []).some(s => s === 'origin:' + choice.origin || s === 'faith:' + choice.faith) && !c.owned.includes(it.id)) c.owned.push(it.id);
-    // put on the origin clothes, headwear and banner if nothing is worn yet (or when choosing a new origin)
+    // put on the origin clothes and headwear if nothing is worn yet (or when choosing a new origin)
     const pick = (cat, line) => LIST.find(it => it.cat === cat && it.line === line && (it.starter || []).some(s => s === 'origin:' + choice.origin || s === 'faith:' + choice.faith))?.id
       || LIST.find(it => it.cat === cat && (it.line === line || it.line === choice.faith) && it.price === 0)?.id;
     if (force) c.equip = {};
     if (!c.equip.clothes) c.equip.clothes = pick('clothes', choice.origin) || (choice.faith && pick('clothes', choice.faith)) || undefined;
     if (!c.equip.headwear) c.equip.headwear = pick('headwear', choice.origin) || (choice.faith && pick('headwear', choice.faith)) || undefined;
-    if (!c.equip.banner) c.equip.banner = (choice.faith && pick('banner', choice.faith)) || pick('banner', choice.origin) || undefined;
     if (!c.equip.sword) c.equip.sword = (choice.faith && pick('sword', choice.faith)) || undefined;
+    delete c.equip.banner;
     for (const k of Object.keys(c.equip)) if (!c.equip[k]) delete c.equip[k];
     // origins always own their own line starters even if the chosen faith swaps the worn clothes
     for (const it of LIST) if ((it.starter || []).some(s => s === 'origin:' + choice.origin) && !c.owned.includes(it.id)) c.owned.push(it.id);
     for (const it of LIST) if ((it.starter || []).some(s => s === 'faith:' + choice.faith) && !c.owned.includes(it.id)) c.owned.push(it.id);
-    // every new traveller starts with a pack camel, so trade and cargo jobs work from the first minute
+    // every new traveller starts with a riding camel and one pack camel, so trade and cargo jobs work from the first minute
     const MOUNTS = ['horse', 'camel', 'courser', 'dromedary', 'stallion', 'whitecamel'];
     if (typeof Gear !== 'undefined' && !MOUNTS.some(k => Quests.owns(k))) {
       Quests.give('camel');
       Gear.wear('mount', 'camel');
     }
+    if (typeof Trade !== 'undefined' && Trade.ensureStarter) Trade.ensureStarter();
     Quests.save();
   }
 

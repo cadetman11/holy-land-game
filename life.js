@@ -37,23 +37,42 @@ const Life = (() => {
   const KINDS_OF = {
     sheep: () => ({
       body: merge([[oval(0.3, 0.3, 0.46), 0xe9dfc8, 0, 0.62], [oval(0.24, 0.22, 0.24), 0xe9dfc8, 0, 0.72, -0.2], [oval(0.12, 0.13, 0.19), 0x3a2e26, 0, 0.78, 0.53],
-        [oval(0.13, 0.1, 0.1), 0xe9dfc8, 0, 0.88, 0.47], [cube(0.05, 0.09, 0.16), 0x3a2e26, 0.15, 0.82, 0.5], [cube(0.05, 0.09, 0.16), 0x3a2e26, -0.15, 0.82, 0.5], [oval(0.08, 0.1, 0.08), 0xe9dfc8, 0, 0.66, -0.47]]),
+        [oval(0.13, 0.1, 0.1), 0xe9dfc8, 0, 0.88, 0.47], [cube(0.05, 0.09, 0.16), 0x3a2e26, 0.15, 0.82, 0.5], [cube(0.05, 0.09, 0.16), 0x3a2e26, -0.15, 0.82, 0.5], [oval(0.08, 0.1, 0.08), 0xe9dfc8, 0, 0.66, -0.47],
+        // tufts of fleece, muzzle and eyes
+        [new THREE.IcosahedronGeometry(0.17, 0).scale(1, 0.8, 1.1), 0xf2ead6, -0.14, 0.84, 0.1], [new THREE.IcosahedronGeometry(0.16, 0).scale(1, 0.8, 1.1), 0xe4d9c0, 0.13, 0.85, -0.12],
+        [oval(0.075, 0.07, 0.08), 0x4a3c30, 0, 0.735, 0.69], [oval(0.022, 0.022, 0.022), 0x14100c, 0.09, 0.84, 0.61], [oval(0.022, 0.022, 0.022), 0x14100c, -0.09, 0.84, 0.61],
+        [new THREE.CylinderGeometry(0.008, 0.006, 0.05, 5), 0x2a2018, 0.17, 0.74, 0.56], [new THREE.CylinderGeometry(0.008, 0.006, 0.05, 5), 0x2a2018, -0.17, 0.74, 0.56]]),
       leg: leg(0.045, 0.42, 0x3a2e26, 0x1c140c), hip: 0.42, legs: [[0.15, 0.26], [-0.15, 0.26], [0.15, -0.26], [-0.15, -0.26]], pace: 0.9, shy: 2.2, graze: 0.32,
     }),
     goat: () => ({
       body: merge([[oval(0.22, 0.24, 0.42), 0x4a382a, 0, 0.66], [rod(0.08, 0.11, 0.32), 0x4a382a, 0, 0.84, 0.38], [oval(0.1, 0.11, 0.18), 0x6a5038, 0, 1, 0.5],
-        [rod(0.012, 0.035, 0.26), 0xb8a888, 0.06, 1.18, 0.42], [rod(0.012, 0.035, 0.26), 0xb8a888, -0.06, 1.18, 0.42], [cube(0.03, 0.12, 0.05), 0x2a2018, 0, 0.88, 0.6], [cube(0.06, 0.14, 0.05), 0x4a382a, 0, 0.86, -0.42]]),
+        [rod(0.012, 0.035, 0.26), 0xb8a888, 0.06, 1.18, 0.42], [rod(0.012, 0.035, 0.26), 0xb8a888, -0.06, 1.18, 0.42],
+        [cube(0.03, 0.12, 0.05), 0x2a2018, 0, 0.88, 0.62], [cube(0.06, 0.14, 0.05), 0x4a382a, 0, 0.86, -0.42],
+        // beard, ears, eyes and a bell on a collar
+        [new THREE.ConeGeometry(0.035, 0.13, 6), 0x2e241c, 0, 0.81, 0.59], [cube(0.13, 0.035, 0.06), 0x6a5038, 0.13, 1.05, 0.43], [cube(0.13, 0.035, 0.06), 0x6a5038, -0.13, 1.05, 0.43],
+        [oval(0.018, 0.018, 0.018), 0x120e0a, 0.08, 1.05, 0.61], [oval(0.018, 0.018, 0.018), 0x120e0a, -0.08, 1.05, 0.61],
+        [new THREE.CylinderGeometry(0.115, 0.125, 0.035, 10), 0x8c2f24, 0, 0.95, 0.4], [new THREE.SphereGeometry(0.045, 7, 5), 0xd8b050, 0, 0.88, 0.52],
+        [new THREE.IcosahedronGeometry(0.13, 0), 0x54412f, 0.09, 0.78, -0.08], [new THREE.IcosahedronGeometry(0.12, 0), 0x3e2f24, -0.08, 0.8, -0.1]]),
       leg: leg(0.038, 0.48, 0x3a2c20, 0x15100a), hip: 0.48, legs: [[0.12, 0.25], [-0.12, 0.25], [0.12, -0.25], [-0.12, -0.25]], pace: 1.1, shy: 2.4, graze: 0.3,
     }),
     donkey: () => ({
       body: merge([[oval(0.3, 0.33, 0.62), 0x8a8078, 0, 1.02], [rod(0.13, 0.19, 0.6, 8).rotateX(0.7), 0x8a8078, 0, 1.28, 0.6], [oval(0.13, 0.15, 0.3), 0x8a8078, 0, 1.5, 0.86],
         [oval(0.09, 0.09, 0.1), 0xd8d0c4, 0, 1.42, 1.1], [rod(0.015, 0.06, 0.34), 0x6a605a, 0.09, 1.76, 0.78], [rod(0.015, 0.06, 0.34), 0x6a605a, -0.09, 1.76, 0.78], [rod(0.02, 0.05, 0.55), 0x3a322c, 0, 0.82, -0.66],
-        [cube(0.7, 0.08, 0.66), 0x8c2f24, 0, 1.36, -0.05], [oval(0.18, 0.24, 0.34), 0xb59a6a, 0.42, 1.14, -0.05], [oval(0.18, 0.24, 0.34), 0x9a7a4a, -0.42, 1.14, -0.05], [oval(0.22, 0.14, 0.26), 0xc9b088, 0, 1.52, -0.08]]),
+        [cube(0.7, 0.08, 0.66), 0x8c2f24, 0, 1.36, -0.05], [oval(0.18, 0.24, 0.34), 0xb59a6a, 0.42, 1.14, -0.05], [oval(0.18, 0.24, 0.34), 0x9a7a4a, -0.42, 1.14, -0.05], [oval(0.22, 0.14, 0.26), 0xc9b088, 0, 1.52, -0.08],
+        // pale belly and muzzle, dark dorsal stripe, eyes and a rope halter
+        [oval(0.24, 0.16, 0.5), 0xc8beb2, 0, 0.86, 0.02], [oval(0.095, 0.085, 0.07), 0x5a524c, 0, 1.44, 1.15], [cube(0.04, 0.03, 0.8), 0x4a423c, 0, 1.36, 0],
+        [oval(0.025, 0.025, 0.025), 0x120e0a, 0.125, 1.57, 0.95], [oval(0.025, 0.025, 0.025), 0x120e0a, -0.125, 1.57, 0.95],
+        [new THREE.TorusGeometry(0.115, 0.018, 5, 12), 0x6a4424, 0, 1.44, 1.06], [new THREE.TorusGeometry(0.14, 0.016, 5, 12), 0x6a4424, 0, 1.47, 0.86],
+        [new THREE.IcosahedronGeometry(0.16, 0), 0xdad0c4, 0.15, 1.3, 0.5], [new THREE.IcosahedronGeometry(0.14, 0), 0xdad0c4, -0.12, 1.22, 0.3]]),
       leg: leg(0.065, 0.78, 0x6a605a, 0x1c140c), hip: 0.78, legs: [[0.17, 0.38], [-0.17, 0.38], [0.17, -0.38], [-0.17, -0.38]], pace: 0.8, shy: 1.4, graze: 0.25,
     }),
     dog: () => ({
       body: merge([[oval(0.14, 0.16, 0.34), 0xb08a58, 0, 0.45], [oval(0.11, 0.11, 0.12), 0xb08a58, 0, 0.66, 0.34], [cube(0.09, 0.07, 0.15), 0x8a6a42, 0, 0.62, 0.47], [cube(0.04, 0.11, 0.05), 0x6a4a2a, 0.07, 0.77, 0.32],
-        [cube(0.04, 0.11, 0.05), 0x6a4a2a, -0.07, 0.77, 0.32], [rod(0.015, 0.035, 0.3).rotateX(-0.9), 0xb08a58, 0, 0.6, -0.4]]),
+        [cube(0.04, 0.11, 0.05), 0x6a4a2a, -0.07, 0.77, 0.32], [rod(0.015, 0.035, 0.3).rotateX(-0.9), 0xb08a58, 0, 0.6, -0.4],
+        // pale chest and muzzle, black nose, eyes, collar and a lighter tail tip
+        [oval(0.1, 0.13, 0.18), 0xe0cfa8, 0, 0.48, 0.2], [oval(0.045, 0.04, 0.05), 0x2a2018, 0, 0.635, 0.56],
+        [oval(0.016, 0.016, 0.016), 0x120e0a, 0.05, 0.69, 0.43], [oval(0.016, 0.016, 0.016), 0x120e0a, -0.05, 0.69, 0.43],
+        [new THREE.TorusGeometry(0.085, 0.015, 5, 12), 0x8c2f24, 0, 0.59, 0.3], [oval(0.05, 0.05, 0.07), 0xd8c8a8, 0, 0.53, -0.55]]),
       leg: leg(0.032, 0.34, 0xa07c4c, 0x3a2a1a), hip: 0.34, legs: [[0.08, 0.2], [-0.08, 0.2], [0.08, -0.2], [-0.08, -0.2]], pace: 1.6, shy: 1.2, graze: 0,
     }),
     hen: () => ({
@@ -218,7 +237,7 @@ const Life = (() => {
       const a = i / 40 * Math.PI * 2;
       if (!Sea.deep(x + Math.sin(a) * rx, z + Math.cos(a) * rz)) return false;
     }
-    const ship = Shipyard.make({ sail, cargo: size > 0.5 });
+    const ship = Shipyard.make({ sail, cargo: size > 0.5, lod: size < 0.45 });
     ship.scale.setScalar(size);
     ship.rotation.order = 'YXZ';
     scene.add(ship);
@@ -235,11 +254,52 @@ const Life = (() => {
 
   /* ---------- things to stand about ---------- */
   const thing = {
-    crate(x, y, z) { const s = rnd(0.6, 0.95); add('wood', cube(s, s, s), x, y + s / 2, z, choose([0x9a7a4a, 0x8a6a3c, 0xa8865a]), rnd(0, 1.5)); solid(x, z, s * 0.95, s * 0.95, y + s); },
-    barrel(x, y, z) { add('wood', rod(0.34, 0.34, 0.9, 10), x, y + 0.45, z, 0x7a5a34); for (const h of [0.2, 0.7]) add('lead', rod(0.355, 0.355, 0.06, 10), x, y + h, z, 0x3a3a40); solid(x, z, 0.68, 0.68, y + 0.9); },
-    jars(x, y, z) { for (let i = 0; i < 3; i++) { const g = new THREE.LatheGeometry([[0, 0], [0.12, 0.02], [0.2, 0.25], [0.14, 0.5], [0.07, 0.58], [0.1, 0.65]].map(p => new THREE.Vector2(...p)), 9); add('plain', g, x + rnd(-0.4, 0.4), y, z + rnd(-0.4, 0.4), choose([0xb0643a, 0x9a5430, 0xc08050])); } solid(x, z, 0.95, 0.95, y + 0.55); },
-    sacks(x, y, z) { for (const [dx, dy, dz] of [[0, 0.22, 0], [0.55, 0.22, 0.1], [0.25, 0.55, 0.05]]) add('cloth', oval(0.34, 0.24, 0.3), x + dx, y + dy, z + dz, choose([0xc9b088, 0xb59a6a, 0xa8905c]), rnd(0, 3)); solid(x + 0.25, z + 0.05, 1.15, 0.9, y + 0.75); },
-    basket(x, y, z, fruit) { add('wood', rod(0.34, 0.24, 0.3, 10), x, y + 0.15, z, 0xa8803c); for (let i = 0; i < 9; i++) add('plain', new THREE.SphereGeometry(0.09, 6, 5), x + rnd(-0.2, 0.2), y + 0.33 + rnd(0, 0.07), z + rnd(-0.2, 0.2), fruit); solid(x, z, 0.62, 0.62, y + 0.42); },
+    crate(x, y, z) {
+      const s = rnd(0.6, 0.95), turn = rnd(0, 1.5), col = choose([0x9a7a4a, 0x8a6a3c, 0xa8865a]);
+      add('wood', cube(s, s, s), x, y + s / 2, z, col, turn);
+      for (const yy of [0.16, 0.84]) add('wood', cube(s + 0.04, 0.1, s + 0.04), x, y + yy * s, z, 0x6a4c2a, turn);   // iron-strapped battens
+      add('wood', cube(s * 0.16, s + 0.02, s + 0.03), x, y + s / 2, z, 0x7a5a34, turn);
+      add('plain', cube(s * 0.08, s * 0.16, 0.03), x + Math.cos(turn) * s * 0.25, y + s * 0.6, z - Math.sin(turn) * s * 0.25 + s * 0.5, 0x3a3632, turn);   // rope handle
+      solid(x, z, s * 0.95, s * 0.95, y + s);
+    },
+    barrel(x, y, z) {
+      add('wood', rod(0.34, 0.34, 0.9, 10), x, y + 0.45, z, 0x7a5a34);
+      add('wood', rod(0.37, 0.37, 0.34, 10), x, y + 0.45, z, 0x86643a);   // bulging staves
+      for (const h of [0.18, 0.45, 0.72]) add('lead', rod(h === 0.45 ? 0.372 : 0.355, h === 0.45 ? 0.372 : 0.355, 0.055, 10), x, y + h, z, 0x3a3a40);
+      add('wood', rod(0.3, 0.3, 0.04, 10), x, y + 0.9, z, 0x6a4a28);
+      add('wood', cube(0.07, 0.05, 0.07), x + 0.22, y + 0.9, z, 0x4a3018);   // bung
+      solid(x, z, 0.68, 0.68, y + 0.9);
+    },
+    jars(x, y, z) {
+      for (let i = 0; i < 3; i++) {
+        const g = new THREE.LatheGeometry([[0, 0], [0.12, 0.02], [0.2, 0.25], [0.14, 0.5], [0.07, 0.58], [0.1, 0.65], [0.11, 0.67]].map(p => new THREE.Vector2(...p)), 9);
+        const jx = x + rnd(-0.4, 0.4), jz = z + rnd(-0.4, 0.4), col = choose([0xb0643a, 0x9a5430, 0xc08050]);
+        add('plain', g, jx, y, jz, col);
+        add('cloth', rod(0.115, 0.1, 0.05, 9), jx, y + 0.67, jz, 0xd8c8a0);   // cloth cover tied over the mouth
+        add('plain', torusG(0.105, 0.016, 5, 10).rotateX(Math.PI / 2), jx, y + 0.64, jz, 0x8a7248);
+        add('plain', rod(0.14, 0.14, 0.025, 9), jx, y + 0.36, jz, 0x5a3a24);   // painted band
+      }
+      solid(x, z, 0.95, 0.95, y + 0.55);
+    },
+    sacks(x, y, z) {
+      const cols = [0xc9b088, 0xb59a6a, 0xa8905c];
+      for (const [dx, dy, dz, turn, ci] of [[0, 0.22, 0, 0.2, 0], [0.55, 0.22, 0.1, -0.3, 1], [0.25, 0.55, 0.05, 0.1, 2]]) {
+        add('cloth', oval(0.34, 0.24, 0.3), x + dx, y + dy, z + dz, cols[ci], turn);
+        add('cloth', oval(0.09, 0.07, 0.08), x + dx + 0.26, y + dy + 0.1, z + dz, cols[(ci + 1) % 3], turn);   // tied neck
+        add('cloth', oval(0.07, 0.05, 0.05), x + dx - 0.18, y + dy + 0.03, z + dz + 0.22, cols[(ci + 2) % 3], turn);
+      }
+      solid(x + 0.25, z + 0.05, 1.15, 0.9, y + 0.75);
+    },
+    basket(x, y, z, fruit) {
+      add('wood', rod(0.36, 0.26, 0.3, 10), x, y + 0.15, z, 0x9a7436);
+      add('wood', torusG(0.276, 0.03, 5, 14).rotateX(Math.PI / 2), x, y + 0.3, z, 0xb08a48);
+      for (const s of [-1, 1]) { const band = torusG(0.27, 0.018, 5, 14, Math.PI).rotateX(Math.PI / 2); band.rotateY(s * Math.PI / 2); add('wood', band, x, y + 0.29, z, 0x8a6830); }   // woven bands
+      for (let i = 0; i < 11; i++) {
+        const a = i * 2.4, r = i ? 0.17 : 0;
+        add('plain', new THREE.SphereGeometry(0.09, 7, 5), x + Math.cos(a) * r, y + 0.33 + (i % 3) * 0.035, z + Math.sin(a) * r, i % 4 === 3 ? 0x6a9a30 : fruit);
+      }
+      solid(x, z, 0.62, 0.62, y + 0.42);
+    },
   };
   // an awning on poles with a table of goods under it
   function stallAt(x, z, turn, tint) {
@@ -422,7 +482,7 @@ const Life = (() => {
       const [x0, z0] = at(12 - (i % 5) * 2, i % 2 ? 0.7 : -0.7), [x1, z1] = at(-9, i % 2 ? 0.7 : -0.7), [x2, z2] = at(-19, (i % 2 ? 3 : -3));
       if (!free(x2, z2)) continue;
       addWalker([[x0, z0], [x1, z1], [x2, z2]], 0.3, choose(['townsman', 'townsman', 'merchant']), rnd(1, 1.5), undefined, cKey, remote);
-      give(folk[folk.length - 1], oval(0.34, 0.24, 0.24), 0xb59a6a, 0, 1.62, -0.22);
+      give(folk[folk.length - 1], oval(0.34, 0.24, 0.24), 0xb59a6a, 0.27, 1.24, 0.12);
     }
     if (q.great) {   // a great port never sleeps: more cargo about, and ships working the roads
       for (const [u, v] of [[-8, 12], [-8, -12], [-21, 13], [-21, -13]]) { const [x, z] = at(u, v); if (free(x, z)) thing[choose(['crate', 'barrel', 'sacks'])](x, height(x, z), z); }

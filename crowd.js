@@ -251,8 +251,13 @@ function makePersonHD(role, faith, culture) {
     jar.position.y = -1.52;
     neck.add(jar);
   } else if (role === 'townsman' && Math.random() < 0.4) {
-    carry = 'sack';
-    const sack = part([[ball(0.24, 14).scale(1, 0.85, 1.1), 0xbfa678, 0.1, 1.6, -0.24]]);
+    carry = 'sack';   // cradled at the right hip, under the bent arm
+    const sack = part([
+      [ball(0.205, 14).scale(1, 0.84, 1.0), 0xbfa678, 0.275, 1.19, 0.15],
+      [ball(0.075, 10), 0xae9466, 0.275, 1.345, 0.145],
+      [torusG(0.07, 0.014, 6, 14), 0x8a7248, 0.275, 1.305, 0.145],
+      [ball(0.09, 10).scale(0.9, 0.7, 0.9), 0xb09668, 0.31, 1.09, 0.19],
+    ]);
     sack.position.y = -WAIST;
     upper.add(sack);
   }
@@ -381,8 +386,8 @@ function makePersonPlain(role, faith, culture) {
     carry = 'jar';
     frame.add(part([[ball(0.16, 12).scale(1, 1.15, 1), 0xb0643a, 0, 2.03, 0], [limb(0.07, 0.09, 0.1), 0xb0643a, 0, 2.24, 0]]));
   } else if (role === 'townsman' && Math.random() < 0.4) {
-    carry = 'sack';
-    frame.add(part([[ball(0.24, 10).scale(1, 0.85, 1.1), 0xbfa678, 0.1, 1.6, -0.24]]));
+    carry = 'sack';   // cradled at the right hip, under the arm
+    frame.add(part([[ball(0.2, 10).scale(1, 0.84, 1.0), 0xbfa678, 0.272, 1.18, 0.15], [ball(0.07, 8), 0xae9466, 0.272, 1.325, 0.145], [torusG(0.065, 0.013, 5, 12), 0x8a7248, 0.272, 1.285, 0.145]]));
   }
   if (role === 'child') root.scale.setScalar(0.64);
   else if (role === 'elder') root.scale.setScalar(0.92);

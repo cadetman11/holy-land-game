@@ -54,11 +54,34 @@ function road(points, w, color = 0xdcbf8c) {   // one smooth ribbon that follows
 }
 
 function chapel(x, z, w, d, h, roof = 0x8d97a0) {
+  const y0 = ground(x, z), r = Math.min(w, d) * 0.34;
   block('stone', x, z, w, h, d, STONE);
-  dome('lead', x, ground(x, z) + h, z, Math.min(w, d) * 0.34, roof);
-  cross(x, ground(x, z) + h + Math.min(w, d) * 0.34 + 0.2, z);
+  add('stone', box(w + 0.3, 0.8, d + 0.3), x, y0 + 0.4, z, STONE2);                // plinth
+  add('stone', box(w + 0.36, 0.22, d + 0.36), x, y0 + h - 0.1, z, STONE2);         // eaves course
+  // corner pilasters and a small arched bell gable over the door
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add('stone', box(0.5, h, 0.5), x + sx * (w / 2 - 0.14), y0 + h / 2, z + sz * (d / 2 - 0.14), STONE2);
+  add('stone', box(1.7, 1.5, 0.5), x, y0 + h + 0.5, z + d / 2 - 0.2, STONE2);
+  add('stone', new THREE.ConeGeometry(1.15, 0.9, 4).rotateY(Math.PI / 4), x, y0 + h + 1.7, z + d / 2 - 0.2, roof);
+  add('plain', box(0.5, 0.72, 0.1), x, y0 + h + 0.5, z + d / 2 + 0.07, 0x2a1d12);
+  add('gold', ball(0.14, 8), x, y0 + h + 0.85, z + d / 2 + 0.07, 0xb08a3c);          // the bell
+  add('gold', box(0.07, 0.6, 0.07), x, y0 + h + 2.35, z + d / 2 - 0.2, 0xd8b050);
+  add('gold', box(0.34, 0.07, 0.07), x, y0 + h + 2.45, z + d / 2 - 0.2, 0xd8b050);
+  // dome on a low drum with a ring of little windows
+  add('stone', cyl(r * 1.08, r * 1.14, 0.65, 16), x, y0 + h + 0.32, z, 0xe0d2b2);
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; add('plain', box(0.24, 0.36, 0.08), x + Math.sin(a) * r * 1.1, y0 + h + 0.35, z + Math.cos(a) * r * 1.1, 0x2a1d12, a); }
+  add('stone', cyl(r * 1.04, r * 1.04, 0.14, 16), x, y0 + h + 0.7, z, STONE2);
+  dome('lead', x, y0 + h + 0.72, z, r, roof);
+  cross(x, y0 + h + r + 0.8, z);
   door(x, z + d / 2 + 0.05, 0, 2.2, 2.4);
-  for (const s of [-1, 1]) add('plain', box(0.8, 1.4, 0.2), x + s * w * 0.3, ground(x, z) + h * 0.6, z + d / 2 + 0.05, 0x2a1d12);
+  for (const s of [-1, 1]) {
+    add('plain', box(0.8, 1.4, 0.2), x + s * w * 0.3, y0 + h * 0.6, z + d / 2 + 0.05, 0x2a1d12);
+    add('stone', new THREE.TorusGeometry(0.42, 0.1, 5, 10, Math.PI), x + s * w * 0.3, y0 + h * 0.6 + 0.72, z + d / 2 + 0.1, STONE2);
+    add('stone', box(1.0, 0.12, 0.22), x + s * w * 0.3, y0 + h * 0.6 - 0.74, z + d / 2 + 0.1, STONE2);
+  }
+  if (HD) for (const s of [-1, 1]) for (const k of [-0.25, 0.25]) {
+    add('plain', box(0.16, 1.2, 0.7), x + s * (w / 2 + 0.05), y0 + h * 0.55, z + k * d, 0x2a1d12);
+    add('stone', box(0.5, h * 0.8, 0.5), x + s * (w / 2 + 0.15), y0 + h * 0.4, z + s * k * d * 1.4, STONE2);
+  }
   mapShapes.big.push({ x, z, w, d, c: '#9a8a78' });
 }
 
@@ -74,15 +97,49 @@ function khan(x, z) {   // a walled yard for caravans, open to the north
   const w = 36, d = 30;
   for (const [px, pz, pw, pd] of [[x, z + d / 2, w, 1.4], [x - w / 2, z, 1.4, d], [x + w / 2, z, 1.4, d], [x - 11.5, z - d / 2, 13, 1.4], [x + 11.5, z - d / 2, 13, 1.4]]) {
     block('stone', px, pz, pw, 4.5, pd, STONE2);
-    if (pw > pd) merlons(px, pz, pw, 0, 4.5, pd, STONE); else merlons(px, pz, pd, Math.PI / 2, 4.5, pw, STONE);
+    const flat = pw > pd;
+    add('stone', flat ? box(pw + 0.12, 0.72, pd + 0.3) : box(pw + 0.3, 0.72, pd + 0.12), px, 0.36, pz, STONE);
+    add('stone', flat ? box(pw + 0.12, 0.22, pd + 0.24) : box(pw + 0.24, 0.22, pd + 0.12), px, 3.95, pz, STONE);
+    if (flat) merlons(px, pz, pw, 0, 4.5, pd, STONE); else merlons(px, pz, pd, Math.PI / 2, 4.5, pw, STONE);
   }
-  for (const s of [-1, 1]) tower(x + s * 5.6, z - d / 2, 3.4, 7);
-  add('stone', new THREE.TorusGeometry(3.6, 0.45, 6, 18, Math.PI), x, 3.4, z - d / 2, STONE);
+  for (const s of [-1, 1]) {
+    tower(x + s * 8.2, z - d / 2, 3.4, 7);
+    add('wood', cyl(0.05, 0.06, 1.8, 6), x + s * 8.2, 8.6, z - d / 2, 0x5a3a1c);
+    add('cloth', box(0.06, 0.85, 1.05), x + s * 8.2 + 0.55, 9.0, z - d / 2, s > 0 ? 0x2f4a7a : 0x9b3224);
+  }
+  add('stone', box(6.4, 1.2, 2.6), x, 6.3, z - d / 2 + 0.2, STONE2);
+  add('stone', new THREE.TorusGeometry(3.2, 0.42, 6, 18, Math.PI), x, 3.0, z - d / 2 - 0.05, STONE2);
+  for (let k = 0; k < 9; k++) { const th = Math.PI * (k + 0.5) / 9, vg = box(0.4, 0.5, 0.5); vg.rotateZ(th - Math.PI / 2); add('stone', vg, x + Math.cos(th) * 3.6, 3.0 + Math.sin(th) * 3.6, z - d / 2 - 0.08, STONE); }
+  for (const s of [-1, 1]) {
+    add('wood', box(0.22, 4.2, 1.9), x + s * 2.3, 2.15, z - d / 2 + 0.2, 0x5a3a1c, Math.PI / 2);
+    add('plain', box(0.26, 0.14, 1.92), x + s * 2.3, 2.2, z - d / 2 + 0.2, 0x2e2c2a, Math.PI / 2);
+  }
+  for (const s of [-1, 1]) {   // lanterns on brackets at the gate
+    add('wood', box(0.06, 0.06, 0.5), x + s * 3.4, 3.7, z - d / 2 - 0.25, 0x3a2414);
+    add('lamp', ball(0.15, 8), x + s * 3.4, 3.55, z - d / 2 - 0.48, 0xffb050);
+  }
   arcade(x, z + d / 2 - 4, w - 4, 0, 3);
   add('cloth', box(w - 4, 0.12, 3.6), x, 4.1, z + d / 2 - 2.3, 0x9b4a34);
-  block('stone', x - 7, z + 1, 2.6, 0.9, 2.6, STONE);   // the well
+  // the well: stone ring, posts, windlass and bucket
+  block('stone', x - 7, z + 1, 2.6, 0.9, 2.6, STONE);
+  add('stone', box(2.9, 0.2, 2.9), x - 7, 0.1, z + 1, STONE2);
+  add('stone', box(2.74, 0.14, 2.74), x - 7, 0.93, z + 1, STONE2);
   add('water', cyl(1, 1, 0.1, 16), x - 7, 0.95, z + 1, 0x3f7f86);
-  for (const [bx, bz] of [[13, 3], [14, 5], [12.6, 5.4], [-13, -8]]) { add('wood', box(1.1, 0.8, 1.1), x + bx, 0.4, z + bz, 0x9a7446, srand(0, 1)); solid(x + bx, z + bz, 1.25, 1.25, ground(x + bx, z + bz) + 0.85); }
+  for (const s of [-1.1, 1.1]) add('wood', cyl(0.08, 0.1, 2.5, 6), x - 7 + s, 1.25, z + 1, WOOD);
+  add('wood', box(2.7, 0.15, 0.15), x - 7, 2.45, z + 1, WOOD);
+  add('wood', box(2.75, 0.07, 0.9).rotateX(0.45), x - 7, 2.85, z + 1.42, 0x8a6a44);
+  add('wood', box(2.75, 0.07, 0.9).rotateX(-0.45), x - 7, 2.85, z + 0.58, 0x8a6a44);
+  add('wood', cyl(0.09, 0.09, 2.2, 8).rotateZ(Math.PI / 2), x - 7, 2.05, z + 1, 0x6a4a2a);
+  add('cloth', cyl(0.02, 0.02, 1.3, 5), x - 6.95, 1.32, z + 1, 0xb8a070);
+  add('wood', cyl(0.14, 0.11, 0.28, 8), x - 6.95, 0.62, z + 1, 0x7a5a32);
+  add('stone', box(0.66, 0.4, 1.5), x - 8.6, 0.2, z + 1.4, STONE);
+  add('water', box(0.46, 0.06, 1.3), x - 8.6, 0.41, z + 1.4, 0x3f7f86);
+  for (const [bx, bz] of [[13, 3], [14, 5], [12.6, 5.4], [-13, -8]]) {
+    add('wood', box(1.1, 0.8, 1.1), x + bx, 0.4, z + bz, 0x9a7446, srand(0, 1));
+    add('wood', box(1.16, 0.12, 0.16), x + bx, 0.68, z + bz + 0.5, 0x6a4a2a);
+    add('cloth', box(0.8, 0.1, 0.3), x + bx, 0.82, z + bz, 0xb59a6a);
+    solid(x + bx, z + bz, 1.25, 1.25, ground(x + bx, z + bz) + 0.85);
+  }
   mapShapes.big.push({ x, z, w, d, c: '#b08d62' });
 }
 
@@ -129,13 +186,67 @@ function camp(x, z, color, n) {
 }
 function castle(x, z) {
   const y = ground(x, z), W = 36, D = 30;
-  const wall = (px, pz, w, d) => { add('stone', box(w, 9, d), px, y + 3.5, pz, STONE2); solid(px, pz, w, d, y + 8); };
+  // curtain walls: battered plinth, string course, corbels and battlements (block heights unchanged)
+  const wall = (px, pz, w, d) => {
+    add('stone', box(w, 9, d), px, y + 3.5, pz, STONE2); solid(px, pz, w, d, y + 8);
+    const flat = w > d;
+    add('stone', flat ? box(w + 0.1, 1.1, d + 0.4) : box(w + 0.4, 1.1, d + 0.1), px, y + 0.5, pz, STONE);
+    add('stone', flat ? box(w + 0.1, 0.26, d + 0.3) : box(w + 0.3, 0.26, d + 0.1), px, y + 7.05, pz, STONE);
+    if (flat) merlons(px, pz, w, 0, y + 8, d, STONE); else merlons(px, pz, d, Math.PI / 2, y + 8, w, STONE);
+    if (HD) for (let k = -Math.floor((flat ? w : d) / 2) + 2.2; k < (flat ? w : d) / 2 - 1.4; k += 4.6) {
+      add('plain', box(flat ? 0.26 : 0.1, 0.95, flat ? 0.1 : 0.26), px + (flat ? k : -d / 2 - 0.02), y + 4.2, pz + (flat ? -d / 2 - 0.02 : k), 0x231810);
+      add('plain', box(flat ? 0.26 : 0.1, 0.95, flat ? 0.1 : 0.26), px + (flat ? k : d / 2 + 0.02), y + 4.2, pz + (flat ? d / 2 + 0.02 : k), 0x231810);
+      add('stone', box(flat ? 0.52 : 0.18, 0.12, flat ? 0.18 : 0.52), px + (flat ? k : -d / 2 - 0.05), y + 3.65, pz + (flat ? -d / 2 - 0.05 : k), STONE);
+      add('stone', box(flat ? 0.52 : 0.18, 0.12, flat ? 0.18 : 0.52), px + (flat ? k : d / 2 + 0.05), y + 3.65, pz + (flat ? d / 2 + 0.05 : k), STONE);
+    }
+  };
   wall(x, z - D / 2, W, 2); wall(x - W / 2, z, 2, D); wall(x + W / 2, z, 2, D);
   wall(x - 11, z + D / 2, 14, 2); wall(x + 11, z + D / 2, 14, 2);
+  // the gatehouse arch, doors and portcullis between the twin gate towers
+  add('stone', box(9.4, 2.4, 2.8), x, y + 8.4, z + D / 2, STONE2);
+  add('stone', box(10.2, 0.3, 3.2), x, y + 7.2, z + D / 2, STONE);
+  merlons(x, z + D / 2, 9.4, 0, y + 9.6, 2.8, STONE);
+  add('stone', new THREE.TorusGeometry(2.0, 0.38, 6, 16, Math.PI), x, y + 3.0, z + D / 2 + 0.05, STONE);
+  add('plain', box(3.6, 2.8, 0.16), x, y + 1.5, z + D / 2 + 0.02, 0x1e1612);
+  for (const s of [-1, 1]) {
+    add('wood', box(0.22, 3.8, 1.9), x + s * 2.2, y + 2.0, z + D / 2 - 0.3, 0x5a3a1c, Math.PI / 2);
+    add('plain', box(0.26, 0.14, 1.94), x + s * 2.2, y + 2.7, z + D / 2 - 0.3, 0x2e2c2a, Math.PI / 2);
+    add('plain', box(0.26, 0.14, 1.94), x + s * 2.2, y + 1.2, z + D / 2 - 0.3, 0x2e2c2a, Math.PI / 2);
+  }
+  for (let k = 0; k < 6; k++) add('plain', box(0.12, 0.75, 0.12), x - 1.0 + k * 0.4, y + 6.3, z + D / 2 + 0.08, 0x3a3632);
+  // colours over the gate and the corner towers
+  for (const [px, pz, hh, col] of [[x - 4, z + D / 2, 15.2, 0x2f4a7a], [x + 4, z + D / 2, 15.2, 0x9a2f24], [x - W / 2, z - D / 2, 16.0, 0x9a2f24], [x + W / 2, z - D / 2, 16.0, 0x2f4a7a]]) {
+    add('wood', cyl(0.06, 0.07, 2.8, 6), px, y + hh, pz, 0x5a3a1c);
+    add('cloth', box(0.08, 1.15, 1.4), px + 0.72, y + hh + 0.75, pz, col);
+    add('gold', box(0.09, 0.24, 1.0), px + 0.72, y + hh + 0.5, pz, 0xe0c060);
+  }
   for (const [cx, cz] of [[-W / 2, -D / 2], [W / 2, -D / 2], [-W / 2, D / 2], [W / 2, D / 2], [-4, D / 2], [4, D / 2]]) tower(x + cx, z + cz, 5, y + 12);
+  // the keep: plinth, corbels, slit windows, studded door, hoarding on top
   block('stone', x, z - 6, 13, 12, 10, STONE);
+  add('stone', box(14.2, 1.4, 11.2), x, y + 0.7, z - 6, STONE2);
+  add('stone', box(13.4, 0.28, 10.4), x, y + 6.0, z - 6, STONE2);
+  for (let k = -5.6; k <= 5.7; k += 1.4) for (const s of [-1, 1]) add('stone', box(0.32, 0.4, 0.5), x + k, y + 10.2, z - 6 + s * 5.2, STONE2);
+  for (const s of [-1, 1]) {
+    add('plain', box(0.26, 1.1, 0.12), x + s * 3.3, y + 7.8, z - 0.94, 0x231810);
+    add('plain', box(0.12, 1.1, 0.26), x + s * 6.56, y + 7.0, z - 6, 0x231810);
+  }
+  add('wood', box(2.7, 3.0, 0.2), x, y + 2.8, z - 0.86, 0x5a3a1c);
+  for (const s of [-1, 1]) add('wood', box(1.28, 2.9, 0.14), x + s * 0.68, y + 2.72, z - 0.84, s > 0 ? 0x6a4624 : 0x5a3a1c);
+  for (const yy of [y + 2.0, y + 3.6]) {
+    add('plain', box(2.74, 0.16, 0.2), x, yy, z - 0.88, 0x2e2c2a);
+    for (const k of [-0.9, 0, 0.9]) add('plain', new THREE.SphereGeometry(0.055, 5, 4), x + k, yy, z - 0.98, 0x8a8680);
+  }
   merlons(x, z - 1, 13, 0, y + 12, 0.7, STONE);
+  add('stone', box(13.2, 0.14, 0.9), x, y + 12.62, z - 1, STONE2);
   door(x, z - 0.9, 0, 2.6, y + 2.6);
+  // a well in the bailey, and the standards of the garrison
+  const wy = ground(x + 11, z + 8);
+  add('stone', cyl(1.1, 1.2, 0.85, 10), x + 11, wy + 0.42, z + 8, STONE);
+  add('water', cyl(0.86, 0.86, 0.08, 14), x + 11, wy + 0.86, z + 8, 0x3f7f86);
+  for (const s of [-1, 1]) add('wood', cyl(0.07, 0.08, 2.2, 6), x + 11 + s, wy + 1.1, z + 8, WOOD);
+  add('wood', box(2.5, 0.14, 0.14), x + 11, wy + 2.2, z + 8, WOOD);
+  add('wood', cyl(0.08, 0.08, 1.9, 7).rotateZ(Math.PI / 2), x + 11, wy + 1.85, z + 8, 0x6a4a2a);
+  solid(x + 11, z + 8, 2.2, 2.2, wy + 1.0);
   mapShapes.big.push({ x, z, w: W, d: D, c: '#8a7a68' });
 }
 function buildFarCountry() {
@@ -193,12 +304,24 @@ function sheep(x, z) {   // a woolly sheep: a thick fleece, a dark face and ears
   add('plain', ball(0.34, 12).scale(0.92, 0.86, 1.2), x, y + 0.66, z, wool, a);
   add('plain', ball(0.25, 10).scale(0.95, 0.9, 1), x - fx * 0.16, y + 0.62, z - fz * 0.16, wool, a);
   add('plain', ball(0.23, 10).scale(0.9, 0.85, 1), x + fx * 0.2, y + 0.72, z + fz * 0.2, wool, a);
-  add('plain', ball(0.13, 10).scale(0.82, 1.05, 1.15), x + fx * 0.5, y + 0.82, z + fz * 0.5, 0x4a3a2c, a);
-  add('plain', ball(0.07, 8).scale(1.5, 0.45, 0.7), x + fx * 0.42, y + 0.92, z + fz * 0.42, 0x3e3024, a);   // ears
-  add('plain', ball(0.06, 8), x - fx * 0.42, y + 0.74, z - fz * 0.42, wool, a);   // tail
+  // tufts of fleece breaking up the back line
+  add('plain', pebble(0.2).scale(1, 0.8, 1.1), x - fx * 0.02, y + 0.86, z - fz * 0.02, wool, a);
+  add('plain', pebble(0.17).scale(1, 0.8, 1.1), x - fx * 0.28 + cs * 0.14, y + 0.78, z - fz * 0.28 - sn * 0.14, wool, a);
+  add('plain', pebble(0.16).scale(1, 0.8, 1.1), x + fx * 0.28 - cs * 0.12, y + 0.84, z + fz * 0.28 + sn * 0.12, wool, a);
+  // neck, dark face with muzzle, ears and eyes
+  add('plain', ball(0.16, 10).scale(0.9, 1.0, 0.9), x + fx * 0.34, y + 0.8, z + fz * 0.34, wool, a);
+  add('plain', ball(0.135, 10).scale(0.82, 1.05, 1.1), x + fx * 0.53, y + 0.86, z + fz * 0.53, 0x4a3a2c, a);
+  add('plain', ball(0.075, 8).scale(0.95, 0.8, 0.9), x + fx * 0.65, y + 0.79, z + fz * 0.65, 0x5c4a3a, a);   // muzzle
+  for (const s of [-1, 1]) {
+    const [ex, ez] = at(s * 0.1, 0.46);
+    add('plain', pebble(0.065).scale(1.6, 0.45, 0.75), ex, y + 0.97, ez, 0x3e3024, a);                     // ear
+    add('plain', pebble(0.02), x + fx * 0.6 + cs * s * 0.08, y + 0.9, z + fz * 0.6 - sn * s * 0.08, 0x151210);   // eye
+  }
+  add('plain', ball(0.07, 8).scale(0.9, 1.1, 0.9), x - fx * 0.44, y + 0.72, z - fz * 0.44, wool, a);   // tail
   for (const [lx, lz] of [[-0.16, 0.26], [0.16, 0.26], [-0.16, -0.24], [0.16, -0.24]]) {
     const [px, pz] = at(lx, lz);
     add('plain', cyl(0.04, 0.035, 0.4, 6), px, y + 0.2, pz, 0x3e3024);
+    add('plain', pebble(0.04), px + fx * 0.02, y + 0.02, pz + fz * 0.02, 0x2a221c);   // hoof
   }
 }
 

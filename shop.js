@@ -127,13 +127,37 @@ function makeHorse(coat = 0x8a4f28, dark = 0x2a1a10, rug = 0x8d2f24) {
   for (const s of [-1, 1]) {
     const ear = put(new THREE.ConeGeometry(0.04, 0.15, 10), coat, s * 0.075, 1.89, 0.96, head);
     ear.rotation.z = -s * 0.22;
+    put(new THREE.ConeGeometry(0.022, 0.1, 8), 0x6a4434, s * 0.073, 1.88, 0.975, head).rotation.z = -s * 0.22;   // inner ear
     put(ball(0.026, 10), 0x100a06, s * 0.104, 1.73, 1.09, head);
+    put(ball(0.009, 6), 0xf0e8d8, s * 0.112, 1.742, 1.112, head, { glow: 0x444444 });   // light in the eye
     put(ball(0.016, 8), 0x100a06, s * 0.038, 1.49, 1.432, head);
+    // bridle: cheek strap, browband, throat latch, bit ring
+    put(taper([[s * 0.065, 1.88, 0.94], [s * 0.115, 1.73, 1.07], [s * 0.085, 1.55, 1.27]], 0.013, 0.011, 14, 6), 0x3a2010, 0, 0, 0, head);
+    put(taper([[s * 0.07, 1.88, 0.94], [s * 0.06, 1.68, 0.86], [s * 0.045, 1.5, 0.9]], 0.011, 0.01, 10, 6), 0x3a2010, 0, 0, 0, head);
+    put(new THREE.TorusGeometry(0.042, 0.011, 6, 12), 0xb8a878, s * 0.1, 1.535, 1.3, head).rotation.y = Math.PI / 2;
+    put(ball(0.022, 8), 0xd8b050, s * 0.1, 1.535, 1.31, head, { metal: 0.7, rough: 0.35 });
     put(taper([[s * 0.07, 1.5, 1.34], [s * 0.2, 1.55, 0.8], [s * 0.12, 1.45, 0.25]], 0.009, 0.009, 14, 6), 0x3a2010);   // reins
     put(taper([[s * 0.29, 1.3, 0.02], [s * 0.34, 1.02, 0.05], [s * 0.34, 0.86, 0.06]], 0.011, 0.011, 8, 6), 0x3a2010);  // stirrup leather
     put(new THREE.TorusGeometry(0.055, 0.012, 8, 14), 0x9aa0a8, s * 0.34, 0.8, 0.06).rotation.y = Math.PI / 2;
   }
   put(new THREE.TorusGeometry(0.084, 0.013, 8, 20), 0x3a2010, 0, 1.53, 1.29, head).rotation.x = 0.85;   // noseband
+  put(new THREE.TorusGeometry(0.108, 0.012, 6, 18), 0x3a2010, 0, 1.78, 1.0, head).rotation.x = -0.5;   // browband
+  // breast strap with a brass boss, and a sheepskin girth pad
+  put(taper([[-0.3, 1.3, 0.6], [-0.17, 1.02, 0.79], [0, 0.96, 0.83], [0.17, 1.02, 0.79], [0.3, 1.3, 0.6]], 0.022, 0.022, 18, 6), 0x3a2010);
+  put(ball(0.05, 10), 0xd8b050, 0, 0.965, 0.84).scale.set(1, 1, 0.5);
+  put(ball(0.16, 12), 0xb8a888, 0, 1.08, 0.74).scale.set(1.45, 1.0, 0.42);   // fleece on the chest
+  // saddle bags behind the cantle and a rolled blanket across the back
+  for (const s of [-1, 1]) {
+    put(ball(0.17, 12), 0x7a5434, s * 0.35, 0.9, -0.24).scale.set(0.48, 0.95, 1.2);
+    put(ball(0.175, 10), 0x9a7446, s * 0.36, 0.98, -0.24).scale.set(0.46, 0.3, 1.14);   // flap
+    put(taper([[s * 0.3, 1.34, -0.2], [s * 0.36, 1.1, -0.22], [s * 0.36, 0.94, -0.24]], 0.014, 0.014, 8, 5), 0x3a2010);
+    put(ball(0.02, 6), 0xd8b050, s * 0.385, 0.98, -0.24, frame, { metal: 0.7, rough: 0.35 });
+  }
+  const roll = cyl(0.105, 0.105, 0.62, 12); roll.rotateZ(Math.PI / 2);
+  put(roll, 0xb8a888, 0, 1.42, -0.37);
+  for (const s of [-0.2, 0.2]) put(torusG(0.108, 0.012, 6, 12).rotateZ(Math.PI / 2), 0x6a4424, s, 1.42, -0.37);
+  put(new THREE.TorusGeometry(0.338, 0.016, 6, 24), 0xd8b050, 0, 1.04, 0.275);   // gold edge of the saddle cloth
+  put(new THREE.TorusGeometry(0.338, 0.016, 6, 24), 0xd8b050, 0, 1.04, -0.335);
   for (let i = 0; i < 9; i++) {   // mane
     const t = i / 8, lock = put(ball(0.07, 8), dark, 0, 1.3 + t * 0.55, 0.45 + t * 0.48, head);
     lock.scale.set(0.5, 1.5, 1);
@@ -159,6 +183,7 @@ function makeHorse(coat = 0x8a4f28, dark = 0x2a1a10, rug = 0x8d2f24) {
     put(ball(0.062, 10), coat, 0, 0, 0, knee);
     put(taper([[0, 0, 0], [0, -0.23, -0.04 * back], [0, -0.39, 0.01 - 0.04 * back]], 0.052, 0.042, 10, 10), coat, 0, 0, 0, knee);
     put(ball(0.052, 10), dark, 0, -0.38, 0.012 - 0.04 * back, knee);
+    put(torusG(0.069, 0.014, 5, 12).rotateX(Math.PI / 2), 0x3a2414, 0, -0.392, 0.012 - 0.04 * back, knee);   // coronet band
     put(cyl(0.055, 0.082, 0.1, 14), 0x1c120a, 0, -0.44, 0.025 - 0.04 * back, knee);
     knees.push(knee);
     return leg;

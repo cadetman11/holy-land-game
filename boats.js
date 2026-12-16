@@ -35,12 +35,12 @@ const Boats = (() => {
   let shipId = mineId(), shipScale = 1;
   function buildMine() {
     const d = SHIPS[shipId];
-    const g = Shipyard.make({ sail: d.sail, stripe: d.stripe, trim: d.trim, oars: !!d.oars, shields: !!d.shields, cargo: true });
+    const g = Shipyard.make({ sail: d.sail, stripe: d.stripe, trim: d.trim, oars: !!d.oars, shields: !!d.shields, cargo: true, open: !!d.open });
     shipScale = d.scale || 1;
     g.scale.setScalar(shipScale);
     scene.add(g);
     DECK = SEA.level + DECK0 * shipScale;
-    TOP = 24 * (d.top || 0.82);
+    TOP = 36 * (d.top || 0.82);
     return g;
   }
   let mine = buildMine();
@@ -198,12 +198,17 @@ const Boats = (() => {
 
   // the sail shows what you are doing with it, and she heels to the breeze
   function dress() {
-    const rig = mine.userData.sail, r = reading();
-    if (!boarding) rig.visible = true;
-    const swing = aboard ? -r.lee * (0.12 + 1.15 * sheet) : -0.42;
-    rig.rotation.y = swing + 0.42;   // the sail was built already swung across a little
-    rig.position.set(-0.6 * Math.sin(rig.rotation.y), 0, 0.6 * (1 - Math.cos(rig.rotation.y)));
-    rig.scale.x = aboard && set < 0.05 ? 0.25 : 1;   // brailed up when there is none set
+    const rig = mine.userData.sail, r = reading(), t = performance.now() / 1000;
+    if (!boarding && rig) rig.visible = true;
+    if (typeof Shipyard.dress === 'function') {
+      Shipyard.dress(mine, { set: aboard ? set : 1, sheet: aboard ? sheet : 0.4, lee: r.lee, force: r.force, time: t, aboard });
+    }
+    const oars = mine.userData.oars;
+    if (oars) {
+      const rowing = !!(SHIPS[mineId()].oars && (keys.ShiftLeft || keys.ShiftRight || (aboard && set < 0.05)));
+      oars.visible = !boarding && (rowing || !aboard);
+      if (rowing) oars.position.z = Math.sin(t * 2.6) * 0.28;   // the pull of the oars
+    }
     if (aboard) mine.rotation.z -= r.lee * Math.min(1.4, heel) * Math.abs(Math.sin(r.rel)) * 0.13;
   }
 

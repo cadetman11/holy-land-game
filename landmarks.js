@@ -199,42 +199,123 @@ function tileRoof(x, z, w, d, y, color = 0xa8543a, along) {
 }
 // a drum and dome on top of a roof
 function drumDome(x, z, y, r, color = 0x8d97a0, squash = 1) {
-  add('stone', cyl(r * 1.04, r * 1.08, 0.9, 16), x, y + 0.45, z, 0xe0cda0);
-  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; add('plain', box(0.28, 0.5, 0.06), x + Math.sin(a) * r * 1.07, y + 0.45, z + Math.cos(a) * r * 1.07, 0x2a1d12, a); }
+  add('stone', cyl(r * 1.12, r * 1.16, 0.24, 16), x, y + 0.12, z, 0xd6c298);            // base step
+  add('stone', cyl(r * 1.04, r * 1.09, 0.78, 16), x, y + 0.55, z, 0xe0cda0);            // drum
+  add('stone', cyl(r * 1.1, r * 1.1, 0.14, 16), x, y + 0.3, z, 0xd4b886);               // lower string
+  for (let i = 0; i < 10; i++) {
+    const a = i / 10 * Math.PI * 2, wx = x + Math.sin(a) * r * 1.07, wz = z + Math.cos(a) * r * 1.07;
+    add('plain', box(0.28, 0.5, 0.06), wx, y + 0.55, wz, 0x2a1d12, a);
+    if (HD) {
+      add('stone', box(0.5, 0.1, 0.14), wx, y + 0.27, wz, 0xd4b886, a);
+      add('stone', box(0.5, 0.1, 0.14), wx, y + 0.83, wz, 0xd4b886, a);
+      add('stone', new THREE.TorusGeometry(0.22, 0.06, 4, 8, Math.PI), wx, y + 0.68, wz, 0xd4b886, a);
+      const pa = a + Math.PI / 10;   // slim pilaster between the windows
+      add('stone', box(0.14, 0.76, 0.12), x + Math.sin(pa) * r * 1.08, y + 0.55, z + Math.cos(pa) * r * 1.08, 0xe8d8b4, pa);
+    }
+  }
   add('stone', cyl(r * 1.12, r * 1.12, 0.16, 16), x, y + 0.95, z, 0xd4b886);
   dome('lead', x, y + 1.0, z, r, color, squash);
+  const top = y + 1.0 + r * squash + 0.05;
+  add('gold', cyl(0.05, 0.07, 0.5, 6), x, top + 0.2, z, 0xd8b050);
+  add('gold', ball(0.15, 8), x, top + 0.42, z, 0xd8b050);
+  if (HD) for (let i = 0; i < 8; i++) {   // ribs on the lead
+    const a = i / 8 * Math.PI * 2, pts = [];
+    for (let k = 0; k <= 5; k++) { const f = k / 5 * Math.PI * 0.46, rr = (r + 0.04) * Math.cos(f); pts.push(new THREE.Vector3(x + Math.sin(a) * rr, y + 1.0 + (r + 0.04) * squash * Math.sin(f), z + Math.cos(a) * rr)); }
+    add('lead', new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 8, 0.045, 4, false), 0, 0, 0, 0x7d868e);
+  }
 }
 // a stone ablution fountain: octagonal basin under a little dome
 function sabil(x, z, r = 2) {
-  add('stone', cyl(r, r, 0.9, 8), x, 0.45, z, STONE);
-  add('water', cyl(r * 0.82, r * 0.82, 0.1, 16), x, 0.92, z, 0x3f7f86);
-  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; add('marble', cyl(0.14, 0.16, 2.3, 8), x + Math.sin(a) * r * 0.82, 1.95, z + Math.cos(a) * r * 0.82, 0xf0e2c4); }
-  add('stone', cyl(r * 0.92, r * 1.05, 0.35, 8), x, 3.1, z, STONE);
-  dome('lead', x, 3.25, z, r * 0.72, 0x9aa4aa, 0.9);
+  add('stone', cyl(r * 1.08, r * 1.16, 0.2, 8), x, 0.1, z, 0xdccba4);                   // low step round the basin
+  add('stone', cyl(r, r, 0.85, 8), x, 0.52, z, STONE);
+  add('stone', cyl(r * 1.04, r * 1.04, 0.14, 8), x, 0.86, z, STONE2);                   // marble rim
+  add('water', cyl(r * 0.82, r * 0.82, 0.1, 16), x, 0.9, z, 0x3f7f86);
+  add('gold', cyl(0.1, 0.07, 0.34, 8), x, 1.06, z, 0xb08a3c);                            // brass spout
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2 + Math.PI / 4, px = x + Math.sin(a) * r * 0.82, pz = z + Math.cos(a) * r * 0.82;
+    add('marble', box(0.6, 0.16, 0.6), px, 1.0, pz, 0xe8dcc0, a);
+    add('marble', cyl(0.13, 0.17, 2.15, 10), px, 2.1, pz, 0xf0e2c4);
+    add('marble', box(0.46, 0.2, 0.46), px, 3.2, pz, 0xe6d4ae, a);                       // capital
+    add('gold', box(0.5, 0.06, 0.5), px, 3.32, pz, 0xd8b050, a);
+  }
+  add('tile', cyl(r * 0.96, r * 1.02, 0.22, 8), x, 3.15, z, 0xffffff);                    // tiled frieze
+  add('stone', cyl(r * 0.92, r * 1.05, 0.3, 8), x, 3.4, z, STONE);
+  dome('lead', x, 3.55, z, r * 0.72, 0x9aa4aa, 0.9);
+  add('gold', ball(0.14, 8), x, 3.55 + r * 0.72 * 0.9 + 0.25, z, 0xd8b050);
   solid(x, z, r * 1.5, r * 1.5, 1.1);
 }
 function minaretAt(x, z, h = 16, color = PALE, cap = 0x6f9a90) {
+  // square tower below, round lantern above, with balconies, corbels and finials
   block('stone', x, z, 3, 4.2, 3, color);
+  add('stone', box(3.3, 0.55, 3.3), x, 0.28, z, STONE2);                                  // plinth
+  add('stone', box(3.22, 0.2, 3.22), x, 4.05, z, STONE2);                                 // string course
+  for (const [fx, fz, fa] of [[0, 1, 0], [0, -1, Math.PI], [1, 0, Math.PI / 2], [-1, 0, -Math.PI / 2]]) {
+    add('plain', box(0.28, 1.0, 0.1), x + fx * 1.53, 2.4, z + fz * 1.53, 0x2a1d12, fa);
+    add('stone', new THREE.TorusGeometry(0.24, 0.07, 4, 8, Math.PI), x + fx * 1.55, 2.9, z + fz * 1.55, STONE2, fa);
+  }
   add('stone', cyl(1.1, 1.45, h, 12), x, 4.2 + h / 2, z, color);
+  // stone bands up the round shaft
+  add('stone', cyl(1.28, 1.32, 0.22, 12), x, 4.2 + h * 0.34, z, STONE2);
+  add('stone', cyl(1.18, 1.22, 0.22, 12), x, 4.2 + h * 0.68, z, STONE2);
+  for (let i = 0; i < 4; i++) {   // narrow slit windows on the shaft
+    const a = i * Math.PI / 2 + 0.4;
+    add('plain', box(0.22, 0.7, 0.08), x + Math.sin(a) * 1.14, 4.2 + h * 0.5, z + Math.cos(a) * 1.14, 0x2a1d12, a);
+  }
+  if (HD) for (let i = 0; i < 9; i++) {   // corbels carrying the balcony
+    const a = i / 9 * Math.PI * 2;
+    add('stone', box(0.3, 0.34, 0.62), x + Math.sin(a) * 1.42, 4.2 + h - 0.18, z + Math.cos(a) * 1.42, STONE2, a);
+  }
   add('stone', cyl(1.85, 1.25, 0.5, 12), x, 4.2 + h, z, STONE);
   for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; add('stone', box(0.16, 0.7, 0.16), x + Math.sin(a) * 1.8, 4.2 + h + 0.6, z + Math.cos(a) * 1.8, STONE2, a); }
+  add('stone', torusG(1.8, 0.07, 5, 16).rotateX(Math.PI / 2), x, 4.2 + h + 0.98, z, STONE);   // handrail
   add('stone', cyl(0.55, 0.55, 1.9, 10), x, 4.2 + h + 1.3, z, color);
+  add('stone', cyl(0.7, 0.66, 0.18, 10), x, 4.2 + h + 1.28, z, STONE2);
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.78; add('plain', box(0.26, 0.75, 0.08), x + Math.sin(a) * 0.57, 4.2 + h + 1.55, z + Math.cos(a) * 0.57, 0x2a1d12, a); }
+  add('stone', cyl(0.66, 0.58, 0.16, 10), x, 4.2 + h + 2.2, z, STONE);
   dome('lead', x, 4.2 + h + 2.25, z, 1.05, cap);
-  add('gold', ball(0.2, 8), x, 4.2 + h + 3.4, z, 0xd8b050);
+  add('gold', cyl(0.05, 0.07, 0.5, 6), x, 4.2 + h + 3.3, z, 0xd8b050);
+  add('gold', ball(0.2, 8), x, 4.2 + h + 3.6, z, 0xd8b050);
+  if (HD) add('gold', new THREE.TorusGeometry(0.28, 0.045, 5, 12, Math.PI * 1.2), x, 4.2 + h + 4.15, z, 0xd8b050);
   solid(x, z, 3, 3, 4.2 + h + 2);
 }
 // a church bell tower with a belfry and a spire
 function bellTowerAt(x, z, h = 15, color = STONE, roof = 0xa8543a) {
   block('stone', x, z, 3.6, h, 3.6, color);
+  add('stone', box(4.1, 0.9, 4.1), x, 0.45, z, STONE2);                                   // plinth
+  add('stone', box(4.1, 0.26, 4.1), x, h * 0.33, z, STONE2);
   add('stone', box(4.4, 0.35, 4.4), x, h * 0.5, z, STONE2);
   add('stone', box(4.2, 0.35, 4.2), x, h + 0.15, z, STONE2);
+  add('stone', box(4.05, 0.24, 4.05), x, h - 2.85, z, STONE2);
   for (const s of [-1, 1]) {
     add('plain', box(0.8, 1.8, 3.74), x + s * 1.86, h - 1.6, z, 0x2a1d12);
     add('plain', box(3.74, 1.8, 0.8), x, h - 1.6, z + s * 1.86, 0x2a1d12);
     add('plain', box(0.3, 1.2, 3.78), x + s * 0.5, h - 1.6, z, color);
+    add('stone', new THREE.TorusGeometry(0.52, 0.11, 5, 10, Math.PI), x + s * 1.89, h - 1.2, z, STONE2, s > 0 ? Math.PI / 2 : -Math.PI / 2);
+    add('stone', new THREE.TorusGeometry(0.52, 0.11, 5, 10, Math.PI), x, h - 1.2, z + s * 1.89, STONE2, s > 0 ? 0 : Math.PI);
+    // louvers across the belfry openings
+    for (let k = 0; k < 3; k++) {
+      add('wood', box(0.06, 0.08, 2.4), x + s * 1.9, h - 1.95 + k * 0.35, z, 0x6a5238);
+      add('wood', box(2.4, 0.08, 0.06), x, h - 1.95 + k * 0.35, z + s * 1.9, 0x6a5238);
+    }
+    // narrow slit windows lower down
+    add('plain', box(0.26, 0.95, 0.1), x + s * 1.82, h * 0.68, z, 0x2a1d12);
+    add('plain', box(0.1, 0.95, 0.26), x, h * 0.68, z + s * 1.82, 0x2a1d12);
+    // a stone sun-dial niche or round window above the belfry
+    if (s > 0) add('plain', cyl(0.42, 0.42, 0.1, 12).rotateZ(Math.PI / 2), x + 1.83, h * 0.84, z, 0x2a1d12);
+    else add('plain', cyl(0.42, 0.42, 0.1, 12).rotateZ(Math.PI / 2), x - 1.83, h * 0.84, z, 0x2a1d12);
+  }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    add('stone', box(0.42, 0.85, 0.42), x + sx * 1.82, h + 0.72, z + sz * 1.82, STONE2);
+    add('stone', new THREE.ConeGeometry(0.34, 0.85, 4).rotateY(Math.PI / 4), x + sx * 1.82, h + 1.55, z + sz * 1.82, roof);
   }
   add('stone', new THREE.ConeGeometry(2.9, 3.4, 4).rotateY(Math.PI / 4), x, h + 2.0, z, roof);
-  cross(x, h + 4.0, z);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {   // stone ribs along the four hips of the spire
+    const g = new THREE.CylinderGeometry(0.06, 0.06, 4.24, 5);
+    g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(-sx * 2.05, -3.6, -sz * 2.05).normalize())));
+    add('stone', g, x + sx * 1.02, h + 1.9, z + sz * 1.02, STONE2);
+  }
+  add('gold', ball(0.16, 8), x, h + 3.72, z, 0xd8b050);
+  cross(x, h + 3.9, z);
   solid(x, z, 3.8, 3.8, h + 3);
 }
 
@@ -251,8 +332,40 @@ function greatChurch(x, z, way, opt = {}) {
     add('stone', cyl(ar, ar, h * 0.72, 14), ax, h * 0.36, az, color);
     add('plain', new THREE.ConeGeometry(ar * 1.14, 2.2, 14), ax, h * 0.72 + 1.1, az, tile);
   }
-  // tall windows down both sides
-  for (const s of [-1, 1]) for (let k = -2; k <= 2; k++) { const [wx, wz] = P(s * (w / 2 + 0.04), k * d * 0.15); add('plain', box(0.16, 1.9, 0.9), wx, h * 0.55, wz, 0x2a1d12, face); }
+  // eaves cornice under the roof, and buttresses between the windows
+  add('stone', box(w + 0.7, 0.26, d + 0.7), x, h + 0.18, z, STONE2, face);
+  for (const s of [-1, 1]) {
+    for (const k of [-0.34, -0.17, 0, 0.17, 0.34]) {
+      const [bx, bz] = P(s * (w / 2 + 0.28), k * d);
+      add('stone', box(0.5, h * 0.82, 0.66), bx, h * 0.41, bz, STONE2, face);
+      add('stone', box(0.6, 0.7, 0.66), bx, 0.35, bz, STONE, face);
+    }
+  }
+  // tall lancet windows down both sides, with stone arches and leading
+  for (const s of [-1, 1]) for (let k = -2; k <= 2; k++) {
+    const [wx, wz] = P(s * (w / 2 + 0.04), k * d * 0.15);
+    add('plain', box(0.16, 1.9, 0.9), wx, h * 0.55, wz, 0x2a1d12, face);
+    if (HD) {
+      add('plain', box(0.14, 1.4, 0.62), wx, h * 0.55, wz, (k & 1) ? 0x35507a : 0x6a3a4a, face);
+      add('stone', new THREE.TorusGeometry(0.45, 0.11, 4, 10, Math.PI), wx, h * 0.55 + 0.95, wz, STONE2, face);
+      for (const lk of [-0.2, 0.2]) add('plain', box(0.18, 1.4, 0.05), wx, h * 0.55, wz + lk, 0x241c14, face);
+    }
+  }
+  // the west front: gabled portal with a round window, doors folded open, steps
+  { const [px, pz] = P(0, -(d / 2 + 0.04));
+    if (fromRoad(px, pz) > 2.2) {
+      add('plain', box(2.6, 4.2, 0.14), px, 2.1, pz, 0x241c14, face);
+      add('stone', new THREE.TorusGeometry(1.4, 0.28, 6, 14, Math.PI), px, 4.2, pz, STONE2, face);
+      for (const s of [-1, 1]) { const [jx, jz] = P(s * 1.5, -(d / 2 + 0.12)); add('stone', box(0.36, 4.2, 0.4), jx, 2.1, jz, STONE2, face); }
+      add('stone', box(3.6, 0.34, 0.5), px, 5.75, pz, STONE2, face);
+      for (const s of [-1, 1]) { const [dx2, dz2] = P(s * 0.58, -(d / 2 + 0.1)); add('wood', box(1.1, 3.5, 0.16), dx2, 1.8, dz2, 0x5a3a1c, face); }
+      add('wood', box(2.0, 0.16, 0.3), px, 4.25, pz, 0x5a3a1c, face);
+      add('plain', cyl(0.62, 0.62, 0.12, 14).rotateX(Math.PI / 2), px, h * 0.74, pz, 0x2a1d12, face);
+      add('stone', new THREE.TorusGeometry(0.66, 0.13, 5, 14), px, h * 0.74, pz, STONE2, face);
+      for (let k = 0; k < 3; k++) add('stone', box(3.6 + k * 0.3, 0.18, 0.7), px, 0.09, pz - 0.4 - k * 0.3, 0xd8c8a4, face);
+      for (let k = 0; k < 5; k++) { const th = Math.PI * (k + 0.5) / 5; const vg = box(0.32, 0.34, 0.44); vg.rotateZ(th - Math.PI / 2); const [vx, vz] = P(-Math.cos(th) * 1.22, -(d / 2 + 0.1)); add('stone', vg, vx, 4.2 + Math.sin(th) * 1.22, vz, 0xe8d8b4, face); }
+    }
+  }
   // a bell tower beside the door
   const side = opt.side ?? 1, [tx, tz] = P(side * (w / 2 + 2.5), -(d * (opt.towerAt ?? 0.34)));
   if (opt.tower !== 0 && fromRoad(tx, tz) > 3 && !Terrain.wet(tx, tz)) bellTowerAt(tx, tz, h + (opt.tower ?? 7), color, tile);
@@ -265,7 +378,29 @@ function greatMosque(x, z, way, opt = {}) {
   const [nx, nz] = way, face = Math.atan2(nx, nz), P = (a, b) => [x + nz * a - nx * b, z - nx * a - nz * b];
   (mapShapes.pray ||= []).push({ x, z, kind: 'mosque', way, w, d, h });
   hall(x, z, w, d, h, way, 'mosque', color);
+  add('stone', box(w + 0.6, 0.28, d + 0.6), x, h - 0.05, z, STONE2, face);
   drumDome(x, z, h + 0.35, Math.min(w, d) * 0.3, dc);
+  // the prayer hall front: a tiled portal, arched doors and windows, steps
+  { const [px, pz] = P(0, -(d / 2 + 0.05));
+    if (fromRoad(px, pz) > 2.2) {
+      add('plain', box(2.3, 3.6, 0.14), px, 1.8, pz, 0x2a1d12, face);
+      add('tile', box(3.6, 0.5, 0.18), px, 4.05, pz, 0xffffff, face);
+      add('stone', new THREE.TorusGeometry(1.3, 0.24, 6, 14, Math.PI), px, 3.6, pz, STONE2, face);
+      for (const s of [-1, 1]) { const [jx, jz] = P(s * 1.42, -(d / 2 + 0.14)); add('stone', box(0.36, 3.7, 0.44), jx, 1.85, jz, STONE2, face); }
+      for (const s of [-1, 1]) for (const k of [-0.3, 0.3]) {
+        const [wx, wz] = P(s * (w * 0.27 + k * 3), -(d / 2 + 0.05));
+        add('plain', box(0.56, 1.4, 0.12), wx, 3.4, wz, 0x2a1d12, face);
+        add('stone', new THREE.TorusGeometry(0.3, 0.08, 4, 8, Math.PI), wx, 4.1, wz, STONE2, face);
+        add('stone', box(0.74, 0.1, 0.22), wx, 2.64, wz, STONE2, face);
+      }
+      for (let k = 0; k < 3; k++) add('stone', box(3.4 + k * 0.3, 0.16, 0.7), px, 0.08, pz - 0.4 - k * 0.3, 0xd8c8a4, face);
+    }
+  }
+  if (HD) for (const s of [-1, 1]) for (const k of [-0.36, -0.18, 0, 0.18, 0.36]) {   // tall side windows
+    const [wx, wz] = P(s * (w / 2 + 0.04), k * d);
+    add('plain', box(0.16, 1.6, 0.75), wx, h * 0.6, wz, 0x2a1d12, face);
+    add('stone', new THREE.TorusGeometry(0.38, 0.1, 4, 8, Math.PI), wx, h * 0.6 + 0.8, wz, STONE2, face);
+  }
   // a paved court in front, arcades on three sides, and a fountain to wash in
   const c = opt.court ?? 7.5, [cx, cz] = P(0, -(d / 2 + c));
   add('paving', box(w + 4, 0.06, c * 2), cx, 0.04, cz, 0xd8c39a, face);
@@ -325,16 +460,65 @@ function haram(x, z, way, opt = {}) {
 /* ---------- keeps and merchant houses ---------- */
 function keep(x, z, w = 9, h = 18, color = STONE2, flag = 0xb02a20) {
   block('stone', x, z, w, h, w, color);
+  // battered plinth and string courses
+  add('stone', box(w + 1.0, 1.5, w + 1.0), x, 0.75, z, STONE);
+  add('stone', box(w + 0.5, 0.3, w + 0.5), x, 1.55, z, STONE2);
+  add('stone', box(w + 0.3, 0.28, w + 0.3), x, h * 0.48, z, STONE);
+  add('stone', box(w + 0.45, 0.26, w + 0.45), x, h - 1.35, z, STONE);
+  // corbels under the parapet on all four sides
+  for (const s of [-1, 1]) for (let k = -w / 2 + 0.6; k <= w / 2 - 0.5; k += 1.05) {
+    add('stone', box(0.34, 0.4, 0.5), x + k, h - 1.02, z + s * (w / 2 + 0.12), STONE2);
+    add('stone', box(0.5, 0.4, 0.34), x + s * (w / 2 + 0.12), h - 1.02, z + k, STONE2);
+  }
   add('stone', box(w + 0.8, 0.5, w + 0.8), x, h + 0.25, z, STONE);
   for (const s of [-1, 1]) {
     merlons(x, z + s * w / 2, w, 0, h + 0.5, 0.55, STONE);
     merlons(x + s * w / 2, z, w, Math.PI / 2, h + 0.5, 0.55, STONE);
   }
-  add('stone', box(w + 0.3, 0.28, w + 0.3), x, h * 0.48, z, STONE);
-  add('wood', box(1.9, 2.9, 0.2), x, 1.45, z + w / 2 + 0.06, 0x4a2e18);
-  for (const s of [-1, 1]) for (const k of [-0.26, 0.26]) {
-    add('plain', box(0.26, 1.15, 0.1), x + k * w, h * 0.7, z + s * (w / 2 + 0.03), 0x2a1d12);
-    add('plain', box(0.1, 1.15, 0.26), x + s * (w / 2 + 0.03), h * 0.7, z + k * w, 0x2a1d12);
+  // corner turrets rising above the battlements
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const tx = x + sx * (w / 2 - 0.3), tz = z + sz * (w / 2 - 0.3);
+    add('stone', cyl(1.25, 1.55, 3.0, 12), tx, h + 0.8, tz, color);
+    add('stone', cyl(1.38, 1.38, 0.3, 12), tx, h + 2.4, tz, STONE);
+    add('stone', new THREE.ConeGeometry(1.4, 2.0, 12), tx, h + 3.55, tz, 0x5a6270);
+  }
+  // the way in: a deep arch with a studded double door and an iron portcullis above
+  add('plain', box(2.0, 3.2, 0.16), x, 1.7, z + w / 2 + 0.06, 0x1e1612);
+  add('stone', new THREE.TorusGeometry(1.05, 0.24, 6, 14, Math.PI), x, 3.3, z + w / 2 + 0.12, STONE);
+  for (const s of [-1, 1]) add('stone', box(0.34, 3.3, 0.36), x + s * 1.2, 1.65, z + w / 2 + 0.12, STONE);
+  for (const s of [-1, 1]) {
+    add('wood', box(0.86, 2.9, 0.16), x + s * 0.44, 1.52, z + w / 2 + 0.14, 0x5a3a1c);
+    for (const y of [0.8, 1.9, 2.7]) {
+      add('plain', box(0.88, 0.12, 0.18), x + s * 0.44, y, z + w / 2 + 0.16, 0x2e2c2a);
+      add('plain', new THREE.SphereGeometry(0.045, 5, 4), x + s * 0.2, y, z + w / 2 + 0.24, 0x8a8680);
+      add('plain', new THREE.SphereGeometry(0.045, 5, 4), x + s * 0.7, y, z + w / 2 + 0.24, 0x8a8680);
+    }
+  }
+  for (let k = 0; k < 5; k++) add('plain', box(0.12, 0.78, 0.12), x - 0.72 + k * 0.36, 4.82, z + w / 2 + 0.14, 0x3a3632);
+  add('plain', box(1.9, 0.12, 0.14), x, 4.6, z + w / 2 + 0.14, 0x3a3632);
+  add('wood', box(2.7, 0.26, 0.6), x, 3.75, z + w / 2 + 0.26, 0x4a2e18);
+  // tall arrow loops with stone surrounds, and cross-shaped loopholes
+  for (const s of [-1, 1]) for (const k of [-0.3, 0.3]) {
+    add('plain', box(0.28, 1.25, 0.1), x + k * w, h * 0.7, z + s * (w / 2 + 0.03), 0x231810);
+    add('plain', box(0.1, 1.25, 0.28), x + s * (w / 2 + 0.03), h * 0.7, z + k * w, 0x231810);
+    add('stone', box(0.56, 0.14, 0.2), x + k * w, h * 0.7 - 0.7, z + s * (w / 2 + 0.06), STONE);
+    add('stone', box(0.2, 0.14, 0.56), x + s * (w / 2 + 0.06), h * 0.7 - 0.7, z + k * w, STONE);
+    add('stone', box(0.56, 0.14, 0.2), x + k * w, h * 0.7 + 0.7, z + s * (w / 2 + 0.06), STONE);
+    add('stone', box(0.2, 0.14, 0.56), x + s * (w / 2 + 0.06), h * 0.7 + 0.7, z + k * w, STONE);
+  }
+  // the banner of the garrison on a pole above the battlements
+  add('wood', cyl(0.07, 0.09, 4.2, 6), x, h + 2.3, z, 0x5a3a1c);
+  add('cloth', box(0.08, 1.55, 1.8), x + 0.92, h + 3.85, z, flag);
+  add('cloth', box(0.09, 0.34, 1.35), x + 0.92, h + 3.55, z, 0xe0c060);
+  add('cloth', box(0.07, 0.5, 0.4), x + 1.9, h + 4.2, z, flag);
+  if (HD) {   // a lantern over the door and quoins down the corners
+    add('wood', box(0.08, 0.08, 0.55), x + 1.7, 4.9, z + w / 2 + 0.28, 0x30241a);
+    add('lamp', ball(0.13, 8), x + 1.7, 4.72, z + w / 2 + 0.5, 0xffb050);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (let y = 0.9; y < h - 1.6; y += 1.5) {
+      const odd = Math.round(y * 2 / 1.5) & 1;
+      add('stone', box(odd ? 1.0 : 0.62, 0.42, 0.34), x + sx * (w / 2 - (odd ? 0.4 : 0.22)), y, z + sz * (w / 2 + 0.02), STONE);
+      add('stone', box(0.34, 0.42, odd ? 1.0 : 0.62), x + sx * (w / 2 + 0.02), y, z + sz * (w / 2 - (odd ? 0.4 : 0.22)), STONE);
+    }
   }
   mapShapes.big.push({ x, z, w, d: w, c: '#a89272' });
 }
@@ -915,15 +1099,54 @@ function meccanSanctuary(x, z, way) {
     const [ax, az] = P(s * (W / 2 - 8), 0);
     arcade(ax, az, D - 12, Math.atan2(-nz, nx), 4.4);
   }
-  // the veiled house at the heart of the court, closed on every side
+  // the veiled house at the heart of the court, closed on every side: black kiswa with gold bands, door and spout
   const [kx, kz] = P(0, 5);
   block('stone', kx, kz, 8.4, 5.2, 8.4, 0x1a1a1e, face);
-  add('gold', box(8.9, 0.45, 8.9), kx, 5.0, kz, 0xc9a45c, face);
-  add('gold', box(8.6, 0.25, 8.6), kx, 1.0, kz, 0xb8934a, face);
+  add('stone', box(8.9, 0.35, 8.9), kx, 0.17, kz, 0x2a2a2e, face);                         // marble base course
+  add('gold', box(8.9, 0.45, 8.9), kx, 5.05, kz, 0xc9a45c, face);                          // gold roof band
+  add('gold', box(8.52, 0.58, 8.52), kx, 3.82, kz, 0xc9a45c, face);                        // kiswa calligraphy band
+  add('plain', box(8.56, 0.12, 8.56), kx, 3.48, kz, 0xb8934a, face);
+  add('gold', box(8.56, 0.14, 8.56), kx, 3.28, kz, 0xb8934a, face);
+  for (const s of [-1, 1]) {   // gold corner medallions and draped folds of the veil
+    add('gold', box(0.5, 0.72, 0.08), kx + s * 3.65, 3.82, kz + 4.22, 0xd8b566, face);
+    add('gold', box(0.08, 0.72, 0.5), kx + s * 4.22, 3.82, kz + s * 3.65, 0xd8b566, face);
+    add('cloth', box(0.16, 5.0, 0.1), kx + s * 2.1, 2.6, kz + 4.21, 0x26262a, face);
+    add('cloth', box(0.16, 5.0, 0.1), kx + s * 4.21, 2.6, kz + s * 2.1, 0x26262a, face);
+  }
+  // the golden door on the front, with a stone threshold, and the gold spout on the roof edge
+  add('gold', box(1.75, 2.9, 0.14), kx - 0.3, 2.35, kz + 4.23, 0xd0aa54, face);
+  add('gold', box(1.95, 0.18, 0.2), kx - 0.3, 3.88, kz + 4.25, 0xe0bc66, face);
+  add('plain', box(1.4, 2.6, 0.12), kx - 0.3, 2.3, kz + 4.28, 0x9a7a38, face);
+  add('stone', box(2.4, 0.16, 0.6), kx - 0.3, 0.86, kz + 4.42, 0xd8c8a4, face);
+  const [spx, spz] = [kx + 2.8, kz - 4.1];
+  add('gold', box(0.36, 0.26, 1.3), spx, 4.78, spz, 0xd8b050, face);
+  add('gold', box(0.5, 0.22, 0.5), spx, 4.9, spz - 0.5, 0xd8b050, face);
   solid(kx, kz, 9.6, 9.6, 5.4);
-  // sabil and lamps around the outer court
+  // the low curved wall of the Hijr, and the gilded kiosk over the standing place of Ibrahim
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 8 - 0.5) * 1.7, ax = kx + Math.sin(a) * 6.9, az = kz - Math.cos(a) * 6.9 - 0.1;
+    add('stone', box(0.9, 1.05, 0.42), ax, 0.55, az, 0xe8dcc0, -a);
+    add('stone', box(0.94, 0.12, 0.52), ax, 1.12, az, 0xd8c8a4, -a);
+  }
+  { const [mx, mz] = P(2.2, -1.6);
+    add('stone', box(2.3, 0.4, 2.3), mx, 0.22, mz, 0xe8dcc0, face);
+    for (const s of [-1, 1]) for (const t of [-1, 1]) add('marble', cyl(0.1, 0.12, 1.9, 8), mx + s * 0.8 * Math.cos(face) - t * 0.8 * Math.sin(face), 1.35, mz - s * 0.8 * Math.sin(face) - t * 0.8 * Math.cos(face), 0xf0e2c4);
+    add('gold', domeGeo(1.0, 12).scale(1, 1.0, 1), mx, 2.35, mz, 0xe0b84c);
+    add('gold', ball(0.14, 8), mx, 3.4, mz, 0xe0c050);
+    solid(mx, mz, 2.2, 2.2, 2.4);
+  }
+  if (HD) {   // Kiswa embroidery: rows of gold motifs and a hemline along the foot of the veil
+    for (const [fx, fz, fa] of [[0, 4.23, 0], [0, -4.23, Math.PI], [4.23, 0, Math.PI / 2], [-4.23, 0, -Math.PI / 2]]) {
+      for (let k = -3.4; k <= 3.4; k += 0.85) {
+        add('gold', box(0.28, 0.3, 0.06), kx + (fa === 0 || fa === Math.PI ? k : fx * 0.99) + (fa === 0 || fa === Math.PI ? 0 : 0), 3.82, kz + (fa === 0 || fa === Math.PI ? fz : k), 0xd8b566, fa);
+      }
+      add('gold', box(8.3, 0.12, 0.07), kx + (fx ? fx * 0.99 : 0), 0.55, kz + (fz ? fz * 0.99 : 0), 0xb8934a, fa);
+    }
+  }
+  // sabil, lamps, a row of arcades on the fourth side, and palm trees around the outer court
   const [sx, sz] = P(0, -D / 2 + 7);
   sabil(sx, sz, 1.8);
+  { const [ax, az] = P(0, D / 2 - 3.2); arcade(ax, az, W * 0.55, face + Math.PI, 4.4); }
   for (const s of [-1, 1]) for (const k of [-1, 1]) {
     const [mx, mz] = P(s * (W / 2 - 2), k * (D / 2 - 2));
     if (fromRoad(mx, mz) > 3) minaretAt(mx, mz, 19, 0xecdcb8, 0x6f9a90);
@@ -931,6 +1154,7 @@ function meccanSanctuary(x, z, way) {
   for (const a of [-16, -8, 0, 8, 16]) for (const b of [-15, 15]) {
     const [lx, lz] = P(a, b);
     add('wood', cyl(0.09, 0.11, 2.5, 6), lx, 1.25, lz, 0x5a3a1c);
+    add('gold', cyl(0.13, 0.09, 0.16, 8), lx, 2.5, lz, 0xb08a3c);
     add('lamp', ball(0.16, 8), lx, 2.65, lz, 0xffd080);
     solid(lx, lz, 0.28, 0.28, 2.5);
   }

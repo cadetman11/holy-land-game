@@ -116,13 +116,14 @@ const Buttons = (() => {
 
   /* ---------- weapons in the right corner ---------- */
   const armsHud = $('armsHud'), wSlots = {};
-  const WNAME = { sword: 'Sword', bow: 'Bow', lance: 'Lance' };
+  const WNAME = { sword: 'Sword', bow: 'Bow', lance: 'Lance', none: 'No weapon' };
+  const WSLOTS = ['sword', 'bow', 'lance', 'none'];
   if (armsHud) {
-    armsHud.innerHTML = '<h3><span>Weapons</span><span>Z switches</span></h3>';
-    for (const k of ['sword', 'bow', 'lance']) {
+    armsHud.innerHTML = '<h3><span>Weapons</span><span>Z switches · 0 puts away</span></h3>';
+    for (const k of WSLOTS) {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'slot'; b.dataset.weapon = k; b.hidden = true;
-      b.innerHTML = `<img class="wico" src="icons/${k}.png" alt="" draggable="false"><span class="words"><b></b><span></span></span><em></em>`;
+      b.innerHTML = `<img class="wico" src="icons/${k === 'none' ? 'ui-unarmed' : k}.png" alt="" draggable="false"><span class="words"><b></b><span></span></span><em></em>`;
       b.addEventListener('pointerdown', e => e.preventDefault());
       b.onclick = () => { b.blur(); Arms.pick(k); armsUpdate(); };
       armsHud.append(b);
@@ -143,13 +144,14 @@ const Buttons = (() => {
       sword: [sword?.name || 'Arming sword', `Harm ${pct}%${q < 0.95 ? ' · quick' : q > 1.05 ? ' · heavy' : ''}`],
       bow: [bow?.name || 'Bow', 'Hold click to draw'],
       lance: ['Cavalry lance', 'Charge from the saddle'],
+      none: ['Empty hands', 'Walk, run and ride unarmed'],
     };
-    for (const k of ['sword', 'bow', 'lance']) {
+    for (const k of WSLOTS) {
       const s = wSlots[k], on = list.includes(k);
       if (s.b.hidden === on) s.b.hidden = !on;
       if (!on) continue;
       if (s.b.getAttribute('aria-pressed') !== String(held === k)) s.b.setAttribute('aria-pressed', String(held === k));
-      s.b.title = held === k ? `${WNAME[k]} in hand (Z switches)` : `Take the ${WNAME[k].toLowerCase()} (Z switches)`;
+      s.b.title = held === k ? `${WNAME[k]} in hand (Z switches)` : k === 'none' ? 'Put your weapon away (0)' : `Take the ${WNAME[k].toLowerCase()} (Z switches)`;
       if (s.name.textContent !== info[k][0]) s.name.textContent = info[k][0];
       const sub = k === 'bow' ? `${Arms.arrows} of ${Arms.quiverMax} arrows` : info[k][1];
       if (s.sub.textContent !== sub) s.sub.textContent = sub;

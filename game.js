@@ -396,7 +396,7 @@ function updatePlayer(dt) {
   }
   if (Shop.mounted) {   // ride on whatever your sword arm is doing
     const gallop = keys.ShiftLeft || keys.ShiftRight;
-    if (wantAttack && Arms.held === 'sword') {
+    if (wantAttack && (Arms.held === 'sword' || Arms.held === 'none')) {
       if (p.state === 'idle' || p.state === 'block') attack(p, 0);
       else if (p.state !== 'stagger') p.queued = true;
     }
