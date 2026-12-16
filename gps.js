@@ -11,8 +11,23 @@ const GPS = (() => {
   // where the high roads leave the city's grid
   const GATEWAYS = [[-488, -40], [-40, 330], [-12, -488], [440, 40]];
   const points = () => (Quests.store.waypoints ||= []);
-  let CELL, MINX, MINZ, NX, NZ, grid, path = [], made = '', wait = 0, auto = false, stuck = 0, last = null;
-  const use = sheet => { ({ CELL, MINX, MINZ, NX, NZ } = sheet); if (!sheet.grid) sheet.grid = sheet === WATER ? sea() : build(sheet); grid = sheet.grid; };
+  let CELL, MINX, MINZ, NX, NZ, grid, known = null, path = [], made = '', wait = 0, auto = false, stuck = 0, last = null;
+  const use = sheet => { ({ CELL, MINX, MINZ, NX, NZ } = sheet); if (!sheet.grid) sheet.grid = sheet === WATER ? sea() : build(sheet); grid = sheet.grid; known = sheet.known || null; };
+  // the land's water is worked out only for cells a route looks at, so the first long route does not scan the whole map
+  const WET_TOP = Math.max(SEA.level - 0.6, Terrain.RIVER_Y - 0.7, ...LAKES.map(l => l.level - 0.6));
+  function checkWet(c, i, j) {
+    if (!known || known[c]) return;
+    known[c] = 1;
+    if (!grid[c]) return;
+    const x = MINX + (i + 0.5) * CELL, z = MINZ + (j + 0.5) * CELL;
+    const h = Terrain.sample(x, z);
+    if (h >= WET_TOP) return;
+    let water = false;
+    if (h < SEA.level - 0.6 && (SEA.inland(x, z) < 0 || Terrain.nileDist(x, z) < 48)) water = true;
+    else if (h < Terrain.RIVER_Y - 0.7 && x > 4300 && z < 620 && Terrain.riverDist(x, z) < 36) water = true;
+    else for (const l of LAKES) if (h < l.level - 0.6 && Terrain.inLake(l, x, z)) { water = true; break; }
+    if (water && !platformAt(x, z)) grid[c] = 0;
+  }
 
   /* ---------- finding a way ---------- */
   const col = x => clamp(Math.floor((x - MINX) / CELL), 0, NX - 1), row = z => clamp(Math.floor((z - MINZ) / CELL), 0, NZ - 1);
@@ -42,7 +57,7 @@ const GPS = (() => {
     for (const h of shells) each(h.x - h.w / 2, h.z - h.d / 2, h.x + h.w / 2, h.z + h.d / 2, (c, x, z) => {   // routes never cut through a house
       if (Math.abs(x - h.x) < h.w / 2 && Math.abs(z - h.z) < h.d / 2) grid[c] = 0;
     });
-    if (sheet === LAND) for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = midX(i), z = midZ(j); if (!platformAt(x, z) && Terrain.wet(x, z)) grid[j * NX + i] = 0; }
+    if (sheet === LAND) sheet.known = new Uint8Array(NX * NZ);
     for (const s of solids) {
       if (s.x > 11000) continue;   // the inside of a house is not on the map
       const r = Math.hypot(s.hx, s.hz) + pad;
@@ -58,9 +73,12 @@ const GPS = (() => {
     for (let r = 0; r < 20; r++) {
       let best = -1, bd = Infinity;
       for (let j = cj - r; j <= cj + r; j++) for (let i = ci - r; i <= ci + r; i++) {
-        if (i < 0 || j < 0 || i >= NX || j >= NZ || Math.max(Math.abs(i - ci), Math.abs(j - cj)) !== r || !grid[j * NX + i]) continue;
+        if (i < 0 || j < 0 || i >= NX || j >= NZ || Math.max(Math.abs(i - ci), Math.abs(j - cj)) !== r) continue;
+        const c = j * NX + i;
+        checkWet(c, i, j);
+        if (!grid[c]) continue;
         const d = Math.hypot(midX(i) - x, midZ(j) - z);
-        if (d < bd) { bd = d; best = j * NX + i; }
+        if (d < bd) { bd = d; best = c; }
       }
       if (best >= 0) return best;
     }
@@ -69,8 +87,11 @@ const GPS = (() => {
   function clearLine(a, b, road) {   // can you walk straight from one to the other? on a road, must it stay on the road?
     const d = Math.hypot(b[0] - a[0], b[1] - a[1]), steps = Math.ceil(d);
     for (let i = 1; i < steps; i++) {
-      const c = grid[row(a[1] + (b[1] - a[1]) * i / steps) * NX + col(a[0] + (b[0] - a[0]) * i / steps)];
-      if (!c || (road && c !== 1)) return false;
+      const x = a[0] + (b[0] - a[0]) * i / steps, z = a[1] + (b[1] - a[1]) * i / steps;
+      const ci = col(x), cj = row(z), c = cj * NX + ci;
+      checkWet(c, ci, cj);
+      const kind = grid[c];
+      if (!kind || (road && kind !== 1)) return false;
     }
     return true;
   }
@@ -123,7 +144,10 @@ const GPS = (() => {
       for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
         const x = i + di, z = j + dj;
         if ((!di && !dj) || x < 0 || z < 0 || x >= NX || z >= NZ) continue;
-        const n = z * NX + x, kind = grid[n];
+        const n = z * NX + x;
+        checkWet(n, x, z);
+        if (di && dj) { checkWet(j * NX + x, x, j); checkWet(z * NX + i, i, z); }
+        const kind = grid[n];
         if (!kind || done[n] || (di && dj && (!grid[j * NX + x] || !grid[z * NX + i]))) continue;   // no squeezing past corners
         const g = cost[c] + (di && dj ? 1.414 : 1) * (kind === 1 ? 1 : 2.6);   // roads are far cheaper than open ground
         if (g < cost[n]) { cost[n] = g; parent[n] = c; push(n, g + guess(x, z)); }
@@ -134,7 +158,11 @@ const GPS = (() => {
     for (let c = goal; c >= 0; c = parent[c]) cells.push([midX(c % NX), midZ((c / NX) | 0)]);
     cells.reverse();
     // pull the line taut, but never off a road: from road to road the straight line must stay on road cells
-    const onRoad = p => grid[row(p[1]) * NX + col(p[0])] === 1;
+    const onRoad = p => {
+      const i = col(p[0]), j = row(p[1]), c = j * NX + i;
+      checkWet(c, i, j);
+      return grid[c] === 1;
+    };
     const out = [from];
     for (let i = 0; i < cells.length - 1;) {
       let j = i + 1;

@@ -1166,4 +1166,12 @@ Audio decoding was checked directly; speakers were not listened to.
 
 **Not fixed / not tested**
 - Signed-in account-server features were not live-tested here (studio API at port 8797 is not running); see `MP_NOTES.md`.
-- Nothing else broke in the money-side run. The first long route on a fresh tab took about 0.56 s inside one step, so no route-freeze fix was needed.
+- Follow-up: the 0.56 s route probe in this pass was masked by the starter job's city waypoint; a first cross-country route later froze for 31 s. Fixed in Pass 97 below.
+
+## Pass 97 — First long route froze on the land water scan (`gps.js`)
+
+**Found:** accepting a long delivery or courier job after the starter job had been dropped called `GPS.update` → `search(LAND, …)`. `build(LAND)` ran `Terrain.wet` on every cell of the 3125 × 2275 grid (7.1 million cells, each scanning 27 platforms and coastline tests before any route search began). The first cross-country route measured 31.3–31.4 s of main-thread time on fresh tabs; later routes were fast because the grid was cached.
+
+**Fix (`gps.js`):** the land grid still has the same 8 m cells, roads, shells and solids, but water is now tested lazily only for cells a route looks at (`checkWet`). A cached `known` byte array remembers tested cells; dry cells are rejected cheaply with one `Terrain.sample` height check before the sea, river and lake tests (and `platformAt` is called only when water is actually found). `nearestOpen`, A* neighbour checks, corner checks, `clearLine` and `onRoad` all call `checkWet` before reading the grid. City and water sheets are unchanged.
+
+**Checked on a fresh origin (`http://127.0.0.1:8820`):** `build(LAND)` took 23 ms; the first route (Jerusalem → Petra, 2320 m path, 137 points, sampled every 2 m) used about 30 ms in `use` + 2 ms in A* for 2777 expanded cells, and the first step including all other systems took about 1.8–2.1 s instead of 31 s. A second long route (Jerusalem → Acre, 3120 m) took 7 ms in A* (11,457 expanded cells) and 163 ms for the whole step. Both routes sampled with `Terrain.wet` every 2 m along every segment had 0 wet points; endpoints and 137-point paths were unchanged. The temporary profiling counters used during measurement were removed before commit.
