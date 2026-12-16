@@ -308,12 +308,12 @@ function keep(x, z, w = 9, h = 18, color = STONE2, flag = 0xb02a20) {
 function fondaco(x, z, way, color = 0xd9c49a, accent = 0x8a2a24) {
   const [nx, nz] = way, face = Math.atan2(nx, nz), w = 12, d = 15, h = 10;
   const P = (a, b) => [x + nz * a - nx * b, z - nx * a - nz * b];
-  block('stone', x, z, w, h, d, color, face);
+  cell(x, z, w, d, h, way, color, 'stone');
   add('stone', box(w + 0.6, 0.4, d + 0.6), x, h + 0.2, z, STONE2, face);
   for (const s of [-1, 1]) add('stone', box(w + 0.6, 0.7, 0.5), ...(() => { const [px, pz] = P(0, s * (d / 2 + 0.05)); return [px, h + 0.75, pz]; })(), STONE2, face);
   add('stone', box(w + 0.6, 0.3, 0.9), ...(() => { const [px, pz] = P(0, -d / 2 - 0.1); return [px, 4.35, pz]; })(), STONE2, face);
   // three arches on the ground floor
-  for (const a of [-3.8, 0, 3.8]) {
+  for (const a of [-4.2, 4.2]) {
     const [px, pz] = P(a, -(d / 2 + 0.08));
     add('plain', box(2.2, 3.1, 0.16), px, 1.65, pz, 0x2a1d12, face);
     add('stone', new THREE.TorusGeometry(1.15, 0.2, 5, 12, Math.PI), px, 3.2, pz, STONE2, face);
@@ -357,15 +357,13 @@ function prop(x, z, what) {   // packs and jars standing on the ground of a buil
 // Nabulsi soap: domed stone boiling house, copper cauldron, racks of pale soap drying in rows
 function soapWorks(x, z) {
   const h = 5, d = 10;
-  block('stone', x, z - 2, 14, h, d, 0xe2cda4);
+  cell(x, z - 2, 14, d, h, [0, 1], 0xe2cda4, 'stone');
   for (const dx of [-4.4, 0, 4.4]) {
     add('stone', cyl(2.2, 2.4, 1.3, 12), x + dx, h + 0.65, z - 2, 0xdcc398);
     dome('plaster', x + dx, h + 1.3, z - 2, 1.9, 0xf0e2c2, 0.8);
   }
   add('plain', box(1.4, 4.5, 1.4), x - 6.4, h + 3.6, z - 5.6, 0x8a7a68);
   add('plain', box(1.9, 0.4, 1.9), x - 6.4, h + 5.9, z - 5.6, 0x5a5048);
-  add('wood', box(2.6, 2.8, 0.24), x, 1.4, z + 3.1, 0x4a2e18);
-  add('plain', box(2.0, 2.4, 0.2), x, 1.3, z + 3.08, 0x2a1d12);
   const cx = x + 7.6, cz = z + 3;
   if (fromRoad(cx, cz) > 4 && !Terrain.wet(cx, cz)) {
     add('stone', cyl(1.6, 1.8, 0.5, 12), cx, 0.25, cz, 0x8a7a68);
@@ -388,14 +386,13 @@ function soapWorks(x, z) {
 // Hebron glass: a domed furnace house with a glowing mouth and objects cooling on a bench
 function glassWorks(x, z) {
   const h = 4.5, d = 9;
-  block('stone', x, z, 12, h, d, 0xd9c49a);
+  cell(x, z, 12, d, h, [0, 1], 0xd9c49a, 'stone');
   dome('plaster', x - 3.2, h, z, 2.5, 0xe8d6b0, 0.9);
   dome('plaster', x + 3.2, h, z, 2.1, 0xe8d6b0, 0.9);
   add('plain', box(0.9, 3.4, 0.9), x + 5.2, h + 4.2, z - 3.4, 0x8a7a68);
   add('plain', box(2.1, 1.5, 0.2), x - 1.6, 0.85, z + d / 2 + 0.05, 0x2a1d12);
   add('lamp', box(1.5, 1.0, 0.14), x - 1.6, 0.8, z + d / 2 + 0.12, 0xffa030);
   add('stone', new THREE.TorusGeometry(0.82, 0.18, 5, 12, Math.PI), x - 1.6, 1.6, z + d / 2 + 0.08, STONE2);
-  add('wood', box(2.6, 2.7, 0.22), x + 2.8, 1.35, z + d / 2 + 0.1, 0x4a2e18);
   for (let i = 0; i < 9; i++) {
     const gx = x - 4.6 + i * 1.15, gz = z + 7.4;
     if (fromRoad(gx, gz) < 4) continue;
@@ -432,9 +429,7 @@ function potteryWorks(x, z) {
 }
 
 function oilPress(x, z) {
-  block('stone', x, z - 2, 8, 4.2, 7, 0xe0cda4);
-  add('plain', box(1.6, 2.4, 0.16), x, 1.25, z + 1.58, 0x2a1d12);
-  add('wood', box(2.2, 2.6, 0.2), x, 1.3, z + 1.62, 0x4a2e18);
+  cell(x, z - 2, 8, 7, 4.2, [0, 1], 0xe0cda4, 'stone');
   add('stone', box(9, 0.3, 8), x, 4.35, z - 2, STONE2);
   const sx = x + 5.5, sz = z + 3;
   if (fromRoad(sx, sz) > 4 && !Terrain.wet(sx, sz)) {
@@ -472,13 +467,14 @@ function fishMarket(x, z, color = 0x2f5573) {
 // a bath house or hot spring: small domes, steam vents, and a bathing pool before the door
 function bathHouse(x, z, spring = true, color = 0xd9c49a) {
   const h = 5;
-  block('stone', x, z - 2, 13, h, 11, color);
+  const c = cell(x, z - 2, 13, 11, h, [0, 1], color, 'stone');
+  c.put('water', new THREE.PlaneGeometry(4.2, 2.6).rotateX(-Math.PI / 2), 0, 0.6, 0.06, 0x4a8a90);
+  c.put('stone', box(4.8, 0.22, 0.35), 0, 0.6, 0.14, 0xc9b48a);
+  for (const s of [-1, 1]) c.put('wood', box(0.35, 0.5, 2.4), s * 3.8, 2.4, 0.28, 0x7a5030);
   drumDome(x - 3, z - 2, h + 0.04, 2.9, 0x8d97a0, 1.1);
   for (const dx of [1.8, 4.6]) { add('stone', cyl(1.5, 1.7, 1.4, 12), x + dx, h + 0.7, z - 3, color); dome('lead', x + dx, h + 1.4, z - 3, 1.35, 0x8d97a0); }
   add('plain', box(0.8, 3.2, 0.8), x - 5.6, h + 3.8, z - 6, 0x8a7a68);
   for (let i = 0; i < 3; i++) add('cloth', ball(0.5 - i * 0.1, 8), x - 5.6 + (i - 1) * 0.5, h + 5.7 + i * 0.7, z - 6 + i * 0.2, 0xe8e4dc);
-  add('plain', box(1.9, 2.5, 0.16), x, 1.3, z + 3.6, 0x2a1d12);
-  add('wood', box(2.4, 2.8, 0.22), x, 1.4, z + 3.64, 0x4a2e18);
   if (spring) {
     const pz = z + 8, r = 2.8;
     add('water', cyl(r, r, 0.12, 20), x, 0.12, pz, 0x4a8a90);
@@ -548,9 +544,9 @@ function tombDome(x, z, r = 2.6, color = 0xf0e2c2, accent = 0x2f7a6a) {
 // the spring house of Mary's Well, or any village spring: domed stone house, channel, stone basin
 function wellHouse(x, z, opt = {}) {
   const color = opt.color || 0xe6d6b0, bz = z + 5.2, r = opt.r || 2.4;
-  block('stone', x, z - 1.6, 7.5, 4.6, 5.5, color);
-  add('stone', new THREE.TorusGeometry(1.25, 0.26, 6, 14, Math.PI), x, 2.6, z + 1.2, STONE2);
-  add('plain', box(1.9, 2.6, 0.2), x, 1.3, z + 1.14, 0x2a1d12);
+  const c = cell(x, z - 1.6, 7.5, 5.5, 4.6, [0, 1], color, 'stone');
+  c.put('water', cyl(0.9, 0.9, 0.08, 14), 0, 0.7, 0.48, 0x3f7f86);
+  c.put('stone', new THREE.TorusGeometry(0.92, 0.16, 6, 14).rotateX(Math.PI / 2), 0, 0.7, 0.72, 0xc9b48a);
   drumDome(x, z - 1.6, 4.6, 2.5, opt.dome || 0x8d97a0, 0.9);
   add('water', cyl(r, r, 0.1, 18), x, 0.34, bz, 0x3f7f86);
   add('stone', new THREE.TorusGeometry(r, 0.32, 6, 20).rotateX(Math.PI / 2), x, 0.3, bz, 0xc9b48a);
@@ -566,9 +562,10 @@ function serai(x, z, way, color = 0xdcc8a0, accent = 0x2f7a6a) {
   const W = 26, D = 22, H = 5.2, wall = (a, b, w, d) => { const [px, pz] = P(a, b); block('stone', px, pz, w, H, d, color, face); };
   wall(0, D / 2, W, 1.4); wall(-W / 2, 0, 1.4, D); wall(W / 2, 0, 1.4, D);
   for (const s of [-1, 1]) wall(s * (4.6 + (W / 2 - 4.6) / 2), -D / 2, W / 2 - 4.6, 1.4);
-  // gatehouse above the entrance
-  { const [gx, gz] = P(0, -D / 2); block('stone', gx, gz, 9.6, H + 2.4, 2.2, color, face); }
-  { const [px, pz] = P(0, -D / 2 - 1.12); add('plain', box(3.6, 3.6, 0.3), px, 1.8, pz, 0x3a2a1c, face); add('stone', new THREE.TorusGeometry(1.8, 0.3, 5, 14, Math.PI), px, 3.6, pz, STONE2, face); add('cloth', box(3.2, 0.6, 0.08), px, H + 1.6, pz - 0.1, accent, face); }
+  // gatehouse above the entrance: the middle stands open so you can walk into the court
+  for (const s of [-1, 1]) { const [px, pz] = P(s * 3.25, -D / 2); block('stone', px, pz, 3.1, H + 2.4, 2.2, color, face); }
+  { const [lx, lz] = P(0, -D / 2); add('stone', box(9.6, H + 2.4 - 3.6, 2.2), lx, 3.6 + (H + 2.4 - 3.6) / 2, lz, color, face); }
+  { const [px, pz] = P(0, -D / 2 - 1.12); add('stone', new THREE.TorusGeometry(1.55, 0.26, 5, 14, Math.PI), px, 3.6, pz, STONE2, face); add('cloth', box(3.2, 0.6, 0.08), px, H + 1.6, pz - 0.1, accent, face); }
   add('paving', box(W - 3.2, 0.06, D - 3.2), x, 0.04, z, 0xd0bb90, face);
   // arcade along the inside of the front wall, and a well in the court
   { const [ax, az] = P(0, -D / 2 + 3.4); arcade(ax, az, W * 0.7, face, 3.4); }

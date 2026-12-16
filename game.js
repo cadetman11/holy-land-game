@@ -272,6 +272,7 @@ function startGame() {
   if (typeof Civilians !== 'undefined') Civilians.reset();
   if (typeof Rep !== 'undefined') Rep.reset();
   if (typeof Prayer !== 'undefined') Prayer.reset();
+  if (typeof Doors !== 'undefined' && Doors.reset) Doors.reset();
   Net.regroup();
   Shop.reset();
   if (typeof Jobs !== 'undefined' && Jobs.restore) Jobs.restore();

@@ -959,3 +959,27 @@ Audio decoding was checked directly; speakers were not listened to.
 - Full in-game map opened with `mapOpen=1; drawMaps()`: the 2,562×1,440 map canvas rendered for the whole region with all labels, town markers, rivers, coast and relief with no errors, and a capture was checked. No changes were made to the map paint files.
 
 **Result:** dramatic relief is in the same world at the same scale, coast, roads and towns; all town/road/quay results match the baseline, so nothing was blocked or drowned.
+
+## Pass 87 — Gameplay item 7: enterable buildings and break-in
+
+**Enterable buildings**
+- Every walk-in building now has a real shell in the same world: doorway, walls, floor, roof and furniture. `Doors` now builds one door for each of the 2,624 shells (up from 2,587 at Pass 85); there is no loading and no teleport for these buildings.
+- Converted seven stone landmark compounds from solid blocks to real `cell()` rooms with doors and interiors in `landmarks.js`: Genoese/Venetian **fondaca**, **soap works**, **glass works**, **pottery works**, **bath houses** (with indoor pool and benches), and **spring houses** (with indoor basin). `cell()` in `towns.js` gained an optional material `kind` so these rooms keep their stone walls and are registered as shells.
+- Opened the **serai** main gate: the gatehouse is now two side piers and a lintel over a 3.4 m opening, and the blocking panel was removed, so you walk through the gate into the courtyard and arcades. The courtyard well and arcade solids remain.
+- The old flat door panel/black rectangle on converted landmarks was removed; the new hinged door leaf and opening come from `cell()`/`Doors`.
+- **Left out (no sensible inside):** city walls and gates; keeps, fort towers, minarets and pigeon towers (solid towers/walls only); water tanks, cisterns, wells and pools; open fish markets; ruins, theatres, pillar streets, tents, norias and bitumen pits; rock-cut tombs and the Khazneh; the veiled house in the Meccan sanctuary (open court only by design). All ordinary houses, shops, apartments, halls and the converted landmark compounds are enterable.
+
+**Locked doors and break-in (`doors.js` rewritten)**
+- Ordinary house shells (`s.sides.length > 0`, 1,958 doors) lock at night (game hour >= 19.5 or < 5.5) unless the house is owned by the player (`Homes.mine`). Daytime doors stand open.
+- Locked doors show a closed wooden leaf and add a solid blocker so the player cannot walk through. Walk up to the door and a spot prompt appears: **“F: break into this locked house”**.
+- Forcing a locked door opens it, keeps it forced for the night, and raises the wanted level by 1 (`breakin`) with a shouted warning. Entering a non-owned house at night or after forcing stays clear for 1 second, then the householder shouts, calls the guards and shoves the player out to a clear outside spot; that adds +1 wanted (`trespass`) and re-locks the door.
+- Inside any non-owned house, a prompt offers **“F: take something from this house”**. Taking gives +6 silver once per game day, raises wanted +1 (`theft`), sounds the alarm, and after 0.35 s the householder shoves the player out and calls the guards (+1 `trespass`).
+- The player's own house is exempt from night locks and shove-out. `Doors.reset()` clears all locks, blockers, forced flags, alarms and loot marks; it is called from `startGame()`.
+
+**Checked in the browser (fresh origin, loaded game):**
+- `shells.length` = 2,624 and `Doors.list.length` = 2,624; 1,958 home doors and 666 open/workshop doors. Daytime: 0 locked home doors, 0 blockers. Stone-material shells remain (1,004).
+- Night (`Daylight.hold(22)`): nearest home door locks (`locked: true`, solid blocker present); prompt label reads exactly `F: break into this locked house`.
+- Forcing the door: wanted +1, `forced: true`, door unlocked, blocker removed. Entering and waiting >1 s: shoved outside (`inHouse` false after the second update), wanted +1 more, door re-locked with blocker. Position returned to outside the door.
+- Daytime inside the same house: prompt reads `F: take something from this house`; taking gave +6 silver, wanted +2 total after the alarm shoved the player out; door stayed unlocked in daylight.
+- Ownership exemption tested with a sale-house door: with ownership set, at night `locked: false`, no blocker, `owned: true`. `Doors.reset()` left 0 locked, 0 blockers, 0 forced.
+- Prompt source scan across all systems completed without errors. No JS syntax errors in `doors.js`, `towns.js`, `landmarks.js`, `game.js`.

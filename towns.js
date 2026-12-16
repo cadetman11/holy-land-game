@@ -918,12 +918,12 @@ function buildEast() {
 const APARTMENTS = [], SHOPS = [];
 
 // one walk-in room with its door on the side `way`; `at` turns (across, back) from its middle into the world
-function cell(x, z, across, depth, h, way, color) {
+function cell(x, z, across, depth, h, way, color, kind = 'plaster') {
   const [nx, nz] = way, T = 0.3, flat = nx === 0;
   const at = (a, b) => [x + nz * a - nx * b, z - nx * a - nz * b];
   const piece = (a, b, wide, deep, y0, y1, blocks = true) => {
     const [px, pz] = at(a, b), lx = flat ? wide : deep, lz = flat ? deep : wide;
-    add('plaster', box(lx, y1 - y0, lz), px, (y0 + y1) / 2, pz, color);
+    add(kind, box(lx, y1 - y0, lz), px, (y0 + y1) / 2, pz, color);
     if (blocks) solid(px, pz, lx, lz, y1).wall = true;
   };
   const half = across / 2, out = depth / 2, gap = (across - DOORWAY * 2) / 2;
@@ -939,7 +939,7 @@ function cell(x, z, across, depth, h, way, color) {
   const face = Math.atan2(nx, nz), put = (k, geo, a, b, y, c) => { const [px, pz] = at(a, b); add(k, geo, px, y, pz, c, face); };
   put('stone', new THREE.TorusGeometry(0.66, 0.13, 5, 10, Math.PI), 0, -out - 0.04, 2.14, STONE2);
   for (const s of [-1, 1]) put('stone', box(0.18, 2.14, 0.2), s * 0.72, -out - 0.04, 1.07, STONE2);
-  shells.push({ x, z, w, d, h, kind: 'plaster', color, sides: [], way: { nx, nz, at: 0, out }, base: lift });
+  shells.push({ x, z, w, d, h, kind, color, sides: [], way: { nx, nz, at: 0, out }, base: lift });
   mapShapes.big.push({ x, z, w, d, c: '#9a8a78' });
   return { at, put, door: at(0, -out) };
 }
