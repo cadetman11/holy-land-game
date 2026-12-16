@@ -4,7 +4,7 @@
 const TOWNS = [];   // where people are to be found, for frontier.js
 // outlaws' camps in the wild places
 const BANDIT_CAMPS = [[-800, -420], [-1350, 250], [-500, 1000], [350, 1000], [-600, -1150], [300, -1200], [1050, -300], [1350, 380], [-1200, 1450]];
-const QUAY_SPOTS = {"Jaffa":{"x":-2133,"z":-1420,"ux":-1,"uz":0,"river":false,"size":2},"Acre":{"x":-833,"z":-5795,"ux":-1,"uz":0,"river":false,"size":3},"Alexandria":{"x":-22995,"z":2547,"ux":0,"uz":-1,"river":false,"size":3},"Yanbu":{"x":12155,"z":38475,"ux":-0.5593,"uz":0.829,"river":false,"size":3},"Jeddah":{"x":16919,"z":51409,"ux":-0.9949,"uz":0.1005,"river":false,"size":3},"Qatif":{"x":64070,"z":26216,"ux":0.9707,"uz":-0.2402,"river":false,"size":2},"Hormuz":{"x":92124,"z":22950,"ux":0.4191,"uz":0.908,"river":false,"size":2},"Tarsus":{"x":-1714,"z":-25087,"ux":-0.3903,"uz":0.9207,"river":false,"size":2},"Antalya":{"x":-19408,"z":-25354,"ux":0.4831,"uz":0.8756,"river":false,"size":2},"Alanya":{"x":-14056,"z":-23909,"ux":-0.5,"uz":0.866,"river":false,"size":2},"Famagusta":{"x":-5478,"z":-16766,"ux":0.9949,"uz":-0.1005,"river":false,"size":2},"Limassol":{"x":-9444,"z":-14504,"ux":0.6283,"uz":0.7779,"river":false,"size":2},"Paphos":{"x":-12278,"z":-14963,"ux":-0.9326,"uz":0.361,"river":false,"size":2},"Ayla":{"x":-1142,"z":11195,"ux":-1,"uz":0,"river":false,"size":1},"Damietta":{"x":-14797,"z":1767,"ux":-0.9897,"uz":-0.1429,"river":true,"size":2},"Cairo":{"x":-17309,"z":8745,"ux":-0.9929,"uz":-0.1186,"river":true,"size":1},"Aswan":{"x":-10119,"z":38279,"ux":-0.9762,"uz":-0.2168,"river":true,"size":2},"Luxor":{"x":-11254,"z":30469,"ux":-0.8799,"uz":-0.4752,"river":true,"size":2},"Qus":{"x":-10764,"z":29310,"ux":-0.8343,"uz":-0.5514,"river":true,"size":1},"Asyut":{"x":-17431,"z":23026,"ux":0.2279,"uz":-0.9737,"river":true,"size":1},"Minya":{"x":-19357,"z":18373,"ux":0.7212,"uz":-0.6927,"river":true,"size":1},"Beni Suef":{"x":-17782,"z":13369,"ux":0.8162,"uz":0.5777,"river":true,"size":1},"Basra":{"x":54804,"z":6413,"ux":0.8462,"uz":-0.5329,"river":true,"size":3},"Ubulla":{"x":54443,"z":5748,"ux":-0.797,"uz":0.604,"river":true,"size":2}};
+const QUAY_SPOTS = {"Jaffa":{"x":-2133,"z":-1420,"ux":-1,"uz":0,"river":false,"size":2},"Acre":{"x":-833,"z":-5795,"ux":-1,"uz":0,"river":false,"size":3},"Alexandria":{"x":-22995,"z":2547,"ux":0,"uz":-1,"river":false,"size":3},"Yanbu":{"x":12155,"z":38475,"ux":-0.5593,"uz":0.829,"river":false,"size":3},"Jeddah":{"x":16919,"z":51409,"ux":-0.9949,"uz":0.1005,"river":false,"size":3},"Qatif":{"x":64070,"z":26216,"ux":0.9707,"uz":-0.2402,"river":false,"size":2},"Hormuz":{"x":92124,"z":22950,"ux":0.4191,"uz":0.908,"river":false,"size":2},"Tarsus":{"x":-1714,"z":-25087,"ux":-0.3903,"uz":0.9207,"river":false,"size":2},"Antalya":{"x":-19408,"z":-25354,"ux":0.4831,"uz":0.8756,"river":false,"size":2},"Alanya":{"x":-14056,"z":-23909,"ux":-0.5,"uz":0.866,"river":false,"size":2},"Famagusta":{"x":-5478,"z":-16766,"ux":0.9949,"uz":-0.1005,"river":false,"size":2},"Limassol":{"x":-9444,"z":-14504,"ux":0.6283,"uz":0.7779,"river":false,"size":2},"Paphos":{"x":-12278,"z":-14963,"ux":-0.9326,"uz":0.361,"river":false,"size":2},"Ayla":{"x":-1142,"z":11195,"ux":-1,"uz":0,"river":false,"size":1},"Damietta":{"x":-14797,"z":1767,"ux":-0.9897,"uz":-0.1429,"river":true,"size":2},"Cairo":{"x":-17309,"z":8745,"ux":-0.9929,"uz":-0.1186,"river":true,"size":1},"Aswan":{"x":-10119,"z":38279,"ux":-0.9762,"uz":-0.2168,"river":true,"size":2},"Luxor":{"x":-11254,"z":30469,"ux":-0.8799,"uz":-0.4752,"river":true,"size":2},"Qus":{"x":-10764,"z":29310,"ux":-0.8343,"uz":-0.5514,"river":true,"size":1},"Asyut":{"x":-17431,"z":23026,"ux":0.2279,"uz":-0.9737,"river":true,"size":1},"Minya":{"x":-19357,"z":18373,"ux":0.7212,"uz":-0.6927,"river":true,"size":1},"Beni Suef":{"x":-17782,"z":13369,"ux":0.8162,"uz":0.5777,"river":true,"size":1},"Basra":{"x":54804,"z":6413,"ux":0.8462,"uz":-0.5329,"river":true,"size":3},"Ubulla":{"x":54443,"z":5748,"ux":-0.797,"uz":0.604,"river":true,"size":2},"Al-Wajh":{"x":5190,"z":27678,"ux":-0.8486,"uz":0.529,"river":false,"size":1},"Al-Luhayya":{"x":32487,"z":79984,"ux":-0.9914,"uz":-0.1307,"river":false,"size":1},"Mocha":{"x":34670,"z":92181,"ux":-0.9999,"uz":-0.0144,"river":false,"size":2},"Aden":{"x":42503,"z":94913,"ux":0.9961,"uz":0.0884,"river":false,"size":3},"Zafar":{"x":81665,"z":73748,"ux":0,"uz":1,"river":false,"size":2},"Sohar":{"x":93198,"z":37085,"ux":0.7501,"uz":-0.6613,"river":false,"size":2},"Muscat":{"x":101120,"z":40640,"ux":0.7016,"uz":-0.7125,"river":false,"size":3},"Tyre":{"x":-164,"z":-7460,"ux":-0.8251,"uz":0.565,"river":false,"size":2},"Beirut":{"x":1163,"z":-10742,"ux":-0.153,"uz":-0.9882,"river":false,"size":2},"Tripoli":{"x":2512,"z":-13455,"ux":-0.84,"uz":-0.5426,"river":false,"size":2},"Latakia":{"x":2338,"z":-18708,"ux":-0.6349,"uz":0.7726,"river":false,"size":2},"Siraf":{"x":73342,"z":20244,"ux":-0.7129,"uz":0.7012,"river":false,"size":2},"Samsun":{"x":4893,"z":-47613,"ux":0.9279,"uz":-0.3728,"river":false,"size":1},"Trabzon":{"x":19470,"z":-46268,"ux":0.1552,"uz":-0.9879,"river":false,"size":2},"Qulzum":{"x":-11655,"z":9095,"ux":-0.2936,"uz":0.9559,"river":false,"size":1},"El-Tur":{"x":-7036,"z":17676,"ux":-0.797,"uz":0.604,"river":false,"size":1},"Qusayr":{"x":-4063,"z":28373,"ux":0.9582,"uz":-0.2862,"river":false,"size":2},"Aydhab":{"x":5593,"z":47250,"ux":0.445,"uz":-0.8955,"river":false,"size":2},"Zeila":{"x":35712,"z":102154,"ux":0.9979,"uz":-0.0646,"river":false,"size":1}};
 
 // how near a point is to one of the high roads
 function fromRoad(x, z) {
@@ -526,6 +526,7 @@ function buildTowns() {
   buildEgypt();
   buildEast();
   buildNewLands();
+  buildMoreLands();
 }
 
 /* ---------- Egypt and Sinai, in the last years of the Fatimids ---------- */
@@ -1009,7 +1010,11 @@ function buildBazaars() {
     'Bosra': [1, ['stable'], 1], 'Damascus': [4, ['spice', 'stable', 'clothier'], 2], 'Homs': [1, ['spice'], 1], 'Hama': [1, [], 1],
     'Aleppo': [3, ['clothier', 'spice'], 2], 'Palmyra': [1, ['spice'], 1], 'Raqqa': [1, ['stable'], 1],
     'Hit': [1, [], 1], 'Anbar': [1, ['stable'], 1], 'Baghdad': [4, ['spice', 'stable', 'clothier'], 2], 'Samarra': [1, [], 1],
-    'Karbala': [1, [], 1], 'Kufa': [1, ['stable'], 1], 'Najaf': [1, [], 1] };
+    'Karbala': [1, [], 1], 'Kufa': [1, ['stable'], 1], 'Najaf': [1, [], 1],
+    'Medina': [2, ['spice', 'stable'], 1], 'Sanaa': [2, ['spice', 'clothier'], 1], 'Aden': [2, ['spice', 'stable'], 1], 'Muscat': [2, ['spice', 'stable'], 1],
+    'Tyre': [1, ['clothier'], 1], 'Antioch': [2, ['spice', 'stable'], 1], 'Edessa': [1, ['clothier'], 1], 'Mosul': [2, ['spice', 'stable'], 1],
+    'Tabriz': [2, ['spice', 'clothier'], 1], 'Isfahan': [2, ['spice', 'clothier'], 1], 'Shiraz': [1, ['spice'], 1], 'Nishapur': [1, ['spice'], 1],
+    'Hofuf': [1, ['stable'], 1] };
   for (const [name, [blocks, shops, markets]] of Object.entries(add_)) {
     const t = TOWNS.find(t => t.name === name);
     lift = height(t.x, t.z);
@@ -1167,3 +1172,527 @@ function buildNewLands() {
   /* ----- Ayla on the Gulf of Aqaba ----- */
   quaySpot('Ayla', { size: 1, note: 'Pilgrims and traders take ship from Ayla across the Red Sea.' });
 }
+
+/* ---------- The rest of the modelled world ---------- */
+function buildMoreLands() {
+  /* ----- The rest of the modelled world: the towns and cities of Arabia, Syria, Iraq, Persia, Armenia, Anatolia, Nubia and the coasts ----- */
+  town({ site: 'medina', name: 'Medina', culture: 'hejazi', great: true, blocks: 3, pray: ["mosque"], shops: ["provisions", "clothier", "spice", "stable"], houses: 36, stalls: 9, people: 15, palms: true, camels: 3, trees: 12,
+    marks: [
+      M.mosque('The Prophet’s Mosque', 'The mosque of the Prophet beside his tomb, its court crowded with pilgrims from every land.', -30, 28, [0, -1], { w: 20, d: 24, h: 10, court: 10, minaret: 22, dome: 0x6f9a90 }),
+      M.serai('Khan of the pilgrims', 'A great khan where the caravans of Syria, Egypt and Iraq rest their camels before the visit to the Prophet’s tomb.', 30, 30, [0, -1], 0xdcc09a, 0x2f6a5a),
+      M.wellhouse('The well of the oasis', 'Cool water from the wells of Yathrib, offered to every traveller.', 36, -24, { color: 0xd8b88a }),
+      M.tank('The palm garden pool', 'A stone pool that waters the date gardens round the city.', -34, -24, 14, 8),
+    ],
+    note: "The city of the Prophet, Yathrib of old, set among palm gardens and black lava hills, where pilgrims come from every land." });
+  town({ site: 'khaybar', name: 'Khaybar', culture: 'hejazi', pray: ["mosque"], shops: ["provisions", "clothier", "stable"], houses: 15, stalls: 4, people: 10, palms: true, camels: 3, trees: 12,
+    marks: [
+      M.mosque('The mosque of Khaybar', 'A mosque of coral stone with a cool court and a slim minaret above the souk.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15, color: 0xe2c9a0, accent: 0x2f6a5a }),
+      M.serai('Khan of Khaybar', 'A resting place for the camel caravans of the pilgrim road, with water and shade.', 0, 74, [0, 1], 0xdcc09a, 0x2f6a5a),
+      M.wellhouse('The wells of Khaybar', 'Deep wells of cool water that keep the town and its palm gardens alive.', 34, -26, { color: 0xd8b88a }),
+    ],
+    note: "An oasis of palms and wells in the lava country north of Medina, known for its dates and its old fortresses." });
+  town({ site: 'tayma', name: 'Tayma', culture: 'hejazi', pray: ["mosque"], shops: ["provisions", "clothier", "stable"], houses: 15, stalls: 4, people: 10, palms: true, camels: 3, trees: 12,
+    marks: [
+      M.mosque('The mosque of Tayma', 'A mosque of coral stone with a cool court and a slim minaret above the souk.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15, color: 0xe2c9a0, accent: 0x2f6a5a }),
+      M.serai('Khan of Tayma', 'A resting place for the camel caravans of the pilgrim road, with water and shade.', 0, 74, [0, 1], 0xdcc09a, 0x2f6a5a),
+      M.wellhouse('The wells of Tayma', 'Deep wells of cool water that keep the town and its palm gardens alive.', 34, -26, { color: 0xd8b88a }),
+    ],
+    note: "An old oasis at the meeting of the desert roads, with a well, a market and a fort of dark stone." });
+  town({ site: 'dumat', name: 'Dumat al-Jandal', culture: 'desert', pray: ["mosque"], shops: ["provisions", "clothier", "stable"], houses: 15, stalls: 4, people: 10, palms: true, camels: 3, trees: 8,
+    marks: [
+      M.mosque('The desert mosque', 'A low mosque of mud brick and stone, with a shaded court beside the market.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15 }),
+      M.serai('Khan of Dumat al-Jandal', 'A khan of mud brick where the caravans of the desert road rest and water their camels.', 0, 74, [0, 1], 0xdcc09a, 0x8a2f22),
+      M.wellhouse('The wells of Dumat al-Jandal', 'Cool water in a dry land, where the caravans fill their skins before the next stage.', 34, -26, { color: 0xd8b88a }),
+    ],
+    note: "An oasis town in the Wadi Sirhan, where the pilgrim road from Iraq to Medina finds water and shade." });
+  town({ site: 'buraydah', name: 'Buraydah', culture: 'desert', pray: ["mosque"], shops: ["provisions", "clothier", "stable"], houses: 15, stalls: 4, people: 10, palms: true, camels: 3, trees: 8,
+    marks: [
+      M.mosque('The desert mosque', 'A low mosque of mud brick and stone, with a shaded court beside the market.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15 }),
+      M.serai('Khan of Buraydah', 'A khan of mud brick where the caravans of the desert road rest and water their camels.', 0, 74, [0, 1], 0xdcc09a, 0x8a2f22),
+      M.wellhouse('The wells of Buraydah', 'Cool water in a dry land, where the caravans fill their skins before the next stage.', 34, -26, { color: 0xd8b88a }),
+    ],
+    note: "A market town of the Qassim oasis country, among date palms and fields of wheat." });
+  town({ site: 'hajr', name: 'Hajr', culture: 'desert', pray: ["mosque"], shops: ["provisions", "clothier"], houses: 16, stalls: 4, people: 10, palms: true, camels: 3, trees: 8,
+    marks: [
+      M.mosque('The desert mosque', 'A low mosque of mud brick and stone, with a shaded court beside the market.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15 }),
+      M.serai('Khan of Hajr', 'A khan of mud brick where the caravans of the desert road rest and water their camels.', 0, 74, [0, 1], 0xdcc09a, 0x8a2f22),
+      M.wellhouse('The wells of Hajr', 'Cool water in a dry land, where the caravans fill their skins before the next stage.', 34, -26, { color: 0xd8b88a }),
+      M.tents('The tents of the tribes', 'Tents of the Bedouin who camp outside the town and bring their sheep and camels to market.', 34, 28, 5, 0x3a2e26),
+    ],
+    note: "A town of the Yamama and the Najd plateau, set among palm groves and red sand." });
+  town({ site: 'hofuf', name: 'Hofuf', culture: 'gulfi', pray: ["mosque"], shops: ["provisions", "clothier", "stable"], houses: 15, stalls: 4, people: 10, palms: true, camels: 2, trees: 12,
+    marks: [
+      M.mosque('The oasis mosque', 'A whitewashed mosque with a windcatcher, where the people of the oasis pray.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15, color: 0xf0e4cc, accent: 0x1f5f6a }),
+      M.serai('Khan of Hofuf', 'Pearls, dates and cloth are weighed in the shade of its arcade.', 0, 74, [0, 1], 0xe2cfa8, 0x1f5f6a),
+      M.pigeons('Pigeon towers of Hofuf', 'Tall pale towers rise above the date gardens of the oasis.', 34, -26, 18),
+    ],
+    note: "The great oasis of al-Hasa, with springs, date gardens and a market for the pearl coast and the interior." });
+  town({ site: 'alwajh', name: 'Al-Wajh', culture: 'hejazi', pray: ["mosque"], shops: ["provisions", "clothier", "smith"], houses: 18, stalls: 5, people: 11, palms: true, camels: 3, trees: 12,
+    marks: [
+      M.fish('Fish market of Al-Wajh', 'Fishers sell the catch beside the quay, and boats bring goods from along the coast.', 34, -22, 0xd8c49a),
+      M.mosque('The mosque of Al-Wajh', 'A mosque of coral stone with a cool court and a slim minaret above the souk.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15, color: 0xe2c9a0, accent: 0x2f6a5a }),
+      M.serai('Khan of Al-Wajh', 'A resting place for the camel caravans of the pilgrim road, with water and shade.', 0, 74, [0, 1], 0xdcc09a, 0x2f6a5a),
+    ],
+    note: "A small port on the northern Red Sea coast, where fishing boats and pilgrim dhows find shelter." });
+  const q_alwajh = quaySpot('Al-Wajh', { size: 1, note: "Boats from Egypt and the northern Red Sea anchor off the small mole." });
+  town({ site: 'alluhayya', name: 'Al-Luhayya', culture: 'hejazi', pray: ["mosque"], shops: ["provisions", "clothier", "smith"], houses: 18, stalls: 5, people: 11, palms: true, camels: 3, trees: 12,
+    marks: [
+      M.fish('Fish market of Al-Luhayya', 'Fishers sell the catch beside the quay, and boats bring goods from along the coast.', 34, -22, 0xd8c49a),
+      M.mosque('The mosque of Al-Luhayya', 'A mosque of coral stone with a cool court and a slim minaret above the souk.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15, color: 0xe2c9a0, accent: 0x2f6a5a }),
+      M.serai('Khan of Al-Luhayya', 'A resting place for the camel caravans of the pilgrim road, with water and shade.', 0, 74, [0, 1], 0xdcc09a, 0x2f6a5a),
+    ],
+    note: "A port of the Tihama coast, where ships from Egypt and the Yemen land goods for the highlands." });
+  const q_alluhayya = quaySpot('Al-Luhayya', { size: 1, note: "Fishing boats and pilgrim dhows load dates and grain on the Tihama coast." });
+  town({ site: 'sanaa', name: 'Sanaa', culture: 'hejazi', great: true, blocks: 3, pray: ["mosque"], shops: ["provisions", "clothier", "spice", "stable"], houses: 32, stalls: 9, people: 15, palms: true, camels: 3, trees: 12,
+    marks: [
+      M.mosque('Great Mosque of Sanaa', 'One of the oldest mosques of Yemen, with a wide court and a minaret of baked brick above the city.', -26, 28, [0, -1], { w: 18, d: 22, h: 9, court: 9, minaret: 21, dome: 0x6f9a90, color: 0xe2c9a0 }),
+      M.keep('The citadel of Sanaa', 'A strong fort of stone and mud brick that watches over the highland city.', 26, -24, 10, 20, 0xd8c09a, 0x2f6a4a),
+      M.serai('Khan of the highland road', 'Coffee, silk and incense are weighed in the shade of its arcades.', 0, 74, [0, 1], 0xdcc09a, 0x8a2f22),
+      M.tank('The city cisterns', 'Deep stone cisterns that hold the rain of the Yemen highlands.', 36, -30, 14, 8),
+    ],
+    note: "The highland capital of Yemen, with tall houses, stone mosques and a cool climate above the deserts." });
+  town({ site: 'saada', name: 'Saada', culture: 'hejazi', pray: ["mosque"], shops: ["provisions", "clothier"], houses: 16, stalls: 4, people: 10, palms: true, camels: 3, trees: 12,
+    marks: [
+      M.mosque('The mosque of Saada', 'A mosque of coral stone with a cool court and a slim minaret above the souk.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15, color: 0xe2c9a0, accent: 0x2f6a5a }),
+      M.serai('Khan of Saada', 'A resting place for the camel caravans of the pilgrim road, with water and shade.', 0, 74, [0, 1], 0xdcc09a, 0x2f6a5a),
+      M.wellhouse('The wells of Saada', 'Deep wells of cool water that keep the town and its palm gardens alive.', 34, -26, { color: 0xd8b88a }),
+    ],
+    note: "A mountain town of northern Yemen, strong with walls and towers and the gateway to the highlands." });
+  town({ site: 'najran', name: 'Najran', culture: 'hejazi', pray: ["mosque"], shops: ["provisions", "clothier", "stable"], houses: 15, stalls: 4, people: 10, palms: true, camels: 3, trees: 12,
+    marks: [
+      M.mosque('The mosque of Najran', 'A mosque of coral stone with a cool court and a slim minaret above the souk.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15, color: 0xe2c9a0, accent: 0x2f6a5a }),
+      M.serai('Khan of Najran', 'A resting place for the camel caravans of the pilgrim road, with water and shade.', 0, 74, [0, 1], 0xdcc09a, 0x2f6a5a),
+      M.wellhouse('The wells of Najran', 'Deep wells of cool water that keep the town and its palm gardens alive.', 34, -26, { color: 0xd8b88a }),
+    ],
+    note: "An oasis on the edge of the Yemen deserts, with wells, palm gardens and a long market." });
+  town({ site: 'zabid', name: 'Zabid', culture: 'hejazi', pray: ["mosque"], shops: ["provisions", "clothier"], houses: 16, stalls: 4, people: 10, palms: true, camels: 3, trees: 12,
+    marks: [
+      M.mosque('The mosque of Zabid', 'A mosque of coral stone with a cool court and a slim minaret above the souk.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15, color: 0xe2c9a0, accent: 0x2f6a5a }),
+      M.serai('Khan of Zabid', 'A resting place for the camel caravans of the pilgrim road, with water and shade.', 0, 74, [0, 1], 0xdcc09a, 0x2f6a5a),
+      M.wellhouse('The wells of Zabid', 'Deep wells of cool water that keep the town and its palm gardens alive.', 34, -26, { color: 0xd8b88a }),
+    ],
+    note: "A city of the Tihama plain, famous for its learned men, its mosques and its trade in the Yemen." });
+  town({ site: 'mocha', name: 'Mocha', culture: 'hejazi', pray: ["mosque"], shops: ["provisions", "clothier", "smith"], houses: 18, stalls: 5, people: 11, palms: true, camels: 3, trees: 12,
+    marks: [
+      M.fish('Fish market of Mocha', 'Fishers sell the catch beside the quay, and boats bring goods from along the coast.', 34, -22, 0xd8c49a),
+      M.mosque('The mosque of Mocha', 'A mosque of coral stone with a cool court and a slim minaret above the souk.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15, color: 0xe2c9a0, accent: 0x2f6a5a }),
+      M.serai('Khan of Mocha', 'A resting place for the camel caravans of the pilgrim road, with water and shade.', 0, 74, [0, 1], 0xdcc09a, 0x2f6a5a),
+    ],
+    note: "The coffee port of the Yemen, where ships from the Red Sea anchor beside the stone houses." });
+  const q_mocha = quaySpot('Mocha', { size: 2, note: "Red Sea dhows take on coffee, grain and spices beside the stone quay." });
+  town({ site: 'aden', name: 'Aden', culture: 'hejazi', walled: true, great: true, blocks: 2, pray: ["mosque"], shops: ["provisions", "clothier", "spice", "stable"], houses: 30, stalls: 9, people: 15, palms: true, camels: 3, trees: 12,
+    marks: [
+      M.keep('Fort of Aden', 'A strong fort on the rock above the harbour, guarding the ships of the Indian Ocean.', -24, -26, 11, 21, 0xd8c49a, 0x9b2c22),
+      M.mosque('The harbour mosque', 'A whitewashed mosque with a tall minaret beside the landing, where sailors give thanks for a safe voyage.', 24, 26, [0, -1], { w: 15, d: 18, h: 8, court: 7, minaret: 19 }),
+      M.fish('The fish quay of Aden', 'Tuna, sardines and sharks are landed beside the dhows at dawn.', 38, -24, 0xd8c49a),
+      M.tank('The great cisterns', 'The rock-cut cisterns that catch the sudden rains and hold water for the whole port.', 38, 28, 20, 12),
+      M.serai('Khan of Aden', 'A resting place for the camel caravans of the pilgrim road, with water and shade.', 0, 74, [0, 1], 0xdcc09a, 0x2f6a5a),
+    ],
+    note: "The great harbour of the southern sea, below its volcanic peninsula, where ships from India and Africa meet the caravans of Arabia." });
+  const q_aden = quaySpot('Aden', { size: 3, note: "A great harbour under the fort, with dhows for India, Arabia and the African coast." });
+  shipyardYard('Aden', q_aden, 1);
+  town({ site: 'marib', name: 'Marib', culture: 'hejazi', pray: ["mosque"], shops: ["provisions", "clothier"], houses: 16, stalls: 4, people: 10, palms: true, camels: 3, trees: 12,
+    marks: [
+      M.mosque('The mosque of Marib', 'A mosque of coral stone with a cool court and a slim minaret above the souk.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15, color: 0xe2c9a0, accent: 0x2f6a5a }),
+      M.serai('Khan of Marib', 'A resting place for the camel caravans of the pilgrim road, with water and shade.', 0, 74, [0, 1], 0xdcc09a, 0x2f6a5a),
+      M.wellhouse('The wells of Marib', 'Deep wells of cool water that keep the town and its palm gardens alive.', 34, -26, { color: 0xd8b88a }),
+    ],
+    note: "The old Sabaean city of the desert, beside the ruins of the great dam, with palms and wells." });
+  town({ site: 'shibam', name: 'Shibam', culture: 'desert', pray: ["mosque"], shops: ["provisions", "clothier"], houses: 16, stalls: 4, people: 10, palms: true, camels: 3, trees: 8,
+    marks: [
+      M.mosque('The desert mosque', 'A low mosque of mud brick and stone, with a shaded court beside the market.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15 }),
+      M.serai('Khan of Shibam', 'A khan of mud brick where the caravans of the desert road rest and water their camels.', 0, 74, [0, 1], 0xdcc09a, 0x8a2f22),
+      M.wellhouse('The wells of Shibam', 'Cool water in a dry land, where the caravans fill their skins before the next stage.', 34, -26, { color: 0xd8b88a }),
+      M.tents('The tents of the tribes', 'Tents of the Bedouin who camp outside the town and bring their sheep and camels to market.', 34, 28, 5, 0x3a2e26),
+    ],
+    note: "A town of Hadhramaut, where tall mud-brick houses stand close together among the valley palms." });
+  town({ site: 'zafar', name: 'Zafar', culture: 'gulfi', pray: ["mosque"], shops: ["provisions", "clothier", "smith"], houses: 18, stalls: 5, people: 11, palms: true, camels: 2, trees: 12,
+    marks: [
+      M.fish('Fish market of Zafar', 'Fishers sell the catch beside the quay, and boats bring goods from along the coast.', 34, -22, 0xd8c49a),
+      M.mosque('The oasis mosque', 'A whitewashed mosque with a windcatcher, where the people of the oasis pray.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15, color: 0xf0e4cc, accent: 0x1f5f6a }),
+      M.serai('Khan of Zafar', 'Pearls, dates and cloth are weighed in the shade of its arcade.', 0, 74, [0, 1], 0xe2cfa8, 0x1f5f6a),
+    ],
+    note: "The port of Dhofar, where the incense of the hills is loaded onto dhows bound for every sea." });
+  const q_zafar = quaySpot('Zafar', { size: 2, note: "Dhows load incense and gums for the ports of Arabia and India." });
+  town({ site: 'sohar', name: 'Sohar', culture: 'gulfi', walled: true, pray: ["mosque"], shops: ["provisions", "clothier", "smith"], houses: 18, stalls: 5, people: 11, palms: true, camels: 2, trees: 12,
+    marks: [
+      M.fish('Fish market of Sohar', 'Fishers sell the catch beside the quay, and boats bring goods from along the coast.', 34, -22, 0xd8c49a),
+      M.mosque('The oasis mosque', 'A whitewashed mosque with a windcatcher, where the people of the oasis pray.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15, color: 0xf0e4cc, accent: 0x1f5f6a }),
+      M.serai('Khan of Sohar', 'Pearls, dates and cloth are weighed in the shade of its arcade.', 0, 74, [0, 1], 0xe2cfa8, 0x1f5f6a),
+    ],
+    note: "A peopling and trading port of Oman, with a fort, palms and dhows bound across the Gulf." });
+  const q_sohar = quaySpot('Sohar', { size: 2, note: "Dhows cross the Gulf to Persia and sail east to India." });
+  town({ site: 'muscat', name: 'Muscat', culture: 'gulfi', great: true, blocks: 2, pray: ["mosque"], shops: ["provisions", "clothier", "smith", "spice", "stable"], houses: 28, stalls: 9, people: 15, palms: true, camels: 2, trees: 12,
+    marks: [
+      M.keep('Fort of Muscat', 'A fort of stone beside the rocky bay, watching the dhows of Oman and India.', 0, 54, 10, 20, 0xe2cfa8, 0x9b2c22),
+      M.mosque('The great mosque of Muscat', 'A whitewashed mosque with a windcatcher and a cool court above the harbour.', -28, 26, [0, -1], { w: 16, d: 19, h: 8.5, court: 7, minaret: 18, color: 0xf0e4cc, accent: 0x2f7a8a }),
+      M.fish('The fish market of Muscat', 'Fishers haul their boats onto the beach below the fort and sell the night catch.', 36, -24, 0xe2cfa8),
+      M.serai('Khan of the sea road', 'Omani horses, pearls and incense are traded here with merchants from India and Persia.', 0, 78, [0, 1], 0xe2cfa8, 0x1f5f6a),
+    ],
+    note: "The main harbour of Oman, among rocky bays, with forts, warehouses and ships from India and Persia." });
+  const q_muscat = quaySpot('Muscat', { size: 3, note: "A busy harbour below the forts, with ships from India, Persia and the Arabian coast." });
+  shipyardYard('Muscat', q_muscat, 1);
+  town({ site: 'nizwa', name: 'Nizwa', culture: 'gulfi', pray: ["mosque"], shops: ["provisions", "clothier"], houses: 16, stalls: 4, people: 10, palms: true, camels: 2, trees: 12,
+    marks: [
+      M.mosque('The oasis mosque', 'A whitewashed mosque with a windcatcher, where the people of the oasis pray.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15, color: 0xf0e4cc, accent: 0x1f5f6a }),
+      M.serai('Khan of Nizwa', 'Pearls, dates and cloth are weighed in the shade of its arcade.', 0, 74, [0, 1], 0xe2cfa8, 0x1f5f6a),
+      M.serai('Khan of Nizwa', 'A resting place for travellers and their beasts beside the market.', 0, 74, [0, 1], 0xdcc09a, 0x1f5f6a),
+    ],
+    note: "A highland town of Oman, with a strong fort and a Friday mosque at the foot of the green mountains." });
+  town({ site: 'tyre', name: 'Tyre', culture: 'frankish', walled: true, great: true, blocks: 2, pray: ["church", "mosque"], shops: ["provisions", "smith", "armourer", "clothier"], houses: 26, stalls: 9, people: 15, palms: true, camels: 2, trees: 12,
+    marks: [
+      M.church('The cathedral of Tyre', 'A pale stone church of the Crusader city, with a tall bell tower near the harbour.', 0, 54, [0, 1], { w: 14, d: 20, h: 9, tower: 8 }),
+      M.keep('The castle of Tyre', 'A strong castle by the shore, ringed by walls that run down to the sea.', -26, -24, 10, 20, 0xdcc8a0, 0x9b2c22),
+      M.fondaco('Fondaco of the merchants', 'Warehouses and lodgings of the Italian merchants who buy glass, sugar and cloth from the Levant.', 32, 20, [-1, 0], 0xe2d0a8, 0x9a3a2a),
+      M.fish('The harbour market', 'Boats land fish and goods beside the mole of Tyre.', 36, -26, 0xe2d0a8),
+    ],
+    note: "A great port of the Levant coast, strong with walls and a castle, and busy with merchants of Italy and the East." });
+  const q_tyre = quaySpot('Tyre', { size: 2, note: "A sheltered harbour behind the walls, with ships from Italy and the Levant." });
+  shipyardYard('Tyre', q_tyre, 1);
+  town({ site: 'beirut', name: 'Beirut', culture: 'coastal', pray: ["mosque", "church"], shops: ["provisions", "clothier", "smith"], houses: 18, stalls: 5, people: 11, palms: true, camels: 2, trees: 12,
+    marks: [
+      M.fish('Fish market of Beirut', 'Fishers sell the catch beside the quay, and boats bring goods from along the coast.', 34, -22, 0xd8c49a),
+      M.mosque('The harbour mosque', 'A whitewashed mosque with a minaret above the roofs, where sailors and merchants pray.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15 }),
+      M.serai('Khan of Beirut', 'A shaded court where coastal traders store their goods and stable their beasts.', 0, 74, [0, 1], 0xe2d0a8, 0x2f6a6a),
+    ],
+    note: "A small coastal town with a good anchorage, gardens and warehouses for the merchants of the coast." });
+  const q_beirut = quaySpot('Beirut', { size: 2, note: "A small anchorage where coastal boats load goods for the mountain towns." });
+  town({ site: 'tripoli', name: 'Tripoli', culture: 'frankish', walled: true, pray: ["church", "mosque"], shops: ["provisions", "clothier", "smith"], houses: 18, stalls: 5, people: 11, palms: true, camels: 2, trees: 12,
+    marks: [
+      M.fish('Fish market of Tripoli', 'Fishers sell the catch beside the quay, and boats bring goods from along the coast.', 34, -22, 0xd8c49a),
+      M.church('The church of Tripoli', 'A stone church of the Crusader town, with a tiled roof and a bell tower.', 0, 52, [0, -1], { w: 12, d: 17, h: 8, tile: 0x9a4a34, tower: 7 }),
+      M.keep('The castle of Tripoli', 'A strong keep and curtain wall that guard the town and its harbour.', -22, 20, 9, 18, 0xd4c09a, 0x9b2c22),
+    ],
+    note: "A walled port of the Syrian coast, with a castle, a cathedral and a busy harbour below the green hills." });
+  const q_tripoli = quaySpot('Tripoli', { size: 2, note: "A harbour below the castle, busy with the trade of the Syrian coast." });
+  town({ site: 'latakia', name: 'Latakia', culture: 'coastal', pray: ["mosque", "church"], shops: ["provisions", "clothier", "smith"], houses: 18, stalls: 5, people: 11, palms: true, camels: 2, trees: 12,
+    marks: [
+      M.fish('Fish market of Latakia', 'Fishers sell the catch beside the quay, and boats bring goods from along the coast.', 34, -22, 0xd8c49a),
+      M.mosque('The harbour mosque', 'A whitewashed mosque with a minaret above the roofs, where sailors and merchants pray.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15 }),
+      M.serai('Khan of Latakia', 'A shaded court where coastal traders store their goods and stable their beasts.', 0, 74, [0, 1], 0xe2d0a8, 0x2f6a6a),
+    ],
+    note: "A harbour town of the Syrian shore, where boats from Cyprus and the coast find shelter." });
+  const q_latakia = quaySpot('Latakia', { size: 2, note: "A small port where Cypriot and Syrian boats land wine, oil and cloth." });
+  town({ site: 'antioch', name: 'Antioch', culture: 'syrian', great: true, blocks: 2, pray: ["mosque", "church"], shops: ["provisions", "clothier", "smith", "spice", "stable"], houses: 32, stalls: 9, people: 15, camels: 2, trees: 12,
+    marks: [
+      M.mosque('Great Mosque of Antioch', 'The great mosque of the old Roman city, raised beside the colonnaded street.', -28, 28, [0, -1], { w: 18, d: 22, h: 9, court: 8, minaret: 20, color: 0xe6d8bc }),
+      M.church('Church of St Peter', 'An old stone church of the Christian city, where the sees of the East keep their memory.', 28, 24, [0, -1], { w: 13, d: 18, h: 8, tile: 0x9a5a3a, tower: 7 }),
+      M.serai('Khan of the Orontes', 'A great khan where the caravans of Syria and Cilicia unload beside the river.', 0, 76, [0, 1], 0xe2d0a8, 0x2f6a4a),
+      M.bath('The baths of Antioch', 'Steam rooms and cooling rooms near the market, busy from morning to night.', 42, -28, true),
+    ],
+    note: "The old great city of the Orontes, with churches, mosques, Roman streets and gardens along the river." });
+  town({ site: 'edessa', name: 'Edessa', culture: 'syrian', walled: true, great: true, blocks: 3, pray: ["mosque", "church"], shops: ["provisions", "clothier", "smith", "spice", "stable"], houses: 28, stalls: 9, people: 15, palms: true, camels: 2, trees: 12,
+    marks: [
+      M.mosque('Great Mosque of Edessa', 'The great mosque of the city, built beside the church of the Christians and the old bazaar.', -28, 28, [0, -1], { w: 17, d: 21, h: 9, court: 8, minaret: 19, color: 0xe8d8bc }),
+      M.church('Church of the Holy Wisdom', 'An old church of the Syriac Christians, with a dome of pale stone.', 28, 24, [0, -1], { w: 12, d: 16, h: 8, tile: 0x9a5a3a, dome: 0xd8c8a8 }),
+      M.tank('The sacred pool', 'A broad stone pool of clear water beside the city, where travellers and townsfolk rest in the shade.', 44, 22, 22, 14),
+      M.serai('Khan of the silk road', 'Silk, cotton and spices from the East are weighed in its shaded court.', 0, 76, [0, 1], 0xe2d0a8, 0x8a2f22),
+    ],
+    note: "A walled city of Upper Mesopotamia, the city of Abraham, with churches, mosques, a pool and a great market on the silk road." });
+  town({ site: 'harran', name: 'Harran', culture: 'syrian', pray: ["mosque"], shops: ["provisions", "clothier", "smith"], houses: 16, stalls: 4, people: 10, palms: true, camels: 2, trees: 12,
+    marks: [
+      M.mosque('The great mosque of Harran', 'A mosque of pale stone with a wide court and a tall minaret above the market.', 0, 54, [0, -1], { w: 15, d: 19, h: 8.5, court: 7, minaret: 17 }),
+      M.serai('Khan of Harran', 'A walled court where the caravans of Syria load and unload their goods.', 0, 74, [0, 1], 0xe2d0a8, 0x2f6a4a),
+      M.tank('The town pool', 'A stone pool of rain water for the people and the beasts of the caravans.', 34, -26, 12, 7),
+    ],
+    note: "An old market town of the northern plain, known for its beehive houses and its trade with the desert tribes." });
+  town({ site: 'qaryatayn', name: 'Qaryatayn', culture: 'desert', pray: ["mosque"], shops: ["provisions", "clothier", "stable"], houses: 15, stalls: 4, people: 10, palms: true, camels: 3, trees: 8,
+    marks: [
+      M.mosque('The desert mosque', 'A low mosque of mud brick and stone, with a shaded court beside the market.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15 }),
+      M.serai('Khan of Qaryatayn', 'A khan of mud brick where the caravans of the desert road rest and water their camels.', 0, 74, [0, 1], 0xdcc09a, 0x8a2f22),
+      M.wellhouse('The wells of Qaryatayn', 'Cool water in a dry land, where the caravans fill their skins before the next stage.', 34, -26, { color: 0xd8b88a }),
+    ],
+    note: "A small oasis town on the edge of the Syrian desert, between Damascus, Homs and Palmyra." });
+  town({ site: 'mosul', name: 'Mosul', culture: 'abbasid', walled: true, great: true, blocks: 3, pray: ["mosque"], shops: ["provisions", "clothier", "smith", "spice", "stable"], houses: 32, stalls: 9, people: 15, palms: true, camels: 2, trees: 12,
+    marks: [
+      M.mosque('Great Mosque of al-Nuri', 'Raised by Nur al-Din, with a leaning minaret of brick that watches over the city and the Tigris plain.', -30, 28, [0, -1], { w: 18, d: 23, h: 9.5, court: 8, minaret: 22, color: 0xd8b488, accent: 0x2f7a8a }),
+      M.keep('The citadel of Mosul', 'A fort above the river, with walls of stone and towers that guard the crossing.', 28, -24, 11, 21, 0xd0ab7c, 0x232124),
+      M.serai('Khan of the bridge', 'A khan where the caravans from Syria and Persia rest before they cross the Tigris.', 0, 76, [0, 1], 0xd8b888, 0x2f6a6a),
+      M.bath('The river baths', 'Warm baths near the Tigris, with water drawn from the river.', 42, 28, true),
+      M.tank('The town pool', 'A pool of river water for the people and the beasts of the market.', 36, -26, 12, 7),
+    ],
+    note: "The great city of the upper Tigris, with the leaning minaret of al-Nuri and a bridge of boats across the river." });
+  town({ site: 'tikrit', name: 'Tikrit', culture: 'mesopotamian', pray: ["mosque"], shops: ["provisions", "clothier"], houses: 16, stalls: 4, people: 10, camels: 2, trees: 12,
+    marks: [
+      M.mosque('The great mosque of Tikrit', 'A mosque of baked brick with a wide court and a minaret above the bazaar.', 0, 54, [0, -1], { w: 15, d: 19, h: 8.5, court: 7, minaret: 17, color: 0xd9b788, accent: 0x2f8a8a }),
+      M.serai('Khan of Tikrit', 'A khan of brick where the caravans of the river road unload their goods.', 0, 76, [0, 1], 0xd8b888, 0x232124),
+      M.tank('The town pool', 'A pool of river water for the people and the beasts of the market.', 36, -26, 12, 7),
+      M.pigeons('Pigeon towers of Tikrit', 'Mud-brick pigeon towers stand above the flat roofs of the town.', 34, -26, 16),
+    ],
+    note: "A small town on the Tigris, with a fort above the river and fields along the bank." });
+  town({ site: 'wasit', name: 'Wasit', culture: 'iraqi', pray: ["mosque"], shops: ["provisions", "clothier"], houses: 16, stalls: 4, people: 10, camels: 2, trees: 12,
+    marks: [
+      M.mosque('The great mosque of Wasit', 'A mosque of baked brick with a wide court and a minaret above the bazaar.', 0, 54, [0, -1], { w: 15, d: 19, h: 8.5, court: 7, minaret: 17, color: 0xd9b788, accent: 0x2f8a8a }),
+      M.serai('Khan of Wasit', 'A khan of brick where the caravans of the river road unload their goods.', 0, 76, [0, 1], 0xd8b888, 0x2f6a6a),
+      M.tank('The town pool', 'A pool of river water for the people and the beasts of the market.', 36, -26, 12, 7),
+      M.pigeons('Pigeon towers of Wasit', 'Mud-brick pigeon towers stand above the flat roofs of the town.', 34, -26, 16),
+    ],
+    note: "A town on the Tigris south of Baghdad, founded beside the old pilgrim road, with markets and palm gardens." });
+  town({ site: 'ana', name: 'Ana', culture: 'mesopotamian', pray: ["mosque"], shops: ["provisions", "clothier"], houses: 16, stalls: 4, people: 10, camels: 2, trees: 12,
+    marks: [
+      M.mosque('The great mosque of Ana', 'A mosque of baked brick with a wide court and a minaret above the bazaar.', 0, 54, [0, -1], { w: 15, d: 19, h: 8.5, court: 7, minaret: 17, color: 0xd9b788, accent: 0x2f8a8a }),
+      M.serai('Khan of Ana', 'A khan of brick where the caravans of the river road unload their goods.', 0, 76, [0, 1], 0xd8b888, 0x232124),
+      M.tank('The town pool', 'A pool of river water for the people and the beasts of the market.', 36, -26, 12, 7),
+      M.pigeons('Pigeon towers of Ana', 'Mud-brick pigeon towers stand above the flat roofs of the town.', 34, -26, 16),
+    ],
+    note: "A small town on the Euphrates, with a fort, palms and a crossing for the caravans of the desert road." });
+  town({ site: 'nisibis', name: 'Nisibis', culture: 'syrian', pray: ["mosque"], shops: ["provisions", "clothier", "smith"], houses: 16, stalls: 4, people: 10, camels: 2, trees: 12,
+    marks: [
+      M.mosque('The great mosque of Nisibis', 'A mosque of pale stone with a wide court and a tall minaret above the market.', 0, 54, [0, -1], { w: 15, d: 19, h: 8.5, court: 7, minaret: 17 }),
+      M.serai('Khan of Nisibis', 'A walled court where the caravans of Syria load and unload their goods.', 0, 74, [0, 1], 0xe2d0a8, 0x2f6a4a),
+      M.tank('The town pool', 'A stone pool of rain water for the people and the beasts of the caravans.', 34, -26, 12, 7),
+    ],
+    note: "A town of Upper Mesopotamia, with walls, a market and a bridge over the river." });
+  town({ site: 'amida', name: 'Amida', culture: 'mesopotamian', walled: true, pray: ["mosque"], shops: ["provisions", "clothier"], houses: 16, stalls: 4, people: 10, camels: 2, trees: 12,
+    marks: [
+      M.mosque('The great mosque of Amida', 'A mosque of baked brick with a wide court and a minaret above the bazaar.', 0, 54, [0, -1], { w: 15, d: 19, h: 8.5, court: 7, minaret: 17, color: 0xd9b788, accent: 0x2f8a8a }),
+      M.serai('Khan of Amida', 'A khan of brick where the caravans of the river road unload their goods.', 0, 76, [0, 1], 0xd8b888, 0x232124),
+      M.tank('The town pool', 'A pool of river water for the people and the beasts of the market.', 36, -26, 12, 7),
+      M.pigeons('Pigeon towers of Amida', 'Mud-brick pigeon towers stand above the flat roofs of the town.', 34, -26, 16),
+    ],
+    note: "A strong city of the upper Tigris, with black basalt walls and gardens above the river." });
+  town({ site: 'tabriz', name: 'Tabriz', culture: 'abbasid', walled: true, great: true, blocks: 2, pray: ["mosque"], shops: ["provisions", "clothier", "smith", "spice", "stable"], houses: 30, stalls: 9, people: 15, camels: 2, trees: 12,
+    marks: [
+      M.mosque('Great Mosque of Tabriz', 'The great mosque of the city, with a wide court and a minaret of turquoise brick.', -28, 28, [0, -1], { w: 18, d: 22, h: 9, court: 8, minaret: 20, color: 0xd9b788, dome: 0x2f8a9a }),
+      M.serai('Khan of the caravans', 'Silk from the East and cloth from the West are stored in its arcades.', 0, 76, [0, 1], 0xd9b788, 0x2f8a8a),
+      M.keep('The citadel of Tabriz', 'A strong fort of mud brick and stone above the city.', 28, -24, 10, 20, 0xd0a878, 0x232124),
+      M.bath('The warm baths of Tabriz', 'Steam rooms and cool halls beside the bazaar.', 42, -28, true),
+      M.tank('The town pool', 'A pool of river water for the people and the beasts of the market.', 36, -26, 12, 7),
+    ],
+    note: "A great city of the north, at the meeting of the roads of Persia, Armenia and the Caucasus, with a rich bazaar." });
+  town({ site: 'ganja', name: 'Ganja', culture: 'abbasid', pray: ["mosque"], shops: ["provisions", "clothier", "smith"], houses: 16, stalls: 4, people: 10, camels: 2, trees: 12,
+    marks: [
+      M.mosque('The great mosque of Ganja', 'A mosque of baked brick with a wide court and a minaret above the bazaar.', 0, 54, [0, -1], { w: 15, d: 19, h: 8.5, court: 7, minaret: 17, color: 0xd9b788, accent: 0x2f8a8a }),
+      M.serai('Khan of Ganja', 'A khan of brick where the caravans of the river road unload their goods.', 0, 76, [0, 1], 0xd8b888, 0x2f8a8a),
+      M.tank('The town pool', 'A pool of river water for the people and the beasts of the market.', 36, -26, 12, 7),
+      M.pigeons('Pigeon towers of Ganja', 'Mud-brick pigeon towers stand above the flat roofs of the town.', 34, -26, 16),
+    ],
+    note: "A town of the Caucasus, set among orchards and gardens along the road between Tbilisi and Tabriz." });
+  town({ site: 'tbilisi', name: 'Tbilisi', culture: 'abbasid', pray: ["mosque"], shops: ["provisions", "clothier", "smith"], houses: 16, stalls: 4, people: 10, camels: 2, trees: 12,
+    marks: [
+      M.mosque('The great mosque of Tbilisi', 'A mosque of baked brick with a wide court and a minaret above the bazaar.', 0, 54, [0, -1], { w: 15, d: 19, h: 8.5, court: 7, minaret: 17, color: 0xd9b788, accent: 0x2f8a8a }),
+      M.serai('Khan of Tbilisi', 'A khan of brick where the caravans of the river road unload their goods.', 0, 76, [0, 1], 0xd8b888, 0x2f8a8a),
+      M.tank('The town pool', 'A pool of river water for the people and the beasts of the market.', 36, -26, 12, 7),
+      M.pigeons('Pigeon towers of Tbilisi', 'Mud-brick pigeon towers stand above the flat roofs of the town.', 34, -26, 16),
+    ],
+    note: "A city of the Caucasus, beside the river and the hot springs, with walls, churches and a mixed people." });
+  town({ site: 'dvin', name: 'Dvin', culture: 'abbasid', pray: ["mosque"], shops: ["provisions", "clothier", "smith"], houses: 16, stalls: 4, people: 10, camels: 2, trees: 12,
+    marks: [
+      M.mosque('The great mosque of Dvin', 'A mosque of baked brick with a wide court and a minaret above the bazaar.', 0, 54, [0, -1], { w: 15, d: 19, h: 8.5, court: 7, minaret: 17, color: 0xd9b788, accent: 0x2f8a8a }),
+      M.serai('Khan of Dvin', 'A khan of brick where the caravans of the river road unload their goods.', 0, 76, [0, 1], 0xd8b888, 0x2f8a8a),
+      M.tank('The town pool', 'A pool of river water for the people and the beasts of the market.', 36, -26, 12, 7),
+      M.pigeons('Pigeon towers of Dvin', 'Mud-brick pigeon towers stand above the flat roofs of the town.', 34, -26, 16),
+    ],
+    note: "An old city of Armenia, with a cathedral, a market and fields watered by the mountain streams." });
+  town({ site: 'hamadan', name: 'Hamadan', culture: 'abbasid', pray: ["mosque"], shops: ["provisions", "clothier", "smith"], houses: 16, stalls: 4, people: 10, camels: 2, trees: 12,
+    marks: [
+      M.mosque('The great mosque of Hamadan', 'A mosque of baked brick with a wide court and a minaret above the bazaar.', 0, 54, [0, -1], { w: 15, d: 19, h: 8.5, court: 7, minaret: 17, color: 0xd9b788, accent: 0x2f8a8a }),
+      M.serai('Khan of Hamadan', 'A khan of brick where the caravans of the river road unload their goods.', 0, 76, [0, 1], 0xd8b888, 0x2f8a8a),
+      M.tank('The town pool', 'A pool of river water for the people and the beasts of the market.', 36, -26, 12, 7),
+      M.pigeons('Pigeon towers of Hamadan', 'Mud-brick pigeon towers stand above the flat roofs of the town.', 34, -26, 16),
+    ],
+    note: "An old city on the high road of Persia, with a great mosque, gardens and a busy market." });
+  town({ site: 'isfahan', name: 'Isfahan', culture: 'abbasid', walled: true, great: true, blocks: 3, pray: ["mosque"], shops: ["provisions", "clothier", "smith", "spice", "stable"], houses: 36, stalls: 9, people: 15, palms: true, camels: 2, trees: 12,
+    marks: [
+      M.mosque('Jameh Mosque of Isfahan', 'The great mosque of the city, its court ringed by arcades and its domes covered in blue tiles.', -30, 28, [0, -1], { w: 20, d: 24, h: 10, court: 9, minaret: 21, color: 0xd9b788, dome: 0x2f8a9a }),
+      M.serai('Khan of the great bazaar', 'Silk, cotton, copper and spices are traded under its brick vaults.', 0, 78, [0, 1], 0xd9c49a, 0x2f8a8a),
+      M.pigeons('Pigeon towers of Isfahan', 'Tall round towers of mud brick rise over the gardens of the city.', 38, -26, 20),
+      M.tank('The city pool', 'A long stone pool beside the road, ringed with shade trees.', 42, 26, 18, 10),
+    ],
+    note: "The great city of central Persia, with the Jameh Mosque, old bazaars and bridges and gardens along the river." });
+  town({ site: 'rayy', name: 'Rayy', culture: 'abbasid', pray: ["mosque"], shops: ["provisions", "clothier", "smith"], houses: 16, stalls: 4, people: 10, camels: 2, trees: 12,
+    marks: [
+      M.mosque('The great mosque of Rayy', 'A mosque of baked brick with a wide court and a minaret above the bazaar.', 0, 54, [0, -1], { w: 15, d: 19, h: 8.5, court: 7, minaret: 17, color: 0xd9b788, accent: 0x2f8a8a }),
+      M.serai('Khan of Rayy', 'A khan of brick where the caravans of the river road unload their goods.', 0, 76, [0, 1], 0xd8b888, 0x2f8a8a),
+      M.tank('The town pool', 'A pool of river water for the people and the beasts of the market.', 36, -26, 12, 7),
+      M.pigeons('Pigeon towers of Rayy', 'Mud-brick pigeon towers stand above the flat roofs of the town.', 34, -26, 16),
+    ],
+    note: "A city of silk and trade south of the mountains, with mosques, markets and gardens." });
+  town({ site: 'shiraz', name: 'Shiraz', culture: 'abbasid', great: true, blocks: 2, pray: ["mosque"], shops: ["provisions", "clothier", "smith", "spice", "stable"], houses: 28, stalls: 9, people: 15, palms: true, camels: 2, trees: 12,
+    marks: [
+      M.mosque('Great Mosque of Shiraz', 'The old mosque of the city, with a wide court and towers of glazed brick.', -28, 28, [0, -1], { w: 17, d: 21, h: 9, court: 8, minaret: 19, color: 0xd9b788, dome: 0x2f8a9a }),
+      M.serai('Khan of the roses', 'Rose water, dried roses, wine and fruit are sold in the shade of its court.', 0, 76, [0, 1], 0xd9c49a, 0x9a3a5a),
+      M.tomb('The tomb of the poet', 'A domed tomb among the gardens, where poets and pilgrims come to remember the old masters of Shiraz.', 38, -28, 3.4, 0x7fa898, 0x2f8a8a),
+      M.tank('The garden pool', 'A long pool of water in the shade of the cypress gardens.', 40, 28, 18, 10),
+    ],
+    note: "A city of gardens and poetry in southern Persia, with orchards, a great mosque and a market for the caravans." });
+  town({ site: 'yazd', name: 'Yazd', culture: 'abbasid', pray: ["mosque"], shops: ["provisions", "clothier", "smith"], houses: 16, stalls: 4, people: 10, palms: true, camels: 2, trees: 12,
+    marks: [
+      M.mosque('The great mosque of Yazd', 'A mosque of baked brick with a wide court and a minaret above the bazaar.', 0, 54, [0, -1], { w: 15, d: 19, h: 8.5, court: 7, minaret: 17, color: 0xd9b788, accent: 0x2f8a8a }),
+      M.serai('Khan of Yazd', 'A khan of brick where the caravans of the river road unload their goods.', 0, 76, [0, 1], 0xd8b888, 0x2f8a8a),
+      M.tank('The town pool', 'A pool of river water for the people and the beasts of the market.', 36, -26, 12, 7),
+      M.pigeons('Pigeon towers of Yazd', 'Mud-brick pigeon towers stand above the flat roofs of the town.', 34, -26, 16),
+    ],
+    note: "A city of the desert edge, with towers, windcatchers and workshops for silk and pottery." });
+  town({ site: 'kerman', name: 'Kerman', culture: 'abbasid', pray: ["mosque"], shops: ["provisions", "clothier", "smith"], houses: 16, stalls: 4, people: 10, palms: true, camels: 2, trees: 12,
+    marks: [
+      M.mosque('The great mosque of Kerman', 'A mosque of baked brick with a wide court and a minaret above the bazaar.', 0, 54, [0, -1], { w: 15, d: 19, h: 8.5, court: 7, minaret: 17, color: 0xd9b788, accent: 0x2f8a8a }),
+      M.serai('Khan of Kerman', 'A khan of brick where the caravans of the river road unload their goods.', 0, 76, [0, 1], 0xd8b888, 0x2f8a8a),
+      M.tank('The town pool', 'A pool of river water for the people and the beasts of the market.', 36, -26, 12, 7),
+      M.pigeons('Pigeon towers of Kerman', 'Mud-brick pigeon towers stand above the flat roofs of the town.', 34, -26, 16),
+    ],
+    note: "A town on the edge of the central desert, with a market for wool, fruit and the trade of the south." });
+  town({ site: 'siraf', name: 'Siraf', culture: 'gulfi', pray: ["mosque"], shops: ["provisions", "clothier", "smith"], houses: 18, stalls: 5, people: 11, palms: true, camels: 2, trees: 12,
+    marks: [
+      M.fish('Fish market of Siraf', 'Fishers sell the catch beside the quay, and boats bring goods from along the coast.', 34, -22, 0xd8c49a),
+      M.mosque('The oasis mosque', 'A whitewashed mosque with a windcatcher, where the people of the oasis pray.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15, color: 0xf0e4cc, accent: 0x1f5f6a }),
+      M.serai('Khan of Siraf', 'Pearls, dates and cloth are weighed in the shade of its arcade.', 0, 74, [0, 1], 0xe2cfa8, 0x1f5f6a),
+    ],
+    note: "An old port of the Persian Gulf, with stone houses, a fort and dhows bound for India and Arabia." });
+  const q_siraf = quaySpot('Siraf', { size: 2, note: "Old stone quays where dhows load pearls, spices and Persian goods for India and Arabia." });
+  town({ site: 'ahvaz', name: 'Ahvaz', culture: 'abbasid', pray: ["mosque"], shops: ["provisions", "clothier", "smith"], houses: 16, stalls: 4, people: 10, palms: true, camels: 2, trees: 12,
+    marks: [
+      M.mosque('The great mosque of Ahvaz', 'A mosque of baked brick with a wide court and a minaret above the bazaar.', 0, 54, [0, -1], { w: 15, d: 19, h: 8.5, court: 7, minaret: 17, color: 0xd9b788, accent: 0x2f8a8a }),
+      M.serai('Khan of Ahvaz', 'A khan of brick where the caravans of the river road unload their goods.', 0, 76, [0, 1], 0xd8b888, 0x2f8a8a),
+      M.tank('The town pool', 'A pool of river water for the people and the beasts of the market.', 36, -26, 12, 7),
+      M.pigeons('Pigeon towers of Ahvaz', 'Mud-brick pigeon towers stand above the flat roofs of the town.', 34, -26, 16),
+    ],
+    note: "A city of Khuzestan, on the river and the plain, with a bridge, markets and fields of sugar and grain." });
+  town({ site: 'nishapur', name: 'Nishapur', culture: 'abbasid', great: true, blocks: 2, pray: ["mosque"], shops: ["provisions", "clothier", "smith", "spice", "stable"], houses: 28, stalls: 9, people: 15, palms: true, camels: 2, trees: 12,
+    marks: [
+      M.mosque('Great Mosque of Nishapur', 'A great mosque of the Khorasan road, its minaret rising above the bazaar.', -28, 28, [0, -1], { w: 17, d: 21, h: 9, court: 8, minaret: 20, color: 0xd9b788, dome: 0x2f8a9a }),
+      M.serai('Khan of Khorasan', 'Caravans from Iraq, Persia and the East rest here on the long road to Merv and China.', 0, 76, [0, 1], 0xd9c49a, 0x2f8a8a),
+      M.tomb('The tomb of the scholar', 'A domed tomb of a scholar of Nishapur, honoured by students and travellers.', 38, -28, 3.2, 0x7fa898, 0x2f8a8a),
+      M.tank('The caravanserai pool', 'A stone pool of fresh water for the caravans of the desert road.', 40, 26, 14, 8),
+    ],
+    note: "A great city of Khorasan, with a mosque, a bazaar and the tomb of its scholars, on the long road to the East." });
+  town({ site: 'ankara', name: 'Ankara', culture: 'anatolian', pray: ["mosque"], shops: ["provisions", "clothier", "smith"], houses: 16, stalls: 4, people: 10, camels: 2, trees: 16,
+    marks: [
+      M.mosque('The town mosque', 'A stone mosque with a tiled roof and a small minaret beside the market.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15, color: 0xe4d2ac, accent: 0x4a6a6a }),
+      M.serai('Khan of Ankara', 'A caravanserai of stone with a shaded court for the merchants of the plateau.', 0, 74, [0, 1], 0xdcc8a0, 0x7a3a24),
+      M.bath('The town baths', 'Warm stone baths near the market, fed by the springs of the hills.', 36, -26, true),
+    ],
+    note: "A town of the Anatolian plateau, with a castle and a market for the wheat and wool of the plain." });
+  town({ site: 'samsun', name: 'Samsun', culture: 'anatolian', pray: ["mosque"], shops: ["provisions", "clothier", "smith"], houses: 18, stalls: 5, people: 11, camels: 2, trees: 16,
+    marks: [
+      M.fish('Fish market of Samsun', 'Fishers sell the catch beside the quay, and boats bring goods from along the coast.', 34, -22, 0xd8c49a),
+      M.mosque('The town mosque', 'A stone mosque with a tiled roof and a small minaret beside the market.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15, color: 0xe4d2ac, accent: 0x4a6a6a }),
+      M.serai('Khan of Samsun', 'A caravanserai of stone with a shaded court for the merchants of the plateau.', 0, 74, [0, 1], 0xdcc8a0, 0x7a3a24),
+    ],
+    note: "A port on the Black Sea, with a small harbour and warehouses for the trade of the coast." });
+  const q_samsun = quaySpot('Samsun', { size: 1, note: "A small Black Sea landing below the town, with boats for the coast and Crimea." });
+  town({ site: 'trabzon', name: 'Trabzon', culture: 'anatolian', pray: ["mosque"], shops: ["provisions", "clothier", "smith"], houses: 18, stalls: 5, people: 11, camels: 2, trees: 16,
+    marks: [
+      M.fish('Fish market of Trabzon', 'Fishers sell the catch beside the quay, and boats bring goods from along the coast.', 34, -22, 0xd8c49a),
+      M.mosque('The town mosque', 'A stone mosque with a tiled roof and a small minaret beside the market.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15, color: 0xe4d2ac, accent: 0x4a6a6a }),
+      M.serai('Khan of Trabzon', 'A caravanserai of stone with a shaded court for the merchants of the plateau.', 0, 74, [0, 1], 0xdcc8a0, 0x7a3a24),
+    ],
+    note: "A harbour town of the Black Sea coast, sheltered below the mountains, with walls and a market." });
+  const q_trabzon = quaySpot('Trabzon', { size: 2, note: "A harbour of the Black Sea coast, sheltered by the mountains, with ships for Constantinople." });
+  town({ site: 'erzurum', name: 'Erzurum', culture: 'anatolian', pray: ["mosque"], shops: ["provisions", "clothier", "smith"], houses: 16, stalls: 4, people: 10, camels: 2, trees: 16,
+    marks: [
+      M.mosque('The town mosque', 'A stone mosque with a tiled roof and a small minaret beside the market.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15, color: 0xe4d2ac, accent: 0x4a6a6a }),
+      M.serai('Khan of Erzurum', 'A caravanserai of stone with a shaded court for the merchants of the plateau.', 0, 74, [0, 1], 0xdcc8a0, 0x7a3a24),
+      M.bath('The town baths', 'Warm stone baths near the market, fed by the springs of the hills.', 36, -26, true),
+    ],
+    note: "A highland town of eastern Anatolia, with a castle and caravanserais on the road to Persia and Armenia." });
+  town({ site: 'malatya', name: 'Malatya', culture: 'anatolian', pray: ["mosque"], shops: ["provisions", "clothier", "smith"], houses: 16, stalls: 4, people: 10, camels: 2, trees: 16,
+    marks: [
+      M.mosque('The town mosque', 'A stone mosque with a tiled roof and a small minaret beside the market.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15, color: 0xe4d2ac, accent: 0x4a6a6a }),
+      M.serai('Khan of Malatya', 'A caravanserai of stone with a shaded court for the merchants of the plateau.', 0, 74, [0, 1], 0xdcc8a0, 0x7a3a24),
+      M.bath('The town baths', 'Warm stone baths near the market, fed by the springs of the hills.', 36, -26, true),
+    ],
+    note: "A town of the upper Euphrates country, with orchards, gardens and a market on the road to Syria." });
+  town({ site: 'adana', name: 'Adana', culture: 'anatolian', pray: ["mosque"], shops: ["provisions", "clothier", "smith"], houses: 16, stalls: 4, people: 10, camels: 2, trees: 16,
+    marks: [
+      M.mosque('The town mosque', 'A stone mosque with a tiled roof and a small minaret beside the market.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15, color: 0xe4d2ac, accent: 0x4a6a6a }),
+      M.serai('Khan of Adana', 'A caravanserai of stone with a shaded court for the merchants of the plateau.', 0, 74, [0, 1], 0xdcc8a0, 0x7a3a24),
+      M.bath('The town baths', 'Warm stone baths near the market, fed by the springs of the hills.', 36, -26, true),
+    ],
+    note: "A town of the Cilician plain, with cotton fields, gardens and a market for the caravans." });
+  town({ site: 'tanta', name: 'Tanta', culture: 'egyptian', pray: ["mosque"], shops: ["provisions", "clothier"], houses: 16, stalls: 4, people: 10, palms: true, camels: 2, trees: 12,
+    marks: [
+      M.mosque('The town mosque', 'A mosque of mud brick and stone with a minaret above the roofs.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15 }),
+      M.serai('Khan of Tanta', 'A khan where river traders and desert caravans rest their beasts.', 0, 74, [0, 1], 0xdcc09a, 0x2f7a6a),
+      M.pigeons('Pigeon towers of Tanta', 'Tall towers of mud brick for pigeons rise above the town.', 34, -26, 18),
+      M.tank('The town cistern', 'A brick cistern that holds water for the dry months.', 36, 26, 12, 7),
+    ],
+    note: "A market town of the Nile delta, among fields and canals, known for its mosque and its fair." });
+  town({ site: 'fayyum', name: 'Fayyum', culture: 'egyptian', pray: ["mosque"], shops: ["provisions", "clothier", "stable"], houses: 15, stalls: 4, people: 10, palms: true, camels: 2, trees: 12,
+    marks: [
+      M.mosque('The town mosque', 'A mosque of mud brick and stone with a minaret above the roofs.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15 }),
+      M.serai('Khan of Fayyum', 'A khan where river traders and desert caravans rest their beasts.', 0, 74, [0, 1], 0xdcc09a, 0x2f7a6a),
+      M.pigeons('Pigeon towers of Fayyum', 'Tall towers of mud brick for pigeons rise above the town.', 34, -26, 18),
+      M.tank('The town cistern', 'A brick cistern that holds water for the dry months.', 36, 26, 12, 7),
+    ],
+    note: "An oasis town south of Cairo, in the green basin of the Fayyum, with canals, palms and fields." });
+  town({ site: 'qulzum', name: 'Qulzum', culture: 'egyptian', pray: ["mosque"], shops: ["provisions", "clothier", "smith"], houses: 18, stalls: 5, people: 11, palms: true, camels: 2, trees: 12,
+    marks: [
+      M.fish('Fish market of Qulzum', 'Fishers sell the catch beside the quay, and boats bring goods from along the coast.', 34, -22, 0xd8c49a),
+      M.mosque('The town mosque', 'A mosque of mud brick and stone with a minaret above the roofs.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15 }),
+      M.serai('Khan of Qulzum', 'A khan where river traders and desert caravans rest their beasts.', 0, 74, [0, 1], 0xdcc09a, 0x2f7a6a),
+      M.pigeons('Pigeon towers of Qulzum', 'Tall towers of mud brick for pigeons rise above the town.', 34, -26, 18),
+      M.tank('The town cistern', 'A brick cistern that holds water for the dry months.', 36, 26, 12, 7),
+    ],
+    note: "The port at the head of the gulf, where boats from the Red Sea and the Nile meet in the old town of Suez." });
+  const q_qulzum = quaySpot('Qulzum', { size: 1, note: "The landing at the head of the gulf, where Red Sea boats meet the Nile road." });
+  town({ site: 'eltur', name: 'El-Tur', culture: 'desert', pray: ["mosque"], shops: ["provisions", "clothier", "smith"], houses: 18, stalls: 5, people: 11, palms: true, camels: 3, trees: 8,
+    marks: [
+      M.fish('Fish market of El-Tur', 'Fishers sell the catch beside the quay, and boats bring goods from along the coast.', 34, -22, 0xd8c49a),
+      M.mosque('The desert mosque', 'A low mosque of mud brick and stone, with a shaded court beside the market.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15 }),
+      M.serai('Khan of El-Tur', 'A khan of mud brick where the caravans of the desert road rest and water their camels.', 0, 74, [0, 1], 0xdcc09a, 0x8a2f22),
+    ],
+    note: "A small port on the west coast of Sinai, with palms, wells and boats for the Red Sea." });
+  const q_eltur = quaySpot('El-Tur', { size: 1, note: "A small beach landing for fishing boats and pilgrims crossing the gulf." });
+  town({ site: 'qusayr', name: 'Qusayr', culture: 'egyptian', pray: ["mosque"], shops: ["provisions", "clothier", "smith"], houses: 18, stalls: 5, people: 11, palms: true, camels: 2, trees: 12,
+    marks: [
+      M.fish('Fish market of Qusayr', 'Fishers sell the catch beside the quay, and boats bring goods from along the coast.', 34, -22, 0xd8c49a),
+      M.mosque('The town mosque', 'A mosque of mud brick and stone with a minaret above the roofs.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15 }),
+      M.serai('Khan of Qusayr', 'A khan where river traders and desert caravans rest their beasts.', 0, 74, [0, 1], 0xdcc09a, 0x2f7a6a),
+      M.pigeons('Pigeon towers of Qusayr', 'Tall towers of mud brick for pigeons rise above the town.', 34, -26, 18),
+      M.tank('The town cistern', 'A brick cistern that holds water for the dry months.', 36, 26, 12, 7),
+    ],
+    note: "A Red Sea port of Upper Egypt, where boats load grain, cloth and pilgrims and unload spices from the Yemen." });
+  const q_qusayr = quaySpot('Qusayr', { size: 2, note: "A Red Sea quay where boats load Egyptian grain and cloth and unload Arabian spices." });
+  town({ site: 'aydhab', name: 'Aydhab', culture: 'nilevalley', pray: ["mosque"], shops: ["provisions", "clothier", "smith"], houses: 18, stalls: 5, people: 11, palms: true, camels: 2, trees: 12,
+    marks: [
+      M.fish('Fish market of Aydhab', 'Fishers sell the catch beside the quay, and boats bring goods from along the coast.', 34, -22, 0xd8c49a),
+      M.mosque('The town mosque', 'A mosque of mud brick and stone with a minaret above the roofs.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15 }),
+      M.serai('Khan of Aydhab', 'A khan where river traders and desert caravans rest their beasts.', 0, 74, [0, 1], 0xdcc09a, 0x1f4a7a),
+      M.pigeons('Pigeon towers of Aydhab', 'Tall towers of mud brick for pigeons rise above the town.', 34, -26, 18),
+      M.tank('The town cistern', 'A brick cistern that holds water for the dry months.', 36, 26, 12, 7),
+    ],
+    note: "A port of the southern Red Sea, where pilgrims from Africa and Egypt take ship for Jeddah." });
+  const q_aydhab = quaySpot('Aydhab', { size: 2, note: "The pilgrim port of the African Red Sea, crowded with boats for Jeddah." });
+  town({ site: 'dongola', name: 'Dongola', culture: 'nilevalley', pray: ["church", "mosque"], shops: ["provisions", "clothier"], houses: 16, stalls: 4, people: 10, palms: true, camels: 2, trees: 12,
+    marks: [
+      M.mosque('The town mosque', 'A mosque of mud brick and stone with a minaret above the roofs.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15 }),
+      M.serai('Khan of Dongola', 'A khan where river traders and desert caravans rest their beasts.', 0, 74, [0, 1], 0xdcc09a, 0x1f4a7a),
+      M.pigeons('Pigeon towers of Dongola', 'Tall towers of mud brick for pigeons rise above the town.', 34, -26, 18),
+      M.tank('The town cistern', 'A brick cistern that holds water for the dry months.', 36, 26, 12, 7),
+    ],
+    note: "A town on the Nile in Nubia, among palms and fields, with a church and a market for the desert trade." });
+  town({ site: 'soba', name: 'Soba', culture: 'nilevalley', pray: ["church", "mosque"], shops: ["provisions", "clothier"], houses: 16, stalls: 4, people: 10, palms: true, camels: 2, trees: 12,
+    marks: [
+      M.mosque('The town mosque', 'A mosque of mud brick and stone with a minaret above the roofs.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15 }),
+      M.serai('Khan of Soba', 'A khan where river traders and desert caravans rest their beasts.', 0, 74, [0, 1], 0xdcc09a, 0x1f4a7a),
+      M.pigeons('Pigeon towers of Soba', 'Tall towers of mud brick for pigeons rise above the town.', 34, -26, 18),
+      M.tank('The town cistern', 'A brick cistern that holds water for the dry months.', 36, 26, 12, 7),
+    ],
+    note: "A town on the Nile above the cataracts, with fields, churches and a market for the Sudan trade." });
+  town({ site: 'barqa', name: 'Barqa', culture: 'desert', pray: ["mosque"], shops: ["provisions", "clothier"], houses: 16, stalls: 4, people: 10, palms: true, camels: 3, trees: 8,
+    marks: [
+      M.mosque('The desert mosque', 'A low mosque of mud brick and stone, with a shaded court beside the market.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15 }),
+      M.serai('Khan of Barqa', 'A khan of mud brick where the caravans of the desert road rest and water their camels.', 0, 74, [0, 1], 0xdcc09a, 0x8a2f22),
+      M.wellhouse('The wells of Barqa', 'Cool water in a dry land, where the caravans fill their skins before the next stage.', 34, -26, { color: 0xd8b88a }),
+      M.tents('The tents of the tribes', 'Tents of the Bedouin who camp outside the town and bring their sheep and camels to market.', 34, 28, 5, 0x3a2e26),
+    ],
+    note: "A town of the Libyan coast, with gardens, wells and the old road to Egypt and the Maghrib." });
+  town({ site: 'aksum', name: 'Aksum', culture: 'nilevalley', pray: ["church"], shops: ["provisions", "clothier"], houses: 16, stalls: 4, people: 10, palms: true, camels: 2, trees: 12,
+    marks: [
+      M.mosque('The town mosque', 'A mosque of mud brick and stone with a minaret above the roofs.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15 }),
+      M.serai('Khan of Aksum', 'A khan where river traders and desert caravans rest their beasts.', 0, 74, [0, 1], 0xdcc09a, 0x1f4a7a),
+      M.pigeons('Pigeon towers of Aksum', 'Tall towers of mud brick for pigeons rise above the town.', 34, -26, 18),
+      M.tank('The town cistern', 'A brick cistern that holds water for the dry months.', 36, 26, 12, 7),
+    ],
+    note: "An old town of the Ethiopian highlands, with stone ruins, a church and a market for the Red Sea trade." });
+  town({ site: 'zeila', name: 'Zeila', culture: 'desert', pray: ["mosque"], shops: ["provisions", "clothier", "smith"], houses: 18, stalls: 5, people: 11, palms: true, camels: 2, trees: 8,
+    marks: [
+      M.fish('Fish market of Zeila', 'Fishers sell the catch beside the quay, and boats bring goods from along the coast.', 34, -22, 0xd8c49a),
+      M.mosque('The desert mosque', 'A low mosque of mud brick and stone, with a shaded court beside the market.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15 }),
+      M.serai('Khan of Zeila', 'A khan of mud brick where the caravans of the desert road rest and water their camels.', 0, 74, [0, 1], 0xdcc09a, 0x8a2f22),
+    ],
+    note: "A port of the Gulf of Aden, hot and low, where boats from Arabia land cloth and dates for the highlands." });
+  const q_zeila = quaySpot('Zeila', { size: 1, note: "A low quay on the Gulf of Aden, where Arabian dhows land cloth and dates." });
+}
+

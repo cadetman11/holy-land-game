@@ -531,12 +531,16 @@ const Life = (() => {
       else shadufAt(x, z, side > 0 ? 0 : Math.PI);
     }
   }
-  // milestones along every high road
-  for (const way of HIGHWAYS) for (let i = 1; i < way.length; i++) {
-    const [ax, az] = way[i - 1], [bx, bz] = way[i], len = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / len, dz = (bz - az) / len;
-    for (let s = 60; s < len; s += 260) {
-      const side = Math.floor((i + s) / 260) % 2 ? 1 : -1, off = 4.2, x = ax + dx * s - dz * off * side, z = az + dz * s + dx * off * side;
-      if (openAt(x, z) && !platformAt(x, z) && !doorway(x, z, 1)) milepost(x, z);
+  // milestones along every high road (sparser on the long caravan roads of the wider world)
+  const farFrom = typeof WIDER_HIGHWAYS_FROM === 'number' ? WIDER_HIGHWAYS_FROM : HIGHWAYS.length;
+  for (const [wi, way] of HIGHWAYS.entries()) {
+    const far = wi >= farFrom, gap = far ? 1400 : 260;
+    for (let i = 1; i < way.length; i++) {
+      const [ax, az] = way[i - 1], [bx, bz] = way[i], len = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / len, dz = (bz - az) / len;
+      for (let s = far ? 300 : 60; s < len; s += gap) {
+        const side = Math.floor((i + s) / gap) % 2 ? 1 : -1, off = 4.2, x = ax + dx * s - dz * off * side, z = az + dz * s + dx * off * side;
+        if (openAt(x, z) && !platformAt(x, z) && !doorway(x, z, 1)) milepost(x, z);
+      }
     }
   }
   // game for the bow: ibex on the rocks, boar in the reeds, hares everywhere
@@ -556,13 +560,16 @@ const Life = (() => {
     if (x < -11000 || z > 12000 || x > 16000) return true;
     return (x > 500 && z > -1200) || (x > 900 && z < -1200);
   };
-  let n = 0, gone = 110;
-  for (const way of HIGHWAYS) for (let i = 1; i < way.length; i++) {
-    const [ax, az] = way[i - 1], [bx, bz] = way[i], len = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / len, dz = (bz - az) / len;
-    for (; gone < len; gone += 190) {
-      const side = rnd() < 0.5 ? 1 : -1, off = rnd(18, 34), x = ax + dx * gone - dz * off * side, z = az + dz * gone + dx * off * side;
-      if (settled(x, z, 30) || !openAt(x, z) || fromRoad(x, z) < 12 || Terrain.wet(x + 8, z) || Terrain.wet(x - 8, z)) continue;
-      const kind = n++ % 4;
+  let n = 0;
+  for (const [wi, way] of HIGHWAYS.entries()) {
+    const far = wi >= farFrom, gap = far ? 3800 : 190;
+    let gone = far ? 900 : 110;
+    for (let i = 1; i < way.length; i++) {
+      const [ax, az] = way[i - 1], [bx, bz] = way[i], len = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / len, dz = (bz - az) / len;
+      for (; gone < len; gone += gap) {
+        const side = rnd() < 0.5 ? 1 : -1, off = rnd(18, 34), x = ax + dx * gone - dz * off * side, z = az + dz * gone + dx * off * side;
+        if (settled(x, z, 30) || !openAt(x, z) || fromRoad(x, z) < 12 || Terrain.wet(x + 8, z) || Terrain.wet(x - 8, z)) continue;
+        const kind = far ? [3, 0, 3, 1][n++ % 4] : n++ % 4;
       if (kind === 0) {   // a shepherd and his flock
         herd(rnd() < 0.6 ? 'sheep' : 'goat', x, z, Math.round(rnd(7, 12)), 11);
         stander(x + 9, z, -Math.PI / 2, 'townsman', choose(['muslim', 'christian', 'jewish']));
@@ -601,7 +608,8 @@ const Life = (() => {
         herd(rnd() < 0.5 ? 'goat' : 'donkey', x + 6, z, 3, 6);
       }
     }
-    gone -= len;
+      gone -= len;
+    }
   }
   // wild things far from any road, and the carrion birds over the deserts
   for (const [x, z] of [[-700, 1400], [500, 1900], [-2900, 2300], [-2200, 1900], [900, 500], [-1200, 500], [-4700, 2400], [1500, -300]]) herd('gazelle', x, z, 6, 20);

@@ -129,12 +129,17 @@ QUESTS.push(
 /* ---------- travellers and caravans on the high roads ---------- */
 (() => {
   const long = way => way.reduce((n, p, i) => i ? n + Math.hypot(p[0] - way[i - 1][0], p[1] - way[i - 1][1]) : 0, 0);
-  for (const way of HIGHWAYS) {
-    const n = Math.max(1, Math.round(long(way) / 230));
-    for (let i = 0; i < n; i++) addWalker(way, 1.6, ['pilgrim', 'pilgrim', 'merchant', 'townsman', 'woman'][i % 5], 1.5);
+  const farFrom = typeof WIDER_HIGHWAYS_FROM === 'number' ? WIDER_HIGHWAYS_FROM : HIGHWAYS.length;
+  for (const [wi, way] of HIGHWAYS.entries()) {
+    const len = long(way);
+    // the long caravan roads of the wider world carry a few travellers each, not a crowd at every few paces
+    const far = wi >= farFrom;
+    const n = far ? (len > 7000 ? 2 : 1) : Math.max(1, Math.round(len / 230));
+    for (let i = 0; i < n; i++) addWalker(way, 1.6, ['pilgrim', 'pilgrim', 'merchant', 'townsman', 'woman'][(i + wi) % 5], 1.5);
     // a caravan sets out from somewhere along it
-    for (let k = 0; k < Math.ceil(long(way) / 900); k++) {
-      const from = (k * 2) % (way.length - 1);
+    const cars = far ? (len > 9000 ? 1 : 0) : Math.ceil(len / 900);
+    for (let k = 0; k < cars; k++) {
+      const from = (k * 2) % Math.max(1, way.length - 1);
       addCaravan([...way.slice(from), ...way.slice(0, from).reverse()].slice(0, way.length - from), 1.2);
     }
   }

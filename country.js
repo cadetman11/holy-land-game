@@ -4,21 +4,28 @@ let roadLayer = 0;
 function road(points, w, color = 0xdcbf8c) {   // one smooth ribbon that follows the lie of the land
   if (points.length < 2) return;
   // a gentle curve through the points, and straight where the legs are long
-  const P = points, pts = [];
+  const P = points, pts = [], roadSegs = [];
   for (let i = 0; i < P.length - 1; i++) {
     const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)];
-    const len = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]), n = Math.max(1, Math.ceil(len / 6));
+    const len = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
     if (len > 70) {
+      // a long straight leg: sample the ribbon for the lie of the land, but keep one segment for the road index
+      const n = Math.max(1, Math.ceil(len / 10));
       for (let k = 0; k < n; k++) { const t = k / n; pts.push([p1[0] + (p2[0] - p1[0]) * t, p1[1] + (p2[1] - p1[1]) * t]); }
+      roadSegs.push([[p1[0], p1[1]], [p2[0], p2[1]], w]);
       continue;
     }
+    const n = Math.max(1, Math.ceil(len / 6)), cpts = [];
     for (let k = 0; k < n; k++) {
       const t = k / n, t2 = t * t, t3 = t2 * t;
-      pts.push([
+      const q = [
         0.5 * (2 * p1[0] + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3),
         0.5 * (2 * p1[1] + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3),
-      ]);
+      ];
+      cpts.push(q); pts.push(q);
     }
+    cpts.push([p2[0], p2[1]]);
+    for (let k = 0; k < cpts.length - 1; k++) roadSegs.push([cpts[k], cpts[k + 1], w]);
   }
   pts.push(P[P.length - 1]);
   // mitred edges, so the bends are smooth and the width holds through every corner
@@ -42,8 +49,8 @@ function road(points, w, color = 0xdcbf8c) {   // one smooth ribbon that follows
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.setIndex(idx);
   add('earth', g, 0, 0, 0, color);
-  // remember each piece for the map, the wayfinder, and keeping trees off the road
-  for (let i = 0; i < last; i++) ROADS.push([[pts[i][0], pts[i][1]], [pts[i + 1][0], pts[i + 1][1]], w]);
+  // remember each road leg for the map, the wayfinder, and keeping trees off the road
+  for (const seg of roadSegs) ROADS.push(seg);
 }
 
 function chapel(x, z, w, d, h, roof = 0x8d97a0) {
