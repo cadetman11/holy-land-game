@@ -1,14 +1,15 @@
 'use strict';
-/* Fast ways to earn silver: escort jobs, cargo runs, town races and risky desert deliveries.
+/* Fast ways to earn silver: escort jobs, cargo runs, town races, risky desert deliveries and horse couriers.
    Every job is a card with three choices: Safe, Bold and Reckless. More risk means more pay,
-   more time pressure and more bandits on the road. Works alone or with a party (pay is split). */
+   more time pressure and more bandits on the road. Courier work opens when you own a horse. */
 const Jobs = (() => {
   const RISK = {
     safe:     { label: 'Safe',     mul: 1,    ambush: 0, tough: 1,    time: 1 },
     bold:     { label: 'Bold',     mul: 1.65, ambush: 1, tough: 1,    time: 0.88 },
     reckless: { label: 'Reckless', mul: 2.6,  ambush: 2, tough: 1.18, time: 0.76 },
   };
-  const ICON = { escort: 'camel', cargo: 'sack', race: 'horse', delivery: 'scroll' };
+  const ICON = { escort: 'camel', cargo: 'sack', race: 'horse', delivery: 'scroll', courier: 'horse' };
+  const hasHorse = () => ['horse', 'courser', 'stallion'].some(k => Quests.owns(k));
   const jd = () => { const s = Quests.store; const j = s.jobs ||= { active: null, done: 0, log: [], best: {} }; j.log ||= []; j.best ||= {}; return j; };
   const rnd = (a, b) => a + Math.random() * (b - a);
   const dist = (p, t) => Math.hypot(p.x - t.x, p.z - t.z);
@@ -49,12 +50,14 @@ const Jobs = (() => {
     const eo = pickO(0), co = pickO(1), ro = pickO(2);
     const escortT = eo.t, cargoT = co.t, raceT = ro.t;
     const farT = farTown(p, here.name), farD = dist(p, farT);
+    const courierT = farTown(p, here.name), courierD = dist(p, courierT);
     const mk = (type, dest, base, title, desc, icon) => ({ id: type + '|' + dest.name + '|' + day(), type, title, desc, icon, dest: { name: dest.name, x: dest.x, z: dest.z, r: dest.r || 30 }, from: here.name, base: Math.max(18, Math.round(base)) });
     return [
       mk('escort', escortT, 26 + eo.d * 0.05, `Escort a merchant to ${escortT.name}`, 'A merchant and a pack camel walk with you. Bandits may ambush the caravan on the road.', 'escort'),
       mk('cargo', cargoT, 24 + co.d * 0.055, `Cargo run to ${cargoT.name}`, 'A loaded camel follows you. Deliver the goods before the merchant\'s patience runs out.', 'cargo'),
       mk('race', raceT, 20 + ro.d * 0.06, `Race to ${raceT.name}`, 'Ride through three gold gates to the finish. The clock starts when you move; your best time is kept.', 'race'),
       mk('delivery', farT, 75 + Math.max(600, farD) * 0.055, `Desert delivery to ${farT.name}`, 'A long, hot road to a far city. Big pay, and raiders know the desert well.', 'delivery'),
+      mk('courier', courierT, 140 + Math.max(900, courierD) * 0.09, `Courier run to ${courierT.name}`, 'A sealed packet and a fast horse. A long road, high pay, and bandits who know a courier when they see one.', 'courier'),
     ];
   }
 
@@ -129,10 +132,12 @@ const Jobs = (() => {
       return Math.max(55, Math.round(byFoot * r.time));
     }
     if (job.type === 'delivery') return Math.max(90, Math.round((150 + d / 5.4) * r.time));
+    if (job.type === 'courier') return Math.max(80, Math.round((120 + d / 6.2) * r.time));
     return Math.max(70, Math.round((90 + d / 4.6) * r.time));
   }
   function accept(job, riskKey) {
     if (jd().active) return say('Finish your current job first', 1.4);
+    if (job.type === 'courier' && !hasHorse()) return say('A horse is needed for courier work', 1.8);
     if (!RISK[riskKey]) return;
     const p = player.model.root.position;
     const r = RISK[riskKey];
@@ -197,11 +202,12 @@ const Jobs = (() => {
   }
 
   /* ---------- bandits ---------- */
+  function ambushCount(a) { return (RISK[a.risk] || RISK.safe).ambush + (a.type === 'courier' ? 1 : 0); }
   function ambush(a) {
-    const p = player.model.root.position, n = (RISK[a.risk] || RISK.safe).ambush;
+    const p = player.model.root.position, n = ambushCount(a);
     if (!n || ambushDone >= n) return;
     ambushDone++;
-    const count = 1 + (a.risk === 'reckless' ? 2 : 0) + (ambushDone > 1 ? 1 : 0);
+    const count = 1 + (a.risk === 'reckless' ? 2 : 0) + (ambushDone > 1 ? 1 : 0) + (a.type === 'courier' ? 1 : 0);
     foesLeft += count;
     const yaw = player.model.root.rotation.y, fx = p.x + Math.sin(yaw) * 14, fz = p.z + Math.cos(yaw) * 14;
     const names = ['Road Bandit', 'Second Bandit', 'Bandit Captain', 'Bandit Archer'];
@@ -254,7 +260,7 @@ const Jobs = (() => {
     const prog = movedNow;
     const total = Math.hypot(a.dest.x - a.sx, a.dest.z - a.sz) || 1;
     const frac = prog / total;
-    const mistakes = (RISK[a.risk] || RISK.safe).ambush;
+    const mistakes = ambushCount(a);
     if (mistakes && a.type !== 'race') {
       const thresh = ambushDone === 0 ? 0.28 : 0.62;
       if (ambushDone < mistakes && frac > thresh && dTarget > 60) ambush(a);
@@ -315,6 +321,7 @@ const Jobs = (() => {
       else words = `Finish at ${a.dest.name}`;
     } else if (a.type === 'escort') words = `Escort the merchant to ${a.dest.name}`;
     else if (a.type === 'cargo') words = `Deliver the cargo to ${a.dest.name}`;
+    else if (a.type === 'courier') words = `Courier the packet to ${a.dest.name}`;
     else words = `Deliver to ${a.dest.name}`;
     const d = Math.round(Math.hypot(p.x - target.x, p.z - target.z));
     let extra = '';
@@ -344,20 +351,24 @@ const Jobs = (() => {
     wrap.innerHTML = `<div class="coinline">Carrying <b>${Quests.state.silver} silver</b> · Jobs done: <b>${jd().done || 0}</b> · Nearest town: <b>${here.name}</b></div>
       ${a ? `<div class="jobActive"><b>Current job: ${a.title} (${(RISK[a.risk] || RISK.safe).label})</b><span>${goal() || ''}</span></div><div class="riskRow" style="margin-bottom:8px"><button type="button" data-abandon="1" class="risk safe">Drop this job</button></div>` : ''}
       <p class="tradeNote" style="margin-bottom:8px">Choose how much risk you take. Bold and Reckless jobs pay far more, but bandits ambush the road and the clock is tighter. Friends in your party share the pay.</p>`;
+    const horsed = hasHorse();
     for (const job of offers) {
-      const card = document.createElement('div'); card.className = 'jobCard';
+      const card = document.createElement('div');
+      const locked = job.type === 'courier' && !horsed;
+      card.className = 'jobCard' + (locked ? ' locked' : '');
       const d = Math.round(Math.hypot(p.x - job.dest.x, p.z - job.dest.z));
       const times = {};
       let row = '';
       for (const [k, r] of Object.entries(RISK)) {
-        const pay = riskPay(job, k), lim = timeFor(job, k), amb = job.type === 'race' ? 0 : r.ambush;
+        const pay = riskPay(job, k), lim = timeFor(job, k), amb = job.type === 'race' ? 0 : r.ambush + (job.type === 'courier' ? 1 : 0);
         const ambText = amb ? amb + ' ambush' + (amb > 1 ? 'es' : '') : 'No ambush';
         times[k] = lim;
-        row += `<button type="button" class="risk ${k}" data-job="${job.id}" data-risk="${k}" ${a ? 'disabled' : ''} title="${ambText} · about ${Math.round(lim / 60)} min limit">${r.label} · ${pay} silver<small>${ambText} · ${Math.round(lim / 60)} min</small></button>`;
+        row += `<button type="button" class="risk ${k}" data-job="${job.id}" data-risk="${k}" ${a || locked ? 'disabled' : ''} title="${ambText} · about ${Math.round(lim / 60)} min limit">${r.label} · ${pay} silver<small>${ambText} · ${Math.round(lim / 60)} min</small></button>`;
       }
-      card.innerHTML = `<h4><img class="jico" src="icons/${ICON[job.type]}.png" alt="">${job.title}</h4>
+      if (locked) row = `<button type="button" class="risk safe" disabled>Locked · a horse unlocks couriers</button>`;
+      card.innerHTML = `<h4><img class="jico" src="icons/${ICON[job.type]}.png" alt="">${job.title}${locked ? ' <em>Locked</em>' : ''}</h4>
         <p>${job.desc}</p>
-        <small>From ${job.from} to ${job.dest.name} · about ${d} m away · fastest gate time limit ${Math.round(times.safe / 60)} min on Safe</small>
+        <small>${locked ? 'A horse unlocks courier missions. Buy one from the horse dealer in Jerusalem.' : `From ${job.from} to ${job.dest.name} · about ${d} m away · fastest gate time limit ${Math.round(times.safe / 60)} min on Safe`}</small>
         <div class="riskRow">${row}</div>`;
       wrap.append(card);
     }

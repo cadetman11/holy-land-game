@@ -390,6 +390,9 @@ body.creating #menuBtn, body.creating #youHud, body.creating #armsHud { display:
 .jobCard h4 em { font-family: var(--serif); font-style: italic; font-size: 13.5px; color: var(--rubric-dark); font-weight: 400; }
 .jobCard p { margin: 2px 0 6px; font-size: 14.5px; line-height: 1.38; color: var(--ink-soft); }
 .jobCard small { display: block; color: var(--ink-soft); font-size: 13px; margin-bottom: 6px; font-style: italic; }
+.jobCard.locked { opacity: .72; }
+.jobCard.locked p { color: var(--ink-soft); }
+.jobCard.locked h4 em { font-family: var(--caps); font-style: normal; font-size: 13px; color: var(--rubric-dark); border: 1px solid var(--ink-faint); padding: 1px 6px; }
 .riskRow { display: flex; gap: 6px; flex-wrap: wrap; }
 #talkBody .riskRow button, .riskRow button { flex: 1 1 100px; padding: 5px 8px; font-size: 13.5px; border-radius: 2px; border: 1.5px solid var(--ink); box-shadow: none; background-color: var(--paper-hi); color: var(--ink); }
 .riskRow button.safe { border-left: 5px solid var(--green); }
