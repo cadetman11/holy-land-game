@@ -21,58 +21,10 @@ const Carto = (() => {
   // Past the edge of the land that can be walked the map fades into a clean parchment sheet.
   const beyond = (x, z) => Math.max(BOUNDS.x0 - x, x - BOUNDS.x1, BOUNDS.z0 - z, z - BOUNDS.z1) + noise(x / 140, z / 140) * 60;
 
-  /* Mountain ranges, drawn as shaded relief only on the map. They are laid along the real ranges:
-     Hijaz and Asir, Zagros, Elburz, Caucasus, Ararat, Taurus, Lebanon, Judea, Sinai, Yemen and Oman. */
-  const RANGES = [
-    { w: 310, h: 100, p: [[-1420, 2300], [-1300, 2900], [-1240, 3500], [-1110, 4050], [-760, 4550], [-390, 5050], [-40, 5500], [360, 6000], [820, 6450], [1320, 6750], [1850, 6900]] },   // Hijaz and Asir
-    { w: 380, h: 126, p: [[6000, -4350], [6350, -3750], [6750, -3150], [7150, -2550], [7480, -1950], [7800, -1350], [8100, -750], [8400, -150], [8700, 450], [8970, 1050], [9220, 1650], [9480, 2200], [9780, 2650], [10150, 3000]] }, // Zagros
-    { w: 230, h: 104, p: [[6400, -4000], [6900, -3300], [7350, -2650], [7700, -2000], [8000, -1400], [8300, -800], [8600, -150], [8950, 480], [9350, 1120], [9680, 1650], [10000, 2250], [10300, 2750]] }, // high Zagros ridge
-    { w: 270, h: 138, p: [[6650, -3300], [7250, -3200], [7850, -3180], [8400, -3260], [8950, -3140]] },   // Elburz
-    { w: 310, h: 160, p: [[5000, -8880], [5350, -8420], [5650, -8020], [5900, -7620], [6220, -7280], [6550, -6980]] }, // Caucasus
-    { w: 280, h: 98, p: [[3600, -4500], [4300, -4900], [5000, -5250], [5700, -5700], [6250, -6050]] },   // Anti-Taurus and Armenian highlands
-    { w: 230, h: 88, p: [[-1000, -7100], [-200, -7080], [700, -7060], [1600, -7080], [2500, -7100], [3400, -7080], [4300, -6980]] }, // Pontic range
-    { w: 270, h: 88, p: [[-3700, -6050], [-3100, -6180], [-2500, -6250], [-1800, -5850], [-1100, -5450], [-400, -5050], [250, -4780], [1000, -4560], [1900, -4360], [2800, -4110], [3550, -3920]] }, // Taurus
-    { w: 190, h: 66, p: [[-3700, -5850], [-3000, -5960], [-2400, -5900], [-1700, -5500], [-900, -5120], [-100, -4760], [700, -4540], [1600, -4340]] }, // northern Taurus folds
-    { w: 160, h: 52, p: [[-250, -3350], [150, -3100], [500, -2850], [850, -2550], [1220, -2250]] },   // Mount Lebanon and Anti-Lebanon
-    { w: 115, h: 24, p: [[-40, -940], [110, -340], [270, 280], [500, 920], [690, 1380]] },  // Judean hills
-    { w: 170, h: 70, p: [[-2630, 2950], [-2480, 3150], [-2330, 3360]] },                    // Sinai peaks
-    { w: 240, h: 88, p: [[1000, 6400], [1550, 6550], [2150, 6600], [2750, 6500], [3400, 6400], [4100, 6350]] }, // Yemen highlands
-    { w: 200, h: 66, p: [[8900, 3150], [9150, 3450], [9350, 3750], [9600, 4050], [9950, 4350]] }, // Hajar, Oman
-    { w: 230, h: 82, p: [[6050, -4700], [6350, -5200], [6550, -5750], [6700, -6250]] },   // Kurdistan
-    { w: 200, h: 62, p: [[10400, 2500], [11100, 2700], [11800, 2950], [12400, 3250]] },     // Makran
-    { w: 220, h: 104, p: [[9700, -5700], [10300, -5520], [10900, -5300], [11500, -5000], [12000, -4600]] }, // Kopet Dag
-    { w: 310, h: 162, p: [[10800, -7600], [11350, -7000], [11850, -6350], [12250, -5600]] }, // Hindu Kush
-    { w: 230, h: 96, p: [[11200, -4200], [11150, -3300], [11100, -2400], [11150, -1500], [11400, -600]] }, // Sulaiman and Kirthar
-    { w: 220, h: 126, p: [[11250, -8100], [11800, -7450], [12250, -6800], [12650, -6100]] }, // northern Hindu Kush
-    { w: 310, h: 135, p: [[-1700, 7500], [-1100, 7700], [-500, 7850], [100, 8050], [650, 8300]] }, // Ethiopian highlands
-  ];
-  for (const r of RANGES) { const m = r.w * 1.4; r.x0 = Math.min(...r.p.map(p => p[0])) - m; r.x1 = Math.max(...r.p.map(p => p[0])) + m; r.z0 = Math.min(...r.p.map(p => p[1])) - m; r.z1 = Math.max(...r.p.map(p => p[1])) + m; }
-  const PEAKS = [[5320, -8440, 176, 145], [5980, -6350, 148, 110], [7820, -2960, 132, 100], [150, 5800, 88, 82], [1700, 6620, 94, 90], [-2480, 3080, 80, 85], [11600, -6900, 172, 130], [11120, -3000, 98, 85]];
-  function segDist(px, pz, a, b) {
-    const vx = b[0] - a[0], vz = b[1] - a[1], t = clamp(((px - a[0]) * vx + (pz - a[1]) * vz) / (vx * vx + vz * vz), 0, 1);
-    return Math.hypot(px - a[0] - vx * t, pz - a[1] - vz * t);
-  }
-  function rangeRelief(x, z) {
-    let m = 0;
-    for (const r of RANGES) {
-      if (x < r.x0 || x > r.x1 || z < r.z0 || z > r.z1) continue;
-      let d = 1e9;
-      for (let i = 1; i < r.p.length; i++) { const v = segDist(x, z, r.p[i - 1], r.p[i]); if (v < d) d = v; }
-      if (d > r.w * 1.4) continue;
-      const wob = noise(x / 150 + r.w, z / 150 - r.h);
-      const ww = r.w * (0.78 + 0.34 * wob);
-      const t = smooth(ww, 0, d);
-      const crest = 0.82 + 0.22 * noise(x / 230 + r.w, z / 230 - r.h) + 0.10 * noise(x / 84 + 7, z / 84 + 3);
-      m = Math.max(m, r.h * t * t * (3 - 2 * t) * crest);
-    }
-    for (const [px, pz, ph, pr] of PEAKS) {
-      const d = Math.hypot(x - px, z - pz);
-      if (d < pr * 1.7) { const t = smooth(pr * 1.7, 0, d); m = Math.max(m, ph * t * t * (3 - 2 * t)); }
-    }
-    return m;
-  }
-  const baseHeight = (x, z) => x > 10990 ? Terrain.sample(x, z) : height(x, z, true);
-  const elevAt = (x, z) => baseHeight(x, z) + rangeRelief(x, z);
+  // The relief is read straight from the same real height grid the 3D land uses: no hand-drawn ranges
+  // or peaks are painted on any more. Inside the terrain grid this is the ground the player walks on,
+  // and beyond its edge it falls back to the real elevation field.
+  const elevAt = (x, z) => (x >= -12200 && x <= 13192 && z >= -9800 && z <= 8792) ? Terrain.sample(x, z) : Terrain.ground(x, z);
 
   const DESERTS = [
     [3800, -600, 2400, 1500, 0.95],   // Syrian desert
