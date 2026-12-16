@@ -138,6 +138,41 @@ const CULTURES = {
     wear: { robes: [0xf0ece0, 0x232124, 0x7a5236, 0x2f6a6a, 0xd8c9a0, 0x9b2c22], cloth: [0xf2eee2, 0x232124, 0x2f6a6a, 0xd8a43a], heads: ['headcloth', 'turban', 'veil', 'headcloth', 'none'] },
     names: { christian: ['Hanna', 'Mariam*', 'Yuhanna', 'Elena*'], muslim: ['Ali', 'Zahra*', 'Abbas', 'Zaynab*'], jewish: ['Ezra', 'Rachel*', 'Sasson', 'Naima*'] },
   },
+  hejazi: {
+    label: 'Hejazi', blurb: 'The cities of the Red Sea coast and the western mountains: tall coral-stone houses with carved wooden screens, shaded souks, date palms and the camel roads of the pilgrimage.',
+    house: { kinds: ['stone', 'stone', 'plaster'], colors: [0xe6c9a0, 0xd8b486, 0xeed8b6, 0xcfa87a, 0xf0e0c4], cloth: [0x8a2f22, 0x1f4a5a, 0xd8a43a, 0x232124], roofs: ['flat', 'flat', 'shade', 'box', 'dome'], bay: true, lattice: true, shutters: [0x2f6a7a, 0x6a4a2a, 0x25706a], awning: 0.45, tile: 0xa0684a },
+    stall: [0x1f5f6a, 0x9b3224, 0xd8a43a, 0x232124, 0xe8dcc0], wall: [0xdab88a, 0xe8cca0],
+    wear: { robes: [0xf4efe2, 0xe8ddc6, 0x232124, 0x1f4a5a, 0x9b2c22, 0xc9a15a], cloth: [0xf6f1e4, 0x8a2f22, 0x1f4a5a, 0xd8a43a], heads: ['headcloth', 'headcloth', 'turban', 'veil', 'cap'] },
+    names: { christian: ['Boutros', 'Mariam*', 'Sargis', 'Elena*'], muslim: ['Abdullah', 'Fatima*', 'Omar', 'Khadija*'], jewish: ['Yosef', 'Sarah*', 'Shlomo', 'Rivka*'] },
+  },
+  nilevalley: {
+    label: 'Upper Egyptian', blurb: 'The towns of the Nile above Cairo: mudbrick and ochre plaster, pigeon towers, painted doorways, sugar and linen, and fields bright green against the desert.',
+    house: { kinds: ['plaster', 'plaster', 'plaster', 'stone'], colors: [0xd4a878, 0xc89868, 0xe2bc8c, 0xbf8e60, 0xead0a8], cloth: [0x2a7078, 0x1f4a7a, 0xc86a2c, 0xf0e8d8], roofs: ['flat', 'flat', 'box', 'dome', 'shade'], bay: true, lattice: true, shutters: [0x2f6a7a, 0x6a4a2a], awning: 0.35, tile: 0x9a6a48 },
+    stall: [0x1f4a7a, 0xc86a2c, 0xd8a43a, 0x6f8a3a, 0x9b3224], wall: [0xc89a6a, 0xd8b080],
+    wear: { robes: [0xf0ece0, 0xe6ddc6, 0x1f4a7a, 0xc9a15a, 0x7a5236, 0x3a3a5c], cloth: [0xf2eee2, 0x1f4a7a, 0xc86a2c, 0xb8862c], heads: ['turban', 'headcloth', 'veil', 'cap', 'headcloth'] },
+    names: { christian: ['Boutros', 'Mariam*', 'Sargis', 'Elena*'], muslim: ['Mahmud', 'Zeinab*', 'Hamza', 'Nadia*'], jewish: ['Yosef', 'Esther*', 'Eliezer', 'Leah*'] },
+  },
+  gulfi: {
+    label: 'Gulfi', blurb: 'The pearling and date ports of the Persian Gulf: whitewashed houses with windcatchers, carved balconies, date groves and the dhows of Basra, Qatif and Hormuz.',
+    house: { kinds: ['plaster', 'stone', 'plaster'], colors: [0xf0e4cc, 0xe2cfa8, 0xf6eedc, 0xd8be94, 0xe8d6b6], cloth: [0x1f5f6a, 0x9b2c22, 0xd8a43a, 0x232124], roofs: ['flat', 'flat', 'box', 'shade', 'dome'], bay: true, lattice: true, shutters: [0x2f6a7a, 0x6a4a2a], awning: 0.4, tile: 0x2f7a8a },
+    stall: [0x1f5f6a, 0xd8a43a, 0x9b2c22, 0xe8dcc0, 0x6a2f62], wall: [0xdcc49a, 0xe8d4b0],
+    wear: { robes: [0xf6f2e8, 0x232124, 0x1f5f6a, 0xd8c9a0, 0xe8dcc6, 0x9b2c22], cloth: [0xf8f4ea, 0x232124, 0x1f5f6a, 0xd8a43a], heads: ['headcloth', 'turban', 'veil', 'cap', 'headcloth'] },
+    names: { christian: ['Hanna', 'Mariam*', 'Butros', 'Nasra*'], muslim: ['Jabir', 'Lulwa*', 'Salim', 'Maryam*'], jewish: ['Ezra', 'Rachel*', 'Sasson', 'Naima*'] },
+  },
+  anatolian: {
+    label: 'Anatolian', blurb: 'The plateau and southern shore of Anatolia: stone houses under tiled roofs, timber balconies, caravanserais, orchards and the mountain roads of Rum.',
+    house: { kinds: ['stone', 'stone', 'plaster'], colors: [0xe4d2ac, 0xd6bf94, 0xeadcbc, 0xcbb286, 0xf0e4c8], cloth: [0x7a3a24, 0x2f5a5a, 0x9b2c22, 0xd8a43a], roofs: ['pitched', 'pitched', 'flat', 'dome', 'box'], shutters: [0x2f5a6a, 0x6a3a22, 0x3a5a3a], trim: 0x8a6a4a, bay: true, awning: 0.3, tile: 0x9a5438 },
+    stall: [0x7a3a24, 0x2f5a5a, 0xd8a43a, 0x3a5a3a, 0x9b2c22], wall: [0xccb48a, 0xdcc8a0],
+    wear: { robes: [0xe8ddc4, 0x7a3a24, 0x2f5a5a, 0x3a3a3e, 0xc9a15a, 0x9b2c22], cloth: [0xf0e8d6, 0x7a3a24, 0x2f5a5a, 0xd8a43a], heads: ['felt', 'turban', 'cap', 'veil', 'headcloth'] },
+    names: { christian: ['Yorgos', 'Eleni*', 'Krikor', 'Anna*'], muslim: ['Mehmet', 'Ayse*', 'Hasan', 'Emine*'], jewish: ['Yosef', 'Sarah*', 'Moshe', 'Rebecca*'] },
+  },
+  cypriot: {
+    label: 'Cypriot', blurb: 'The towns of Cyprus: pale limestone and timber, pitched roofs and shaded balconies, vineyards and carob groves, and harbours busy with the trade of three seas.',
+    house: { kinds: ['stone', 'stone', 'plaster'], colors: [0xf0e6cc, 0xe6d6b2, 0xf6eedc, 0xdcc8a0, 0xeadcbc], cloth: [0x2f6a6a, 0x9b3a5a, 0xe6ddc6, 0xb8862c], roofs: ['pitched', 'pitched', 'flat', 'dome', 'shade'], shutters: [0x2f6a6a, 0x3a5a8a, 0x6a3a22], trim: 0x9a8a6a, awning: 0.35, bay: true, tile: 0xa8583c },
+    stall: [0x2f6a6a, 0x9b3a5a, 0xd8a43a, 0x5a7a4a, 0xe8dcc0], wall: [0xdcc8a0, 0xe8d8b6],
+    wear: { robes: [0xf2ead6, 0xe6dcc2, 0x2f6a6a, 0x8a3a52, 0x7a5236, 0x243a63], cloth: [0xf4eee0, 0x2f6a6a, 0x8a3a52, 0xd8a43a], heads: ['headcloth', 'felt', 'cap', 'veil', 'turban'] },
+    names: { christian: ['Andreas', 'Maria*', 'Nikolaos', 'Eleni*'], muslim: ['Ahmed', 'Leyla*', 'Mustafa', 'Emine*'], jewish: ['Yosef', 'Sarah*', 'Shlomo', 'Rivka*'] },
+  },
 };
 const cultureOf = (name) => CULTURES[name] || CULTURES.levantine;
 // a shopkeeper's name of the given culture and faith, chosen by index
@@ -861,6 +896,47 @@ function shipyardYard(town, q, side = 1) {
   return yard;
 }
 
+/* The sacred sanctuary at Mecca: a great open court with arcades, minarets and a plain veiled house at its heart.
+   Visitors walk the outer court and markets only; there is no entry to the house and no worship minigame. */
+function meccanSanctuary(x, z, way) {
+  const [nx, nz] = way, face = Math.atan2(nx, nz), W = 52, D = 40, H = 6.5;
+  const P = (a, b) => [x + nz * a - nx * b, z - nx * a - nz * b];
+  const wall = (a, b, w, d) => {
+    const [px, pz] = P(a, b);
+    block('stone', px, pz, w, H, d, 0xe8d8b4, face);
+    merlons(px, pz, Math.max(w, d), w >= d ? face : Math.atan2(-nz, nx), H, Math.min(w, d), 0xd4bc90);
+  };
+  wall(0, D / 2, W, 1.6); wall(-W / 2, 0, 1.6, D); wall(W / 2, 0, 1.6, D);
+  for (const s of [-1, 1]) wall(s * (W / 4 + 5), -D / 2, W / 2 - 10, 1.6);
+  for (const s of [-1, 1]) for (const t of [-1, 1]) { const [px, pz] = P(s * W / 2, t * D / 2); add('stone', box(4.2, H + 1.8, 4.2), px, (H + 1.8) / 2, pz, 0xecdcb8, face); }
+  add('paving', box(W - 3.2, 0.06, D - 3.2), x, 0.05, z, 0xe0d0ac, face);
+  // arcades along the inner sides of the court
+  for (const s of [-1, 1]) {
+    const [ax, az] = P(s * (W / 2 - 8), 0);
+    arcade(ax, az, D - 12, Math.atan2(-nz, nx), 4.4);
+  }
+  // the veiled house at the heart of the court, closed on every side
+  const [kx, kz] = P(0, 5);
+  block('stone', kx, kz, 8.4, 5.2, 8.4, 0x1a1a1e, face);
+  add('gold', box(8.9, 0.45, 8.9), kx, 5.0, kz, 0xc9a45c, face);
+  add('gold', box(8.6, 0.25, 8.6), kx, 1.0, kz, 0xb8934a, face);
+  solid(kx, kz, 9.6, 9.6, 5.4);
+  // sabil and lamps around the outer court
+  const [sx, sz] = P(0, -D / 2 + 7);
+  sabil(sx, sz, 1.8);
+  for (const s of [-1, 1]) for (const k of [-1, 1]) {
+    const [mx, mz] = P(s * (W / 2 - 2), k * (D / 2 - 2));
+    if (fromRoad(mx, mz) > 3) minaretAt(mx, mz, 19, 0xecdcb8, 0x6f9a90);
+  }
+  for (const a of [-16, -8, 0, 8, 16]) for (const b of [-15, 15]) {
+    const [lx, lz] = P(a, b);
+    add('wood', cyl(0.09, 0.11, 2.5, 6), lx, 1.25, lz, 0x5a3a1c);
+    add('lamp', ball(0.16, 8), lx, 2.65, lz, 0xffd080);
+    solid(lx, lz, 0.28, 0.28, 2.5);
+  }
+  mapShapes.big.push({ x, z, w: W + 2, d: D + 2, c: '#cdbd98', a: face });
+}
+
 /* ---------- the catalogue of landmarks, as town specs name them ---------- */
 const M = {
   church: (name, note, dx, dz, way, opt = {}) => ({ name, note, dx, dz, r: 18, hw: (opt.w || 14) / 2 + 5, hd: (opt.d || 20) / 2 + 5, build: (x, z) => greatChurch(x, z, way, opt) }),
@@ -891,6 +967,7 @@ const M = {
   noria: (name, note, dx, dz, turn = 0) => ({ name, note, dx, dz, r: 13, hw: 10, hd: 9, build: (x, z) => noria(x, z, turn) }),
   khazneh: (name, note, dx, dz, way) => ({ name, note, dx, dz, r: 21, hw: 18, hd: 14, build: (x, z) => khazneh(x, z, way) }),
   bitumen: (name, note, dx, dz) => ({ name, note, dx, dz, r: 15, hw: 11, hd: 11, build: (x, z) => bitumenPits(x, z) }),
+  sanctuary: (name, note, dx, dz, way) => ({ name, note, dx, dz, r: 32, hw: 28, hd: 24, build: (x, z) => meccanSanctuary(x, z, way) }),
 };
 
 // __END__
