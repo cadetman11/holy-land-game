@@ -304,11 +304,14 @@ const SUEZ = channel([[-3270, 2130, 14], [-3200, 2260, 30], [-3100, 2440, 52], [
 const AQABA = channel([[-1870, 2250, 36], [-1862, 2360, 40], [-1880, 2500, 47], [-1920, 2670, 60], [-1980, 2860, 74], [-2060, 3060, 90], [-2160, 3260, 108], [-2270, 3440, 132], [-2370, 3600, 155], [-2430, 3720, 175]]);
 const REDSEA = channel([[-2380, 3620, 175], [-2170, 3850, 190], [-1880, 4100, 198], [-1560, 4370, 206], [-1240, 4660, 218], [-940, 4980, 232], [-660, 5340, 252], [-360, 5710, 274], [20, 6080, 300], [450, 6430, 326], [920, 6750, 348], [1430, 7060, 370], [1950, 7350, 380], [2500, 7680, 360]]);
 // Persian Gulf from the mouths of Iraq past Qatif and Hormuz, then the Gulf of Oman
-const GULF = channel([[7705, 555, 46], [7815, 590, 68], [7945, 655, 88], [8018, 790, 115], [8060, 980, 160], [8145, 1110, 190], [8145, 1300, 215], [8220, 1540, 235], [8300, 1800, 250], [8420, 2040, 260], [8540, 2270, 262], [8670, 2500, 250], [8790, 2710, 240], [8860, 2850, 225], [9000, 3010, 175], [9260, 3070, 180], [9580, 3150, 230], [9950, 3270, 320], [10400, 3450, 450], [11000, 3750, 650], [11700, 4150, 880], [12600, 4700, 1150], [13400, 5300, 1300]]);
+const GULF = channel([[7705, 555, 46], [7815, 590, 68], [7945, 655, 88], [8018, 790, 112], [8110, 990, 195], [8200, 1130, 230], [8215, 1320, 255], [8300, 1550, 280], [8385, 1800, 300], [8505, 2040, 310], [8625, 2270, 310], [8750, 2500, 295], [8865, 2720, 280], [8930, 2860, 250], [9040, 3010, 180], [9290, 3080, 185], [9600, 3150, 230], [9950, 3270, 320], [10400, 3450, 450], [11000, 3750, 650], [11700, 4150, 880], [12600, 4700, 1150], [13400, 5300, 1300]]);
 // Gulf of Aden and the Arabian Sea, which wrap round Arabia and Persia
 const ADEN = channel([[2330, 7590, 230], [2800, 7690, 255], [3450, 7720, 275], [4200, 7700, 300], [5050, 7770, 340], [5850, 7920, 405], [6600, 8170, 520], [7250, 8500, 720], [8000, 8920, 1000]]);
 const ARABIAN = channel([[9300, 3030, 150], [9700, 3140, 220], [10150, 3320, 320], [10600, 3600, 440], [11050, 4050, 600], [11350, 4700, 760], [11400, 5600, 900], [11100, 6600, 1050], [10400, 7600, 1150], [9400, 8400, 1250], [8400, 9000, 1300], [7400, 9300, 1300]]);
-const QATAR = channel([[8125, 1990, 90], [8180, 1870, 65], [8220, 1760, 42], [8235, 1690, 26]]);   // a thumb of land in the Gulf
+// Qatar: a thumb of land pushing north from the Arabian shore into the Gulf
+const QATAR = channel([[7940, 2020, 95], [8025, 1920, 105], [8115, 1810, 98], [8205, 1720, 82], [8280, 1640, 56]]);
+// The Horn of Africa: the south shore of the Gulf of Aden, ending in the cape that closes its eastern mouth
+const HORN = polygon([[1400, 9000], [1400, 8600], [1900, 8420], [2600, 8250], [3300, 8120], [4000, 8050], [4600, 8060], [5050, 8050], [5550, 8030], [6050, 8020], [6420, 8040], [6680, 8140], [6790, 8280], [6785, 8440], [6720, 8600], [6650, 9000]]);
 
 const SEA = {
   level: -15, bed: -24,
@@ -338,7 +341,8 @@ const SEA = {
     s = Math.min(s, channelDist(STRAIT, x, z) + rough(10));
     s = Math.min(s, channelDist(SUEZ, x, z) + rough(8), channelDist(AQABA, x, z) + rough(7), channelDist(REDSEA, x, z) + rough(15),
       channelDist(GULF, x, z) + rough(13), channelDist(ADEN, x, z) + rough(13), channelDist(ARABIAN, x, z) + rough(22));
-    s = Math.min(s, channelDist(QATAR, x, z) - 16);   // the Qatar peninsula rises from the western shore of the Gulf
+    s = Math.max(s, -channelDist(QATAR, x, z) - 6);   // the Qatar peninsula rises from the western shore of the Gulf
+    s = Math.max(s, -polyDist(HORN, x, z, 40) + rough(12));   // the Horn of Africa closes the east end of the Gulf of Aden
     s = Math.max(s, SEA.cyprus(x, z) - 14, SEA.crete(x, z) - 14, SEA.crimea(x, z) - 10, SEA.islets(x, z) - 4);
     return s;
   },

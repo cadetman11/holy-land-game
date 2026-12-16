@@ -140,7 +140,7 @@ const Radar = (() => {
       if (x > 9000 && z > 2500) return z > 4300 ? 'The Arabian Sea' : 'Gulf of Oman';
       if (x > 7450 && z > 380) return x < 8800 ? 'The Persian Gulf' : 'Gulf of Oman';
       if (x > 6200 && z > 6800) return 'The Arabian Sea';
-      if (x > 2000 && z > 7250) return 'The Gulf of Aden';
+      if (x > 2000 && z > 7250) return x > 6800 ? 'The Arabian Sea' : 'The Gulf of Aden';
       if (x > -1500 && x < 5200 && z < -7300) return 'The Black Sea';
       if (x > 6900 && x < 9100 && z < -3800) return 'The Caspian Sea';
       if (x > -5300 && x < -4000 && z < -5500) return 'The Aegean Sea';
@@ -244,7 +244,7 @@ const Radar = (() => {
   const REGIONS = [
     [-5350, -3050, 'MEDITERRANEAN SEA', 1], [1700, -8450, 'BLACK SEA', 1], [8050, -6500, 'CASPIAN SEA', 1],
     [350, 6800, 'RED SEA', 1], [-2760, 3300, 'Gulf of Suez', 1], [-1930, 2620, 'Gulf of Aqaba', 1],
-    [8420, 1650, 'PERSIAN GULF', 1], [11050, 3900, 'Gulf of Oman', 1], [10600, 6900, 'ARABIAN SEA', 1], [3900, 8100, 'GULF OF ADEN', 1],
+    [8420, 1650, 'PERSIAN GULF', 1], [11050, 3900, 'Gulf of Oman', 1], [10600, 6900, 'ARABIAN SEA', 1], [4450, 7800, 'GULF OF ADEN', 1],
     [-250, -6950, 'ANATOLIA', 0], [-250, -2200, 'LEVANT', 0], [-5700, 3600, 'EGYPT', 0], [-4900, 6050, 'UPPER EGYPT', 0], [-4860, 8040, 'NUBIA', 0], [-2450, 2800, 'SINAI', 0],
     [300, 4600, 'THE HEJAZ', 0], [2100, 5650, 'ARABIA', 0], [3300, 7400, 'YEMEN', 0], [9350, 4850, 'OMAN', 0],
     [3350, -1400, 'SYRIA', 0], [5800, -2500, 'MESOPOTAMIA', 0], [6650, -520, 'BABYLONIA', 0], [9750, -500, 'PERSIA', 0], [11100, -2600, 'KHORASAN', 0],
@@ -283,6 +283,7 @@ const Radar = (() => {
     ['Lake Urmia', 6650, -4800, 10.5, 'rgba(38,84,112,.9)', 'italic', '', 2],
     ['Lake Assad', 3920, -3450, 9.5, 'rgba(38,84,112,.8)', 'italic', '', 1],
     ['Lake Nasser', -3500, 6920, 10, 'rgba(38,84,112,.9)', 'italic', '', 1],
+    ['Horn of Africa', 5900, 8390, 10.5, 'rgba(108,74,40,.82)', 'italic', '0.9px', 1],
   ];
   const TOWN_NAMES = new Set(TOWNS.map(t => t.name));
 

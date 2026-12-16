@@ -775,3 +775,15 @@ Audio decoding was checked directly; speakers were not listened to.
 - "Orontes" now sits on its channel at the Hama bend, "Tigris" on the upper Tigris clear of the MESOPOTAMIA label, and "Euphrates" is centred on its river.
 
 **Checked:** Overview 1440×900 (all nine top-margin longitude marks 15°E–50°E, Tigris and Euphrates labels both visible on their rivers, no overlaps) and middle zoom over Mesopotamia (Raqqa, Samarra, Baghdad, Fallujah, Hit, Anbar, Lake Tharthar, Lake Assad, Orontes, Hama, Aleppo and Palmyra all clean and readable). Tile draws stayed fast (8 frames / 54 tiles in 3.1 s). No console errors.
+
+## Pass 78 — Realism pass: Horn of Africa and the Persian Gulf
+
+**Compared with the reference:** Set the full map beside Natural Earth at the same region. The two worst coast-shape faults were:
+- The Gulf of Aden had no Horn of Africa. The south shore left the frame at an angle, so the gulf looked like open sea.
+- The Persian Gulf was too narrow and straight, and the Qatar peninsula was missing.
+
+**Fixed (shared coast in `terrain.js`, so the 3D shore and minimap still use the same edge):**
+- Added a Horn of Africa land cape at the south of the Gulf of Aden. Its coast runs from the African shore east to a cape at (6680, 8140), then turns south and leaves the bottom frame. The gulf is now a real gulf between Yemen and the Horn, opening into the Arabian Sea through a defined mouth. Moved the "GULF OF ADEN" label into the middle of the water and added a middle-zoom "Horn of Africa" label.
+- Widened the central Persian Gulf mostly on the Iranian side (west shore by Qatif kept almost unchanged), and rebuilt Qatar as a land thumb pushing north into the gulf from the Arabian shore. `whereAt` now names the sea east of the cape as the Arabian Sea.
+
+**Checked:** Overview render at 1440×900 shows the enclosed Gulf of Aden with the cape and its label inside the water, and a wider Persian Gulf with the Qatar thumb. No dark pixels or script errors. Ground-level 3D shore checks follow in the next step.
