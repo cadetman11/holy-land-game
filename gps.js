@@ -5,9 +5,9 @@ const GPS = (() => {
   const MOST = 8, ARRIVE = 5, NEAR = 492;
   // a fine grid round the city for its gates and alleys, and a coarser one for the whole land
   const CITY = { CELL: 2, MINX: -496, MINZ: -496, NX: 496, NZ: 496, pad: 0.45, hurry: 1, grid: null };
-  const LAND = { CELL: 8, MINX: BOUNDS.x0, MINZ: BOUNDS.z0, NX: Math.ceil((BOUNDS.x1 - BOUNDS.x0) / 8), NZ: Math.ceil((BOUNDS.z1 - BOUNDS.z0) / 8), pad: 1.1, hurry: 1.2, grid: null };
+  const LAND = { CELL: 48, MINX: BOUNDS.x0, MINZ: BOUNDS.z0, NX: Math.ceil((BOUNDS.x1 - BOUNDS.x0) / 48), NZ: Math.ceil((BOUNDS.z1 - BOUNDS.z0) / 48), pad: 1.1, hurry: 1.2, grid: null };
   // the water a ship can use, for sailing to a waypoint
-  const WATER = { CELL: 16, MINX: -12400, MINZ: -9800, NX: Math.ceil(25800 / 16), NZ: Math.ceil(19000 / 16), hurry: 1.1, grid: null };
+  const WATER = { CELL: 128, MINX: BOUNDS.x0, MINZ: BOUNDS.z0, NX: Math.ceil((BOUNDS.x1 - BOUNDS.x0) / 128), NZ: Math.ceil((BOUNDS.z1 - BOUNDS.z0) / 128), hurry: 1.1, grid: null };
   // where the high roads leave the city's grid
   const GATEWAYS = [[-488, -40], [-40, 330], [-12, -488], [440, 40]];
   const points = () => (Quests.store.waypoints ||= []);
@@ -20,13 +20,7 @@ const GPS = (() => {
     known[c] = 1;
     if (!grid[c]) return;
     const x = MINX + (i + 0.5) * CELL, z = MINZ + (j + 0.5) * CELL;
-    const h = Terrain.sample(x, z);
-    if (h >= WET_TOP) return;
-    let water = false;
-    if (h < SEA.level - 0.6 && (SEA.inland(x, z) < 0 || Terrain.nileDist(x, z) < 48)) water = true;
-    else if (h < Terrain.RIVER_Y - 0.7 && x > 4300 && z < 620 && Terrain.riverDist(x, z) < 36) water = true;
-    else for (const l of LAKES) if (h < l.level - 0.6 && Terrain.inLake(l, x, z)) { water = true; break; }
-    if (water && !platformAt(x, z)) grid[c] = 0;
+    if (Terrain.wet(x, z)) grid[c] = 0;
   }
 
   /* ---------- finding a way ---------- */
@@ -59,7 +53,7 @@ const GPS = (() => {
     });
     if (sheet === LAND) sheet.known = new Uint8Array(NX * NZ);
     for (const s of solids) {
-      if (s.x > 11000) continue;   // the inside of a house is not on the map
+      if (s.x > 125000) continue;   // the inside of a house is not on the map
       const r = Math.hypot(s.hx, s.hz) + pad;
       each(s.x - r, s.z - r, s.x + r, s.z + r, (c, x, z) => {
         const dx = x - s.x, dz = z - s.z;

@@ -353,7 +353,7 @@ const domeGeo = (r, n = 24) => sphereG(r, n, 12, 0, Math.PI * 2, 0, Math.PI / 2)
 // the summit of the Mount of Olives, east of the city: its ground comes from the real height grid
 const OLIVET = { x: 185, z: -15, h: 0 };
 function height(x, z, bare) {   // bare: the ground itself, under any bridge
-  if (x > 11000) return 0;   // the rooms indoors are built flat, far off the edge of the land
+  if (x > 125000) return 0;   // the rooms indoors are built flat, far off the edge of the land
   if (!bare) { const deck = platformAt(x, z); if (deck) return deck.y; }
   return Terrain.sample(x, z);
 }

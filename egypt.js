@@ -45,7 +45,8 @@ const Egypt = (() => {
   function stow() { line = null; float.visible = false; }
 
   /* ---------- the Great Pyramid ---------- */
-  const PYR = { x: -4280, z: 2700, side: 68, h: 44 };
+  const PX = SITES.pyramids[0], PZ = SITES.pyramids[1];
+  const PYR = { x: PX + 50, z: PZ - 60, side: 68, h: 44 };
   let up = null;
   const capstone = new THREE.Group();   // the little flat stone at the very top, where climbers stand
   mesh(box(3, 0.5, 3), 0xd8c49a, capstone, 0, -0.26, 0);
@@ -55,7 +56,7 @@ const Egypt = (() => {
     if (Shop.mounted) Shop.toggle();
     GPS.stop();
     const stone = solidsAt(PYR.x, PYR.z).find(s => s.hx === PYR.side / 2);
-    const top = height(-4330, 2760) + PYR.h + 0.2;
+    const top = height(PX, PZ) + PYR.h + 0.2;
     if (stone) unsolid(stone);
     const ledge = { x: PYR.x, z: PYR.z, hx: 1.5, hz: 1.5, y: top };
     capstone.position.set(PYR.x, top, PYR.z);
@@ -79,8 +80,8 @@ const Egypt = (() => {
   }
 
   /* ---------- the race round the pyramids ---------- */
-  const START = [-4185, 2762];
-  const GATES_ = [[-4212, 2842], [-4318, 2856], [-4325, 2705], [-4282, 2642], [-4196, 2676], START];
+  const START = [PX + 145, PZ + 2];
+  const GATES_ = [[PX + 118, PZ + 82], [PX + 12, PZ + 96], [PX + 5, PZ - 55], [PX + 48, PZ - 118], [PX + 134, PZ - 84], START];
   const flags = GATES_.map(([x, z]) => {
     const g = new THREE.Group();
     for (const s of [-2.4, 2.4]) {
@@ -197,7 +198,7 @@ const Egypt = (() => {
       ? { x: p.x, z: p.z, r: 3, label: line.bite > 0 ? 'F: strike!' : 'F: pull in the line', act: reel }
       : { x: p.x, z: p.z, r: 2.2, label: 'F: cast a line', act: () => cast(p) });
     out.push({ x: PYR.x + PYR.side / 2 + 2, z: PYR.z, r: 3.5, label: 'F: climb the Great Pyramid', act: climb });
-    out.push({ x: -4178, z: 2790, r: 4, label: 'F: dig in the sand', act: dig });
+    out.push({ x: PX + 152, z: PZ + 30, r: 4, label: 'F: dig in the sand', act: dig });
     if (!race) out.push({ x: START[0], z: START[1], r: 4, label: Shop.mounted ? 'F: race round the pyramids' : 'F: the race (mount first)', act: () => Shop.mounted ? start() : say('Come back on a horse or a camel', 1.8) });
     if (snake) out.push({ x: snake.x, z: snake.z, r: 3, label: 'F: toss the charmer a coin', act: toss });
     if (NILOMETER.length) out.push({ x: NILOMETER[0], z: NILOMETER[1], r: 4.5, label: 'F: read the Nilometer', act: flood });

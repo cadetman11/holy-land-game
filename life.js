@@ -443,12 +443,12 @@ const Life = (() => {
     }
   }
   // further out to sea, up the Nile and on the lake of Galilee
-  for (const [x, z, rx, rz] of [[-2150, -700, 90, 260], [-2250, 500, 110, 220], [-3200, 500, 220, 140], [-4400, 900, 260, 150]]) voyage(x, z, rx, rz, 0.9, choose([0xe8dcc0, 0xc8a060, 0x9a4a34]), 7);
-  for (const z of [1950, 2150, 3000]) voyage(nileX(0, z), z, 6, 70, 0.34, 0xe8dcc0, 3);
-  for (const z of [1720, 2380, 2680, 3350, 3650]) voyage(nileX(0, z), z, 6, 60, 0.32, choose([0xe8dcc0, 0xd0b48a, 0xb07a4a]), 2.8);
-  for (const [x, z, rx, rz] of [[-2500, -800, 120, 200], [-3900, 1400, 200, 120], [-4700, 400, 180, 160]]) voyage(x, z, rx, rz, 0.8, choose([0xe8dcc0, 0xc8a060, 0xb05a3a]), 6.5);
-  for (const [x, z] of [[700, -1500], [760, -1390]]) voyage(x, z, 40, 55, 0.36, choose([0xd8c49a, 0xb07a4a]), 2.4);
-  birds(725, -1450, 10, 9, 60, 0xf0f0ec, 0.9);
+  for (const [x, z, rx, rz] of [[-9000, -2500, 220, 320], [-13000, -4500, 260, 280], [-20000, -5000, 320, 300], [-30000, -1500, 340, 260]]) voyage(x, z, rx, rz, 0.9, choose([0xe8dcc0, 0xc8a060, 0x9a4a34]), 7);
+  for (const z of [9600, 11800, 15000]) voyage(nileX(0, z), z, 6, 70, 0.34, 0xe8dcc0, 3);
+  for (const z of [18600, 21500, 24800, 30600, 35800]) voyage(nileX(0, z), z, 6, 60, 0.32, choose([0xe8dcc0, 0xd0b48a, 0xb07a4a]), 2.8);
+  for (const [x, z, rx, rz] of [[-5200, -1800, 140, 220], [-7600, 400, 220, 140], [-11000, -1500, 200, 180]]) voyage(x, z, rx, rz, 0.8, choose([0xe8dcc0, 0xc8a060, 0xb05a3a]), 6.5);
+  for (const [x, z] of [[1580, -5090], [1630, -5140]]) voyage(x, z, 28, 42, 0.36, choose([0xd8c49a, 0xb07a4a]), 2.4);
+  birds(1600, -5105, 10, 9, 60, 0xf0f0ec, 0.9);
 
   /* ---------- the towns ---------- */
   const harbourNear = (x, z) => QUAYS.some(q => Math.hypot(q.end[0] - x, q.end[1] - z) < 24);
@@ -512,7 +512,7 @@ const Life = (() => {
     }
   }
   // along the Nile: shadufs and waterwheels lifting water to the fields
-  for (const [z, side] of [[1620, 1], [1860, -1], [2080, 1], [2300, -1], [2520, 1], [2760, -1], [3020, 1], [3320, -1]]) {
+  for (const [z, side] of [[10600, 1], [14000, -1], [17400, 1], [20800, -1], [24200, 1], [27600, -1], [31000, 1], [34400, -1]]) {
     for (const off of [34, 58, 90, 130]) {
       const x = nileX(0, z) + side * off;
       if (!openAt(x, z) || Terrain.wet(x, z) || platformAt(x, z)) continue;
@@ -550,7 +550,12 @@ const Life = (() => {
 
   /* ---------- the open country ---------- */
   const settled = (x, z, pad) => TOWNS.some(t => Math.hypot(t.x - x, t.z - z) < (t.r || 30) + pad) || (x > -260 && x < 130 && z > -240 && z < 140);
-  const arid = (x, z) => z > 1100 || x < -1900 || (x > 500 && z > -200) || (x > 2300 && x < 4700) || (x > 4700 && z > 350);
+  const arid = (x, z) => {
+    if (x < -9000 && Terrain.nileDist(x, z) < 900) return false;
+    if (z < -20000) return false;
+    if (x < -11000 || z > 12000 || x > 16000) return true;
+    return (x > 500 && z > -1200) || (x > 900 && z < -1200);
+  };
   let n = 0, gone = 110;
   for (const way of HIGHWAYS) for (let i = 1; i < way.length; i++) {
     const [ax, az] = way[i - 1], [bx, bz] = way[i], len = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / len, dz = (bz - az) / len;

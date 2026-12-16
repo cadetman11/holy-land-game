@@ -6,7 +6,7 @@ const Sea = (() => {
   // waves: [heading x, heading z, length, height]
   const WAVES = [[1, 0.25, 41, 0.3], [0.8, -0.55, 23, 0.17], [0.3, 0.95, 13, 0.09], [0.9, 0.65, 7.3, 0.045]]
     .map(([x, z, len, amp]) => { const n = Math.hypot(x, z), k = Math.PI * 2 / len; return { x: x / n, z: z / n, k, amp, w: Math.sqrt(9.8 * k) }; });
-  const WEST = [-12400, -9800, 13400, 9200];   // every sailable water: the Mediterranean, Black Sea, Caspian, Red Sea, Gulf and ocean
+  const WEST = [BOUNDS.x0, BOUNDS.z0, BOUNDS.x1, BOUNDS.z1];   // every sailable water: the Mediterranean, Black Sea, Caspian, Red Sea, Gulf and ocean
   const DEEP = 10;   // the depth at which the water has its full colour
   let time = 0;
 
@@ -117,7 +117,7 @@ const Sea = (() => {
     return mesh;
   }
 
-  const great = make(WEST, SEA.level, { texel: 18, size: 1, shallow: 0x3fa6a0, deep: 0x0d3a5c, follow: true, segments: HD ? 220 : 128 });
+  const great = make(WEST, SEA.level, { texel: 96, size: 1, shallow: 0x3fa6a0, deep: 0x0d3a5c, follow: true, segments: HD ? 220 : 128 });
   const lakes = LAKES.map(l => make([l.x - l.rx * 1.12, l.z - l.rz * 1.12, l.x + l.rx * 1.12, l.z + l.rz * 1.12], l.level, {
     texel: 4, size: l.name === 'Dead Sea' ? 0.12 : 0.35, oval: true, segments: HD ? 140 : 90,
     shallow: l.name === 'Dead Sea' ? 0x7fc4b4 : 0x4a9d8c, deep: l.name === 'Dead Sea' ? 0x2f6b74 : 0x164a58,

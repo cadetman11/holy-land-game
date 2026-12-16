@@ -75,7 +75,7 @@ const Radar = (() => {
       const [a, b] = on(x, z);
       if (a < -12 || b < -12 || a > W + 12 || b > H + 12) return;
       if (major) {
-        const r = close ? 3.2 : ppu < 0.15 ? 3.5 : 2.9;
+        const r = close ? 3.2 : ppu < 0.018 ? 3.5 : 2.9;
         g.fillStyle = '#f7efdc'; g.beginPath(); g.arc(a, b, r + 1.5, 0, 7); g.fill();
         g.fillStyle = '#7d2a1c'; g.beginPath(); g.arc(a, b, r, 0, 7); g.fill();
         g.strokeStyle = '#3c1c14'; g.lineWidth = 0.75; g.stroke();
@@ -93,8 +93,8 @@ const Radar = (() => {
     for (const t of TOWNS) {
       if (t.small && !close) continue;
       const major = MAJOR_SET.has(t.name);
-      if (ppu < 0.15 && !close) mark(t.x, t.z, t.great, major);
-      else mark(t.x, t.z, t.great && (close || ppu > 0.16), major);
+      if (ppu < 0.018 && !close) mark(t.x, t.z, t.great, major);
+      else mark(t.x, t.z, t.great && (close || ppu > 0.02), major);
     }
     mark(JERUSALEM_AT[0], JERUSALEM_AT[1], true, true);
   }
@@ -136,61 +136,71 @@ const Radar = (() => {
     if (Terrain.wet(x, z) && Terrain.sample(x, z) < SEA.level - 0.5) {
       const lake = LAKES.find(l => ((x - l.x) / (l.rx * 1.15)) ** 2 + ((z - l.z) / (l.rz * 1.15)) ** 2 < 1);
       if (lake) return lake.name;
-      if (Terrain.nileDist(x, z) < 90) return 'The Nile';
-      if (x > 9300 && z > 2600) return z > 4300 ? 'The Arabian Sea' : 'Gulf of Oman';
-      if (x > 7600 && z > 450) return x < 9350 ? 'The Persian Gulf' : 'Gulf of Oman';
-      if (x > 6200 && z > 6800) return 'The Arabian Sea';
-      if (x > 2000 && z > 6950) return x > 6500 ? 'The Arabian Sea' : 'The Gulf of Aden';
-      if (x > -2550 && x < 5350 && z < -7100) return 'The Black Sea';
-      if (x > 6300 && x < 9400 && z < -3400) return 'The Caspian Sea';
-      if (x > -8200 && x < -3780 && z < -5000) return 'The Aegean Sea';
-      if (x > -4500 && x < -250 && z < -3950) return 'The Sea off Anatolia';
-      if (z > 3450) return 'The Red Sea';
-      if (x < -2600) return 'Gulf of Suez';
-      if (x > -2450) return 'Gulf of Aqaba';
-      return 'The Red Sea';
+      if (Terrain.nileDist(x, z) < 110) return 'The Nile';
+      if (x > 86000 && z > 50000) return 'The Arabian Sea';
+      if (x > 82000 && z > 20000) return 'Gulf of Oman';
+      if (x > 45000 && x < 95000 && z > 3000 && z < 42000) return 'The Persian Gulf';
+      if (x > 25000 && z > 80000) return 'The Gulf of Aden';
+      if (z > 68000) return 'The Arabian Sea';
+      if (x > 1000 && z > 12000) return 'The Red Sea';
+      if (z < -40000 && x < 20000 && z > -65000) return 'The Black Sea';
+      if (x > 45000 && x < 85000 && z < -25000 && z > -62000) return 'The Caspian Sea';
+      if (x < -32000 && z < -10000 && z > -45000) return 'The Aegean Sea';
+      if (z < -12000) return 'The Sea off Anatolia';
+      if (z > 4000 && x < -2000) return 'The Red Sea';
+      return 'The Mediterranean Sea';
     }
     if (SEA.cyprus(x, z) > -8) return 'Cyprus';
     if (SEA.crete(x, z) > -8) return 'Crete';
     if (SEA.islets(x, z) > -8) return 'The Aegean isles';
-    if (x < -4300 && z < -4500) return 'Europe';
-    if (z < -6500) {
-      if (x < 4900 && z > -7700) return 'Anatolia';   // south of the Black Sea
-      if (x < 4900) return 'The northern shore';
-      if (x < 6800) return 'The Caucasus';
-      return x < 8000 ? 'Armenia' : 'Persia';
+    if (x < -11000) {
+      if (z < 4500) return 'Lower Egypt';
+      if (z < 42000) return 'Upper Egypt';
+      if (z < 85000) return 'Nubia';
+      return 'The Sudan';
     }
-    if (z < -3900) return x > 6300 ? 'Persia' : x > 4700 ? 'Armenia' : 'Anatolia';
-    if (x < -1850 && z > 1150) {
-      if (z > 5900) return x < -2700 ? 'Nubia' : 'The Hejaz';
-      if (x > -2600 && x < -1650 && z < 3700) return 'Sinai';
-      if (z > 4150 && x < -2600) return 'Upper Egypt';
-      if (z > 3500 && x > -1900) return 'The Hejaz';
-      if (z > 3000 && x > -2600) return 'The Hejaz';
-      return 'Egypt';
+    if (z < -18000) {
+      if (x < 11000) return 'Anatolia';
+      if (x < 33000) return 'Armenia';
+      if (x < 60000) return 'The northern passes';
+      return 'Persia';
     }
-    if (x > 4300 && z < 620 && Terrain.riverDist(x, z) < 48) return (x > 6650 && z > -1750) || (x > 6300 && z < -2750) ? 'The Tigris' : 'The Euphrates';
-    if (x > 4300 && z < 2000) return z < -3300 ? 'Armenia' : z < -900 ? 'Upper Mesopotamia' : (x > 6800 ? 'Persia' : 'Iraq');
-    if (x > 6900 && z < 2400) return 'Persia';
-    if (z > 2400) {
-      if (z > 6200) return x < 4700 ? 'Yemen' : 'Arabia';
-      if (x > 8600) return 'Oman';
-      if (x > 7550 && z < 3700) return 'The Gulf coast';
-      if (x > 6900) return 'Persia';
-      if (x < 350 && z > 3300 && z < 5900) return 'The Hejaz';
-      return 'Arabia';
+    if (x > 60000) {
+      if (z > 48000) return 'Oman';
+      if (z > 35000) return 'The Rub al Khali';
+      if (z > 6000) return 'The Gulf coast';
+      return z < -18000 ? 'Khorasan' : 'Persia';
     }
-    if (x > -1900 && x < -1400 && z > 2000 && z < 3000) return 'The Aqaba road';
-    if (x > 1150) {
-      if (z < -1950 || (x > 2100 && z < -1500)) return 'Syria';
-      if (z < -900 && x < 2150) return 'The Hauran';
-      return z > 1150 && x < 1800 ? 'The red mountains' : 'Jordan';
+    if (x > 25000) {
+      if (z > 36000) return 'Arabia';
+      if (z > 9000) return 'The Gulf coast';
+      if (Terrain.riverDist(x, z) < 60) return x > 42500 && z < -2000 ? 'The Tigris' : 'The Euphrates';
+      if (z < -16000) return 'Upper Mesopotamia';
+      if (z < 1500) return 'Iraq';
+      return 'The Syrian desert';
     }
-    if (x > 960) return 'Moab';
-    if (x > 540) return 'The Jordan valley';
-    if (z < -900) return 'Galilee';
-    if (z > 900) return 'The Negev';
-    return x < -900 ? 'The coastal plain' : 'The hills of Judea';
+    if (x > 6000 || z < -12000) {
+      if (z < -7000) return x < 13000 ? 'Syria' : 'The Syrian desert';
+      if (x > 11000) return z > 5000 ? 'The Syrian desert' : 'Palmyra';
+      return 'Syria';
+    }
+    if (x > -3500 && z > 10000 && z < 22000 && x < -800) return 'Sinai';
+    if (x > 9000 || (x > 4000 && z > 3000)) {
+      if (z > 14000) return 'The Hejaz';
+      return z > 4500 ? 'The red mountains' : 'Jordan';
+    }
+    if (x > 2500 && z > -9000) return 'The Hauran';
+    if (x > 1000) {
+      if (z < -5000) return 'Galilee';
+      if (z < 3500) return 'Moab';
+      return 'The red mountains';
+    }
+    if (x > 400) return z < -3000 ? 'Galilee' : 'The Jordan valley';
+    if (z < -5000) return 'Galilee';
+    if (x < -2600 && z > -1200) return 'The coastal plain';
+    if (x < -1900 && z > 1000) return 'The Negev';
+    if (x < -1200 && z > -4000) return 'The coastal plain';
+    return 'The hills of Judea';
   }
 
   function radar(dt) {
@@ -242,50 +252,50 @@ const Radar = (() => {
 
   /* ---------- the great map ---------- */
   const REGIONS = [
-    [-4300, -3050, 'MEDITERRANEAN SEA', 1], [1400, -8350, 'BLACK SEA', 1], [8050, -5900, 'CASPIAN SEA', 1],
-    [-100, 6200, 'RED SEA', 1], [-2800, 3000, 'Gulf of Suez', 1], [-1960, 2450, 'Gulf of Aqaba', 1],
-    [8450, 1300, 'PERSIAN GULF', 1], [10600, 3800, 'Gulf of Oman', 1], [10600, 6900, 'ARABIAN SEA', 1], [4450, 7800, 'GULF OF ADEN', 1],
-    [-250, -6950, 'ANATOLIA', 0], [-450, -1900, 'LEVANT', 0], [-5700, 3600, 'EGYPT', 0], [-4900, 6050, 'UPPER EGYPT', 0], [-4860, 8040, 'NUBIA', 0], [-2550, 2600, 'SINAI', 0],
-    [150, 4300, 'THE HEJAZ', 0], [2100, 5650, 'ARABIA', 0], [3150, 6850, 'YEMEN', 0], [9350, 4850, 'OMAN', 0],
-    [3350, -1400, 'SYRIA', 0], [5800, -2500, 'MESOPOTAMIA', 0], [6650, -520, 'BABYLONIA', 0], [9750, -500, 'PERSIA', 0], [11100, -2600, 'KHORASAN', 0],
-    [4800, -5100, 'ARMENIA', 0], [5600, -8050, 'THE CAUCASUS', 0],
-    [-1640, -1220, 'Carmel', 2], [-300, -1250, 'Galilee', 2], [-450, 700, 'Judea', 2], [1250, -200, 'Moab', 2], [-700, 1800, 'The Negev', 2],
-    [800, 800, 'Dead Sea', 2], [725, -1450, 'Sea of Galilee', 2], [1750, 300, 'JORDAN', 2], [1500, 1650, 'PALMYRA ROAD', 2],
+    [-22000, -12000, 'MEDITERRANEAN SEA', 1], [-5200, -57000, 'BLACK SEA', 1], [64000, -45000, 'CASPIAN SEA', 1],
+    [14500, 46000, 'RED SEA', 1], [-9500, 14200, 'Gulf of Suez', 1], [-2200, 14500, 'Gulf of Aqaba', 1],
+    [70000, 20000, 'PERSIAN GULF', 1], [98000, 34000, 'Gulf of Oman', 1], [95000, 73000, 'ARABIAN SEA', 1], [52000, 96000, 'GULF OF ADEN', 1],
+    [-9000, -35000, 'ANATOLIA', 0], [4000, -15000, 'LEVANT', 0], [-23000, 18000, 'EGYPT', 0], [-14000, 26000, 'UPPER EGYPT', 0], [-13000, 56000, 'NUBIA', 0], [-5000, 16200, 'SINAI', 0],
+    [15500, 38500, 'THE HEJAZ', 0], [38000, 52000, 'ARABIA', 0], [46000, 86000, 'YEMEN', 0], [88000, 56000, 'OMAN', 0],
+    [24000, -17000, 'SYRIA', 0], [34000, -11000, 'MESOPOTAMIA', 0], [40000, -2500, 'BABYLONIA', 0], [74000, -5000, 'PERSIA', 0], [95000, -15000, 'KHORASAN', 0],
+    [32000, -37000, 'ARMENIA', 0], [42000, -52000, 'THE CAUCASUS', 0],
+    [-1100, -4820, 'Carmel', 2], [700, -4750, 'Galilee', 2], [-300, 700, 'Judea', 2], [2300, 1800, 'Moab', 2], [-1800, 3000, 'The Negev', 2],
+    [1180, 1645, 'Dead Sea', 2], [1600, -5105, 'Sea of Galilee', 2], [1900, -1500, 'JORDAN', 2], [10000, -11000, 'PALMYRA ROAD', 2],
   ];
   const LOCAL_LABELS = new Set(['Carmel', 'Galilee', 'Judea', 'Moab', 'The Negev', 'Dead Sea', 'Sea of Galilee', 'JORDAN', 'PALMYRA ROAD', 'BABYLONIA', 'Gulf of Suez', 'Gulf of Aqaba']);
   // mountains, deserts, rivers, lakes and islands, in a quieter letter than the great names of the lands
   const GEO_LABELS = [
-    ['ZAGROS MOUNTAINS', 11000, 1800, 11.5, 'rgba(84,62,42,.82)', '', '1.4px', 0],
-    ['ALBORZ MOUNTAINS', 7800, -3200, 11.5, 'rgba(84,62,42,.82)', '', '1.4px', 0],
-    ['TAURUS MOUNTAINS', 180, -5360, 11.5, 'rgba(84,62,42,.82)', '', '1.4px', 0],
-    ['PONTIC MOUNTAINS', 3200, -7000, 10.5, 'rgba(84,62,42,.78)', '', '1.2px', 0],
-    ['MOUNT ARARAT', 6250, -6550, 10.5, 'rgba(84,62,42,.86)', '', '1px', 0],
-    ['HAJAR MOUNTAINS', 10100, 4350, 10.5, 'rgba(84,62,42,.78)', '', '1px', 0],
-    ['KOPET DAG', 9560, -3900, 10.5, 'rgba(84,62,42,.82)', '', '1px', 0],
-    ['HINDU KUSH', 13100, -3780, 11, 'rgba(84,62,42,.86)', '', '1px', 0, 'right'],
-    ['SULAIMAN MOUNTAINS', 12800, -1600, 10.5, 'rgba(84,62,42,.8)', '', '1px', 0, 'right'],
-    ['HEJAZ MOUNTAINS', -620, 3560, 10.5, 'rgba(84,62,42,.74)', '', '1px', 2],
-    ['MOUNT LEBANON', 300, -2900, 10, 'rgba(84,62,42,.8)', '', '0.8px', 2],
-    ['ETHIOPIAN HIGHLANDS', -500, 8100, 11, 'rgba(84,62,42,.82)', '', '1.2px', 0],
-    ['SYRIAN DESERT', 3800, 200, 12.5, 'rgba(108,74,40,.8)', 'italic', '1.3px', 2],
-    ["AN-NAFUD", 1050, 3400, 12, 'rgba(108,74,40,.8)', 'italic', '1.3px', 2],
-    ["RUB' AL KHALI", 3500, 6100, 13.5, 'rgba(108,74,40,.8)', 'italic', '1.4px', 2],
-    ['LIBYAN DESERT', -4900, 5200, 12, 'rgba(108,74,40,.72)', 'italic', '1.3px', 2],
-    ['Nubian Desert', -2500, 7600, 11.5, 'rgba(108,74,40,.72)', 'italic', '1.1px', 2],
-    ['CYPRUS', -2560, -4080, 11, 'rgba(72,52,33,.8)', 'italic', '0.8px', 2],
-    ['CRETE', -5660, -4340, 11, 'rgba(72,52,33,.76)', 'italic', '0.8px', 2],
-    ['Nile', -3640, 3900, 13, 'rgba(38,84,112,.9)', 'italic', '', 2],
-    ['Euphrates', 5535, -1830, 12, 'rgba(38,84,112,.9)', 'italic', '', 2],
-    ['Tigris', 5820, -3130, 12, 'rgba(38,84,112,.9)', 'italic', '', 2],
-    ['Jordan', 750, -850, 10.5, 'rgba(38,84,112,.9)', 'italic', '', 2],
-    ['Orontes', 3360, -2980, 10, 'rgba(38,84,112,.86)', 'italic', '', 1],
-    ['Dead Sea', 900, 1000, 10.5, 'rgba(38,84,112,.92)', 'italic', '', 2],
-    ['Sea of Galilee', 725, -1450, 10, 'rgba(38,84,112,.92)', 'italic', '', 2],
-    ['Lake Van', 6000, -5850, 11, 'rgba(38,84,112,.9)', 'italic', '', 2],
-    ['Lake Urmia', 6650, -4800, 10.5, 'rgba(38,84,112,.9)', 'italic', '', 2],
-    ['Lake Assad', 3920, -3450, 9.5, 'rgba(38,84,112,.8)', 'italic', '', 1],
-    ['Lake Nasser', -3500, 6920, 10, 'rgba(38,84,112,.9)', 'italic', '', 1],
-    ['Horn of Africa', 5900, 8390, 10.5, 'rgba(108,74,40,.82)', 'italic', '0.9px', 1],
+    ['ZAGROS MOUNTAINS', 52000, -3500, 11.5, 'rgba(84,62,42,.82)', '', '1.4px', 0],
+    ['ALBORZ MOUNTAINS', 72000, -21000, 11.5, 'rgba(84,62,42,.82)', '', '1.4px', 0],
+    ['TAURUS MOUNTAINS', 13000, -30000, 11.5, 'rgba(84,62,42,.82)', '', '1.4px', 0],
+    ['PONTIC MOUNTAINS', 9000, -44500, 10.5, 'rgba(84,62,42,.78)', '', '1.2px', 0],
+    ['MOUNT ARARAT', 39000, -39000, 10.5, 'rgba(84,62,42,.86)', '', '1px', 0],
+    ['HAJAR MOUNTAINS', 93000, 42000, 10.5, 'rgba(84,62,42,.78)', '', '1px', 0],
+    ['KOPET DAG', 96000, -28000, 10.5, 'rgba(84,62,42,.82)', '', '1px', 0],
+    ['HINDU KUSH', 106000, -23000, 11, 'rgba(84,62,42,.86)', '', '1px', 0, 'right'],
+    ['SULAIMAN MOUNTAINS', 104000, -4000, 10.5, 'rgba(84,62,42,.8)', '', '1px', 0, 'right'],
+    ['HEJAZ MOUNTAINS', 19500, 31500, 10.5, 'rgba(84,62,42,.74)', '', '1px', 2],
+    ['MOUNT LEBANON', 2900, -12100, 10, 'rgba(84,62,42,.8)', '', '0.8px', 2],
+    ['ETHIOPIAN HIGHLANDS', 16400, 103900, 11, 'rgba(84,62,42,.82)', '', '1.2px', 0],
+    ['SYRIAN DESERT', 19000, -5500, 12.5, 'rgba(108,74,40,.8)', 'italic', '1.3px', 2],
+    ["AN-NAFUD", 27100, 16400, 12, 'rgba(108,74,40,.8)', 'italic', '1.3px', 2],
+    ["RUB' AL KHALI", 53200, 51400, 13.5, 'rgba(108,74,40,.8)', 'italic', '1.4px', 2],
+    ['LIBYAN DESERT', -44300, 23900, 12, 'rgba(108,74,40,.72)', 'italic', '1.3px', 2],
+    ['Nubian Desert', -14000, 53900, 11.5, 'rgba(108,74,40,.72)', 'italic', '1.1px', 2],
+    ['CYPRUS', -8800, -16500, 11, 'rgba(72,52,33,.8)', 'italic', '0.8px', 2],
+    ['CRETE', -44200, -17100, 11, 'rgba(72,52,33,.76)', 'italic', '0.8px', 2],
+    ['Nile', -17000, 26000, 13, 'rgba(38,84,112,.9)', 'italic', '', 2],
+    ['Euphrates', 46000, 2000, 12, 'rgba(38,84,112,.9)', 'italic', '', 2],
+    ['Tigris', 43000, -15000, 12, 'rgba(38,84,112,.9)', 'italic', '', 2],
+    ['Jordan', 1500, -2500, 10.5, 'rgba(38,84,112,.9)', 'italic', '', 2],
+    ['Orontes', 5000, -14500, 10, 'rgba(38,84,112,.86)', 'italic', '', 1],
+    ['Dead Sea', 1180, 1645, 10.5, 'rgba(38,84,112,.92)', 'italic', '', 2],
+    ['Sea of Galilee', 1600, -5105, 10, 'rgba(38,84,112,.92)', 'italic', '', 2],
+    ['Lake Van', 35000, -34000, 11, 'rgba(38,84,112,.9)', 'italic', '', 2],
+    ['Lake Urmia', 43500, -29500, 10.5, 'rgba(38,84,112,.9)', 'italic', '', 2],
+    ['Lake Assad', 12500, -19500, 9.5, 'rgba(38,84,112,.8)', 'italic', '', 1],
+    ['Lake Nasser', -12500, 46500, 10, 'rgba(38,84,112,.9)', 'italic', '', 1],
+    ['Horn of Africa', 55000, 104000, 10.5, 'rgba(108,74,40,.82)', 'italic', '0.9px', 1],
   ];
   const TOWN_NAMES = new Set(TOWNS.map(t => t.name));
 
@@ -366,8 +376,9 @@ const Radar = (() => {
 
   function names(g, on, w, h) {
     const taken = [];
-    const put = (text, x, z, size, colour = '#3b2b1c', halo = 'rgba(244,236,214,.88)', lift = 0, italic = '', spacing = '0px', align = 'center') => {
+    const put = (text, x, z, size, colour = '#3b2b1c', halo = 'rgba(244,236,214,.88)', lift = 0, italic = '', spacing = '0px', align = 'center', dx = 0) => {
       let [a, b] = on(x, z);
+      a += dx;
       b += lift;
       if (a < -180 || b < -30 || a > w + 180 || b > h + 30) return false;
       g.font = `${italic} 500 ${size}px "EB Garamond", "IM Fell English", Georgia, serif`;
@@ -387,54 +398,56 @@ const Radar = (() => {
     };
     const z = view.ppu;
     // at close range keep labels clear of the map's own point icons
-    if (z > 0.55) {
-      const r = z > 1.5 ? 13 : 11;
+    if (z > 0.068) {
+      const r = z > 0.19 ? 13 : 11;
       for (const p of Carto.places()) { const [a, b] = on(p.x, p.z); taken.push([a - r, b - r, a + r, b + r]); }
       for (const [x, zz] of Quests.offers()) { const [a, b] = on(x, zz); taken.push([a - r, b - r - 9, a + r, b + r - 9]); }
     }
-    // the seas and great lands first; on the whole map only the great names
-    if (z < 0.85) for (const [x, y, t, kind] of REGIONS) {
-      if (kind === 2 && z < 0.78) continue;
-      if (z < 0.15 && (kind === 2 || LOCAL_LABELS.has(t))) continue;
-      const sea = kind === 1;
-      const upper = t === t.toUpperCase();
-      const size = z < 0.15 ? (sea ? 14 : 13.5) : 17.5;
-      put(t, x, y, size, sea ? 'rgba(37,72,99,.92)' : 'rgba(72,52,33,.84)', sea ? 'rgba(242,237,221,.58)' : 'rgba(246,239,220,.66)', 0, sea ? 'italic' : '', upper ? (z < 0.15 ? (sea ? '1.5px' : '2.1px') : '2.6px') : '0.6px');
-    }
-    // the great cities next, so they win a place against the smaller names
-    if (z < 1.5) {
-      const list = z < 0.15 ? MAJOR_NAMES.map(nm => nm === 'Jerusalem' ? { name: 'Jerusalem', x: JERUSALEM_AT[0], z: JERUSALEM_AT[1] } : TOWNS.find(t => t.name === nm)).filter(Boolean)
+    // the great cities first, so they win a place against the smaller names
+    if (z < 0.19) {
+      const list = z < 0.018 ? MAJOR_NAMES.map(nm => nm === 'Jerusalem' ? { name: 'Jerusalem', x: JERUSALEM_AT[0], z: JERUSALEM_AT[1] } : TOWNS.find(t => t.name === nm)).filter(Boolean)
         : TOWNS.filter(t => t.great);
       for (const t of list) {
-        const size = z < 0.15 ? 13.2 : z < 0.6 ? 17 : 16;
-        const lift = z < 0.15 ? (t.name === 'Jerusalem' ? 19 : 11) : 12;
-        put(t.name.toUpperCase(), t.x, t.z, size, '#2a1c11', 'rgba(249,242,224,.95)', lift, '', z < 0.15 ? '0.65px' : '1.2px');
+        const size = z < 0.018 ? 13.2 : z < 0.075 ? 17 : 16;
+        const off = z < 0.018 ? ({ Amman: [42, 0, 'left'], Acre: [-2, 11, 'right'], Tarsus: [-6, 11, 'right'], Alexandria: [-14, 11, 'center'], Damascus: [0, 11, 'left'] })[t.name] : null;
+        const lift = off ? off[1] : z < 0.018 ? (t.name === 'Jerusalem' ? 20 : 11) : 12;
+        const align = off ? off[2] : '';
+        put(t.name.toUpperCase(), t.x, t.z, size, '#2a1c11', 'rgba(249,242,224,.95)', lift, '', z < 0.018 ? '0.65px' : '1.2px', align, off ? off[0] : 0);
       }
+    }
+    // the seas and great lands next
+    if (z < 0.12) for (const [x, y, t, kind] of REGIONS) {
+      if (kind === 2 && z < 0.11) continue;
+      if (z < 0.018 && (kind === 2 || LOCAL_LABELS.has(t))) continue;
+      const sea = kind === 1;
+      const upper = t === t.toUpperCase();
+      const size = z < 0.018 ? (sea ? 14 : 13.5) : 17.5;
+      put(t, x, y, size, sea ? 'rgba(37,72,99,.92)' : 'rgba(72,52,33,.84)', sea ? 'rgba(242,237,221,.58)' : 'rgba(246,239,220,.66)', 0, sea ? 'italic' : '', upper ? (z < 0.018 ? (sea ? '1.5px' : '2.1px') : '2.6px') : '0.6px');
     }
     // mountains, deserts, rivers, lakes and islands: the whole map carries the great ones,
     // the middle views carry the local ones, the closest views let the town names take over
     for (const [t, x, y, size, colour, italic, spacing, local, align] of GEO_LABELS) {
       // 0 = whole map only, 1 = middle views only, 2 = both whole map and middle views
-      if (z < 0.15) { if (local === 1) continue; }
-      else if (z < 0.95) { if (local === 0) continue; }
+      if (z < 0.018) { if (local === 1) continue; }
+      else if (z < 0.12) { if (local === 0) continue; }
       else continue;
-      put(t, x, y, z < 0.15 ? size : size + 2, colour, 'rgba(246,239,220,.6)', 0, italic, spacing, align);
+      put(t, x, y, z < 0.018 ? size : size + 2, colour, 'rgba(246,239,220,.6)', 0, italic, spacing, align);
     }
     // every ordinary town, and the small shrines and villages when close enough to read them
     for (const t of TOWNS) {
       if (t.great) continue;
       if (t.small) {
-        if (z >= 0.55) put(t.name, t.x, t.z, 11, '#4a3725', 'rgba(246,239,220,.86)', 10, 'italic');
-      } else if (z >= 0.22) put(t.name, t.x, t.z, z < 0.45 ? 12 : 13, '#3b2b1c', 'rgba(246,239,220,.9)', 11);
+        if (z >= 0.068) put(t.name, t.x, t.z, 11, '#4a3725', 'rgba(246,239,220,.86)', 10, 'italic');
+      } else if (z >= 0.027) put(t.name, t.x, t.z, z < 0.055 ? 12 : 13, '#3b2b1c', 'rgba(246,239,220,.9)', 11);
     }
     // the landmarks: harbours and shipyards at close range, great buildings from farther out
     for (const l of LANDMARKS) {
       if (TOWN_NAMES.has(l.name)) continue;
       const port = / harbour$| shipyard$/.test(l.name);
-      const show = port ? z > 0.95 : (z > 0.68 || (l.r >= 24 && z > 0.36));
-      if (show) put(l.name, l.at[0], l.at[1], z > 1.7 ? 14 : 12, '#42301e', 'rgba(246,239,220,.86)', z > 0.55 ? -19 : -12, port ? '' : 'italic');
+      const show = port ? z > 0.12 : (z > 0.085 || (l.r >= 24 && z > 0.045));
+      if (show) put(l.name, l.at[0], l.at[1], z > 0.21 ? 14 : 12, '#42301e', 'rgba(246,239,220,.86)', z > 0.068 ? -19 : -12, port ? '' : 'italic');
     }
-    if (z > 1.5) for (const s of STREETS) if (s.name) put(s.name, (s.from[0] + s.to[0]) / 2, (s.from[1] + s.to[1]) / 2, 12, '#5a4426', 'rgba(246,239,220,.86)', 0, 'italic');
+    if (z > 0.19) for (const s of STREETS) if (s.name) put(s.name, (s.from[0] + s.to[0]) / 2, (s.from[1] + s.to[1]) / 2, 12, '#5a4426', 'rgba(246,239,220,.86)', 0, 'italic');
   }
 
   function overview() {   // the whole atlas sheet, fitted beside the side panel (or centred when it is hidden)
@@ -473,14 +486,14 @@ const Radar = (() => {
     route(g, on, 5);
     neatline(g, on);
     graticule(g, on, w, h);
-    townDots(g, on, view.ppu, view.ppu > 0.55);
+    townDots(g, on, view.ppu, view.ppu > 0.07);
     names(g, on, w, h);
-    const size = view.ppu > 1.5 ? 11 : 9;
-    marks((x, z, keep, draw) => { const [a, b] = on(x, z); if (a > -20 && b > -20 && a < w + 20 && b < h + 30) draw(g, a, b); }, size, view.ppu > 0.55, view.ppu >= 0.1);
+    const size = view.ppu > 0.19 ? 11 : 9;
+    marks((x, z, keep, draw) => { const [a, b] = on(x, z); if (a > -20 && b > -20 && a < w + 20 && b < h + 30) draw(g, a, b); }, size, view.ppu > 0.07, view.ppu >= 0.012);
     const p = player.model.root.position;
     arrow(g, ...on(p.x, p.z), 12, Math.PI - player.model.root.rotation.y);
     // a measure of distance, drawn as an old map's rule on a slip of parchment
-    const unit = [25, 50, 100, 200, 500, 1000, 2000].find(u => u * view.ppu > 70) || 2000;
+    const unit = [500, 1000, 2000, 5000, 10000, 20000, 50000].find(u => u * view.ppu > 70) || 50000;
     const [scaleL, scaleB] = on(ATLAS.x0, ATLAS.z1);
     const bx = Math.max(12, Math.min(w - 150, scaleL + 10)), by = Math.min(h - 34, Math.max(8, scaleB + 4)), bw = unit * view.ppu + 18, bh = 27;
     g.fillStyle = 'rgba(242,230,204,.92)'; g.fillRect(bx, by, bw, bh);
@@ -511,7 +524,7 @@ const Radar = (() => {
   function zoomBy(factor, sx, sy) {   // keeping the place under the pointer where it is
     goal = null;
     const r = full.getBoundingClientRect(), dx = (sx ?? r.width / 2) - r.width / 2, dy = (sy ?? r.height / 2) - r.height / 2;
-    const ppu = clamp(view.ppu * factor, 0.035, 5);
+    const ppu = clamp(view.ppu * factor, 0.0035, 5);
     view.x += dx / view.ppu - dx / ppu;
     view.z += dy / view.ppu - dy / ppu;
     view.ppu = ppu;
@@ -523,12 +536,12 @@ const Radar = (() => {
   const fly = (x, z, ppu) => { goal = { x, z, ppu }; };
 
   /* ---------- the side of the great map: jump about, and find things ---------- */
-  const SPOTS = [['The Middle East'], ['You'], ['Jerusalem', -45, -55, 2.6], ['Around the city', 0, 0, 0.85], ['The whole Kingdom', -200, -100, 0.21], ['Egypt and all', -1800, 600, 0.11],
-    ['Jaffa', -1735, -60, 2], ['Acre', -1715, -1500, 2], ['Galilee', 500, -1500, 0.6], ['Dead Sea', 700, 800, 0.55], ['Cairo', -3860, 2560, 1.6], ['Alexandria', -4870, 1720, 1.8], ['Sinai', -2450, 2850, 0.9],
-    ['Jordan', 1400, 600, 0.24], ['Syria', 3100, -2400, 0.24], ['Iraq', 6300, -1300, 0.24], ['Amman', 2020, -520, 1.9], ['Petra', 980, 1880, 1.9], ['Damascus', 2150, -2460, 1.8], ['Aleppo', 3600, -3440, 1.8], ['Palmyra', 4310, -2000, 1.8], ['Baghdad', 6600, -1520, 1.8], ['Babylon', 6680, -480, 1.9],
-    ['Nile and Upper Egypt', -3350, 5200, 0.24], ['Aswan', -3180, 6200, 1.9], ['Luxor', -3290, 5200, 1.9], ['The Red Sea', -200, 5750, 0.19], ['Yanbu', -1440, 4030, 1.9], ['Jeddah', -640, 4800, 1.9], ['Mecca', -250, 5260, 1.9], ['Taif', -50, 4860, 1.9],
-    ['The Persian Gulf', 8250, 1750, 0.22], ['Basra', 7420, 310, 1.9], ['Anatolia', -600, -6500, 0.22], ['Antalya', -2900, -5900, 1.9], ['Konya', -1150, -6320, 1.9], ['Alanya', -2000, -5450, 1.9], ['Tarsus', -250, -4700, 1.8], ['Kayseri', 1200, -6400, 1.9], ['Cyprus', -2500, -4200, 0.62], ['Nicosia', -2500, -4300, 1.9], ['Famagusta', -2000, -4170, 1.9],
-    ['The Black Sea', 1700, -8450, 0.16], ['The Caspian Sea', 8050, -6500, 0.16], ['Crete', -5660, -4340, 0.18], ['Arabia', 1200, 6100, 0.11], ['Yemen and Aden', 3000, 7200, 0.1], ['Oman and Hormuz', 9100, 4200, 0.11], ['Persia', 9500, -300, 0.12], ['Nubia', -3500, 7500, 0.13], ['Aegean and Greece', -5800, -6500, 0.22], ['The Caucasus', 6000, -7800, 0.22]];
+  const SPOTS = [['The Middle East'], ['You'], ['Jerusalem', -45, -55, 0.32], ['Around the city', 0, 0, 0.11], ['The Levant', 300, -3500, 0.045],
+    ['Jaffa', -2071, -1420, 0.25], ['Acre', -638, -5795, 0.25], ['Galilee', 700, -4700, 0.08], ['Dead Sea', 1180, 1645, 0.07], ['Cairo', -17174, 8740, 0.22], ['Alexandria', -22995, 2845, 0.24], ['Sinai', -5436, 16145, 0.08],
+    ['Jordan', 2000, 1000, 0.03], ['Syria', 6000, -6000, 0.03], ['Iraq', 42000, -4000, 0.03], ['Amman', 3029, -905, 0.24], ['Petra', 908, 7195, 0.24], ['Damascus', 4588, -8705, 0.24], ['Aleppo', 8355, -22155, 0.24], ['Palmyra', 13162, -13905, 0.24], ['Baghdad', 39532, -7705, 0.24], ['Babylon', 39792, -3855, 0.25],
+    ['Nile and Upper Egypt', -15000, 25000, 0.025], ['Aswan', -10009, 38269, 0.24], ['Luxor', -11118, 30448, 0.24], ['The Red Sea', 9000, 36000, 0.03], ['Yanbu', 12209, 38395, 0.24], ['Jeddah', 17059, 51395, 0.24], ['Mecca', 19917, 51745, 0.24], ['Taif', 22472, 52445, 0.24],
+    ['The Persian Gulf', 72000, 16000, 0.03], ['Basra', 54471, 6295, 0.24], ['Anatolia', -6000, -29000, 0.025], ['Antalya', -19574, -25655, 0.24], ['Konya', -11910, -30505, 0.24], ['Alanya', -14013, -23984, 0.24], ['Tarsus', -1431, -25755, 0.24], ['Kayseri', 1081, -34805, 0.24], ['Cyprus', -9000, -16000, 0.07], ['Nicosia', -8099, -17005, 0.24], ['Famagusta', -5588, -16755, 0.24],
+    ['The Black Sea', 10000, -48000, 0.025], ['The Caspian Sea', 72000, -45000, 0.025], ['Crete', -22000, -35000, 0.03], ['Arabia', 35000, 45000, 0.02], ['Yemen and Aden', 35000, 75000, 0.02], ['Oman and Hormuz', 85000, 45000, 0.02], ['Persia', 70000, -5000, 0.02], ['Nubia', -12000, 60000, 0.025], ['Aegean and Greece', -45000, -35000, 0.025], ['The Caucasus', 50000, -55000, 0.03]];
   const KINDS = [['smith', 'Swordsmith'], ['armourer', 'Armourer'], ['stable', 'Horses'], ['food', 'Food'], ['clothes', 'Cloth and boots'], ['harbour', 'Harbour'], ['church', 'Church'], ['mosque', 'Mosque'], ['synagogue', 'Synagogue'], ['home', 'Your home'], ['camp', 'Bandit camp']];
   const seen = {};
   function find(kind) {   // the nearest of a kind, and the next nearest each time you press again
@@ -537,7 +550,7 @@ const Radar = (() => {
     if (!all.length) return say(kind === 'home' ? 'You do not own a house yet.' : 'None found.', 1.4);
     all.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
     const i = seen[kind] = ((seen[kind] ?? -1) + 1) % all.length;
-    fly(all[i].x, all[i].z, 2.4);
+    fly(all[i].x, all[i].z, 0.3);
   }
   const make = (tag, text, parent, act) => {
     const el = document.createElement(tag);
@@ -558,11 +571,11 @@ const Radar = (() => {
   search.addEventListener('change', () => {
     const want = search.value.trim().toLowerCase();
     const l = want && (LANDMARKS.find(l => l.name.toLowerCase() === want) || LANDMARKS.find(l => l.name.toLowerCase().includes(want)));
-    if (l) { fly(l.at[0], l.at[1], l.r > 60 ? 1.4 : 2.4); search.value = ''; search.blur(); } else say('No place with that name.', 1.2);
+    if (l) { fly(l.at[0], l.at[1], l.r > 60 ? 0.18 : 0.3); search.value = ''; search.blur(); } else say('No place with that name.', 1.2);
   });
   make('b', 'Jump to', side);
   const jumps = make('div', '', side);
-  for (const [name, x, z, ppu] of SPOTS) make('button', name, jumps, () => { if (name === 'The Middle East') { const v = overview(); return fly(v.x, v.z, v.ppu); } if (name !== 'You') return fly(x, z, ppu); const p = player.model.root.position; fly(p.x, p.z, 2.2); });
+  for (const [name, x, z, ppu] of SPOTS) make('button', name, jumps, () => { if (name === 'The Middle East') { const v = overview(); return fly(v.x, v.z, v.ppu); } if (name !== 'You') return fly(x, z, ppu); const p = player.model.root.position; fly(p.x, p.z, 0.28); });
   make('b', 'Nearest (press again for the next)', side);
   const legend = make('div', '', side);
   for (const [kind, name] of KINDS) {

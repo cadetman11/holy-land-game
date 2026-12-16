@@ -3,7 +3,8 @@
    made for it. Every house and hall here has its door standing open: you simply walk in. */
 const TOWNS = [];   // where people are to be found, for frontier.js
 // outlaws' camps in the wild places
-const BANDIT_CAMPS = [[-800, -420], [-1350, 250], [-500, 1000], [350, 1000], [-600, -1150], [300, -1200], [1050, -300], [1150, 600], [-1200, 1450]];
+const BANDIT_CAMPS = [[-800, -420], [-1350, 250], [-500, 1000], [350, 1000], [-600, -1150], [300, -1200], [1050, -300], [1350, 380], [-1200, 1450]];
+const QUAY_SPOTS = {"Jaffa":{"x":-2133,"z":-1420,"ux":-1,"uz":0,"river":false,"size":2},"Acre":{"x":-833,"z":-5795,"ux":-1,"uz":0,"river":false,"size":3},"Alexandria":{"x":-22995,"z":2547,"ux":0,"uz":-1,"river":false,"size":3},"Yanbu":{"x":12155,"z":38475,"ux":-0.5593,"uz":0.829,"river":false,"size":3},"Jeddah":{"x":16919,"z":51409,"ux":-0.9949,"uz":0.1005,"river":false,"size":3},"Qatif":{"x":64070,"z":26216,"ux":0.9707,"uz":-0.2402,"river":false,"size":2},"Hormuz":{"x":92124,"z":22950,"ux":0.4191,"uz":0.908,"river":false,"size":2},"Tarsus":{"x":-1714,"z":-25087,"ux":-0.3903,"uz":0.9207,"river":false,"size":2},"Antalya":{"x":-19408,"z":-25354,"ux":0.4831,"uz":0.8756,"river":false,"size":2},"Alanya":{"x":-14056,"z":-23909,"ux":-0.5,"uz":0.866,"river":false,"size":2},"Famagusta":{"x":-5478,"z":-16766,"ux":0.9949,"uz":-0.1005,"river":false,"size":2},"Limassol":{"x":-9444,"z":-14504,"ux":0.6283,"uz":0.7779,"river":false,"size":2},"Paphos":{"x":-12278,"z":-14963,"ux":-0.9326,"uz":0.361,"river":false,"size":2},"Ayla":{"x":-1142,"z":11195,"ux":-1,"uz":0,"river":false,"size":1},"Damietta":{"x":-14797,"z":1767,"ux":-0.9897,"uz":-0.1429,"river":true,"size":2},"Cairo":{"x":-17309,"z":8745,"ux":-0.9929,"uz":-0.1186,"river":true,"size":1},"Aswan":{"x":-10119,"z":38279,"ux":-0.9762,"uz":-0.2168,"river":true,"size":2},"Luxor":{"x":-11254,"z":30469,"ux":-0.8799,"uz":-0.4752,"river":true,"size":2},"Qus":{"x":-10764,"z":29310,"ux":-0.8343,"uz":-0.5514,"river":true,"size":1},"Asyut":{"x":-17431,"z":23026,"ux":0.2279,"uz":-0.9737,"river":true,"size":1},"Minya":{"x":-19357,"z":18373,"ux":0.7212,"uz":-0.6927,"river":true,"size":1},"Beni Suef":{"x":-17782,"z":13369,"ux":0.8162,"uz":0.5777,"river":true,"size":1},"Basra":{"x":54804,"z":6413,"ux":0.8462,"uz":-0.5329,"river":true,"size":3},"Ubulla":{"x":54443,"z":5748,"ux":-0.797,"uz":0.604,"river":true,"size":2}};
 
 // how near a point is to one of the high roads
 function fromRoad(x, z) {
@@ -117,7 +118,7 @@ function ruins(x, z, r, n, columns = 0) {   // what is left of older work
 function townWall(x, z, r, color = STONE2, crenel = STONE) {
   const n = 18;
   // a water gate wherever a harbour's pier comes in from the west, or at Alexandria from the north
-  const wet = (px, pz, pad) => (px < x && [-60, -1500, 1460, 2500].some(q => Math.abs(pz - q) < pad)) || (pz < z && Math.abs(px + 4800) < pad);
+  const wet = (px, pz, pad) => Object.values(QUAY_SPOTS).some(q => Math.hypot(px - q.x, pz - q.z) < 16 + pad);
   for (let i = 0; i < n; i++) {
     const a = i / n * Math.PI * 2, b = (i + 1) / n * Math.PI * 2;
     const ax = x + Math.sin(a) * r, az = z + Math.cos(a) * r, bx = x + Math.sin(b) * r, bz = z + Math.cos(b) * r;
@@ -226,6 +227,7 @@ function quay(name, x, z, way, river = false, opts = {}) {
   return q;
 }
 const harbour = (name, z, opts = {}) => quay(name, SEA.edge(z), z, [-1, 0], false, opts);
+const quaySpot = (name, opts = {}) => { const q = QUAY_SPOTS[name]; return quay(name, q.x, q.z, [q.ux, q.uz], q.river, { ...opts, size: opts.size || q.size }); };
 function fort(x, z) {   // a castle: curtain walls, towers, a gate to the south and the lord's hall within
   const W = 44, D = 38;
   const wall = (px, pz, w, d) => { block('stone', px, pz, w, 8, d, STONE2); merlons(px, pz, Math.max(w, d), w > d ? 0 : Math.PI / 2, 8, Math.min(w, d), STONE); };
@@ -368,7 +370,7 @@ function buildTowns() {
       M.fish('Fish market', 'The catch of the night, sold at dawn beside the harbour steps.', 34, 10, 0x2f5573),
     ],
     note: 'The port of Jerusalem, where pilgrims come ashore. Its wall climbs from the sea, and the church of St Peter looks down on the anchorage.' });
-  harbour('Jaffa', -60, { size: 2, note: 'The harbour of Jaffa: a stone mole, a lantern tower and ships for Egypt and Acre.' });
+  quaySpot('Jaffa', { size: 2, note: 'The harbour of Jaffa: a stone mole, a lantern tower and ships for Egypt and Acre.' });
   shipyardYard('Jaffa', QUAYS[QUAYS.length - 1], 1);
   town({ site: 'acre', culture: 'frankish', shops: ['provisions', 'smith', 'armourer', 'clothier'], name: 'Acre', walled: true, great: true, pray: ['mosque', 'synagogue'], houses: 28, stalls: 8, people: 16, palms: true, camels: 2,
     marks: [
@@ -380,7 +382,7 @@ function buildTowns() {
       M.serai('Khan al-Franj', 'A great khan where the caravans from Damascus unload beside the harbour.', -8, 40, [0, -1], 0xdfcda6, 0x2f7a3a),
     ],
     note: 'The great port of the Kingdom, loud with merchants of every tongue: Franks, Syrian Christians, Muslims, Jews, Genoese and Venetians.' });
-  harbour('Acre', -1500, { size: 3, note: 'The great harbour of Acre: two long breakwaters with lantern towers, a fleet at anchor and shipwrights on the shore.' });
+  quaySpot('Acre', { size: 3, note: 'The great harbour of Acre: two long breakwaters with lantern towers, a fleet at anchor and shipwrights on the shore.' });
   shipyardYard('Acre', QUAYS[QUAYS.length - 1], 1);
   town({ site: 'lydda', culture: 'levantine', shops: ['provisions', 'clothier'], name: 'Lydda', pray: [], houses: 16, stalls: 4,
     marks: [
@@ -470,7 +472,7 @@ function buildTowns() {
       M.oil('Oil press', 'The village press, shared by every family.', 16, -14),
     ],
     note: 'A small Galilean village among the fields, looking toward Mount Tabor.' });
-  for (const [dz, turn] of [[-40, 0.5], [30, -1.1], [90, 2]]) { const was = lift; add('wood', box(1.6, 0.7, 5), 572, -19.8, -1450 + dz, 0x6a4424, turn); lift = was; }
+  for (const [dz, turn] of [[-40, 0.5], [30, -1.1], [90, 2]]) { const was = lift; add('wood', box(1.6, 0.7, 5), SITES.tiberias[0] - 58, SEA.level + 0.5, SITES.tiberias[1] + dz, 0x6a4424, turn); lift = was; }
 
   // two castles of the Franks
   const strong = (site, name, note) => {
@@ -495,31 +497,32 @@ function buildTowns() {
   shrine('Qumran', ...SITES.qumran.slice(0, 2), 24, 'Old broken walls above the Salt Sea. Nobody remembers who built them.', () => ruins(SITES.qumran[0], SITES.qumran[1], 14, 14), 0);
 
   // holy places
-  shrine("Rachel's Tomb", -92, 470, 16, 'Jews, Christians and Muslims all stop to pray at the grave of Rachel.', () => {
-    hall(-92, 470, 7, 7, 4.6, [1, 0], 'synagogue');
-    dome('plaster', -92, 4.6, 470, 3, 0xf0e2c2, 1);
-  }, 3, ['jewish', 'muslim']);
+  { const [rx, rz] = SITES.rachel.slice(0, 2);
+  shrine("Rachel's Tomb", rx, rz, 16, 'Jews, Christians and Muslims all stop to pray at the grave of Rachel.', () => {
+    hall(rx, rz, 7, 7, 4.6, [1, 0], 'synagogue');
+    dome('plaster', rx, 4.6, rz, 3, 0xf0e2c2, 1);
+  }, 3, ['jewish', 'muslim']); }
   shrine("Jacob's Well", SITES.jacob[0] - 14, SITES.jacob[1], 16, 'A deep well by the Nablus road, honoured since the days of Jacob.', () => {
     const x = SITES.jacob[0] - 14, z = SITES.jacob[1];
     well(x + 6, z + 9);
     hall(x - 3, z, 9, 10, 5, [1, 0], 'church');
     cross(x - 3, 6, z);
   }, 3, ['christian']);
-  shrine('Mount Tabor', 470, -1790, 20, 'The mount of the Transfiguration, where Benedictine monks keep watch.', () => { holyHouse(470, -1794, [0, 1], 'church', 12, 13, 7); }, 3, ['christian']);
-  shrine('Mount Gerizim', -235, -1600, 30, 'The Samaritans hold this mountain holy above all places.', () => { ruins(-235, -1600, 22, 18, 9); block('stone', -235, -1600, 4, 1.2, 4, STONE); }, 3, ['jewish']);
-  shrine('Mount Carmel', -1500, -1220, 40, 'Hermits live in the caves where Elijah prayed.', () => {
-    holyHouse(-1500, -1226, [0, 1], 'church', 11, 12, 6);
-    for (let i = 0; i < 20; i++) { const a = srand(0, 6.3), d = srand(16, 60); olive(-1500 + Math.sin(a) * d, -1220 + Math.cos(a) * d); }
+  shrine('Mount Tabor', 793, -4589, 20, 'The mount of the Transfiguration, where Benedictine monks keep watch.', () => { holyHouse(793, -4593, [0, 1], 'church', 12, 13, 7); }, 3, ['christian']);
+  shrine('Mount Gerizim', 215, -2155, 30, 'The Samaritans hold this mountain holy above all places.', () => { ruins(215, -2155, 22, 18, 9); block('stone', 215, -2155, 4, 1.2, 4, STONE); }, 3, ['jewish']);
+  shrine('Mount Carmel', -1100, -4820, 40, 'Hermits live in the caves where Elijah prayed.', () => {
+    holyHouse(-1100, -4826, [0, 1], 'church', 11, 12, 6);
+    for (let i = 0; i < 20; i++) { const a = srand(0, 6.3), d = srand(16, 60); olive(-1100 + Math.sin(a) * d, -4820 + Math.cos(a) * d); }
   }, 3, ['christian']);
   shrine('Mount Nebo', ...SITES.nebo.slice(0, 2), 30, 'From this height Moses saw the land he would not enter.', () => {
     const [x, z] = SITES.nebo;
     holyHouse(x, z - 16, [0, 1], 'church', 11, 12, 6);
   }, 3, ['christian']);
-  shrine('Herodium', 150, 720, 24, "King Herod's palace, built inside a hill he raised.", () => {
-    ruins(150, 720, 15, 20, 8);
-    for (const a of [0.8, 2.4, 4, 5.5]) tower(150 + Math.sin(a) * 15, 720 + Math.cos(a) * 15, 4.5, a > 3 ? 4 : 7, a, DUSK);
+  shrine('Herodium', 46, 515, 24, "King Herod's palace, built inside a hill he raised.", () => {
+    ruins(46, 515, 15, 20, 8);
+    for (const a of [0.8, 2.4, 4, 5.5]) tower(46 + Math.sin(a) * 15, 515 + Math.cos(a) * 15, 4.5, a > 3 ? 4 : 7, a, DUSK);
   }, 0);
-  shrine('Masada', 700, 1370, 55, 'A fortress on a crag, silent since the Romans took it.', () => { ruins(700, 1370, 44, 40, 14); ruins(690, 1360, 16, 12, 4); }, 0);
+  shrine('Masada', 535, 2270, 55, 'A fortress on a crag, silent since the Romans took it.', () => { ruins(535, 2270, 44, 40, 14); ruins(525, 2260, 16, 12, 4); }, 0);
   buildEgypt();
   buildEast();
   buildNewLands();
@@ -596,7 +599,7 @@ function buildEgypt() {
       M.tank('Cistern', 'A brick cistern of Nile water.', -24, 18, 12, 8),
     ],
     note: 'A walled port on the eastern mouth of the Nile, where linen is woven and shipped.' });
-  quay('Damietta', nileX(1, 1460) + 37, 1460, [-1, 0], true, { size: 2, note: 'The river quay of Damietta, where Nile boats load linen and grain.' });
+  quaySpot('Damietta', { size: 2, note: 'The river quay of Damietta, where Nile boats load linen and grain.' });
   shipyardYard('Damietta', QUAYS[QUAYS.length - 1], 1);
   town({ site: 'bilbeis', culture: 'egyptian', shops: ['provisions', 'smith'], name: 'Bilbeis', walled: true, pray: ['mosque'], houses: 18, stalls: 5, palms: true, camels: 2,
     marks: [
@@ -616,7 +619,7 @@ function buildEgypt() {
       M.pigeons('Pigeon towers', 'Pigeon towers on the roofs and in the lanes, a mark of the Egyptian town.', -52, 8),
     ],
     note: 'The palace city of the Fatimid caliphs. Saladin is now its vizier. Scholars gather at the mosque of al-Azhar.' });
-  quay('Cairo', nileX(0, 2500) + 37, 2500, [-1, 0], true, { size: 1, note: 'The Nile quay of Cairo, where feluccas bring grain, linen and goods from the delta.' });
+  quaySpot('Cairo', { size: 1, note: 'The Nile quay of Cairo, where feluccas bring grain, linen and goods from the delta.' });
   shipyardYard('Cairo', QUAYS[QUAYS.length - 1], 1);
   town({ site: 'fustat', culture: 'egyptian', name: 'Fustat', shops: ['provisions', 'clothier'], great: true, pray: ['synagogue', 'church'], houses: 24, stalls: 8, people: 14, palms: true, camels: 2,
     marks: [
@@ -634,7 +637,7 @@ function buildEgypt() {
       M.tents('Field tents', 'Tents of the harvest workers and their families.', -20, -16, 4, 0x4a3a2c),
     ],
     note: 'A village of farmers within sight of the pyramids, among palms and pigeon towers.' });
-  boatBridge(-4034, -3938, 2765);
+  { const bz = Math.round((SITES.giza[1] + SITES.fustat[1]) / 2), bx = nileX(0, bz); boatBridge(bx - 62, bx + 62, bz); }
   town({ site: 'alexandria', culture: 'alexandrian', shops: ['provisions', 'smith', 'armourer', 'clothier'], name: 'Alexandria', walled: true, great: true, blocks: 2, pray: ['mosque', 'church', 'synagogue'], houses: 42, stalls: 10, people: 18, palms: true, camels: 2,
     marks: [
       M.theatre('Kom el-Dikka', 'A small Roman theatre of marble seats and columns, still standing in the heart of the city.', -28, 22, 7),
@@ -645,17 +648,18 @@ function buildEgypt() {
       M.serai('Khan', 'The khan of the spice merchants, where pepper, cinnamon and indigo are weighed.', -40, 12, [1, 0], 0xe2d0b0, 0x243a63),
     ],
     note: 'Alexander founded it. Ships from Genoa, Pisa and Venice trade in its harbour, beside the marble memories of the Greek and Roman city.' });
-  quay('Alexandria', -4800, SEA.north(-4800) + 2, [0, -1], false, { size: 3, note: 'The Great Harbour of Alexandria: twin breakwaters, lantern towers, a whole fleet at anchor, and the shipyards of the city.' });
+  quaySpot('Alexandria', { size: 3, note: 'The Great Harbour of Alexandria: twin breakwaters, lantern towers, a whole fleet at anchor, and the shipyards of the city.' });
   shipyardYard('Alexandria', QUAYS[QUAYS.length - 1], -1);
-  { const x = -4930, z = SEA.north(-4930) + 16; lift = height(x, z); pharos(x, z); LANDMARKS.push({ name: 'Lighthouse of Alexandria', at: [x, z], r: 24, note: 'The Pharos, a wonder of the old world, cracked by earthquakes but still standing.' }); lift = 0; }
+  { const x = QUAY_SPOTS.Alexandria.x + 120, z = QUAY_SPOTS.Alexandria.z + 60; lift = height(x, z); pharos(x, z); LANDMARKS.push({ name: 'Lighthouse of Alexandria', at: [x, z], r: 24, note: 'The Pharos, a wonder of the old world, cracked by earthquakes but still standing.' }); lift = 0; }
 
-  shrine('The Pyramids', -4330, 2760, 130, 'Raised for the kings of Egypt nearly four thousand years ago.', () => {
-    pyramid(-4280, 2700, 68, 44);
-    pyramid(-4370, 2780, 64, 41);
-    pyramid(-4440, 2860, 34, 22);
-    for (let i = 0; i < 3; i++) pyramid(-4228, 2668 + i * 18, 11, 7);
+  { const [px, pz] = SITES.pyramids;
+  shrine('The Pyramids', px, pz, 130, 'Raised for the kings of Egypt nearly four thousand years ago.', () => {
+    pyramid(px + 50, pz - 60, 68, 44);
+    pyramid(px - 40, pz + 20, 64, 41);
+    pyramid(px - 110, pz + 100, 34, 22);
+    for (let i = 0; i < 3; i++) pyramid(px + 102, pz - 92 + i * 18, 11, 7);
   }, 4);
-  shrine('The Sphinx', -4200, 2790, 26, 'A lion with the face of a king, sunk to its shoulders in the sand.', () => sphinx(-4200, 2812), 2);
+  shrine('The Sphinx', px + 130, pz + 30, 26, 'A lion with the face of a king, sunk to its shoulders in the sand.', () => sphinx(px + 130, pz + 52), 2); }
   shrine('Mount Sinai', ...SITES.sinai.slice(0, 2), 45, 'Where Moses received the Law. Monks keep the monastery of Saint Catherine at its foot.', () => {
     const [x, z] = SITES.sinai;
     holyHouse(x - 8, z - 6, [0, -1], 'church', 14, 15, 8);
@@ -704,8 +708,8 @@ function eastBridge(x, z, turn, len = 56) {
 
 function buildEast() {
   // two bridges on the high roads into Baghdad
-  eastBridge(6860, -1310, Math.atan2(250, 230), 56);     // Tigris, on the Ctesiphon road
-  eastBridge(6490, -1176, Math.atan2(-150, 470), 56);    // Euphrates, on the Karbala road
+  eastBridge(40401, -6713, 0.71941, 90);     // Tigris, on the Ctesiphon road
+  eastBridge(38934, -4058, 1.33825, 90);     // Euphrates, on the Karbala road
 
   /* ----- Jordan ----- */
   town({ site: 'gadara', culture: 'jordanian', shops: ['provisions', 'clothier'], name: 'Gadara', walled: true, pray: [], houses: 20, stalls: 5, people: 10, trees: 18, camels: 2,
@@ -1023,18 +1027,19 @@ function buildBazaars() {
   }
   // the Nilometer, where the flood is measured, on the bank between Cairo and Fustat
   lift = 0;
-  let nx = nileX(0, 2650) + 30;
-  while (Terrain.wet(nx, 2650) && nx < -3700) nx += 2;
+  const nz = 8640, nx0 = nileX(0, nz) + 30;
+  let nx = nx0;
+  while (Terrain.wet(nx, nz) && nx < nx0 + 180) nx += 2;
   nx += 6;
-  lift = height(nx, 2650);
-  for (const [dx, dz] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) { add('marble', cyl(0.28, 0.32, 3.4, 10), nx + dx, 1.7, 2650 + dz, 0xe8dcc0); solid(nx + dx, 2650 + dz, 0.7, 0.7, 3.4); }
-  add('stone', box(7.4, 0.5, 7.4), nx, 3.65, 2650, SAND);
-  dome('lead', nx, 3.9, 2650, 2.6, 0x8d97a0);
-  add('stone', box(3.2, 0.5, 3.2), nx, 0.25, 2650, STONE2);
-  add('marble', cyl(0.34, 0.34, 2.8, 8), nx, 1.9, 2650, 0xf2ead8);
-  for (let i = 0; i < 9; i++) add('plain', box(0.74, 0.05, 0.1), nx, 0.7 + i * 0.28, 2650.35, 0x4a3a2a);
-  solid(nx, 2650, 3.2, 3.2, 3.2);
-  NILOMETER.push(nx, 2650);
+  lift = height(nx, nz);
+  for (const [dx, dz] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) { add('marble', cyl(0.28, 0.32, 3.4, 10), nx + dx, 1.7, nz + dz, 0xe8dcc0); solid(nx + dx, nz + dz, 0.7, 0.7, 3.4); }
+  add('stone', box(7.4, 0.5, 7.4), nx, 3.65, nz, SAND);
+  dome('lead', nx, 3.9, nz, 2.6, 0x8d97a0);
+  add('stone', box(3.2, 0.5, 3.2), nx, 0.25, nz, STONE2);
+  add('marble', cyl(0.34, 0.34, 2.8, 8), nx, 1.9, nz, 0xf2ead8);
+  for (let i = 0; i < 9; i++) add('plain', box(0.74, 0.05, 0.1), nx, 0.7 + i * 0.28, nz + 0.35, 0x4a3a2a);
+  solid(nx, nz, 3.2, 3.2, 3.2);
+  NILOMETER.push(nx, nz);
   lift = 0;
   seed = kept;
 }
@@ -1077,7 +1082,7 @@ function plot(cx, cz, from, to, across, deep, free) {
 /* ---------- The wider world: Upper Egypt, the Hijaz and Mecca, the Persian Gulf, Anatolia and Cyprus ---------- */
 function buildNewLands() {
   /* ----- Upper Egypt, along the Nile ----- */
-  const nileQuay = (name, z, size, note) => quay(name, nileX(0, z) + 45, z, [-1, 0], true, { size, note });
+  const nileQuay = (name, z, size, note) => quaySpot(name, { size, note });
   town({ site: 'benisuef', name: 'Beni Suef', culture: 'nilevalley', shops: ['provisions', 'clothier'], houses: 16, stalls: 4, people: 10, palms: true, camels: 2, marks: [M.pigeons('Beni Suef pigeon towers', 'Tall mudbrick towers that house the pigeons of the fields.', 0, 54, 18), M.tank('The old reservoir', 'A stone tank that holds the flood water of the Nile.', 38, -26), M.serai('Khan of Beni Suef', 'A modest khan for the river traders and the caravans to the Red Sea.', 0, 76, [0, 1], 0xd9b688, 0x2a7078)] });
   nileQuay('Beni Suef', 3630, 1, 'River boats load cotton, grain and pottery on the Nile.');
 
@@ -1102,11 +1107,11 @@ function buildNewLands() {
   town({ site: 'tabuk', name: 'Tabuk', culture: 'hejazi', shops: ['provisions', 'stable'], houses: 16, stalls: 4, people: 9, palms: true, camels: 3, marks: [M.keep('Fort of Tabuk', 'A square fort of dark stone guards the road between Syria and the Hijaz.', 0, 52, 10, 18, 0xc9a882, 0x6a4a3a), M.wellhouse('The well of Tabuk', 'Deep water in a dry country; the caravans water their camels here.', 38, -26, { color: 0xd8b88a }), M.serai('Khan of the northern road', 'A stopping place for the Syrian pilgrim caravan.', 0, 74, [0, 1], 0xdab88a, 0x9b3224)] });
 
   town({ site: 'yanbu', name: 'Yanbu', culture: 'hejazi', walled: true, shops: ['provisions', 'clothier', 'smith'], houses: 18, stalls: 5, people: 11, palms: true, camels: 2, marks: [M.fish('Yanbu fish market', 'Fishing boats bring red mullet, hamour and dried shark to the quay.', 36, -24, 0xd8b88a), M.serai('Khan of Yanbu', 'Merchants store coffee, dates and cotton in its shaded arcades.', 0, 74, [0, 1], 0xdab88a, 0x1f4a5a), M.mosque('The old mosque of Yanbu', 'A plain stone mosque with a low minaret beside the souk.', 0, 52, [0, 1], { color: 0xdcc09a, accent: 0x1f4a5a })] });
-  const qYanbu = quay('Yanbu', -1613, 4050, [-1, 0], false, { size: 3, note: 'Dhows bring goods from Egypt and the Sudan and carry pilgrims to Jeddah.' });
+  const qYanbu = quaySpot('Yanbu', { size: 3, note: 'Dhows bring goods from Egypt and the Sudan and carry pilgrims to Jeddah.' });
   shipyardYard('Yanbu', qYanbu, 1);
 
   town({ site: 'jeddah', name: 'Jeddah', culture: 'hejazi', walled: true, great: true, shops: ['provisions', 'clothier', 'spice', 'stable'], pray: ['mosque'], houses: 28, stalls: 8, people: 16, palms: true, camels: 3, marks: [M.fish('The fish quay', 'The harbour is busy with dhows and the boats of the pearl fishers.', 40, -28, 0xd4aa78), M.serai('Khan of the sea', 'The great khan by the gate where the pilgrim caravans gather.', 0, 78, [0, 1], 0xdcc09a, 0x9b3224), M.mosque('The old mosque of Jeddah', 'A coral-stone mosque with a slender minaret above the souk.', 0, 54, [0, 1], { color: 0xe2c9a0, accent: 0x1f4a5a }) ] });
-  const qJeddah = quay('Jeddah', -848, 4750, [-1, 0], false, { size: 3, note: 'The main port of the Red Sea: pilgrims land here, and goods come from Ayla, Yanbu, Aswan and beyond.' });
+  const qJeddah = quaySpot('Jeddah', { size: 3, note: 'The main port of the Red Sea: pilgrims land here, and goods come from Ayla, Yanbu, Aswan and beyond.' });
   shipyardYard('Jeddah', qJeddah, 1);
 
   town({ site: 'mecca', name: 'Mecca', culture: 'hejazi', great: true, faiths: ['muslim'], shops: ['provisions', 'clothier', 'spice', 'stable'], houses: 44, stalls: 12, people: 24, palms: true, camels: 4, marks: [M.sanctuary('The Sacred Sanctuary', 'The great open court of the sanctuary: arcades, lamps and minarets around a veiled house. Pilgrims circle the house in prayer; visitors walk the outer courts and markets only.', 0, -12, [0, 1]), M.serai('Khan of the pilgrims', 'A vast khan of arcades and storerooms where pilgrim caravans rest and trade.', 74, 0, [1, 0], 0xe2c9a0, 0x1f4a5a), M.wellhouse('The ancient well', 'Cool water in the valley, shaded by old palms.', 0, 78, { color: 0xe2c9a0 })] });
@@ -1115,29 +1120,29 @@ function buildNewLands() {
 
   /* ----- The Persian Gulf ----- */
   town({ site: 'basra', name: 'Basra', culture: 'gulfi', walled: true, great: true, shops: ['provisions', 'clothier', 'smith', 'stable', 'spice'], houses: 32, stalls: 9, people: 16, palms: true, camels: 3, marks: [M.mosque('The great mosque of Basra', 'A wide court and a tall minaret of baked brick above the date markets.', 0, 54, [0, 1], { color: 0xe8d6b6, accent: 0x2f7a8a }), M.serai('Khan of the date traders', 'Date merchants from the Shatt al-Arab keep their stores here.', 0, 78, [0, 1], 0xe2cfa8, 0x9b2c22), M.bath('The warm baths of Basra', 'Steam rooms and cooling rooms near the souk.', 42, -28, true), M.keep('The old fort', 'A low fort of mudbrick and stone guards the river approach.', 44, 28, 10, 18, 0xd6be94, 0x2f7a8a)] });
-  const qBasra = quay('Basra', 7705, 463, [0, 1], false, { size: 3, note: 'Big river dhows and sea dhows meet here, loading dates, pearls and Indian spices.' });
+  const qBasra = quaySpot('Basra', { size: 3, note: 'Big river dhows and sea dhows meet here, loading dates, pearls and Indian spices.' });
   shipyardYard('Basra', qBasra, 1);
 
   town({ site: 'ubulla', name: 'Ubulla', culture: 'gulfi', shops: ['provisions', 'clothier'], houses: 18, stalls: 5, people: 10, palms: true, camels: 2, marks: [M.fish('Ubulla fish quay', 'Fishermen sell fresh and dried fish beside the creek.', 36, -24, 0xe2cfa8), M.serai('Khan of Ubulla', 'The old khan of the lower river, once the harbour of the whole gulf.', 0, 74, [0, 1], 0xe2cfa8, 0x1f5f6a), M.mosque('The creek mosque', 'A whitewashed mosque with a windcatcher beside the water.', 0, 52, [0, 1], { color: 0xf0e4cc, accent: 0x1f5f6a }), M.tank('The boatbuilders’ yard', 'Frames of teak and palm rib lie beside the creek.', 40, -30)] });
-  quay('Ubulla', 7903, 840, [1, 0], false, { size: 2, note: 'Small dhows and bellams unload fish, dates and rice at Ubulla creek.' });
+  quaySpot('Ubulla', { size: 2, note: 'Small dhows and bellams unload fish, dates and rice at Ubulla creek.' });
 
   town({ site: 'qatif', name: 'Qatif', culture: 'gulfi', shops: ['provisions'], houses: 18, stalls: 5, people: 10, palms: true, camels: 2, marks: [M.fish('Qatif fish quay', 'Pearl divers and fishers gather on the shore at dawn.', 38, -24, 0xe2cfa8), M.mosque('The oasis mosque', 'A simple whitewashed mosque among the date gardens.', 0, 52, [0, 1], { color: 0xf0e4cc, accent: 0x2f7a8a }), M.serai('Khan of the pearl merchants', 'Pearls and dates are weighed in the shade of its arcade.', 0, 74, [0, 1], 0xe2cfa8, 0x1f5f6a), M.pigeons('Qatif pigeon towers', 'Tall pale towers rise above the gardens of the oasis.', 36, -26, 18)] });
-  quay('Qatif', 7928, 1245, [1, 0], false, { size: 2, note: 'Pearl fishers and date boats work the shallows off Qatif.' });
+  quaySpot('Qatif', { size: 2, note: 'Pearl fishers and date boats work the shallows off Qatif.' });
 
   town({ site: 'hormuz', name: 'Hormuz', culture: 'gulfi', walled: true, shops: ['provisions', 'clothier', 'smith'], houses: 20, stalls: 6, people: 12, palms: true, camels: 2, marks: [M.keep('The fort of Hormuz', 'A hot, salty fort of stone that guards the narrow strait.', 0, 52, 10, 18, 0xe2cfa8, 0x9b2c22), M.mosque('The harbour mosque', 'A whitewashed mosque with a windcatcher above the beach.', 0, 54, [0, 1], { color: 0xf6eedc, accent: 0x2f7a8a }), M.serai('Khan of the strait', 'Indian cloth, Chinese porcelain and Arabian horses pass through this khan.', 42, -28, [1, 0], 0xe8d6b6, 0x6a2f62), M.fish('Hormuz fish beach', 'Boats bring tuna and sardines to the beach below the fort.', 38, 28, 0xe2cfa8)] });
-  const qHormuz = quay('Hormuz', 9062, 2800, [-1, 0], false, { size: 2, note: 'Dhows cross the strait to the Persian shore and east to India.' });
+  const qHormuz = quaySpot('Hormuz', { size: 2, note: 'Dhows cross the strait to the Persian shore and east to India.' });
   shipyardYard('Hormuz', qHormuz, -1);
 
   /* ----- Anatolia ----- */
   town({ site: 'tarsus', name: 'Tarsus', culture: 'anatolian', walled: true, great: true, shops: ['provisions', 'clothier', 'smith', 'armourer'], pray: ['church', 'mosque'], houses: 24, stalls: 6, people: 13, trees: 18, camels: 2, marks: [M.church('The old church of Tarsus', 'A stone church with a low dome near the market.', 0, 56, [0, 1], { color: 0xe4d2ac, accent: 0x8a6a4a }), M.mosque('The mosque of the plain', 'A plain mosque with a slim minaret beside the caravan road.', 0, 78, [0, 1], { color: 0xe4d2ac, accent: 0x2f5a5a }), M.serai('Khan of Cilicia', 'A strong khan on the road from Syria into the Anatolian plateau.', 42, -30, [1, 0], 0xd6bf94, 0x9b2c22), M.bath('The Roman baths', 'Old stone baths warm from the springs.', 40, 28, true)] });
-  quay('Tarsus', -250, -4471, [0, 1], false, { size: 2, note: 'Boats from Cyprus and the Levant anchor off the Cilician shore.' });
+  quaySpot('Tarsus', { size: 2, note: 'Boats from Cyprus and the Levant anchor off the Cilician shore.' });
 
   town({ site: 'antalya', name: 'Antalya', culture: 'anatolian', walled: true, great: true, shops: ['provisions', 'clothier', 'smith', 'stable'], pray: ['church'], houses: 24, stalls: 6, people: 13, trees: 18, camels: 2, marks: [M.church('The church of the harbour', 'A stone church with a tiled roof near the landing.', 0, 56, [0, 1], { color: 0xe4d2ac, accent: 0x7a3a24 }), M.keep('The harbour fort', 'A round stone fort that watches over the bay.', 0, 78, 10, 20, 0xd6bf94, 0x7a3a24), M.bath('The warm baths', 'Steam rises from the stone baths beside the market.', 40, -28, true), M.fish('The fish market', 'Fishermen sell mullet and bream from the boats.', 40, 28, 0xe4d2ac)] });
-  const qAntalya = quay('Antalya', -2900, -5675, [0, 1], false, { size: 2, note: 'Ships shelter in the wide bay below the walls of Antalya.' });
+  const qAntalya = quaySpot('Antalya', { size: 2, note: 'Ships shelter in the wide bay below the walls of Antalya.' });
   shipyardYard('Antalya', qAntalya, 1);
 
   town({ site: 'alanya', name: 'Alanya', culture: 'anatolian', walled: true, shops: ['provisions', 'clothier'], pray: ['mosque'], houses: 18, stalls: 5, people: 11, palms: true, camels: 2, marks: [M.keep('The Red Tower', 'A great octagonal tower of red stone beside the harbour.', 0, 52, 10, 18, 0xb85a3a, 0xd6bf94), M.mosque('The hill mosque', 'A small mosque beside the citadel cisterns.', 0, 74, [0, 1], { color: 0xe4d2ac, accent: 0x2f5a5a }), M.serai('Khan of the shipyard', 'Shipwrights and merchants share the arcades of this khan.', 38, -26, [1, 0], 0xd6bf94, 0x9b2c22), M.fish('The shipyard beach', 'Caulking, masts and pitch line the beach below the walls.', 36, 28, 0xe4d2ac)] });
-  quay('Alanya', -2000, -5229, [0, 1], false, { size: 2, note: 'A sheltered landing below the Red Tower.' });
+  quaySpot('Alanya', { size: 2, note: 'A sheltered landing below the Red Tower.' });
 
   town({ site: 'konya', name: 'Konya', culture: 'anatolian', walled: true, great: true, shops: ['provisions', 'clothier', 'smith', 'spice'], houses: 26, stalls: 6, people: 14, trees: 16, camels: 2, marks: [M.mosque('The great mosque of Konya', 'A broad mosque of stone and carved wood in the heart of the plateau city.', 0, 54, [0, 1], { color: 0xe4d2ac, accent: 0x2f5a5a }), M.serai('Khan of the plateau', 'Caravans from Syria, Persia and the coast rest inside its thick walls.', 42, -30, [1, 0], 0xd6bf94, 0x9b2c22), M.bath('The baths of Konya', 'Warm rooms and a cold plunge beside the great mosque.', 40, 28, true), M.tomb('The green dome', 'A turquoise-tiled tomb of a beloved teacher, visited with quiet respect.', 0, 72, 8, 0xd6bf94, 0x2f8a8a)] });
 
@@ -1149,16 +1154,16 @@ function buildNewLands() {
   town({ site: 'nicosia', name: 'Nicosia', culture: 'cypriot', walled: true, great: true, shops: ['provisions', 'clothier', 'smith'], pray: ['church', 'mosque'], houses: 22, stalls: 6, people: 12, trees: 16, marks: [M.church('The cathedral of Nicosia', 'A pale limestone church with a rose window and a carved portal.', 0, 56, [0, 1], { color: 0xf0e6cc, accent: 0x9a8a6a }), M.serai('Khan of the island', 'Wine, carobs, salt and copper are traded in its arcades.', 42, -30, [1, 0], 0xe6d6b2, 0x2f6a6a), M.mosque('The mosque of the old town', 'A small mosque converted from an old chapel near the market.', 0, 78, [0, 1], { color: 0xf0e6cc, accent: 0x3a5a8a }), M.keep('The citadel', 'A round tower and thick walls guard the plain.', 40, 28, 10, 18, 0xdcc8a0, 0x9b3a5a), M.tank('The Venetian cistern', 'A deep stone cistern under the town square.', 40, -28)] });
 
   town({ site: 'famagusta', name: 'Famagusta', culture: 'cypriot', walled: true, shops: ['provisions', 'clothier', 'smith'], houses: 18, stalls: 5, people: 11, palms: true, camels: 2, marks: [M.fish('The harbour market', 'Boats land fish and wine beside the sea walls.', 36, -24, 0xe6d6b2), M.serai('Khan of Famagusta', 'Merchants from the Levant and the West meet in this busy khan.', 0, 76, [0, 1], 0xe6d6b2, 0x2f6a6a), M.church('The harbour church', 'A pale church with a tiled roof near the landing.', 0, 54, [0, 1], { color: 0xf0e6cc, accent: 0x9b3a5a }), M.keep('The sea tower', 'A tall square tower watches the roadstead.', 38, 28, 9, 17, 0xdcc8a0, 0x2f6a6a)] });
-  const qFamagusta = quay('Famagusta', -1819, -4170, [1, 0], false, { size: 2, note: 'Ships from Cyprus, Anatolia and the Levant anchor in the bay.' });
+  const qFamagusta = quaySpot('Famagusta', { size: 2, note: 'Ships from Cyprus, Anatolia and the Levant anchor in the bay.' });
   shipyardYard('Famagusta', qFamagusta, 1);
 
   town({ site: 'limassol', name: 'Limassol', culture: 'cypriot', shops: ['provisions', 'clothier'], houses: 18, stalls: 5, people: 11, trees: 14, marks: [M.keep('The castle of Limassol', 'A pale limestone castle beside the shore.', 0, 54, 10, 17, 0xe6d6b2, 0x2f6a6a), M.fish('The fishing beach', 'Fishers mend their nets beside the boats.', 36, -24, 0xe6d6b2), M.serai('Khan of the wine road', 'Sweet Commandaria wine and carobs are stored here.', 0, 76, [0, 1], 0xe6d6b2, 0x9b3a5a), M.church('The seaside chapel', 'A small chapel of pale stone above the beach.', 38, 26, [1, 0], { color: 0xf0e6cc, accent: 0x3a5a8a })] });
-  const qLimassol = quay('Limassol', -2600, -3967, [0, 1], false, { size: 2, note: 'Boats carry wine, carobs and pilgrims along the southern coast.' });
+  const qLimassol = quaySpot('Limassol', { size: 2, note: 'Boats carry wine, carobs and pilgrims along the southern coast.' });
   shipyardYard('Limassol', qLimassol, -1);
 
   town({ site: 'paphos', name: 'Paphos', culture: 'cypriot', walled: true, shops: ['provisions', 'clothier'], pray: ['church'], houses: 16, stalls: 4, people: 10, trees: 12, marks: [M.church('The church of the harbour', 'A whitewashed church close to the western landing.', 0, 54, [0, 1], { color: 0xf0e6cc, accent: 0x9b3a5a }), M.tomb('The rock-cut tombs', 'Ancient tombs cut into the limestone beside the sea.', 40, -28, 7, 0xe6d6b2, 0x2f6a6a), M.fish('The western beach', 'Small boats pull up on the shingle below the town.', 36, 24, 0xe6d6b2), M.serai('Khan of Paphos', 'A quiet khan for traders waiting on a fair wind.', 0, 76, [0, 1], 0xe6d6b2, 0x3a5a8a)] });
-  quay('Paphos', -3235, -4100, [-1, 0], false, { size: 2, note: 'A small landing on the western shore of Cyprus.' });
+  quaySpot('Paphos', { size: 2, note: 'A small landing on the western shore of Cyprus.' });
 
   /* ----- Ayla on the Gulf of Aqaba ----- */
-  quay('Ayla', -1830, 2260, [-1, 0], false, { size: 1, note: 'Pilgrims and traders take ship from Ayla across the Red Sea.' });
+  quaySpot('Ayla', { size: 1, note: 'Pilgrims and traders take ship from Ayla across the Red Sea.' });
 }

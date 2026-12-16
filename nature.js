@@ -55,7 +55,7 @@ const Nature = (() => {
     g.position.set(x + Math.sin(a) * (u - 0.5) * long, SEA.level - 0.5 + s * high, z + Math.cos(a) * (u - 0.5) * long);
     g.rotation.set(-Math.cos(u * Math.PI) * 0.9, a, 0);
   }
-  const sea = (x, z) => x < -1600 && Sea.deep(x, z);
+  const sea = (x, z) => Sea.deep(x, z);
 
   function update(dt) {
     for (let i = down.length - 1; i >= 0; i--) {
@@ -82,7 +82,7 @@ const Nature = (() => {
         f.g.visible = false;
         if ((f.wait -= dt) > 0) continue;
         const a = rand(0, 6.3), r = rand(6, 32), x = at.x + Math.sin(a) * r, z = at.z + Math.cos(a) * r;
-        if (at.x > -1500 || !sea(x, z)) { f.wait = rand(1, 4); continue; }
+        if (!sea(x, z)) { f.wait = rand(1, 4); continue; }
         Object.assign(f, { x, z, a: rand(0, 6.3), t: 0, wait: 0 });
       }
       f.t += dt * 1.5;

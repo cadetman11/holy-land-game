@@ -105,7 +105,7 @@
     }
   }
   for (const p of mapShapes.pray || []) if (p.way) dress(p.x, p.z, p.w, p.d, p.h, p.way, p.kind);
-  dress(-92, 470, 7, 7, 4.6, [1, 0], 'synagogue');
+  dress(SITES.rachel[0], SITES.rachel[1], 7, 7, 4.6, [1, 0], 'synagogue');
   dress(SITES.jacob[0] - 17, SITES.jacob[1], 9, 10, 5, [1, 0], 'church', false);
 
   /* ---------- the yards outside the castles ---------- */
@@ -155,7 +155,7 @@
     for (let i = 0; i < 70; i++) { const a = rnd(0, 6.3), r = rnd(9, 13), px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r * 0.8; if (clear(px, pz, 0.2)) add('grass', new THREE.ConeGeometry(0.14, rnd(0.8, 1.5), 4), px, height(px, pz) + 0.5, pz, choose([0x6a8a34, 0x86a040])); }
   }
   { // Rachel's Tomb: the grave itself under four arches, with lamps
-    const x = -92 + 9, z = 470;
+    const x = SITES.rachel[0] + 9, z = SITES.rachel[1];
     if (clear(x, z, 2.6)) {
       const y = height(x, z);
       for (const sx of [-1.7, 1.7]) for (const sz of [-1.7, 1.7]) { add('stone', cube(0.45, 2.6, 0.45), x + sx, y + 1.3, z + sz, 0xe8dcc0); rest(x + sx, z + sz, 0.5, 0.5, 2.6); }
@@ -200,12 +200,12 @@
     for (let i = -2; i <= 2; i++) crag(x - 24 - Math.abs(i), z + i * 8, 4, rnd(5, 9), 0xb09068, Math.PI / 2);
   }
   { // Herodium: the round keep's inner court
-    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; column(150 + Math.sin(a) * 7, 720 + Math.cos(a) * 7, rnd(1, 3.4), rnd() < 0.25); }
-    foundations(150, 720, 12, 10);
-    rubble(150, 720, 22, 60);
+    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; column(46 + Math.sin(a) * 7, 515 + Math.cos(a) * 7, rnd(1, 3.4), rnd() < 0.25); }
+    foundations(46, 515, 12, 10);
+    rubble(46, 515, 22, 60);
   }
   { // Masada: storehouses in long rows, the northern palace stepping down, a cistern
-    const x = 700, z = 1370;
+    const x = 535, z = 2270;
     for (let i = 0; i < 6; i++) { const px = x + 12 + i * 3.2; if (clear(px, z + 6, 1)) { add('stone', cube(0.7, 1.4, 14), px, height(px, z + 6) + 0.7, z + 6, 0xc09a68); rest(px, z + 6, 0.7, 14, 1.4); } }
     for (let t = 0; t < 3; t++) for (let i = 0; i < 12; i++) {
       const a = i / 12 * Math.PI * 2, r = 9 - t * 2.6, px = x - 8 + Math.sin(a) * r, pz = z - 28 - t * 3 + Math.cos(a) * r;
@@ -217,7 +217,7 @@
     rubble(x, z, 48, 150, 0xb89060, 0.7);
   }
   { // Gerizim: the twelve stones, and the altar
-    const x = -235, z = -1600;
+    const x = 215, z = -2155;
     for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, px = x + Math.sin(a) * 9, pz = z + Math.cos(a) * 9; if (clear(px, pz, 0.6)) { const h = rnd(1.2, 2); add('stone', rock(0.6).scale(0.8, h, 0.6), px, height(px, pz) + h * 0.45, pz, 0x9a8a70, a); rest(px, pz, 0.8, 0.7, h); } }
     add('stone', cube(5.2, 0.3, 5.2), x, height(x, z) + 0.15, z, 0xc9ab74);
     add('lamp', new THREE.ConeGeometry(0.4, 0.9, 7), x, height(x, z) + 1.7, z, 0xff9030);
@@ -233,14 +233,14 @@
   }
 
   /* ---------- the holy mountains ---------- */
-  for (const [x, z] of [[470, -1794], [-1500, -1226]]) {
+  for (const [x, z] of [[793, -4593], [-1100, -4826]]) {
     for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2 + rnd(-0.1, 0.1); cypress(x + Math.sin(a) * rnd(17, 21), z + Math.cos(a) * rnd(17, 21)); }
     rubble(x, z, 26, 45, 0xa8987c, 0.55);
   }
   // the caves of Carmel, where the hermits pray
   for (const [dx, dz] of [[-24, -6], [-28, 6], [-22, 17]]) {
-    crag(-1500 + dx, -1220 + dz, 4.2, rnd(4.5, 7), 0x9a8a6c, Math.PI / 2);
-    const px = -1500 + dx + 5.6, pz = -1220 + dz + 1.4;
+    crag(-1100 + dx, -4820 + dz, 4.2, rnd(4.5, 7), 0x9a8a6c, Math.PI / 2);
+    const px = -1100 + dx + 5.6, pz = -4820 + dz + 1.4;
     if (clear(px, pz, 0.2)) { add('gold', rod(0.1, 0.05, 0.2), px, height(px, pz) + 0.1, pz, 0xc9a45c); add('lamp', new THREE.SphereGeometry(0.08, 8, 6), px, height(px, pz) + 0.3, pz, 0xffb040); }
   }
 
@@ -287,7 +287,7 @@
 
   /* ---------- the Sphinx ---------- */
   {
-    const x = -4200, z = 2812, y = height(x, z), stone = 0xcfae70, dark = 0xb89458;
+    const x = SITES.pyramids[0] + 130, z = SITES.pyramids[1] + 52, y = height(x, z), stone = 0xcfae70, dark = 0xb89458;
     const put = (geo, dx, dy, dz, c = stone, kind = 'stone') => add(kind, geo, x + dx, y + dy, z + dz, c);
     put(oval(11, 3.6, 4.6), -3, 5, 0);                       // the long back
     put(oval(4.6, 4.6, 5.2), -12, 4.2, 0);                   // the haunches
@@ -316,7 +316,8 @@
   }
 
   /* ---------- the pyramids: weathered courses, fallen casing, and the temple at their feet ---------- */
-  for (const [x, z, side, h] of [[-4280, 2700, 68, 44], [-4370, 2780, 64, 41], [-4440, 2860, 34, 22]]) {
+  const PYX = SITES.pyramids[0], PYZ = SITES.pyramids[1];
+  for (const [x, z, side, h] of [[PYX + 50, PYZ - 60, 68, 44], [PYX - 40, PYZ + 20, 64, 41], [PYX - 110, PYZ + 100, 34, 22]]) {
     const base = height(x, z), courses = 16;
     for (let i = 0; i < courses; i++) {
       const half = side * (1 - i / courses * 0.82) / 2, step = h * 0.82 / courses, top = base + step * (i + 1);
@@ -324,26 +325,26 @@
         const s = rnd(0.5, 1.3), along = rnd(-half + 1, half - 1), face = Math.floor(rnd(0, 4));
         const dx = face === 0 ? along : face === 1 ? half : face === 2 ? along : -half;
         const dz = face === 0 ? -half : face === 1 ? along : face === 2 ? half : along;
-        if (x + dx > -4284 && x + dx < -4258 && z + dz < 2672 && i < 3) continue;   // the face with the loose stone is left as it was
+        if (x + dx > PYX + 50 - 4 && x + dx < PYX + 50 + 22 && z + dz < PYZ - 60 - 28 && i < 3) continue;   // the face with the loose stone is left as it was
         add('stone', cube(face % 2 ? 0.7 : s * 1.8, rnd(0.4, step), face % 2 ? s * 1.8 : 0.7), x + dx, top - step * 0.5 + rnd(-0.3, 0.3), z + dz, choose([0xc2a068, 0xdcc290, 0xb89660, 0xd2b57e]));
       }
     }
     for (let k = 0; k < 90; k++) {   // blocks tumbled round the foot
       const a = rnd(0, 6.3), r = side / 2 * rnd(1.08, 1.35) / Math.max(Math.abs(Math.sin(a)), Math.abs(Math.cos(a))), px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r, s = rnd(0.4, 1.3);
-      if (fromRoad(px, pz) < 5 || (px > -4290 && px < -4250 && pz < 2668 && pz > 2640)) continue;
+      if (fromRoad(px, pz) < 5 || (px > PYX + 40 && px < PYX + 80 && pz < PYZ - 92 && pz > PYZ - 120)) continue;
       add('stone', cube(s * 1.5, s, s), px, height(px, pz) + s * 0.3, pz, choose([0xc9ab74, 0xb89660, 0xe0ca98]), rnd(0, 3));
     }
   }
   // the old temple before the second pyramid, and the paved way down to the Sphinx
-  for (let i = 0; i < 6; i++) for (const s of [-1, 1]) column(-4322 + i * 4.2, 2780 + s * 6, rnd(2, 4.2), rnd() < 0.2);
+  for (let i = 0; i < 6; i++) for (const s of [-1, 1]) column(PYX + 8 + i * 4.2, PYZ + 20 + s * 6, rnd(2, 4.2), rnd() < 0.2);
   for (let i = 0; i < 40; i++) {
-    const px = -4296 + i * 2.3, pz = 2780 + i * 0.85;
+    const px = PYX + 34 + i * 2.3, pz = PYZ + 20 + i * 0.85;
     if (fromRoad(px, pz) > 4 && !inHouse(px, pz, 1.5)) add('paving', cube(2.6, 0.14, 3.2), px, height(px, pz) + 0.03, pz, 0xc9b48a, -0.35);
   }
 
   /* ---------- the Pharos ---------- */
   {
-    const x = -4930, z = SEA.north(-4930) + 16, y = height(x, z);
+    const x = QUAY_SPOTS.Alexandria.x + 120, z = QUAY_SPOTS.Alexandria.z + 60, y = height(x, z);
     const put = (kind, geo, dx, dy, dz, c, turn) => add(kind, geo, x + dx, y + dy, z + dz, c, turn);
     for (let f = 0; f < 4; f++) {   // windows up each face, a doorway arch, buttressed corners
       const a = f * Math.PI / 2, sx = Math.sin(a), sz = Math.cos(a);
@@ -380,7 +381,7 @@
     add('grass', new THREE.ConeGeometry(0.12, rnd(0.9, 1.8), 4), px, height(px, pz) + 0.6, pz, choose([0x6a8a34, 0x86a040, 0xa8a050]));
   }
   // the two horns of Hattin, black rock on the summits
-  for (const [x, z] of [[360, -398], [412, -392]]) { for (let i = 0; i < 5; i++) crag(x + rnd(-9, 9), z + rnd(-9, 9), rnd(1.8, 3.6), rnd(2, 4.5), 0x5a4c40); rubble(x, z, 16, 40, 0x5a4c40, 0.8); }
+  for (const [x, z] of [[951, -5155], [992, -5143]]) { for (let i = 0; i < 5; i++) crag(x + rnd(-9, 9), z + rnd(-9, 9), rnd(1.8, 3.6), rnd(2, 4.5), 0x5a4c40); rubble(x, z, 16, 40, 0x5a4c40, 0.8); }
   // the robbers' pass
   for (const [dx, dz] of [[-16, -18], [-6, 22], [14, -20], [22, 18], [30, -12], [-26, 14]]) crag(420 + dx, -45 + dz, rnd(3, 5), rnd(5, 10), 0xa87a50);
   finishGeometry();

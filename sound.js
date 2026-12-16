@@ -256,8 +256,11 @@ const Sound = (() => {
     if (platformAt(x, z)) return 'wood';
     if (insideWalls(x, z) || inHouse(x, z)) return 'stone';
     const h = height(x, z);
-    if (x < -1700 && h < SEA.level + 0.35) return 'water';
-    if (x < -1850 || (x > 340 && z > 0) || z > 1100 || (x < -1700 && h < SEA.level + 3)) return 'sand';
+    if (!platformAt(x, z) && h < SEA.level + 0.35 && (SEA.inland(x, z) < 0 || Terrain.nileDist(x, z) < 60 || Terrain.riverDist(x, z) < 40)) return 'water';
+    if (x < -10000 || x > 16000 || z > 10000 || SEA.inland(x, z) < 80) return 'sand';
+    if (x < -4500) return Terrain.nileDist(x, z) < 420 ? 'grass' : 'sand';
+    if (z < -15000) return h > SEA.level + 35 ? 'grass' : 'earth';
+    if (x > 480 && x < 2300 && z < 2200) return Terrain.jordanDist(x, z) < 300 ? 'grass' : 'earth';
     return (x < -450 && z < 700) || z < -900 ? 'grass' : 'earth';
   }
   const set = (g, v, slow = 0.6) => g.setTargetAtTime(prefs.sound ? v : 0, now(), slow);

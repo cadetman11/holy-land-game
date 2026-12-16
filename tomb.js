@@ -160,7 +160,7 @@
   const i = Interiors.places.length;
   Interiors.places.push({
     id: 'hoard', name: 'The hidden tomb', hidden: true, label: 'F: push the loose stone',
-    at: [[DOOR[0], DOOR[1] - 1.1, Math.PI]], size: [6, 12], origin: [12000 + i * 90, 12000], build,
+    at: [[DOOR[0], DOOR[1] - 1.1, Math.PI]], size: [6, 12], origin: [130000 + i * 90, 130000], build,
     about: 'The stone swings on a pin. Beyond it the air is four thousand years old, and somebody has left torches burning. Or has something?',
     clamp(want, ox, oz) {   // the camera follows the shape of the place
       want.z = Math.min(11.7, Math.max(-11.7, want.z - oz)) + oz;

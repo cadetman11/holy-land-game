@@ -13,7 +13,7 @@ const Land = (() => {
   const patches = new Map(), tone = new THREE.Color();
 
   function colourAt(x, z, y, steep) {
-    if (x < -1850 && z > SEA.north(x) - 40) return colourSouth(x, z, y, steep);
+    if (x < -5200) return colourSouth(x, z, y, steep);
     tone.copy(sand);
     const away = smooth(230, 520, Math.hypot(x + 40, z + 40));
     const lush = Math.max(smooth(-450, -900, x) * (1 - smooth(700, 1300, z)), smooth(-900, -1400, z));
@@ -23,18 +23,17 @@ const Land = (() => {
     tone.lerp(waste, dry);
     // Jordan, Syria and Iraq: green highlands, dry desert, and the green bands along the two rivers
     if (x > 1000) {
-      const rv = Terrain.riverDist(x, z), bank = smooth(140, 26, rv);
-      tone.lerp(upland, smooth(1000, 1500, x) * smooth(-1200, -2300, z) * 0.6 * (1 - bank));
-      tone.lerp(waste, smooth(2400, 3400, x) * (1 - bank));
+      const rv = Terrain.riverDist(x, z), bank = smooth(300, 55, rv);
+      tone.lerp(waste, smooth(15000, 35000, x) * 0.45 * (1 - bank));
       tone.lerp(green, bank * 0.85);
-      if (x > 4300 && z < 620) tone.lerp(alluv, smooth(4300, 5700, x) * (1 - bank) * 0.3);
+      if (x > 28000) tone.lerp(alluv, smooth(30000, 42000, x) * (1 - bank) * 0.35);
     }
     // the Jordan rift: a green trough along the stream, dry stony uplands on the east side, red hills in Edom
-    if (x > 480 && x < 2100) {
+    if (x > 480 && x < 2300) {
       const jv = smooth(150, 22, Terrain.jordanDist(x, z));
       tone.lerp(green, jv * 0.82);
-      tone.lerp(upland, smooth(1020, 1240, x) * (1 - jv) * 0.6);
-      if (z > 1080) tone.lerp(rock, smooth(1000, 1250, x) * 0.25);
+      tone.lerp(upland, smooth(1500, 2100, x) * (1 - jv) * 0.6);
+      if (z > 2000) tone.lerp(rock, smooth(1200, 1900, x) * 0.25);
     }
     const patchy = noise(x / 46 + 9, z / 46 + 4);
     if (patchy > 0.15) tone.lerp(dry > 0.5 ? rock : green, (patchy - 0.15) * 0.45 * away);
@@ -48,7 +47,7 @@ const Land = (() => {
     if (SEA.crimea(x, z) > 0) tone.lerp(green, 0.2);
     if (SEA.islets(x, z) > 0) tone.lerp(green, 0.22);
     if (z < -4300) tone.lerp(upland, 0.35);
-    if (x > 7500 && z > 200) tone.lerp(waste, 0.45);
+    if (x > 15000 && z > 12000) tone.lerp(waste, 0.4);
     for (const l of LAKES) {
       if (Math.abs(x - l.x) > l.rx * 1.4 || Math.abs(z - l.z) > l.rz * 1.4) continue;
       tone.lerp(l.name === 'Dead Sea' ? salt : shore, smooth(l.level + 5, l.level + 1.2, y));
@@ -63,9 +62,10 @@ const Land = (() => {
   function colourSouth(x, z, y, steep) {
     tone.copy(sand).lerp(waste, 0.75);
     const near = Terrain.nileDist(x, z);
-    const fanT = smooth(2500, 1320, z), halfW = 110 + 770 * fanT, fanX = Math.abs(x + 4040 + noise(z / 150 + 4, x / 190) * 70);
-    const delta = fanT * (1 - smooth(halfW * 0.72, halfW * 1.08, fanX));
-    const lush = Math.max(smooth(150, 55, near), delta * 0.9);
+    const fanT = smooth(8700, 1700, z), halfW = 100 + 4200 * fanT, fanC = -17174 - 1676 * fanT;
+    const fanX = Math.abs(x - fanC + noise(z / 320 + 4, x / 380) * 130);
+    const delta = fanT * (1 - smooth(halfW * 0.68, halfW * 1.08, fanX));
+    const lush = Math.max(smooth(300, 46, near), delta * 0.9);
     tone.lerp(green, lush);
     if (noise(x / 46 + 9, z / 46 + 4) > 0.15) tone.lerp(lush > 0.4 ? upland : rock, 0.2);
     tone.lerp(rock, Math.max(smooth(0.3, 0.7, steep), smooth(-6, 18, y) * 0.8));
@@ -179,14 +179,14 @@ const Land = (() => {
         spots[name].push([x, y, z, 0.7 + size * 0.7, turn * 6.3]);
       }
     };
-    const south = (x, z) => x < -1850 && z > SEA.north(x);
-    const river = (x, z) => smooth(110, 45, Terrain.nileDist(x, z)), east = (x, z) => x > 1100 && z < 620 ? smooth(110, 26, Terrain.riverDist(x, z)) : 0;
-    const green = (x, z) => south(x, z) ? river(x, z) * 0.6 : Math.max(smooth(-450, -900, x) * (1 - smooth(700, 1300, z)), smooth(-900, -1400, z), east(x, z) * 0.85, smooth(1100, 1500, x) * smooth(-2400, -1600, z) * 0.5);
-    const dry = (x, z) => south(x, z) ? 1 - river(x, z) : Math.max(smooth(340, 560, x) * smooth(-500, 0, z), smooth(1100, 1600, z), smooth(2500, 3500, x) * 0.75);
+    const south = (x, z) => x < -4800;
+    const river = (x, z) => smooth(280, 55, Terrain.nileDist(x, z)), east = (x, z) => x > 20000 && z > -30000 && z < 12000 ? smooth(300, 60, Terrain.riverDist(x, z)) : 0;
+    const green = (x, z) => south(x, z) ? river(x, z) * 0.65 : Math.max(smooth(-450, -900, x) * (1 - smooth(700, 1300, z)), smooth(-900, -1400, z), east(x, z) * 0.85, smooth(2000, 4200, x) * smooth(-14000, -7000, z) * 0.55, smooth(-1000, -6000, z) * 0.35);
+    const dry = (x, z) => south(x, z) ? 1 - river(x, z) : Math.max(smooth(340, 560, x) * smooth(-500, 0, z), smooth(11000, 17000, x) * 0.8, smooth(4000, 8000, z) * 0.55);
     const grove = (x, z) => smooth(0.05, 0.45, noise(x / 75 + 40, z / 75 + 8));
-    const waterside = (x, z, y) => SEA.inland(x, z) < 140 || Terrain.nileDist(x, z) < 90 || east(x, z) > 0.02 || LAKES.some(l => Math.abs(x - l.x) < l.rx * 1.6 && Math.abs(z - l.z) < l.rz * 1.6 && y < l.level + 7) ? 1 : 0;
+    const waterside = (x, z, y) => SEA.inland(x, z) < 220 || Terrain.nileDist(x, z) < 110 || east(x, z) > 0.02 || LAKES.some(l => Math.abs(x - l.x) < l.rx * 1.6 && Math.abs(z - l.z) < l.rz * 1.6 && y < l.level + 7) ? 1 : 0;
     tries('olive', 130, (x, z) => (0.12 + green(x, z) * 0.45) * grove(x, z) * (1 - dry(x, z)) + 0.02);
-    tries('cypress', 26, (x, z) => south(x, z) ? 0 : smooth(-900, -1500, z) * grove(x, z) * 0.7 + smooth(-900, -1500, x) * (1 - smooth(900, 1500, x)) * 0.08);
+    tries('cypress', 26, (x, z) => south(x, z) ? 0 : smooth(-4500, -8000, z) * grove(x, z) * 0.7 + smooth(-900, -1500, x) * (1 - smooth(900, 1500, x)) * 0.08);
     tries('palm', 36, (x, z, y) => waterside(x, z, y) * 0.55);
     tries('rock', 46, (x, z) => 0.18 + smooth(0.25, 0.7, flat(x, z)) * 0.6 + dry(x, z) * 0.2);
     tries('scrub', 90, (x, z) => 0.35 * (1 - dry(x, z) * 0.6));

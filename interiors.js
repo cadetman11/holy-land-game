@@ -286,7 +286,7 @@ const Interiors = (() => {
         k.person('scholar', 'christian', -5, -4, -Math.PI / 2); k.person('scholar', 'christian', 1.6, -5.6, Math.PI);
       } },
   ];
-  PLACES.forEach((p, i) => { p.origin = [12000 + i * 90, 12000]; });
+  PLACES.forEach((p, i) => { p.origin = [130000 + i * 90, 130000]; });
 
   /* ---------- coming and going ---------- */
   function move(x, z, facing) {

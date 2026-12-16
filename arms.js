@@ -223,7 +223,7 @@ const Arms = (() => {
       for (let k = 1; k <= n; k++) {
         const q = was.clone().lerp(p, k / n);
         if (!hit) { const m = targets.find(m => Math.hypot(m.pos.x - q.x, m.pos.z - q.z) < 0.68 && q.y > m.pos.y && q.y < m.pos.y + 2.25); if (m) { hit = m; hitK = k; } }
-        if (!blocked && (q.y < Math.max(height(q.x, q.z), q.x < -1700 ? SEA.level : -1e3) || insideSolid(q, 0.02))) { blocked = q; blockK = k; }
+        if (!blocked && (q.y < Math.max(height(q.x, q.z), Terrain.wet(q.x, q.z) ? SEA.level : -1e3) || insideSolid(q, 0.02))) { blocked = q; blockK = k; }
       }
       if (hit && (!blocked || hitK <= blockK)) {
         if (hit.foe) hit.foe.chase = 8;
@@ -232,7 +232,7 @@ const Arms = (() => {
         land(a, i);
       } else if (blocked) {
         p.copy(blocked);
-        const sunk = p.x < -1700 && p.y < SEA.level, far = Math.hypot(p.x - player.model.root.position.x, p.z - player.model.root.position.z);
+        const sunk = Terrain.wet(p.x, p.z) && p.y < SEA.level, far = Math.hypot(p.x - player.model.root.position.x, p.z - player.model.root.position.z);
         a.stuck = sunk ? 0.02 : 14;
         if (far < 60) Sound.arrow(sunk ? 'water' : 'wood', 1 - far / 70);
       }

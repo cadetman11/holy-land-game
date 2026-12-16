@@ -4,7 +4,7 @@
    for the houses and hand-drawn marks for the towns and landmarks. It is made in square tiles as they
    are wanted, finely close to and coarsely far off. */
 const Carto = (() => {
-  const PIX = 384, GRID = 192, SIZES = [256, 1024, 4096], KEPT = 110;
+  const PIX = 384, GRID = 192, SIZES = [512, 2048, 8192, 32768], KEPT = 110;
   const tiles = new Map();
   const mix = (a, b, t) => t <= 0 ? a : t >= 1 ? b : [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   const { smooth, noise } = Terrain;
@@ -24,14 +24,14 @@ const Carto = (() => {
   // The relief is read straight from the same real height grid the 3D land uses: no hand-drawn ranges
   // or peaks are painted on any more. Inside the terrain grid this is the ground the player walks on,
   // and beyond its edge it falls back to the real elevation field.
-  const elevAt = (x, z) => (x >= -12200 && x <= 13192 && z >= -9800 && z <= 8792) ? Terrain.sample(x, z) : Terrain.ground(x, z);
+  const elevAt = (x, z) => (x >= BOUNDS.x0 && x <= BOUNDS.x1 && z >= BOUNDS.z0 && z <= BOUNDS.z1) ? Terrain.sample(x, z) : Terrain.ground(x, z);
 
   const DESERTS = [
-    [3800, -600, 2400, 1500, 0.95],   // Syrian desert
-    [1000, 3350, 1250, 1150, 1.0],    // An-Nafud
-    [3450, 6200, 2400, 1500, 1.0],    // Rub al Khali
-    [-6500, 4400, 3800, 2600, 0.85],  // Libyan desert
-    [-2100, 7500, 1700, 1500, 0.55],  // Nubian desert
+    [20650, -8655, 9000, 7000, 0.95],   // Syrian desert
+    [27200, 16400, 6000, 5000, 1.0],    // An-Nafud
+    [53200, 51400, 12000, 9000, 1.0],   // Rub al Khali
+    [-44300, 23900, 14000, 12000, 0.85], // Libyan desert
+    [-13900, 53900, 5000, 6000, 0.55],   // Nubian desert
   ];
   function desertAt(x, z) {
     let d = 0;
@@ -48,22 +48,24 @@ const Carto = (() => {
     const k = smooth(0, 180, out), x = clamp(x0 + noise(x0 / 150 + 4, z0 / 150) * 90 * k, ATLAS.x0, ATLAS.x1), z = clamp(z0 + noise(x0 / 150, z0 / 150 + 9) * 90 * k, ATLAS.z0, ATLAS.z1);
     return elevAt(x, z);
   };
-  const riverZone = (x, z) => x > 4300 && z < 620;
+  const riverZone = (x, z) => x > 20000 && z > -30000 && z < 12000;
   const shoreField = (x, z) => {
     let s = SEA.inland(x, z);
     const nd = nileDistAt(x, z) - 46; if (nd < s) s = nd;
     if (riverZone(x, z)) { const rd = Terrain.riverDist(x, z) - 35; if (rd < s) s = rd; }
     return s;
   };
-  const OASES = [[-50, 4860, 170, 0.5], [-250, 5260, 140, 0.28], [2150, -2460, 190, 0.55], [7500, 390, 220, 0.55], [7860, 1250, 200, 0.46], [-3860, 2560, 180, 0.38]];
+  const OASES = [[62250, 31900, 500, 0.5], [-42150, 12900, 420, 0.38], [19917, 51745, 260, 0.25], [13162, -13905, 260, 0.35], [33100, -7400, 280, 0.4], [67000, 18000, 450, 0.45]];
   // the Nile south of Cairo keeps to the real river course used on the map, not the old straight reach
   const NILE_PTS = (() => {
     if (typeof HYDRO === 'undefined') return null;
     const r = HYDRO.rivers.find(v => v.name === 'Nile'); if (!r) return null;
-    const out = [];
-    for (const seg of r.segs) for (const p of seg) if (p[1] > 2300 && p[1] < 6350) out.push(p);
-    out.sort((a, b) => a[1] - b[1]);
-    return out.filter((p, i) => i % 2 === 0 || i === out.length - 1);
+    const segs = [];
+    for (const seg of r.segs) {
+      const part = seg.filter(p => p[1] > 1200 && p[1] < 82000);
+      if (part.length > 1) segs.push(part.filter((p, i) => i % 2 === 0 || i === part.length - 1));
+    }
+    return segs.length ? segs : null;
   })();
   function polyDistTo(pts, x, z) {
     let d = 1e9;
@@ -77,9 +79,9 @@ const Carto = (() => {
     return Math.sqrt(d);
   }
   function nileDistAt(x, z) {
-    if (NILE_PTS && x < -2600 && z > 2300) {
-      if (z > 6250) return 1e9;   // south of Aswan the reservoir is a lake, not a green valley
-      return polyDistTo(NILE_PTS, x, z);
+    if (NILE_PTS && x < -8500 && z > 1200) {
+      if (z > 82000) return 1e9;   // south of Aswan the reservoir is a lake, not a green valley
+      let best = 1e9; for (const seg of NILE_PTS) best = Math.min(best, polyDistTo(seg, x, z)); return best;
     }
     return Terrain.nileDist(x, z);
   }
@@ -97,21 +99,21 @@ const Carto = (() => {
     const seaNear = SEA.inland(x, z);
     // fertile land: the Nile and its delta, the Levant and its hills, the Jordan, Cyprus, Anatolia's shores,
     // the banks of the two rivers, the oases, and the green foothills of the northern mountains
-    const nile = smooth(250, 42, nileDistAt(x, z));
+    const nile = smooth(300, 46, nileDistAt(x, z));
     // the green fan of the Nile delta, narrowing to the apex at Cairo and widening to the two mouths
-    const fanT = smooth(2500, 1320, z), halfW = 110 + 770 * fanT;
-    const fanX = Math.abs(x + 4040 + noise(z / 150 + 4, x / 190) * 70);
-    const delta = fanT * (1 - smooth(halfW * 0.72, halfW * 1.08, fanX));
-    const levZ = (1 - smooth(600, 1250, z)) * (1 - smooth(-3650, -4550, z));
-    const lev = (1 - smooth(180, 950, x)) * (1 - smooth(640, 1080, x)) * levZ;
-    const jv = smooth(85, 12, Terrain.jordanDist(x, z));
+    const fanT = smooth(8700, 1700, z), halfW = 100 + 4200 * fanT, fanC = -17174 - 1676 * fanT;
+    const fanX = Math.abs(x - fanC + noise(z / 320 + 4, x / 380) * 130);
+    const delta = fanT * (1 - smooth(halfW * 0.68, halfW * 1.08, fanX));
+    const levZ = (1 - smooth(2300, 3800, z)) * (1 - smooth(-6000, -7600, z));
+    const lev = smooth(-3900, -1800, x) * (1 - smooth(2200, 3800, x)) * levZ;
+    const jv = smooth(120, 20, Terrain.jordanDist(x, z));
     const cyp = Math.max(SEA.cyprus(x, z) > 0 ? 0.86 : 0, SEA.crete(x, z) > 0 ? 0.55 : 0, SEA.crimea(x, z) > 0 ? 0.4 : 0, SEA.islets(x, z) > 0 ? 0.48 : 0);
-    const ana = smooth(-3850, -4400, z) * smooth(-4550, -4000, x) * (1 - smooth(6200, 6800, x));
-    const anaGreen = ana * (0.30 + 0.52 * smooth(230, 18, seaNear) + 0.30 * smooth(-5350, -5950, z));
-    const riverG = riverZone(x, z) ? smooth(170, 24, Terrain.riverDist(x, z)) * 0.9 : 0;
-    const meso = smooth(4600, 5800, x) * (1 - smooth(250, 450, z)) * (1 - smooth(-2300, -1500, z)) * 0.24;
-    const cauc = smooth(-7200, -7900, z) * smooth(4300, 5000, x) * (1 - smooth(6800, 7400, x)) * 0.42;
-    const euroG = smooth(-4500, -5200, z) * (1 - smooth(-4300, -3600, x)) * 0.34;
+    const ana = smooth(-15000, -20000, z) * smooth(-22000, -17000, x) * (1 - smooth(11000, 14000, x));
+    const anaGreen = ana * (0.30 + 0.44 * smooth(650, 90, seaNear) + 0.32 * smooth(-30000, -42000, z));
+    const riverG = riverZone(x, z) ? smooth(300, 50, Terrain.riverDist(x, z)) * 0.9 : 0;
+    const meso = smooth(43000, 52000, x) * (1 - smooth(11000, 14000, z)) * (1 - smooth(-12000, -9000, z)) * 0.3;
+    const cauc = smooth(-45000, -52000, z) * smooth(30000, 38000, x) * (1 - smooth(60000, 68000, x)) * 0.42;
+    const euroG = smooth(-40000, -48000, z) * (1 - smooth(-30000, -24000, x)) * 0.34;
     let oasis = 0;
     for (const [ox, oz, orad, str] of OASES) {
       const dd = Math.hypot(x - ox, z - oz);
@@ -125,9 +127,9 @@ const Carto = (() => {
     // the rosy rock of Sinai, Edom, Moab and the Red Sea hills
     const arid = clamp01(1 - green * 1.15);
     const red = arid * Math.max(smooth(9, 28, h) * 0.42,
-      smooth(880, 1250, x) * smooth(900, 1450, z) * 0.34,
-      smooth(-2500, -3350, x) * smooth(2750, 3850, z) * smooth(14, 42, h) * 0.62,
-      smooth(-1900, -500, x) * smooth(3700, 5200, z) * smooth(12, 38, h) * 0.44);
+      smooth(1500, 2900, x) * smooth(0, 4500, z) * smooth(8, 30, h) * 0.34,
+      smooth(-2500, -4300, x) * smooth(12500, 18000, z) * smooth(14, 42, h) * 0.62,
+      smooth(0, 1400, x) * smooth(4500, 9000, z) * smooth(12, 38, h) * 0.44);
     c = mix(c, REDLAND, red);
 
     // bare rock, high limestone and snow on the tallest ranges
@@ -146,11 +148,11 @@ const Carto = (() => {
     }
 
     // the pale salt shore of the Dead Sea, and the sandy edge of every sea
-    const deadE = Math.hypot((x - 800) / 175, (z - 800) / 500);
+    const deadE = Math.hypot((x - 1180) / 510, (z - 1645) / 1900);
     if (deadE < 1.55) c = mix(c, SALT, smooth(1.55, 1.12, deadE) * 0.42);
-    if (seaNear < 95) c = mix(c, BEACH, smooth(95, 26, seaNear) * 0.7);
+    if (seaNear < 150) c = mix(c, BEACH, smooth(150, 36, seaNear) * 0.7);
     const nld = nileDistAt(x, z);
-    if (nld < 120) c = mix(c, BEACH, smooth(120, 58, nld) * 0.28);
+    if (nld < 170) c = mix(c, BEACH, smooth(170, 70, nld) * 0.28);
 
     const fleck = 1 + noise(x / 57 + 1, z / 57 + 7) * 0.010 + noise(x / 31 + 12, z / 31 + 4) * 0.006;
     return [c[0] * fleck, c[1] * fleck, c[2] * fleck];
@@ -182,7 +184,7 @@ const Carto = (() => {
       H[k] = lie(x, z); S[k] = shoreField(x, z);
     }
     const img = pen.createImageData(GRID, GRID);
-    const rise = [1.35, 1.65, 2.0][level], cStep = [5, 11, 28][level], wStep = [34, 66, 125][level];
+    const rise = [1.35, 1.65, 2.0, 2.0][level], cStep = [5, 11, 28, 28][level], wStep = [36, 70, 150, 420][level];
     const inkW = cell * 0.72, ringW = cell * 0.46;
     const lx = -0.52, ly = 0.68, lz = -0.52, llen = Math.hypot(lx, ly, lz);
     for (let j = 0; j < GRID; j++) for (let i = 0; i < GRID; i++) {
@@ -192,10 +194,10 @@ const Carto = (() => {
       // water: the depth is read from the distance to the shore, so it stays smooth at every scale
       const wMain = smooth(inkW * 1.25, -inkW * 1.25, s);
       const depth = Math.max(0, -s);
-      let wc = mix(mix(SHALLOW, MIDSEA, smooth(0, 70, depth)), DEEP, smooth(85, 270, depth));
+      let wc = mix(mix(SHALLOW, MIDSEA, smooth(0, 560, depth)), DEEP, smooth(650, 2000, depth));
       const bathy = smooth(0.45, 0.86, noise(x / 850 + 2, z / 850 + 7));
       wc = mix(wc, [38, 86, 124], bathy * 0.22);
-      wc = mix(wc, [186, 218, 220], smooth(16, 0, depth) * 0.2);
+      wc = mix(wc, [186, 218, 220], smooth(140, 0, depth) * 0.2);
       wc = mix(wc, PARCH, 0.035 + 0.02 * noise(x / 130 + 5, z / 130 + 2));
 
       let r, g, b;
@@ -325,12 +327,12 @@ const Carto = (() => {
     if (typeof HYDRO !== 'undefined') {
       for (const r of HYDRO.rivers) {
         const major = /Nile|Tigris|Euphrates/.test(r.name);
-        const w = Math.max(major ? 12 : 7, u * (major ? [5.8, 4.4, 4.6][level] : [3.6, 2.9, 3.3][level]));
+        const w = Math.max(major ? 12 : 7, u * (major ? [5.8, 4.4, 4.6, 4.6][level] : [3.6, 2.9, 3.3, 3.3][level]));
         for (const seg of r.segs) {
           let hit = false;
           for (let i = 1; i < seg.length && !hit; i++) {
             const ax = seg[i - 1][0], az = seg[i - 1][1], bx = seg[i][0], bz = seg[i][1];
-            if (Math.max(ax, bx) + 600 > x0 && Math.min(ax, bx) - 600 < x0 + size && Math.max(az, bz) + 600 > z0 && Math.min(az, bz) - 600 < z0 + size) hit = true;
+            if (Math.max(ax, bx) + 1800 > x0 && Math.min(ax, bx) - 1800 < x0 + size && Math.max(az, bz) + 1800 > z0 && Math.min(az, bz) - 1800 < z0 + size) hit = true;
           }
           if (!hit) continue;
           line(seg, w * 1.26, '#2c536a');
@@ -344,14 +346,14 @@ const Carto = (() => {
 
     // roads: a soft sepia casing and a warm pale track. At the widest view only the great roads show.
     const roads = ROADS.filter(([a, b, w]) => (level < 2 || w >= 4.2) && near((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.hypot(b[0] - a[0], b[1] - a[1]) / 2 + w + u * 4));
-    const wide = (w) => Math.max(w * 0.82, u * [2.5, 2.0, 1.15][level]);
+    const wide = (w) => Math.max(w * 0.82, u * [2.5, 2.0, 1.15, 1.35][level]);
     for (const [a, b, w] of roads) {
       const major = w >= 4.2;
-      g.globalAlpha = major ? (level === 2 ? 0.32 : 0.58) : 0.4;
-      line([a, b], wide(w) + u * [1.8, 1.4, 0.75][level], '#6b5338');
+      g.globalAlpha = major ? (level >= 2 ? 0.32 : 0.58) : 0.4;
+      line([a, b], wide(w) + u * [1.8, 1.4, 0.75, 0.8][level], '#6b5338');
       g.globalAlpha = 1;
     }
-    for (const [a, b, w] of roads) line([a, b], wide(w), w >= 4.2 ? (level === 2 ? '#f0dfbb' : '#f4e6c6') : '#ead8b3');
+    for (const [a, b, w] of roads) line([a, b], wide(w), w >= 4.2 ? (level >= 2 ? '#f0dfbb' : '#f4e6c6') : '#ead8b3');
     if (level < 2) for (const s of STREETS) if (near((s.from[0] + s.to[0]) / 2, (s.from[1] + s.to[1]) / 2, 200)) {
       line([s.from, s.to], s.w + u * 2.2, 'rgba(92,72,48,.65)');
       line([s.from, s.to], Math.max(s.w * 0.78, u * 1.8), '#f6ead0');
@@ -360,7 +362,7 @@ const Carto = (() => {
     // the walls of the towns: only the long low stretches of wall, drawn as warm stone ribbons
     if (level < 2) {
       for (const s of solidsIn(x0, z0, size)) {
-        if (s.x > 11000 || s.river) continue;
+        if (s.x > 125000 || s.river) continue;
         const mx = Math.max(s.hx, s.hz), mn = Math.min(s.hx, s.hz);
         if (mx < 1.6 || mn < 0.45 || mn > 1.35) continue;
         const cx = Math.cos(s.a), sn = Math.sin(s.a), hw = mx, hd = mn;
@@ -373,9 +375,9 @@ const Carto = (() => {
     }
 
     // houses: small warm roofs with a ridge, a light side and a fine sepia outline
-    const least = [0, u * 2.1, u * 1.9][level];
+    const least = [0, u * 2.1, u * 1.9, u * 1.6][level];
     if (level < 2) for (const list of [mapShapes.houses, shells]) for (const h of list) {
-      if (h.x > 11000 || !near(h.x, h.z, h.w + h.d)) continue;
+      if (h.x > 125000 || !near(h.x, h.z, h.w + h.d)) continue;
       const w = Math.max(h.w, least), d = Math.max(h.d, least), a = h.a || 0;
       const roof = ROOFS[Math.abs(Math.round(h.x * 0.37 + h.z * 0.53 + h.w * 1.7)) % ROOFS.length];
       if (level === 0) rect(h.x + 0.85, h.z + 1.0, w, d, 'rgba(58,40,24,.24)', a);
@@ -450,7 +452,7 @@ const Carto = (() => {
     if (!may || may.left <= 0) return null;
     may.left--;
     tiles.set(key, t = make(level, i, j));
-    if (tiles.size > KEPT) for (const old of tiles.keys()) { if (old[0] !== '2') { tiles.delete(old); break; } }
+    if (tiles.size > KEPT) for (const old of tiles.keys()) { if (old[0] !== '3') { tiles.delete(old); break; } }
     return t;
   }
 
@@ -460,16 +462,16 @@ const Carto = (() => {
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     g.fillStyle = '#e6d5b0';
     g.fillRect(view.x0, view.z0, view.x1 - view.x0, view.z1 - view.z0);
-    const want = ppu >= 0.85 ? 0 : ppu >= 0.22 ? 1 : 2;
+    const want = ppu >= 0.45 ? 0 : ppu >= 0.12 ? 1 : ppu >= 0.035 ? 2 : 3;
     let missing = 0;
     // coarse first, so that something shows while the fine tiles are being made
-    for (let level = 2; level >= want; level--) {
+    for (let level = 3; level >= want; level--) {
       const size = SIZES[level], cx = (view.x0 + view.x1) / 2, cz = (view.z0 + view.z1) / 2, wanted = [];
       for (let j = Math.floor(view.z0 / size); j <= Math.floor(view.z1 / size); j++)
         for (let i = Math.floor(view.x0 / size); i <= Math.floor(view.x1 / size); i++) wanted.push([i, j, Math.hypot((i + 0.5) * size - cx, (j + 0.5) * size - cz)]);
       wanted.sort((a, b) => a[2] - b[2]);
       for (const [i, j] of wanted) {
-        const t = get(level, i, j, level === want || level === 2 ? may : null);
+        const t = get(level, i, j, level === want || level === 3 ? may : null);
         if (t) g.drawImage(t, i * size, j * size, size + 1 / ppu, size + 1 / ppu);
         else if (level === want) missing++;
       }
@@ -530,7 +532,7 @@ const Carto = (() => {
     if (typeof SHIPYARDS !== 'undefined') for (const y of SHIPYARDS) list.push({ kind: 'shipyard', x: y.x, z: y.z, name: y.town + ' shipyard' });
     for (const p of mapShapes.pray || []) list.push({ kind: p.kind === 'mosque' || p.kind === 'synagogue' ? p.kind : 'church', x: p.x, z: p.z, name: p.kind });
     list.push({ kind: 'church', x: -38, z: -12, name: 'Church of the Holy Sepulchre' }, { kind: 'mosque', x: 50, z: 37, name: 'Al-Aqsa Mosque' });
-    return still = list.filter(p => p.x < 11000);
+    return still = list.filter(p => p.x < 125000);
   }
 
   return { paint, icon, places, get made() { return tiles.size; } };
