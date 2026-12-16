@@ -98,11 +98,38 @@ const Carto = (() => {
   const riverZone = (x, z) => x > 4300 && z < 620;
   const shoreField = (x, z) => {
     let s = SEA.inland(x, z);
-    const nd = Terrain.nileDist(x, z) - 46; if (nd < s) s = nd;
+    const nd = nileDistAt(x, z) - 46; if (nd < s) s = nd;
     if (riverZone(x, z)) { const rd = Terrain.riverDist(x, z) - 35; if (rd < s) s = rd; }
     return s;
   };
   const OASES = [[-50, 4860, 170, 0.5], [-250, 5260, 140, 0.28], [2150, -2460, 190, 0.55], [7500, 390, 220, 0.55], [7860, 1250, 200, 0.46], [-3860, 2560, 180, 0.38]];
+  // the Nile south of Cairo keeps to the real river course used on the map, not the old straight reach
+  const NILE_PTS = (() => {
+    if (typeof HYDRO === 'undefined') return null;
+    const r = HYDRO.rivers.find(v => v.name === 'Nile'); if (!r) return null;
+    const out = [];
+    for (const seg of r.segs) for (const p of seg) if (p[1] > 2300 && p[1] < 6350) out.push(p);
+    out.sort((a, b) => a[1] - b[1]);
+    return out.filter((p, i) => i % 2 === 0 || i === out.length - 1);
+  })();
+  function polyDistTo(pts, x, z) {
+    let d = 1e9;
+    for (let i = 1; i < pts.length; i++) {
+      const ax = pts[i - 1][0], az = pts[i - 1][1], bx = pts[i][0], bz = pts[i][1];
+      const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
+      const t = l2 > 0 ? clamp01(((x - ax) * dx + (z - az) * dz) / l2) : 0;
+      const ex = x - ax - dx * t, ez = z - az - dz * t, dd = ex * ex + ez * ez;
+      if (dd < d) d = dd;
+    }
+    return Math.sqrt(d);
+  }
+  function nileDistAt(x, z) {
+    if (NILE_PTS && x < -2600 && z > 2300) {
+      if (z > 6250) return 1e9;   // south of Aswan the reservoir is a lake, not a green valley
+      return polyDistTo(NILE_PTS, x, z);
+    }
+    return Terrain.nileDist(x, z);
+  }
 
   // the colour of the country at a place
   function ground(x, z, h, steep) {
@@ -117,7 +144,7 @@ const Carto = (() => {
     const seaNear = SEA.inland(x, z);
     // fertile land: the Nile and its delta, the Levant and its hills, the Jordan, Cyprus, Anatolia's shores,
     // the banks of the two rivers, the oases, and the green foothills of the northern mountains
-    const nile = smooth(250, 42, Terrain.nileDist(x, z));
+    const nile = smooth(250, 42, nileDistAt(x, z));
     const delta = smooth(2520, 1980, z) * smooth(-4700, -4300, x) * smooth(-3280, -3650, x);
     const levZ = (1 - smooth(600, 1250, z)) * (1 - smooth(-3650, -4550, z));
     const lev = (1 - smooth(180, 950, x)) * (1 - smooth(640, 1080, x)) * levZ;
@@ -165,7 +192,8 @@ const Carto = (() => {
     const deadE = Math.hypot((x - 800) / 175, (z - 800) / 500);
     if (deadE < 1.55) c = mix(c, SALT, smooth(1.55, 1.12, deadE) * 0.42);
     if (seaNear < 95) c = mix(c, BEACH, smooth(95, 26, seaNear) * 0.7);
-    if (Terrain.nileDist(x, z) < 120) c = mix(c, BEACH, smooth(120, 58, Terrain.nileDist(x, z)) * 0.28);
+    const nld = nileDistAt(x, z);
+    if (nld < 120) c = mix(c, BEACH, smooth(120, 58, nld) * 0.28);
 
     const fleck = 1 + noise(x / 57 + 1, z / 57 + 7) * 0.014 + noise(x / 31 + 12, z / 31 + 4) * 0.009;
     return [c[0] * fleck, c[1] * fleck, c[2] * fleck];

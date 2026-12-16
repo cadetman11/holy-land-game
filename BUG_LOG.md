@@ -751,3 +751,15 @@ Audio decoding was checked directly; speakers were not listened to.
 - At close zoom the label placer reserves the space of every map point icon and quest seal before placing names, and landmark names sit 19 px above their point. Marked towns, roads, fields and the walled city of Jerusalem remain legible; labels that cannot fit are dropped instead of being covered.
 
 **Checked:** All three zooms rendered at 1440×900 without script errors, no near-black pixels, no overlapping labels. Corner radar captured at 306×201: compass, player arrow, walls, streets and "David's Gate" all legible. Final overview has every requested land, sea, river, lake, desert and range labelled, with the neatline, degree labels, scale bar and compass rose. Game returned to play mode (`mapOpen = 0`) with the route cleared.
+
+## Pass 76 — Map pass 6: the real Nile reach, Lake Nasser and full degree margin
+
+**Rendered and compared:** Set the overview beside the Natural Earth reference and compared the Egyptian Nile. The reference shows the river swinging south-west from Aswan toward Dongola; our Nile ran almost straight down to the bottom edge, about two degrees of longitude too far east. Lake Nasser was missing altogether. On the top margin only every other longitude label showed.
+
+**Fixed:**
+- Replaced the schematic reach south of Aswan with the real south-west course (Aswan to the 20°N edge), and added Lake Nasser as a proper lake polygon with its long drowned valley and the Wadi Allaqi arm on the east bank. The river now enters the lake at Aswan and leaves it at Wadi Halfa; the blue line is not drawn through the lake.
+- The base water strip, green valley and pale riverbank in `carto.js` now follow the mapped Nile between Cairo and Aswan (`nileDistAt`) and stop at Aswan, so no old straight green band or ghost river remains beside Lake Nasser. The mid-zoom render over Aswan confirms the green valley ending at Aswan and the blue reservoir sitting in bare desert.
+- NUBIA moved west of the reservoir, and a "Lake Nasser" label shows in the middle views.
+- Longitude labels now meet the top frame by interpolation and fall back to each line's top point, so 15°E, 20°E, 25°E, 30°E, 35°E, 40°E, 45°E and 50°E all sit evenly in the top margin above the neatline. Latitude labels on the right frame use the same interpolation (20°N to 40°N).
+
+**Checked:** 1440×900 overview and 0.30 px/pace mid zoom over Aswan/Lake Nasser rendered with no console errors and no near-black pixels. Labels do not overlap (Luxor, Aswan, Lake Nasser, Upper Egypt, Nubia). No change to bounds, scale, towns or journey lengths. Corner radar and close zoom were verified in the previous pass.

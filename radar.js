@@ -245,7 +245,7 @@ const Radar = (() => {
     [-5350, -3050, 'MEDITERRANEAN SEA', 1], [1700, -8450, 'BLACK SEA', 1], [8050, -6500, 'CASPIAN SEA', 1],
     [350, 6800, 'RED SEA', 1], [-2760, 3300, 'Gulf of Suez', 1], [-1930, 2620, 'Gulf of Aqaba', 1],
     [8420, 1650, 'PERSIAN GULF', 1], [11050, 3900, 'Gulf of Oman', 1], [10600, 6900, 'ARABIAN SEA', 1], [3900, 8100, 'GULF OF ADEN', 1],
-    [-250, -6950, 'ANATOLIA', 0], [-250, -2200, 'LEVANT', 0], [-5700, 3600, 'EGYPT', 0], [-4900, 6050, 'UPPER EGYPT', 0], [-3760, 7550, 'NUBIA', 0], [-2450, 2800, 'SINAI', 0],
+    [-250, -6950, 'ANATOLIA', 0], [-250, -2200, 'LEVANT', 0], [-5700, 3600, 'EGYPT', 0], [-4900, 6050, 'UPPER EGYPT', 0], [-4860, 8040, 'NUBIA', 0], [-2450, 2800, 'SINAI', 0],
     [300, 4600, 'THE HEJAZ', 0], [2100, 5650, 'ARABIA', 0], [3300, 7400, 'YEMEN', 0], [9350, 4850, 'OMAN', 0],
     [3350, -1400, 'SYRIA', 0], [5800, -2500, 'MESOPOTAMIA', 0], [6650, -520, 'BABYLONIA', 0], [9750, -500, 'PERSIA', 0], [11100, -2600, 'KHORASAN', 0],
     [4800, -5100, 'ARMENIA', 0], [5600, -8050, 'THE CAUCASUS', 0],
@@ -282,6 +282,7 @@ const Radar = (() => {
     ['Lake Van', 6420, -5940, 11, 'rgba(38,84,112,.9)', 'italic', '', 2],
     ['Lake Urmia', 6650, -4800, 10.5, 'rgba(38,84,112,.9)', 'italic', '', 2],
     ['Lake Assad', 3920, -3450, 9.5, 'rgba(38,84,112,.8)', 'italic', '', 1],
+    ['Lake Nasser', -3500, 6920, 10, 'rgba(38,84,112,.9)', 'italic', '', 1],
   ];
   const TOWN_NAMES = new Set(TOWNS.map(t => t.name));
 
@@ -307,23 +308,34 @@ const Radar = (() => {
       g.lineWidth = 2.6; g.strokeStyle = 'rgba(246,239,222,.78)'; g.strokeText(text, a, b);
       g.fillStyle = 'rgba(50,72,86,.76)'; g.fillText(text, a, b);
     };
+    const topB = on(BOUNDS.x0, BOUNDS.z0)[1], rightA = on(BOUNDS.x1, BOUNDS.z0)[0];
     for (const l of HYDRO.graticule.lon) {
-      let best = null;
-      for (const seg of l.segs) for (const [x, z] of seg) {
-        const [a, b] = on(x, z);
-        if (a < w * 0.22 || a > w - 70 || b < -3 || b > h + 3) continue;
-        if (!best || b < best[1]) best = [a, b];
+      let hit = null, topA = null, topV = 1e9;
+      for (const seg of l.segs) {
+        for (let i = 1; i < seg.length; i++) {
+          const [a1, b1] = on(seg[i - 1][0], seg[i - 1][1]), [a2, b2] = on(seg[i][0], seg[i][1]);
+          if ((b1 - topB) * (b2 - topB) <= 0 && b1 !== b2) {
+            const a = a1 + (a2 - a1) * (topB - b1) / (b2 - b1);
+            if (a > w * 0.22 && a < w - 70 && !hit) hit = a;
+          }
+        }
+        for (const [x, z] of seg) {
+          const [a, b] = on(x, z);
+          if (a > w * 0.22 && a < w - 70 && b < topV) { topV = b; topA = a; }
+        }
       }
-      if (best && best[1] < 42) label(l.deg + '°E', best[0], Math.max(14, best[1] + 11));
+      if (topA !== null && topV < topB + 44) label(l.deg + '°E', hit !== null ? hit : topA, topB - 10);
     }
     for (const l of HYDRO.graticule.lat) {
-      let best = null;
-      for (const seg of l.segs) for (const [x, z] of seg) {
-        const [a, b] = on(x, z);
-        if (b < 64 || b > h - 26 || a < -3 || a > w + 3) continue;
-        if (!best || a > best[0]) best = [a, b];
+      let hit = null;
+      for (const seg of l.segs) for (let i = 1; i < seg.length; i++) {
+        const [a1, b1] = on(seg[i - 1][0], seg[i - 1][1]), [a2, b2] = on(seg[i][0], seg[i][1]);
+        if ((a1 - rightA) * (a2 - rightA) <= 0 && a1 !== a2) {
+          const b = b1 + (b2 - b1) * (rightA - a1) / (a2 - a1);
+          if (b > 64 && b < h - 26 && !hit) hit = b;
+        }
       }
-      if (best && best[0] > w - 70) label(l.deg + '°N', w - 16, best[1]);
+      if (hit !== null) label(l.deg + '°N', w - 16, hit);
     }
     try { g.letterSpacing = '0px'; } catch (e) { /* ignore */ }
     g.restore();
