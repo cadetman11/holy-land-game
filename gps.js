@@ -5,9 +5,9 @@ const GPS = (() => {
   const MOST = 8, ARRIVE = 5, NEAR = 492;
   // a fine grid round the city for its gates and alleys, and a coarser one for the whole land
   const CITY = { CELL: 2, MINX: -496, MINZ: -496, NX: 496, NZ: 496, pad: 0.45, hurry: 1, grid: null };
-  const LAND = { CELL: 4, MINX: -5408, MINZ: -3800, NX: 3404, NZ: 1776, pad: 1.1, hurry: 1.2, grid: null };
+  const LAND = { CELL: 8, MINX: BOUNDS.x0, MINZ: BOUNDS.z0, NX: Math.ceil((BOUNDS.x1 - BOUNDS.x0) / 8), NZ: Math.ceil((BOUNDS.z1 - BOUNDS.z0) / 8), pad: 1.1, hurry: 1.2, grid: null };
   // the water a ship can use, for sailing to a waypoint
-  const WATER = { CELL: 6, MINX: -5600, MINZ: -2196, NX: 700, NZ: 918, hurry: 1.1, grid: null };
+  const WATER = { CELL: 16, MINX: -12400, MINZ: -9800, NX: Math.ceil(25800 / 16), NZ: Math.ceil(19000 / 16), hurry: 1.1, grid: null };
   // where the high roads leave the city's grid
   const GATEWAYS = [[-488, -40], [-40, 330], [-12, -488], [440, 40]];
   const points = () => (Quests.store.waypoints ||= []);
@@ -22,7 +22,7 @@ const GPS = (() => {
     const room = (x, z, r) => Terrain.wet(x - r, z) && Terrain.wet(x + r, z) && Terrain.wet(x, z - r) && Terrain.wet(x, z + r);
     for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
       const x = midX(i), z = midZ(j);
-      if (x < -1600 && Terrain.wet(x, z) && room(x, z, 3)) grid[j * NX + i] = room(x, z, 14) ? 1 : 2;
+      if (Terrain.wet(x, z) && room(x, z, 3)) grid[j * NX + i] = room(x, z, 14) ? 1 : 2;
     }
     return grid;
   }

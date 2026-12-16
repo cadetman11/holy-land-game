@@ -2,7 +2,7 @@
 /* The lie of the whole land, from the sea to the hills of Moab. A grid of heights is worked out once as the
    game loads: the broad shape of the country, hills and wadis over it, then level ground for the towns,
    graded roads and the beds of the waters. Everywhere something already stood stays at height nought. */
-const BOUNDS = { x0: -5400, x1: 8200, z0: -3800, z1: 3300 };   // the edges of the land you can walk
+const BOUNDS = { x0: -12000, x1: 13000, z0: -9600, z1: 8600 };   // the edges of the land you can walk
 const inX = v => Math.max(BOUNDS.x0, Math.min(BOUNDS.x1, v)), inZ = v => Math.max(BOUNDS.z0, Math.min(BOUNDS.z1, v));
 // bridges of boats and the decks of ships: firm footing over water
 const PLATFORMS = [];
@@ -36,6 +36,16 @@ const SITES = {
   hit: [5670, -1410, 66], anbar: [5970, -1300, 60], baghdad: [6600, -1520, 112], samarra: [6480, -2400, 76],
   ctesiphon: [7110, -1070, 46], karbala: [6120, -330, 62], kufa: [6400, 150, 66], najaf: [6260, 470, 60],
   babylon: [6680, -480, 40], qasrhayr: [5220, -1560, 34], machaerus: [1040, 1180, 30],
+  // Upper Egypt along the Nile
+  aswan: [-3180, 6200, 72], luxor: [-3290, 5200, 76], qus: [-3250, 4860, 54], asyut: [-3410, 4200, 66], minya: [-3540, 3860, 62], benisuef: [-3740, 3630, 58],
+  // The Red Sea and the Hijaz
+  jeddah: [-640, 4800, 82], yanbu: [-1440, 4030, 74], mecca: [-250, 5260, 92], taif: [-50, 4860, 72], tabuk: [-900, 3300, 68],
+  // The Persian Gulf and southern Iraq
+  basra: [7420, 310, 88], ubulla: [7795, 830, 72], qatif: [7800, 1250, 74], hormuz: [9180, 2800, 80],
+  // Anatolia
+  konya: [-1150, -6320, 82], antalya: [-2900, -5900, 82], alanya: [-2000, -5450, 68], kayseri: [1200, -6400, 78], sivas: [3200, -6600, 76], tarsus: [-250, -4700, 78],
+  // Cyprus
+  nicosia: [-2500, -4300, 82], famagusta: [-2000, -4170, 72], limassol: [-2600, -4050, 72], paphos: [-3000, -4100, 68],
 };
 const HIGHWAYS = [
   [[-490, -40], [-640, -60], [-800, -20], [-950, -110], [-1100, -200], [-1400, -130], [-1700, -60]],   // to Jaffa
@@ -69,16 +79,42 @@ const HIGHWAYS = [
   // Baghdad south over the Euphrates to Karbala, Kufa, Najaf and the ruins of Babylon
   [[6600, -1520], [6520, -1320], [6490, -1176], [6370, -850], [6250, -560], [6120, -330], [6200, -130], [6320, -10], [6400, 150], [6330, 320], [6260, 470]],
   [[6320, -10], [6480, -240], [6680, -480]],
+  // up the Nile: Beni Suef, Minya, Asyut, Qus, Luxor and Aswan
+  [[-3855, 2500], [-3860, 2900], [-3800, 3350], [-3740, 3630], [-3540, 3860], [-3410, 4200], [-3300, 4550], [-3250, 4860], [-3290, 5200], [-3210, 5700], [-3180, 6200]],
+  // from Ayla along the incense road: Tabuk, Yanbu, Jeddah, Mecca and Taif
+  [[-1720, 2230], [-1300, 2550], [-900, 2860], [-900, 3300], [-1000, 3650], [-1200, 3850], [-1440, 4030], [-1150, 4250], [-900, 4500], [-760, 4700], [-640, 4800], [-500, 4950], [-380, 5110], [-250, 5260], [-160, 5090], [-50, 4860]],
+  // the road down to Basra and round the Persian Gulf
+  [[6260, 470], [6800, 430], [7150, 340], [7420, 310], [7600, 250], [8000, 300], [8300, 500], [8650, 900], [8850, 1500], [8920, 2100], [9180, 2800]],
+  [[7420, 310], [7500, 520], [7750, 660], [7850, 920], [7800, 1250]],
+  // Anatolia: Aleppo to Tarsus, the south coast and the high plateau
+  [[3600, -3440], [3200, -3700], [2700, -4000], [2100, -4200], [1400, -4350], [700, -4520], [150, -4650], [-250, -4700]],
+  [[-250, -4700], [-550, -4900], [-900, -5060], [-1250, -5200], [-1600, -5320], [-2000, -5450]],
+  [[-2000, -5450], [-2250, -5650], [-2550, -5800], [-2900, -5900]],
+  [[-2900, -5900], [-2600, -6100], [-2200, -6270], [-1800, -6340], [-1450, -6350], [-1150, -6320]],
+  [[-1150, -6320], [-700, -6450], [-150, -6500], [350, -6520], [800, -6480], [1200, -6400]],
+  [[1200, -6400], [1700, -6500], [2200, -6600], [2700, -6650], [3200, -6600]],
+  [[-250, -4700], [100, -5100], [400, -5600], [700, -6000], [1000, -6300], [1200, -6400]],
+  // Cyprus: roads from Nicosia to its three harbours
+  [[-2500, -4300], [-2300, -4200], [-2000, -4170]],
+  [[-2500, -4300], [-2550, -4180], [-2600, -4050]],
+  [[-2500, -4300], [-2770, -4220], [-3000, -4100]],
+  [[-2600, -4050], [-2800, -4080], [-3000, -4100]],
+  // short harbour roads to the new quays and shipyards
+  [[-640, 4800], [-740, 4790], [-838, 4750]], [[-1440, 4030], [-1540, 4040], [-1636, 4050]], [[-1720, 2230], [-1825, 2260]],
+  [[7420, 310], [7705, 500]], [[7795, 830], [7893, 840]], [[7800, 1250], [7917, 1245]], [[9180, 2800], [9100, 2800]],
+  [[-2900, -5900], [-2900, -5634]], [[-2000, -5450], [-2000, -5210]], [[-250, -4700], [-380, -4600], [-450, -4479]],
+  [[-2000, -4170], [-1800, -4170]], [[-2600, -4050], [-2600, -3855]], [[-3000, -4100], [-3180, -4100], [-3272, -4100]],
+  [[-3180, 6200], [-3211, 6200]], [[-3290, 5200], [-3345, 5200]], [[-3250, 4860], [-3278, 4860]], [[-3410, 4200], [-3445, 4200]], [[-3540, 3860], [-3582, 3860]], [[-3740, 3630], [-3773, 3630]],
 ];
 // the Nile: the river from the south, parting below Cairo into the two mouths of the delta
 const NILE = [
-  [[-3990, 3560], [-4010, 3050], [-3985, 2765], [-4005, 2500], [-4000, 2250]],
+  [[-3260, 8500], [-3290, 7350], [-3260, 6250], [-3300, 5900], [-3370, 5550], [-3400, 5200], [-3330, 4880], [-3370, 4550], [-3500, 4200], [-3620, 3880], [-3800, 3660], [-3930, 3520], [-4010, 3050], [-3985, 2765], [-4005, 2500], [-4000, 2250]],
   [[-4000, 2250], [-3840, 2000], [-3640, 1750], [-3500, 1480], [-3490, 1180]],
   [[-4000, 2250], [-4230, 1960], [-4470, 1650], [-4570, 1400], [-4580, 1180]],
 ];
 const nileDist = (x, z) => {
   let best = 1e9;
-  if (x > -3300 || x < -4800) return best;
+  if (x > -2900 || x < -4900) return best;
   for (const way of NILE) for (let k = 1; k < way.length; k++) {
     const a = way[k - 1], b = way[k], dx = b[0] - a[0], dz = b[1] - a[1];
     const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)));
@@ -90,12 +126,14 @@ const nileDist = (x, z) => {
    Baghdad and Ctesiphon. Their beds are cut below the plain and the water lies at RIVER_Y. */
 const RIVER_Y = -1.0;
 const RIVERS = [
-  [[4450, -3520], [4700, -3300], [4950, -3080], [5180, -2850], [5300, -2580], [5440, -2250], [5580, -1850], [5700, -1500], [5900, -1400], [6180, -1300], [6480, -1180], [6800, -1000], [7150, -800], [7600, -620], [8100, -440], [8500, -300]],
-  [[4800, -3760], [5200, -3520], [5600, -3280], [6000, -3060], [6350, -2860], [6650, -2560], [6780, -2220], [6800, -1880], [6800, -1500], [6860, -1300], [6960, -1100], [7150, -850], [7450, -650], [7900, -450], [8500, -250]],
+  [[4450, -3520], [4700, -3300], [4950, -3080], [5180, -2850], [5300, -2580], [5440, -2250], [5580, -1850], [5700, -1500], [5900, -1400],
+    [6100, -1240], [6220, -920], [6260, -650], [6360, -460], [6540, -390], [6720, -450], [6900, -360], [7090, -180], [7270, 50], [7400, 150], [7500, 240], [7560, 330], [7680, 400], [7800, 455], [7885, 520], [7880, 580], [7865, 600]],
+  [[4750, -3950], [5100, -3700], [5480, -3400], [5850, -3110], [6180, -2870], [6450, -2660], [6620, -2360], [6650, -2050], [6700, -1800], [6790, -1600],
+    [6880, -1400], [7020, -1260], [7180, -1180], [7300, -1050], [7380, -850], [7460, -620], [7540, -400], [7630, -180], [7710, 30], [7760, 200], [7810, 380], [7860, 470], [7910, 530], [7900, 590], [7875, 600]],
 ];
 const riverDist = (x, z) => {
   let best = 1e9;
-  if (x < 4300 || z > 400) return best;
+  if (x < 4300 || z > 620) return best;
   for (const way of RIVERS) for (let k = 1; k < way.length; k++) {
     const a = way[k - 1], b = way[k], dx = b[0] - a[0], dz = b[1] - a[1];
     const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)));
@@ -141,51 +179,174 @@ const LAKES = [
   { name: 'Dead Sea', x: 800, z: 800, rx: 175, rz: 520, level: -27, bed: -36 },
   { name: 'Sea of Galilee', x: 725, z: -1450, rx: 180, rz: 240, level: -20, bed: -30 },
 ];
-/* The coast follows the real one as far as the towns allow: the bay of Acre and the headland of Carmel, the
-   long straight shore past Jaffa that bends round at Gaza, the Bardawil sands, the bulge of the delta with its two
-   river mouths, and the bay east of Alexandria. South of that the gulfs of Suez and Aqaba run down to the Red Sea
-   and leave Sinai standing between them as a peninsula. `edge` is the west coast, `north` the north coast of Sinai
-   and Egypt; `inland` is how far a place is from the sea, less than nought out on the water. */
-const WEST = [[-2200, -1788], [-1850, -1796], [-1680, -1788], [-1500, -1830], [-1400, -1772], [-1290, -1792], [-1185, -1995], [-1100, -1940], [-900, -1872], [-500, -1842],
-  [-60, -1814], [350, -1832], [700, -1822], [1000, -1842], [1200, -1868], [1340, -1945], [1500, -2100]];
-const COAST = [[-5600, 1990], [-5250, 1845], [-4900, 1640], [-4760, 1575], [-4655, 1660], [-4575, 1270], [-4420, 1405], [-4150, 1225], [-3850, 1345], [-3640, 1300],
-  [-3490, 1195], [-3360, 1440], [-3100, 1535], [-2880, 1420], [-2660, 1405], [-2420, 1530], [-2150, 1520], [-1900, 1410], [-1700, 1240]];
-// the two gulfs, each a line down its middle with the half width at every point: x, z, half width
-const GULFS = [
-  { name: 'Gulf of Suez', way: [[-3150, 2070, 26], [-3105, 2260, 85], [-3000, 2580, 115], [-2900, 2900, 140], [-2800, 3180, 185], [-2740, 3700, 240]] },
-  { name: 'Gulf of Aqaba', way: [[-1850, 2290, 22], [-1900, 2430, 70], [-2010, 2700, 90], [-2085, 2950, 105], [-2130, 3200, 150], [-2160, 3700, 220]] },
-];
+/* The lie of the Middle East, as one set of coasts: the Great Sea from Libya to the Levant and round the south
+   of Anatolia, the Black Sea, the Caspian, Cyprus and Crete, the Red Sea with Suez and Aqaba round Sinai, the
+   Persian Gulf and the Gulf of Oman, and the Gulf of Aden and the Arabian Sea round Arabia and Persia.
+   `edge` is the west coast of the Levant, `north` the north coast of Egypt and Sinai; `inland` is how far a
+   place is from any sea, less than nought out on the water. */
+// Levant coast: x = edge(z). Keeps the old shore from Acre south, and bends east going north to the Cilician corner.
+const WEST = [[-4350, -250], [-4150, -430], [-3900, -680], [-3600, -940], [-3300, -1180], [-3000, -1380], [-2700, -1560], [-2400, -1720], [-2120, -1840],
+  [-1900, -1950], [-1700, -1910], [-1550, -1980], [-1330, -2110], [-1200, -1870], [-1060, -1800], [-860, -1860], [-600, -1820], [-350, -1880], [-60, -1865], [160, -1800], [430, -1835], [700, -1890], [960, -1800], [1140, -1795], [1270, -1830], [1350, -1790]];
+// North coast of Egypt and Libya: z = north(x), sea to the north
+const COAST = [[-12000, 2500], [-11200, 2150], [-10400, 1900], [-9600, 1820], [-9000, 1990], [-8400, 2040], [-7800, 1800], [-7200, 1640], [-6600, 1680], [-6100, 1580], [-5700, 1500], [-5400, 1510], [-5100, 1540], [-4950, 1550], [-4870, 1560], [-4800, 1572], [-4700, 1470], [-4620, 1310], [-4500, 1250], [-4300, 1210], [-4050, 1170], [-3850, 1200], [-3600, 1285], [-3430, 1320], [-3250, 1390], [-3100, 1475], [-2900, 1505], [-2650, 1510], [-2400, 1525], [-2150, 1520], [-1950, 1460], [-1830, 1345]];
+// Southern coast of Anatolia: z = south(x), sea to the south
+const TURK = [[-4500, -5000], [-4400, -5100], [-4200, -5300], [-3950, -5520], [-3700, -5680], [-3450, -5750], [-3200, -5740], [-2950, -5650], [-2700, -5620], [-2450, -5540], [-2200, -5360], [-1950, -5160], [-1700, -4980], [-1450, -4820], [-1200, -4690], [-950, -4590], [-700, -4520], [-450, -4450], [-250, -4370]];
+// Southern coast of Europe, from Italy to Greece: z = euro(x), sea to the south
+const EURO = [[-12000, -4900], [-11300, -5050], [-10600, -4950], [-10100, -5200], [-9700, -5500], [-9350, -5400], [-9000, -5750], [-8650, -5650], [-8300, -5900], [-7950, -5700], [-7600, -5950], [-7300, -6150], [-7000, -6000], [-6700, -6200], [-6400, -6050], [-6100, -6150], [-5850, -6350], [-5600, -6150], [-5400, -6300], [-5200, -6100], [-4950, -5900], [-4700, -5650], [-4500, -5200]];
 const between = (table, v) => {   // where a broken line stands at v
   let k = 1;
   while (k < table.length - 1 && v > table[k][0]) k++;
   const [av, a] = table[k - 1], [bv, b] = table[k], t = Math.max(0, Math.min(1, (v - av) / (bv - av)));
   return a + (b - a) * t;
 };
+const waveZ = (z, ph = 0) => Math.sin(z * 0.017 + ph) * 15 + Math.sin(z * 0.047 + 1.2 + ph) * 6 + Math.sin(z * 0.101 + 0.4 + ph) * 2.5;
+const waveX = (x, ph = 0) => Math.sin(x * 0.019 + ph) * 13 + Math.sin(x * 0.053 + 2 + ph) * 6 + Math.sin(x * 0.113 + 1 + ph) * 3;
+// layered sea noise: broad bays and headlands, then coves and points down to the smallest
+const wave = (x, z) => Math.sin(x * 0.0024 + z * 0.0029 + 0.7) * 0.34 + Math.sin(x * 0.0061 - z * 0.0053 + 2.1) * 0.24
+  + Math.sin(x * 0.0145 + z * 0.0107 + 1.3) * 0.21 + Math.sin(x * 0.033 - z * 0.025 + 0.4) * 0.12
+  + Math.sin(x * 0.079 + z * 0.061 + 2.5) * 0.06 + Math.sin(x * 0.19 - z * 0.16) * 0.03;
+
+// closed seas and islands: signed distance to a polygon (negative inside), skipped outside its box
+function polygon(pts) {
+  const seg = []; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], b = pts[(i + 1) % pts.length], dx = b[0] - a[0], dz = b[1] - a[1];
+    seg.push([a[0], a[1], b[0], b[1], dx, dz, 1 / Math.hypot(dx, dz)]);
+    x0 = Math.min(x0, a[0]); x1 = Math.max(x1, a[0]); z0 = Math.min(z0, a[1]); z1 = Math.max(z1, a[1]);
+  }
+  return { seg, x0, x1, z0, z1 };
+}
+function polyDist(p, x, z, pad = 40) {
+  if (x < p.x0 - pad || x > p.x1 + pad || z < p.z0 - pad || z > p.z1 + pad) return 1e9;
+  let inside = false, best = 1e18;
+  for (const [ax, az, bx, bz, dx, dz, inv] of p.seg) {
+    if ((az > z) !== (bz > z) && x < ax + dx * (z - az) / dz) inside = !inside;
+    let t = ((x - ax) * dx + (z - az) * dz) * inv * inv;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const ddx = x - ax - dx * t, ddz = z - az - dz * t, d = ddx * ddx + ddz * ddz;
+    if (d < best) best = d;
+  }
+  best = Math.sqrt(best);
+  return inside ? -best : best;
+}
+// long channels with a half width at every point: gulfs, the Red Sea, the ocean
+function channel(pts) {   // [x, z, halfWidth]
+  const seg = []; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (let k = 1; k < pts.length; k++) {
+    const [ax, az, aw] = pts[k - 1], [bx, bz, bw] = pts[k];
+    seg.push([ax, az, bx, bz, bx - ax, bz - az, 1 / Math.hypot(bx - ax, bz - az), aw, bw - aw]);
+    x0 = Math.min(x0, ax - aw, bx - bw); x1 = Math.max(x1, ax + aw, bx + bw);
+    z0 = Math.min(z0, az - aw, bz - bw); z1 = Math.max(z1, az + aw, bz + bw);
+  }
+  return { seg, x0: x0 - 40, x1: x1 + 40, z0: z0 - 40, z1: z1 + 40 };
+}
+function channelDist(c, x, z) {
+  if (x < c.x0 || x > c.x1 || z < c.z0 || z > c.z1) return 1e9;
+  let best = 1e18;
+  for (const [ax, az, bx, bz, dx, dz, inv, aw, dw] of c.seg) {
+    let t = ((x - ax) * dx + (z - az) * dz) * inv * inv;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const ddx = x - ax - dx * t, ddz = z - az - dz * t;
+    const v = Math.sqrt(ddx * ddx + ddz * ddz) - aw - dw * t;
+    if (v < best) best = v;
+  }
+  return best;
+}
+
+// Black Sea, north of Anatolia, with the peninsula of Crimea on its northern shore
+const BLACK = polygon([
+  [-1500, -8350], [-1800, -8650], [-1800, -9000], [-1400, -9300], [-700, -9440], [200, -9450], [1100, -9400], [1700, -9300],
+  [2300, -9350], [2900, -9280], [3600, -9300], [4200, -9100], [4650, -8800], [4800, -8400], [4700, -8050], [4400, -7750],
+  [3900, -7580], [3300, -7480], [2600, -7520], [1900, -7460], [1200, -7520], [500, -7560], [-100, -7660], [-700, -7850], [-1150, -8080],
+]);
+const CRIMEA = polygon([[1800, -9420], [2700, -9420], [2650, -9200], [2550, -9080], [2420, -8950], [2300, -9000], [2200, -9120], [1950, -9180], [1760, -9280]]);
+// Caspian Sea, tall and narrow, with a hooked southern end
+const CASPIAN = polygon([
+  [7050, -9250], [7350, -9380], [7900, -9420], [8450, -9350], [8780, -9080], [8960, -8750], [8780, -8420], [8480, -8120], [8420, -7780],
+  [8620, -7350], [8780, -6850], [8820, -6250], [8680, -5650], [8450, -5120], [8260, -4700], [8150, -4230], [7850, -3980], [7550, -3930],
+  [7350, -4080], [7250, -4380], [7400, -4780], [7600, -5180], [7750, -5620], [7650, -6060], [7400, -6500], [7250, -7000], [7300, -7500],
+  [7150, -8000], [7150, -8500], [7000, -8850], [7000, -9100],
+]);
+// the sea between Greece and Asia Minor, joining the Black Sea through the straits
+const AEGEAN = polygon([
+  [-5050, -9050], [-4700, -9150], [-4380, -8920], [-4480, -8480], [-4230, -8100], [-4380, -7600], [-4100, -7150], [-4350, -6650],
+  [-4200, -6150], [-4400, -5650], [-4750, -5500], [-5100, -5750], [-4950, -6250], [-5200, -6800], [-5050, -7400], [-5250, -7950], [-5150, -8450],
+]);
+// Cyprus, with its long north-eastern Karpass peninsula, and Crete far out in the Great Sea
+const CYPRUS = polygon([
+  [-3120, -3960], [-3000, -3895], [-2820, -3855], [-2620, -3825], [-2420, -3850], [-2220, -3860], [-2040, -3890], [-1940, -3970],
+  [-1880, -4070], [-1778, -4158], [-1768, -4248], [-1720, -4350], [-1650, -4450], [-1580, -4520], [-1640, -4390], [-1750, -4280],
+  [-1880, -4230], [-2000, -4280], [-2140, -4340], [-2280, -4400], [-2440, -4440], [-2600, -4420], [-2760, -4370], [-2920, -4320],
+  [-3080, -4270], [-3230, -4220], [-3340, -4140], [-3240, -4040],
+]);
+const CRETE = polygon([
+  [-6420, -4380], [-6160, -4270], [-5820, -4220], [-5460, -4180], [-5110, -4250], [-4910, -4390], [-5050, -4520],
+  [-5390, -4580], [-5740, -4530], [-6080, -4570], [-6340, -4490],
+]);
+// small islands of the Aegean
+const ISLETS = [
+  polygon([[-4920, -6100], [-4800, -5980], [-4720, -6080], [-4800, -6220]]),
+  polygon([[-5000, -6900], [-4830, -6800], [-4750, -6930], [-4890, -7060]]),
+  polygon([[-4780, -7560], [-4570, -7480], [-4490, -7620], [-4670, -7710]]),
+  polygon([[-4560, -6560], [-4420, -6470], [-4340, -6580], [-4470, -6680]]),
+];
+// signed distance to an island: positive inside, a shallow shelf outside, and no effect far away
+function islandField(p, x, z, pad, amp) {
+  if (x < p.x0 - pad || x > p.x1 + pad || z < p.z0 - pad || z > p.z1 + pad) return -1e9;
+  const d = polyDist(p, x, z, pad);
+  if (d >= pad) return -1e9;
+  if (d > 0) return -d;
+  return -d + wave(x * 1.6 + 30, z * 1.6 - 10) * amp;
+}
+// the straits from the Aegean to the Black Sea, widening at the Sea of Marmara
+const STRAIT = channel([[-4750, -8650, 60], [-4450, -8800, 55], [-4100, -8750, 45], [-3850, -8550, 40], [-3650, -8350, 45], [-3500, -8180, 120], [-3300, -8150, 150], [-3100, -8180, 90], [-2900, -8140, 32], [-2600, -8080, 26], [-2300, -8160, 26], [-2000, -8220, 28], [-1750, -8230, 35], [-1550, -8280, 60]]);
+// the Red Sea: two arms round Sinai, then the long sea running south-east
+const SUEZ = channel([[-3270, 2130, 14], [-3200, 2260, 30], [-3100, 2440, 52], [-2990, 2670, 78], [-2880, 2940, 100], [-2750, 3210, 120], [-2590, 3420, 145], [-2420, 3600, 170]]);
+const AQABA = channel([[-1870, 2250, 36], [-1862, 2360, 40], [-1880, 2500, 47], [-1920, 2670, 60], [-1980, 2860, 74], [-2060, 3060, 90], [-2160, 3260, 108], [-2270, 3440, 132], [-2370, 3600, 155], [-2430, 3720, 175]]);
+const REDSEA = channel([[-2380, 3620, 175], [-2170, 3850, 190], [-1880, 4100, 198], [-1560, 4370, 206], [-1240, 4660, 218], [-940, 4980, 232], [-660, 5340, 252], [-360, 5710, 274], [20, 6080, 300], [450, 6430, 326], [920, 6750, 348], [1430, 7060, 370], [1950, 7350, 380], [2500, 7680, 360]]);
+// Persian Gulf from the mouths of Iraq past Qatif and Hormuz, then the Gulf of Oman
+const GULF = channel([[7705, 555, 46], [7815, 590, 68], [7945, 655, 88], [8018, 790, 115], [8060, 980, 160], [8145, 1110, 190], [8145, 1300, 215], [8220, 1540, 235], [8300, 1800, 250], [8420, 2040, 260], [8540, 2270, 262], [8670, 2500, 250], [8790, 2710, 240], [8860, 2850, 225], [9000, 3010, 175], [9260, 3070, 180], [9580, 3150, 230], [9950, 3270, 320], [10400, 3450, 450], [11000, 3750, 650], [11700, 4150, 880], [12600, 4700, 1150], [13400, 5300, 1300]]);
+// Gulf of Aden and the Arabian Sea, which wrap round Arabia and Persia
+const ADEN = channel([[2330, 7590, 230], [2800, 7690, 255], [3450, 7720, 275], [4200, 7700, 300], [5050, 7770, 340], [5850, 7920, 405], [6600, 8170, 520], [7250, 8500, 720], [8000, 8920, 1000]]);
+const ARABIAN = channel([[9300, 3030, 150], [9700, 3140, 220], [10150, 3320, 320], [10600, 3600, 440], [11050, 4050, 600], [11350, 4700, 760], [11400, 5600, 900], [11100, 6600, 1050], [10400, 7600, 1150], [9400, 8400, 1250], [8400, 9000, 1300], [7400, 9300, 1300]]);
+const QATAR = channel([[8125, 1990, 90], [8180, 1870, 65], [8220, 1760, 42], [8235, 1690, 26]]);   // a thumb of land in the Gulf
+
 const SEA = {
   level: -15, bed: -24,
-  edge: z => between(WEST, z) + Math.sin(z * 0.017) * 9 + Math.sin(z * 0.047) * 4,
-  north: x => between(COAST, x) + Math.sin(x * 0.019) * 12 + Math.sin(x * 0.053) * 5,
-  // how far from the gulfs and the Red Sea beyond the point of Sinai
-  gulf(x, z) {
-    if (z < 1950 || x < -3400 || x > -1650) return 1e9;
-    const rough = Math.sin(z * 0.031 + x * 0.008) * 9 + Math.sin(x * 0.043 - z * 0.012) * 6;
-    let best = 1e9;
-    for (const { way } of GULFS) for (let k = 1; k < way.length; k++) {
-      const [ax, az, aw] = way[k - 1], [bx, bz, bw] = way[k], dx = bx - ax, dz = bz - az;
-      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
-      best = Math.min(best, Math.hypot(x - ax - dx * t, z - az - dz * t) - aw - (bw - aw) * t);
-    }
-    if (x > -2850 && x < -2100) best = Math.min(best, 3255 - Math.abs(x + 2470) * 0.55 - z);
-    return best + rough;
+  edge: z => between(WEST, z) + waveZ(z),
+  north: x => between(COAST, x) + waveX(x, 0.4),
+  south: x => between(TURK, x) + waveX(x, 1.3),
+  euro: x => between(EURO, x) + waveX(x, 2.2) + Math.sin(x * 0.0083 + 1.1) * 55,
+  cyprus: (x, z) => islandField(CYPRUS, x, z, 320, 9),
+  crete: (x, z) => islandField(CRETE, x, z, 320, 8),
+  crimea: (x, z) => islandField(CRIMEA, x, z, 320, 6),
+  islets(x, z) {
+    let m = -1e9;
+    for (const p of ISLETS) m = Math.max(m, islandField(p, x, z, 320, 2));
+    return m;
   },
+  // signed distance to the sea: negative in water, positive on land, with a jagged, many-scaled coast
   inland(x, z) {
-    const a = x - SEA.edge(z), land = a >= 90 ? a : Math.max(a, z - SEA.north(x));
-    return Math.min(land, SEA.gulf(x, z));
+    const rough = amp => wave(x, z) * amp + Math.sin(x * 0.33 + z * 0.27) * amp * 0.14;
+    let s = 1e9;
+    if (z > -4350 && z < 1360) s = Math.min(s, x - SEA.edge(z) + rough(17));              // the Great Sea west of the Levant
+    if (x > -4500 && x < -250 && z <= -4350) s = Math.min(s, SEA.south(x) - z + rough(18)); // sea south of Anatolia
+    if (x < -4400 && z < 1200) s = Math.min(s, SEA.euro(x) - z + rough(22));              // sea south of Europe
+    if (x < -1900 && z > 1000) s = Math.min(s, z - SEA.north(x) + rough(15));             // sea north of Egypt and Libya
+    if (x > -1550 && x < 5000 && z > -9580 && z < -7200) s = Math.min(s, polyDist(BLACK, x, z, 55) + rough(26));
+    if (x > 6900 && x < 9100 && z > -9500 && z < -3800) s = Math.min(s, polyDist(CASPIAN, x, z, 55) + rough(26));
+    if (x > -5400 && x < -4050 && z > -9250 && z < -5350) s = Math.min(s, polyDist(AEGEAN, x, z, 55) + rough(16));
+    s = Math.min(s, channelDist(STRAIT, x, z) + rough(10));
+    s = Math.min(s, channelDist(SUEZ, x, z) + rough(8), channelDist(AQABA, x, z) + rough(7), channelDist(REDSEA, x, z) + rough(15),
+      channelDist(GULF, x, z) + rough(13), channelDist(ADEN, x, z) + rough(13), channelDist(ARABIAN, x, z) + rough(22));
+    s = Math.min(s, channelDist(QATAR, x, z) - 16);   // the Qatar peninsula rises from the western shore of the Gulf
+    s = Math.max(s, SEA.cyprus(x, z) - 14, SEA.crete(x, z) - 14, SEA.crimea(x, z) - 10, SEA.islets(x, z) - 4);
+    return s;
   },
 };
 
 const Terrain = (() => {
-  const CELL = 4, MINX = -5600, MINZ = -4000, NX = 3451, NZ = 1826, H = new Float32Array(NX * NZ);
+  const CELL = 8, MINX = -12200, MINZ = -9800, NX = 3175, NZ = 2325, H = new Float32Array(NX * NZ);
   const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
   const mix = (a, b, t) => a + (b - a) * t;
   const hash = (i, j) => { let n = Math.imul(i, 374761393) + Math.imul(j, 668265263); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
@@ -260,6 +421,40 @@ const Terrain = (() => {
     return mix(h, Math.max(y, -13), e);
   }
 
+  // the dry south: the Hijaz and the Arabian shore, and the high plateau of Anatolia
+  function arabia(x, z, h) {
+    const a = smooth(-1850, -1480, x) * smooth(2100, 2600, z);
+    if (a <= 0) return h;
+    const ridge = Math.max(0, crest(x * 1.35, z * 1.35) - 0.46) * 30;
+    const rolling = (rolls(x * 1.2, z * 1.2) * 0.5 + 0.5) * 12;
+    const plain = 3 + 7 * smooth(-1000, -350, x);
+    return mix(h, Math.max(1.8, plain + rolling + ridge), a);
+  }
+  function anatolia(x, z, h) {
+    const a = smooth(-4000, -4450, z) * smooth(-4500, -3950, x) * (1 - smooth(6000, 6500, x));
+    if (a <= 0) return h;
+    const high = smooth(-200, 1800, x) * (1 - smooth(3600, 4800, x));
+    const rolling = (rolls(x * 1.15, z * 1.15) * 0.5 + 0.5) * 14;
+    const ridge = Math.max(0, crest(x * 1.3, z * 1.3) - 0.48) * 38;
+    return mix(h, 15 + high * 9 + rolling + ridge, a);
+  }
+  // the hills of Europe, from Italy and the Balkans to Greece, north of the Great Sea
+  function europe(x, z, h) {
+    const a = smooth(-4500, -5600, z) * (1 - smooth(-4700, -4000, x));
+    if (a <= 0) return h;
+    const rolling = (rolls(x * 1.15, z * 1.15) * 0.5 + 0.5) * 13;
+    const ridge = Math.max(0, crest(x * 1.3, z * 1.3) - 0.48) * 32;
+    return mix(h, 13 + rolling + ridge, a);
+  }
+  // the plateau of Persia, between the Caspian and the Gulf, with long dry ranges
+  function persia(x, z, h) {
+    const a = smooth(6700, 7700, x) * smooth(-5600, -4500, z) * (1 - smooth(2700, 3600, z));
+    if (a <= 0) return h;
+    const rolling = (rolls(x * 1.1, z * 1.1) * 0.5 + 0.5) * 12;
+    const ridge = Math.max(0, crest(x * 1.25, z * 1.25) - 0.46) * 30;
+    return mix(h, 18 + rolling + ridge, a);
+  }
+
   // how far each point is from ground already in use
   function spare() {
     const far = new Float32Array(NX * NZ).fill(1e6), abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
@@ -318,9 +513,20 @@ const Terrain = (() => {
         if (!m) continue;
         const d = SEA.inland(x, z);
         if (d < -60) { H[c] = SEA.bed; continue; }   // open water
-        H[c] = south(x, z, broad(x, z) + relief(x, z)) * m;
+        H[c] = persia(x, z, anatolia(x, z, europe(x, z, arabia(x, z, south(x, z, broad(x, z) + relief(x, z)))))) * m;
         if (d < 90) H[c] = mix(Math.min(H[c], SEA.level + 1.2 + d * 0.03), H[c], smooth(20, 90, d));
         if (d < 0) H[c] = mix(SEA.bed, SEA.level + 0.4, smooth(-60, 0, d));
+      }
+    }
+    // raise Cyprus, Crete, the peninsula of Crimea and the Aegean islets from the sea, with their own hills
+    for (const [isle, top, jx0, jx1, jz0, jz1] of [[SEA.cyprus, 11, -3420, -1500, -4600, -3740], [SEA.crete, 7, -6500, -4830, -4660, -4110], [SEA.crimea, 8, 1700, 2800, -9500, -8850], [SEA.islets, 5, -5000, -4300, -7800, -5900]]) {
+      for (let j = Math.max(0, Math.floor((jz0 - MINZ) / CELL)); j <= Math.min(NZ - 1, Math.ceil((jz1 - MINZ) / CELL)); j++) {
+        for (let i = Math.max(0, Math.floor((jx0 - MINX) / CELL)); i <= Math.min(NX - 1, Math.ceil((jx1 - MINX) / CELL)); i++) {
+          const x = MINX + i * CELL, z = MINZ + j * CELL, c = j * NX + i, d = isle(x, z);
+          if (d <= 0) continue;
+          const upland = (rolls(x * 1.5, z * 1.5) * 0.5 + 0.5) * 8 + Math.max(0, crest(x * 1.6, z * 1.6) - 0.5) * 22;
+          H[c] = SEA.level + 1.0 + smooth(0, 26, d) * (top - 3) + smooth(24, 150, d) * upland;
+        }
       }
     }
     for (const l of LAKES) {
@@ -372,8 +578,8 @@ const Terrain = (() => {
       }
     }
     // the bed of the Jordan, cut below the stream, with low banks standing above the water, and shallow gravel fords where the roads cross
-    for (let z = -1280; z <= 420; z += CELL) for (let x = 520; x <= 860; x += CELL) {
-      const i = (x - MINX) / CELL, j = (z - MINZ) / CELL, c = j * NX + i;
+    for (let j = Math.ceil((-1280 - MINZ) / CELL); j <= Math.floor((420 - MINZ) / CELL); j++) for (let i = Math.ceil((520 - MINX) / CELL); i <= Math.floor((860 - MINX) / CELL); i++) {
+      const x = MINX + i * CELL, z = MINZ + j * CELL, c = j * NX + i;
       if (i < 0 || j < 0 || i >= NX || j >= NZ || far[c] <= 4) continue;
       const d = jordanDist(x, z);
       if (d > 64) continue;
@@ -399,10 +605,10 @@ const Terrain = (() => {
   // is there water over your head here?
   function wet(x, z) {
     if (platformAt(x, z)) return false;
-    // nothing in the west lies this low but the sea and the river
-    if (x < -1700 && sample(x, z) < SEA.level - 0.6) return true;
+    // the sea, the gulfs, the Red Sea, the Persian Gulf and the Nile
+    if ((SEA.inland(x, z) < 0 || nileDist(x, z) < 48) && sample(x, z) < SEA.level - 0.6) return true;
     // the Euphrates and the Tigris in the east
-    if (x > 4300 && z < 400 && sample(x, z) < RIVER_Y - 0.7 && riverDist(x, z) < 36) return true;
+    if (x > 4300 && z < 620 && sample(x, z) < RIVER_Y - 0.7 && riverDist(x, z) < 36) return true;
     return LAKES.some(l => inLake(l, x, z) && sample(x, z) < l.level - 0.6);
   }
   build();

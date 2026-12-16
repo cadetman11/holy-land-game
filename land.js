@@ -27,7 +27,7 @@ const Land = (() => {
       tone.lerp(upland, smooth(1000, 1500, x) * smooth(-1200, -2300, z) * 0.6 * (1 - bank));
       tone.lerp(waste, smooth(2400, 3400, x) * (1 - bank));
       tone.lerp(green, bank * 0.85);
-      if (x > 4300 && z < 400) tone.lerp(alluv, smooth(4300, 5700, x) * (1 - bank) * 0.3);
+      if (x > 4300 && z < 620) tone.lerp(alluv, smooth(4300, 5700, x) * (1 - bank) * 0.3);
     }
     // the Jordan rift: a green trough along the stream, dry stony uplands on the east side, red hills in Edom
     if (x > 480 && x < 2100) {
@@ -40,8 +40,15 @@ const Land = (() => {
     if (patchy > 0.15) tone.lerp(dry > 0.5 ? rock : green, (patchy - 0.15) * 0.45 * away);
     tone.lerp(rock, smooth(0.32, 0.75, steep));
     tone.multiplyScalar(1 + Math.sin(y * 1.3 + noise(x / 90, z / 90) * 3) * 0.09 * smooth(0.18, 0.5, steep));   // bands of rock on the slopes
-    if (x < SEA.edge(z) + 75) tone.lerp(shore, smooth(SEA.edge(z) + 75, SEA.edge(z) + 30, x));
-    if (x < -1700 && z > 1900) { const beach = SEA.gulf(x, z); if (beach < 60) tone.lerp(shore, smooth(60, 20, beach)); }
+    const shoreD = SEA.inland(x, z);
+    if (shoreD < 80 && shoreD > -40) tone.lerp(shore, smooth(80, 22, shoreD));
+    // Cyprus, Crete, the Aegean isles, the Crimea and Anatolia: greener uplands and pale coasts
+    if (SEA.cyprus(x, z) > 0) tone.lerp(green, 0.3);
+    if (SEA.crete(x, z) > 0) tone.lerp(green, 0.16);
+    if (SEA.crimea(x, z) > 0) tone.lerp(green, 0.2);
+    if (SEA.islets(x, z) > 0) tone.lerp(green, 0.22);
+    if (z < -4300) tone.lerp(upland, 0.35);
+    if (x > 7500 && z > 200) tone.lerp(waste, 0.45);
     for (const l of LAKES) {
       if (Math.abs(x - l.x) > l.rx * 1.4 || Math.abs(z - l.z) > l.rz * 1.4) continue;
       tone.lerp(l.name === 'Dead Sea' ? salt : shore, smooth(l.level + 5, l.level + 1.2, y));
@@ -168,7 +175,7 @@ const Land = (() => {
       }
     };
     const south = (x, z) => x < -1850 && z > SEA.north(x);
-    const river = (x, z) => smooth(110, 45, Terrain.nileDist(x, z)), east = (x, z) => x > 1100 && z < 400 ? smooth(110, 26, Terrain.riverDist(x, z)) : 0;
+    const river = (x, z) => smooth(110, 45, Terrain.nileDist(x, z)), east = (x, z) => x > 1100 && z < 620 ? smooth(110, 26, Terrain.riverDist(x, z)) : 0;
     const green = (x, z) => south(x, z) ? river(x, z) * 0.6 : Math.max(smooth(-450, -900, x) * (1 - smooth(700, 1300, z)), smooth(-900, -1400, z), east(x, z) * 0.85, smooth(1100, 1500, x) * smooth(-2400, -1600, z) * 0.5);
     const dry = (x, z) => south(x, z) ? 1 - river(x, z) : Math.max(smooth(340, 560, x) * smooth(-500, 0, z), smooth(1100, 1600, z), smooth(2500, 3500, x) * 0.75);
     const grove = (x, z) => smooth(0.05, 0.45, noise(x / 75 + 40, z / 75 + 8));

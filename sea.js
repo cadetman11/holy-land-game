@@ -6,7 +6,7 @@ const Sea = (() => {
   // waves: [heading x, heading z, length, height]
   const WAVES = [[1, 0.25, 41, 0.3], [0.8, -0.55, 23, 0.17], [0.3, 0.95, 13, 0.09], [0.9, 0.65, 7.3, 0.045]]
     .map(([x, z, len, amp]) => { const n = Math.hypot(x, z), k = Math.PI * 2 / len; return { x: x / n, z: z / n, k, amp, w: Math.sqrt(9.8 * k) }; });
-  const WEST = [-6620, -3300, -1720, 3700];   // the Great Sea, the gulfs and the Nile lie in here
+  const WEST = [-12400, -9800, 13400, 9200];   // every sailable water: the Mediterranean, Black Sea, Caspian, Red Sea, Gulf and ocean
   const DEEP = 10;   // the depth at which the water has its full colour
   let time = 0;
 
@@ -76,7 +76,9 @@ const Sea = (() => {
                   + vec2(noise(b + vec2(0.6, 0.0)) - noise(b - vec2(0.6, 0.0)), noise(b + vec2(0.0, 0.6)) - noise(b - vec2(0.0, 0.6))) * 0.13;
       vec3 n = normalize(vec3(-slope.x - ripple.x * (0.25 + near), 1.0, -slope.y - ripple.y * (0.25 + near)));
       vec3 v = normalize(cameraPosition - vWorld), r = reflect(-v, n);
-      float depth = depthAt(p), fresnel = 0.03 + 0.97 * pow(1.0 - max(dot(n, v), 0.0), 5.0);
+      float depth = depthAt(p);
+      if (depth < 0.04) discard;
+      float fresnel = 0.03 + 0.97 * pow(1.0 - max(dot(n, v), 0.0), 5.0);
       vec3 sky = mix(horizon, zenith, pow(clamp(r.y, 0.0, 1.0), 0.6));
       vec3 body = mix(shallow, deep, smoothstep(0.2, 7.5, depth)) * light * (0.75 + 0.25 * max(dot(n, sunDir), 0.0));
       body += shallow * light * clamp(h * 0.9, 0.0, 0.35);   // light through the crests
@@ -115,7 +117,7 @@ const Sea = (() => {
     return mesh;
   }
 
-  const great = make(WEST, SEA.level, { texel: 9, size: 1, shallow: 0x3fa6a0, deep: 0x0d3a5c, follow: true, segments: HD ? 220 : 128 });
+  const great = make(WEST, SEA.level, { texel: 18, size: 1, shallow: 0x3fa6a0, deep: 0x0d3a5c, follow: true, segments: HD ? 220 : 128 });
   const lakes = LAKES.map(l => make([l.x - l.rx * 1.12, l.z - l.rz * 1.12, l.x + l.rx * 1.12, l.z + l.rz * 1.12], l.level, {
     texel: 4, size: l.name === 'Dead Sea' ? 0.12 : 0.35, oval: true, segments: HD ? 140 : 90,
     shallow: l.name === 'Dead Sea' ? 0x7fc4b4 : 0x4a9d8c, deep: l.name === 'Dead Sea' ? 0x2f6b74 : 0x164a58,
@@ -125,7 +127,7 @@ const Sea = (() => {
   // the still level of the water here, or null on land
   function level(x, z) {
     for (const l of LAKES) if (((x - l.x) / (l.rx * 1.12)) ** 2 + ((z - l.z) / (l.rz * 1.12)) ** 2 < 1 && Terrain.sample(x, z) < l.level) return l.level;
-    return x < WEST[2] && Terrain.sample(x, z) < SEA.level ? SEA.level : null;
+    return Terrain.wet(x, z) && Terrain.sample(x, z) < SEA.level ? SEA.level : null;
   }
   // the top of the water, waves and all
   function height(x, z) {
@@ -162,7 +164,7 @@ const Sea = (() => {
     shared.zenith.value.copy(hemi.color).multiplyScalar(bright * 0.8);
     const c = great.material.uniforms.centre.value;
     c.set(Math.round(camera.position.x / 2) * 2, Math.round(camera.position.z / 2) * 2);
-    great.visible = camera.position.x < WEST[2] + 1600;
+    great.visible = true;
     for (const [i, m] of lakes.entries()) m.visible = Math.hypot(camera.position.x - LAKES[i].x, camera.position.z - LAKES[i].z) < 1400;
   }
 
