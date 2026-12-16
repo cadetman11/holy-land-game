@@ -233,6 +233,7 @@ const Jobs = (() => {
     const j = jd(), a = j.active, p = player.model.root.position;
     if (!a) { if (beacon) beacon.visible = false; if (ckRing) ckRing.visible = false; return; }
     if (Net.guest) { if (beacon) beacon.visible = false; return; }
+    if ((a.type === 'escort' || a.type === 'cargo') && !follower) makeFollower(a);   // never leave an active job without its camel after a reload
     const movedNow = Math.hypot(p.x - a.sx, p.z - a.sz);
     a.moved = movedNow;
     if (!a.started && movedNow > 6) a.started = true;
@@ -266,24 +267,52 @@ const Jobs = (() => {
       const thresh = ambushDone === 0 ? 0.28 : 0.62;
       if (ambushDone < mistakes && frac > thresh && dTarget > 60) ambush(a);
     }
-    // followers
+    // followers: pack camels and merchants stay beside and a little behind the player,
+    // walk around solids, wait clear of doorways, and back off in a fight
     if (follower) {
-      const f = follower, off = f.off || [2.4, 5.2], py = player.model.root.rotation.y;
-      const tx = p.x + Math.cos(py) * off[0] - Math.sin(py) * off[1];
-      const tz = p.z - Math.sin(py) * off[0] - Math.cos(py) * off[1];
-      const fx = f.kind === 'person' ? f.person.root.position.x : f.mount.root.position.x;
-      const fz = f.kind === 'person' ? f.person.root.position.z : f.mount.root.position.z;
-      let dx = tx - fx, dz = tz - fz, d = Math.hypot(dx, dz), step = 0, vel = 0;
-      if (d > 0.9) {
-        step = d > 48 ? d : Math.min(d, Math.max(8.5, d * 2.2) * dt);
-        vel = step / Math.max(dt, 0.001);
-        const nx = fx + dx / d * step, nz = fz + dz / d * step;
-        f.kind === 'person' ? f.person.root.position.set(nx, height(nx, nz), nz) : f.mount.root.position.set(nx, height(nx, nz), nz);
-      }
+      const f = follower, py = player.model.root.rotation.y;
       const obj = f.kind === 'person' ? f.person.root : f.mount.root;
-      if (d > 0.1 && step > 0) obj.rotation.y = Math.atan2(dx, dz);
-      f.step = (f.step || 0) + dt * (vel > 0.6 ? 8 : 0);
-      if (f.kind === 'camel') strideCamel(f.mount, dt, vel > 0.6 ? 4 : 0.2);
+      const fx = obj.position.x, fz = obj.position.z, radius = f.kind === 'person' ? 0.45 : 0.85;
+      const stride = vel => {
+        f.vel = vel; f.step = (f.step || 0) + dt * (vel > 0.6 ? 8 : 0);
+        if (f.kind === 'camel') strideCamel(f.mount, dt, vel > 0.6 ? 4 : 0.2);
+      };
+      if (Homes.inside) {
+        // wait outside, away from the doorway
+        if (f.park) {
+          const mv = Companion.step(fx, fz, f.park[0], f.park[1], 7, dt, radius, obj);
+          if (mv.moving) { obj.position.set(mv.x, height(mv.x, mv.z), mv.z); obj.rotation.y = Math.atan2(mv.vx, mv.vz); stride(7); f.stuck = 0; }
+          else stride(0);
+        } else stride(0);
+      } else {
+        const fight = Companion.inFight(p);
+        const side = fight ? 5.4 : f.kind === 'person' ? 2.4 : 3.2;
+        const back = fight ? 3.0 : 2.2;
+        const spot = Companion.spot(p, py, side, back, obj, radius, f.spot);
+        f.spot = spot;
+        f.park = Companion.spot(p, py, 3.8, 3.0, obj, radius, f.park);
+        const far = Math.hypot(p.x - fx, p.z - fz);
+        const d = Math.hypot(spot[0] - fx, spot[1] - fz);
+        if (far > 150) {   // lost far behind: catch up at a clear spot beside the player
+          obj.position.set(f.park[0], height(f.park[0], f.park[1]), f.park[1]);
+          f.stuck = 0; stride(0);
+        } else if (d > 0.7) {
+          const speed = fight ? 8.5 : far > 35 ? 13.5 : far > 16 ? 10.5 : 8.8;
+          const mv = Companion.step(fx, fz, spot[0], spot[1], speed, dt, radius, obj);
+          if (mv.moving) {
+            obj.position.set(mv.x, height(mv.x, mv.z), mv.z);
+            obj.rotation.y = Math.atan2(mv.vx, mv.vz);
+            f.stuck = 0; stride(speed);
+          } else {
+            f.stuck = (f.stuck || 0) + dt; stride(0);
+            if (f.stuck > 1.8 && far > 25) {   // try the open side of the player
+              const alt = Companion.spot(p, py, -side, back + 1.2, obj, radius);
+              const mv2 = Companion.step(fx, fz, alt[0], alt[1], speed, dt, radius, obj);
+              if (mv2.moving) { obj.position.set(mv2.x, height(mv2.x, mv2.z), mv2.z); obj.rotation.y = Math.atan2(mv2.vx, mv2.vz); f.stuck = 0; stride(speed); }
+            }
+          }
+        } else { f.stuck = 0; stride(0); }
+      }
     }
     // beacon
     ensureBeacon();

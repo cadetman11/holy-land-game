@@ -305,17 +305,19 @@ const Shop = (() => {
     if (mounted) {
       seat(false);
       const y = player.model.root.rotation.y;
-      const beside = horse.camel ? 1.5 : 1.1;
-      horse.root.position.set(p.x + Math.cos(y) * beside, p.y, p.z - Math.sin(y) * beside);
+      const beside = horse.camel ? 2.8 : 2.2;
+      const spot = Companion.spot(p, y, beside, 1.0, horse.root, horse.camel ? 0.85 : 0.55);
+      horse.root.position.set(spot[0], height(spot[0], spot[1]), spot[1]);
     } else if (horse.root.position.distanceTo(p) < 3.2) seat(true);
     else { coming = true; say(`You whistle for your ${horse.camel ? 'camel' : 'horse'}`, 1.4); Sound.whistle(); setTimeout(() => { if (coming) horse.camel ? Sound.grunt(0.8) : Sound.neigh(0.6); }, 1300); }
   }
   function reset() {   // a new start: the horse waits beside you
     if (mounted) seat(false);
     coming = false;
-    const p = player.model.root.position;
-    horse.root.position.set(p.x, 0, p.z + 3);
-    horse.root.rotation.y = player.model.root.rotation.y;
+    const p = player.model.root.position, y = player.model.root.rotation.y;
+    const spot = Companion.spot(p, y, 2.8, 1.2, horse.root, horse.camel ? 0.85 : 0.55);
+    horse.root.position.set(spot[0], height(spot[0], spot[1]), spot[1]);
+    horse.root.rotation.y = y;
   }
 
   function update(dt) {
@@ -346,31 +348,32 @@ const Shop = (() => {
         Sound.whistle();
         setTimeout(() => { if (coming) horse.camel ? Sound.grunt(0.8) : Sound.neigh(0.6); }, 1300);
       }
-      const was = Math.hypot(p.x - at.x, p.z - at.z);
-      if (coming) {
-        const d = was;
-        if (d > 45) { at.set(p.x - Math.sin(yaw) * 12, 0, p.z - Math.cos(yaw) * 12); stuck = 0; }
-        else if (d > 1.8) {
-          const s = Math.min(d, 13 * dt);
-          at.x += (p.x - at.x) / d * s;
-          at.z += (p.z - at.z) / d * s;
-          horse.root.rotation.y = Math.atan2(p.x - at.x, p.z - at.z);
+      const py = player.model.root.rotation.y, was = Math.hypot(p.x - at.x, p.z - at.z);
+      const fight = Companion.inFight(p), radius = horse.camel ? 0.85 : 0.55;
+      if (fight && was < 12 && !Homes.inside) {
+        // a fight starts: the camel backs clear of blades, the camera and any doorway
+        const spot = Companion.spot(p, py, 5.4, 3.0, horse.root, radius, [at.x, at.z]);
+        const mv = Companion.step(at.x, at.z, spot[0], spot[1], 8.5, dt, radius, horse.root);
+        if (mv.moving) { at.x = mv.x; at.z = mv.z; horse.root.rotation.y = Math.atan2(mv.vx, mv.vz); }
+        coming = false; stuck = 0;
+      } else if (coming) {
+        const spot = Companion.spot(p, py, horse.camel ? 2.9 : 2.3, 1.0, horse.root, radius, [at.x, at.z]);
+        const d = Math.hypot(p.x - at.x, p.z - at.z), dtSpot = Math.hypot(spot[0] - at.x, spot[1] - at.z);
+        if (d > 140) {   // left far behind: catch up at a walk beside the rider
+          at.set(spot[0], height(spot[0], spot[1]), spot[1]); stuck = 0; coming = false;
+        } else if (dtSpot > 0.7) {
+          const speed = d > 38 ? 18 : d > 18 ? 14.5 : 12;
+          const mv = Companion.step(at.x, at.z, spot[0], spot[1], speed, dt, radius, horse.root);
+          if (mv.moving) { at.x = mv.x; at.z = mv.z; horse.root.rotation.y = Math.atan2(mv.vx, mv.vz); }
+          stuck = mv.moving ? 0 : stuck + dt;
+          if (stuck > 2.2) {   // boxed in: try the other side of the rider
+            const alt = Companion.spot(p, py, -(horse.camel ? 2.9 : 2.3), 1.2, horse.root, radius, [at.x, at.z]);
+            const mv2 = Companion.step(at.x, at.z, alt[0], alt[1], speed, dt, radius, horse.root);
+            if (mv2.moving) { at.x = mv2.x; at.z = mv2.z; horse.root.rotation.y = Math.atan2(mv2.vx, mv2.vz); stuck = 0; }
+          }
         } else { coming = false; stuck = 0; }
       }
       pushOut(at, horse.camel ? 0.7 : 0.5);
-      if (coming) {
-        // a stall, wall or crowd in the way: if the mount stops getting closer, bring it to the rider's side
-        const d = Math.hypot(p.x - at.x, p.z - at.z);
-        stuck = d > 2.2 && d > was - 13 * dt * 0.35 ? stuck + dt : 0;
-        if (stuck > 0.6) {
-          const py = player.model.root.rotation.y, free = (x, z) => typeof insideSolid !== 'function' || !insideSolid(new THREE.Vector3(x, height(x, z) + 0.9, z), 0.55);
-          let x = p.x + Math.cos(py) * 2.4, z = p.z - Math.sin(py) * 2.4;
-          if (!free(x, z)) { x = p.x - Math.cos(py) * 2.4; z = p.z + Math.sin(py) * 2.4; }
-          if (!free(x, z)) { x = p.x - Math.sin(py) * 2.6; z = p.z - Math.cos(py) * 2.6; }
-          at.set(x, 0, z); pushOut(at, horse.camel ? 0.7 : 0.5);
-          stuck = 0; coming = false;
-        }
-      }
       at.y = height(at.x, at.z);
     }
     moved.copy(at).sub(last).setY(0);

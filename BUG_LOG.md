@@ -983,3 +983,28 @@ Audio decoding was checked directly; speakers were not listened to.
 - Daytime inside the same house: prompt reads `F: take something from this house`; taking gave +6 silver, wanted +2 total after the alarm shoved the player out; door stayed unlocked in daylight.
 - Ownership exemption tested with a sale-house door: with ownership set, at night `locked: false`, no blocker, `owned: true`. `Doors.reset()` left 0 locked, 0 blockers, 0 forced.
 - Prompt source scan across all systems completed without errors. No JS syntax errors in `doors.js`, `towns.js`, `landmarks.js`, `game.js`.
+
+## Pass 88 — Gameplay item 8: smarter camels and followers
+
+**New `companions.js` (loaded before `shop.js`)**
+- Camera corridor: every companion tracks its distance from the camera-to-player line. `spot()` chooses a place beside and a little behind the player that is out of that corridor, clear of doors (1.7 m), buildings, water, homes and other crowd camels. It keeps the previous spot as a preference so a companion does not flip across the camera line when the player turns.
+- `step()` steers in 14 directions around solids, rocks, trees, stalls, walls, water, doors and other camels; if it is near or inside the camera line it first walks outward, away from the camera. It never moves into a point inside `insideSolid` or the camera corridor.
+- `inFight()` detects `Battle` fighters near the player or an active duel.
+
+**Pack camel, escort merchant and job followers (`jobs.js`)**
+- Followers now hold a side/behind offset (person 2.4/2.2; cargo camel 3.2/2.2) and use `Companion.step`, with speed boost when catching up (up to 13.5 m/s) and a clear catch-up spot if left more than 150 m behind. They steer around buildings, rocks, trees, market stalls and other camels instead of walking straight through them.
+- Doorways: while the player is inside a house, followers move to and wait at a parked spot outside that is clear of doors and the camera line.
+- Fight: when a fight or ambush starts, the camel and merchant back away to a 5.4 m side / 3.0 m rear spot, out of blade reach and out of the camera.
+- Reload bug: `restore()` already runs at `startGame`; added a lazy `makeFollower(a)` in `Jobs.update` whenever an active escort or cargo job has no follower, so a job never runs without its camel. Verified by accepting a cargo job, saving, reloading the page and finding the active job "Cargo run to Ramla" with `Jobs.follower.kind === 'camel'` at the start point.
+
+**Riding camel and horse (`shop.js`)**
+- Dismounting and `reset()` put the mount beside the player using the camera-safe, door-safe spot.
+- Calling (`H` / `Shop.toggle`) now uses `Companion.step` and runs around obstacles instead of sliding straight or warping sideways; it comes from 22 m in 1.55 s, stops at the rider's side and waits there. Very far mounts (>140 m) catch up at a clear side spot.
+- In a fight a nearby camel or horse steps away to the 5.4/3.0 side spot and stays clear of the camera and blades.
+
+**Checked in the browser with the rebuilt game:**
+- Pack camel walking a full circle in open ground: 0 frames inside a solid, 0 door hits, minimum distance from camera line 2.53 m, max 3.7 m from the player, end distance 3.5 m. (Earlier test on a walled circle was mismatched; open-ground test is clean.)
+- Pack camel during a forced fight/duel: minimum lateral offset 3.0 m, max 4.5 m away, minimum camera-line distance 3.05 m — it backs out of camera and blade reach.
+- Steering around a real house: starting 8.2 m from a target behind the house with the straight path blocked by walls, `Companion.step` reached the target (distance 0) without ever entering a solid.
+- Riding camel called from 22 m: arrived at 1.55 s, stopped 2.58 m away, minimum camera-line distance 2.54 m, 0 solid hits, not near a door. Fight: max distance 4.9 m, minimum camera-line distance 3.0 m.
+- Reload restore observed after a full page reload while the cargo job was active.
