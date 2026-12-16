@@ -12,11 +12,11 @@ const Carto = (() => {
 
   /* ---------- the colours of a physical atlas ---------- */
   const PARCH = [239, 230, 207];
-  const SAND = [232, 214, 170], DESERT = [233, 211, 160], DESERT2 = [214, 180, 126], STEPPE = [211, 198, 153], PLAIN = [158, 188, 124], PLAIN2 = [116, 157, 99],
-    UPLAND = [195, 168, 123], HEIGHT = [160, 131, 99], ROCK = [127, 107, 91], PEAK = [223, 215, 200], SNOW = [250, 250, 246],
+  const SAND = [232, 214, 170], DESERT = [234, 212, 160], DESERT2 = [213, 178, 122], STEPPE = [214, 203, 161], PLAIN = [166, 190, 134], PLAIN2 = [126, 156, 106],
+    UPLAND = [195, 168, 123], HEIGHT = [160, 131, 99], ROCK = [132, 112, 95], PEAK = [232, 225, 211], SNOW = [252, 251, 247],
     WASTE = [226, 208, 164], REDLAND = [187, 137, 101], SALT = [240, 234, 218], BEACH = [236, 224, 190],
-    SHALLOW = [158, 201, 215], MIDSEA = [91, 149, 181], DEEP = [37, 86, 124],
-    INK = [36, 46, 55], SHADOW = [55, 60, 74], LIGHT = [255, 249, 230];
+    SHALLOW = [166, 204, 215], MIDSEA = [103, 156, 183], DEEP = [48, 98, 134],
+    INK = [34, 45, 55], SHADOW = [86, 79, 78], LIGHT = [255, 249, 232];
 
   // Past the edge of the land that can be walked the map fades into a clean parchment sheet.
   const beyond = (x, z) => Math.max(BOUNDS.x0 - x, x - BOUNDS.x1, BOUNDS.z0 - z, z - BOUNDS.z1) + noise(x / 140, z / 140) * 60;
@@ -24,22 +24,25 @@ const Carto = (() => {
   /* Mountain ranges, drawn as shaded relief only on the map. They are laid along the real ranges:
      Hijaz and Asir, Zagros, Elburz, Caucasus, Ararat, Taurus, Lebanon, Judea, Sinai, Yemen and Oman. */
   const RANGES = [
-    { w: 310, h: 108, p: [[-1500, 2350], [-1020, 3150], [-430, 3850], [120, 4550], [820, 5400], [1550, 6300], [2350, 7100]] },   // Hijaz and Asir
-    { w: 370, h: 132, p: [[8050, 2950], [8230, 2000], [8370, 980], [8510, -90], [8720, -1180], [9010, -2250], [9560, -3320], [10300, -3920]] }, // Zagros
-    { w: 260, h: 152, p: [[6880, -4720], [7420, -4520], [8060, -4600], [8720, -4880]] },   // Elburz
-    { w: 320, h: 172, p: [[4180, -7920], [4900, -8420], [5660, -8800], [6420, -8990], [7060, -8800]] }, // Caucasus
-    { w: 270, h: 110, p: [[3660, -4380], [4380, -4880], [5140, -5300], [5900, -5660]] },   // Anti-Taurus and Armenian highlands
-    { w: 260, h: 88, p: [[-4420, -4740], [-3520, -5160], [-2500, -5160], [-1380, -4940], [-280, -4640], [760, -4460], [1780, -4160], [2760, -3980], [3620, -3820]] }, // Taurus
-    { w: 130, h: 68, p: [[1740, -3340], [1920, -2800], [2120, -2280], [2320, -1780]] },   // Mount Lebanon and Anti-Lebanon
-    { w: 95, h: 34, p: [[-40, -940], [110, -340], [270, 280], [500, 920], [690, 1380]] },  // Judean hills
-    { w: 160, h: 88, p: [[-2740, 3160], [-2410, 2820], [-2020, 2500]] },                    // Sinai peaks
-    { w: 230, h: 100, p: [[1700, 6750], [2320, 7060], [2940, 7240]] },                      // Yemen highlands
-    { w: 190, h: 82, p: [[9280, 2580], [9880, 3220], [10280, 3920]] },                      // Hajar, Oman
-    { w: 220, h: 92, p: [[6200, -4720], [6600, -5560], [6450, -6480]] },                    // Kurdistan
-    { w: 190, h: 74, p: [[10020, -3060], [10620, -2480], [11180, -1520]] },                 // southern Zagros and Makran
+    { w: 320, h: 94, p: [[-1500, 2350], [-1020, 3150], [-430, 3850], [120, 4550], [820, 5400], [1550, 6300], [2350, 7100]] },   // Hijaz and Asir
+    { w: 380, h: 124, p: [[7900, -4000], [8150, -3100], [8350, -2200], [8500, -1200], [8650, -300], [8850, 650], [9200, 1550], [9650, 2350], [10150, 3000]] }, // Zagros
+    { w: 270, h: 138, p: [[6880, -4720], [7420, -4520], [8060, -4600], [8720, -4880]] },   // Elburz
+    { w: 330, h: 158, p: [[4180, -7920], [4900, -8420], [5660, -8800], [6420, -8990], [7060, -8800]] }, // Caucasus
+    { w: 280, h: 98, p: [[3660, -4380], [4380, -4880], [5140, -5300], [5900, -5660]] },   // Anti-Taurus and Armenian highlands
+    { w: 270, h: 78, p: [[-4420, -4740], [-3520, -5160], [-2500, -5160], [-1380, -4940], [-280, -4640], [760, -4460], [1780, -4160], [2760, -3980], [3620, -3820]] }, // Taurus
+    { w: 160, h: 48, p: [[1740, -3340], [1920, -2800], [2120, -2280], [2320, -1780]] },   // Mount Lebanon and Anti-Lebanon
+    { w: 115, h: 24, p: [[-40, -940], [110, -340], [270, 280], [500, 920], [690, 1380]] },  // Judean hills
+    { w: 170, h: 70, p: [[-2740, 3160], [-2410, 2820], [-2020, 2500]] },                    // Sinai peaks
+    { w: 240, h: 88, p: [[1700, 6750], [2320, 7060], [2940, 7240]] },                      // Yemen highlands
+    { w: 200, h: 64, p: [[9280, 2580], [9880, 3220], [10280, 3920]] },                      // Hajar, Oman
+    { w: 230, h: 82, p: [[6200, -4720], [6600, -5560], [6450, -6480]] },                    // Kurdistan
+    { w: 200, h: 62, p: [[10400, 2500], [11100, 2700], [11800, 2950], [12400, 3250]] },     // Makran
+    { w: 220, h: 104, p: [[9700, -5700], [10300, -5520], [10900, -5300], [11500, -5000], [12000, -4600]] }, // Kopet Dag
+    { w: 310, h: 162, p: [[10800, -7600], [11350, -7000], [11850, -6350], [12250, -5600]] }, // Hindu Kush
+    { w: 230, h: 96, p: [[11200, -4200], [11150, -3300], [11100, -2400], [11150, -1500], [11400, -600]] }, // Sulaiman and Kirthar
   ];
   for (const r of RANGES) { const m = r.w * 1.4; r.x0 = Math.min(...r.p.map(p => p[0])) - m; r.x1 = Math.max(...r.p.map(p => p[0])) + m; r.z0 = Math.min(...r.p.map(p => p[1])) - m; r.z1 = Math.max(...r.p.map(p => p[1])) + m; }
-  const PEAKS = [[6710, -7040, 195, 155], [5940, -8540, 120, 110], [7480, -4620, 120, 100], [8350, 760, 120, 90], [2240, 7020, 105, 95], [-2520, 2820, 96, 90], [2120, -2750, 82, 65]];
+  const PEAKS = [[6710, -7040, 182, 150], [5940, -8540, 112, 105], [7480, -4620, 110, 95], [2240, 7020, 94, 90], [-2520, 2820, 80, 85], [2120, -2750, 62, 65], [11550, -6900, 172, 130], [11120, -3000, 98, 85]];
   function segDist(px, pz, a, b) {
     const vx = b[0] - a[0], vz = b[1] - a[1], t = clamp(((px - a[0]) * vx + (pz - a[1]) * vz) / (vx * vx + vz * vz), 0, 1);
     return Math.hypot(px - a[0] - vx * t, pz - a[1] - vz * t);
@@ -60,7 +63,8 @@ const Carto = (() => {
     }
     return m;
   }
-  const elevAt = (x, z, bare) => (bare ? height(x, z, true) : height(x, z)) + rangeRelief(x, z);
+  const baseHeight = (x, z) => x > 10990 ? Terrain.sample(x, z) : height(x, z, true);
+  const elevAt = (x, z) => baseHeight(x, z) + rangeRelief(x, z);
 
   const DESERTS = [
     [3500, -500, 2300, 1550, 0.95],   // Syrian desert
@@ -72,7 +76,7 @@ const Carto = (() => {
   function desertAt(x, z) {
     let d = 0;
     for (const [cx, cz, rx, rz, st] of DESERTS) {
-      const q = Math.hypot((x - cx) / rx, (z - cz) / rz);
+      const q = Math.hypot((x - cx) / rx, (z - cz) / rz) + (noise(x / 850 + 5, z / 850 + 2) - 0.5) * 0.24;
       if (q < 1.3) d = Math.max(d, st * smooth(1.25, 0.35, q));
     }
     return d;
@@ -80,9 +84,9 @@ const Carto = (() => {
 
   const lie = (x0, z0) => {
     const out = Math.max(BOUNDS.x0 - x0, x0 - BOUNDS.x1, BOUNDS.z0 - z0, z0 - BOUNDS.z1);
-    if (out <= 0) return elevAt(x0, z0, true);
+    if (out <= 0) return elevAt(x0, z0);
     const k = smooth(0, 180, out), x = clamp(x0 + noise(x0 / 150 + 4, z0 / 150) * 90 * k, BOUNDS.x0, BOUNDS.x1), z = clamp(z0 + noise(x0 / 150, z0 / 150 + 9) * 90 * k, BOUNDS.z0, BOUNDS.z1);
-    return elevAt(x, z, true);
+    return elevAt(x, z);
   };
   const riverZone = (x, z) => x > 4300 && z < 620;
   const shoreField = (x, z) => {
@@ -107,9 +111,9 @@ const Carto = (() => {
     // fertile land: the Nile and its delta, the Levant and its hills, the Jordan, Cyprus, Anatolia's shores,
     // the banks of the two rivers, the oases, and the green foothills of the northern mountains
     const nile = smooth(250, 42, Terrain.nileDist(x, z));
-    const delta = smooth(2500, 1950, z) * smooth(-4700, -4300, x) * smooth(-3280, -3650, x);
-    const levZ = (1 - smooth(1100, 1750, z)) * (1 - smooth(-3650, -4550, z));
-    const lev = (1 - smooth(300, 1250, x)) * (1 - smooth(640, 1080, x)) * levZ;
+    const delta = smooth(2520, 1980, z) * smooth(-4700, -4300, x) * smooth(-3280, -3650, x);
+    const levZ = (1 - smooth(600, 1250, z)) * (1 - smooth(-3650, -4550, z));
+    const lev = (1 - smooth(180, 950, x)) * (1 - smooth(640, 1080, x)) * levZ;
     const jv = smooth(85, 12, Terrain.jordanDist(x, z));
     const cyp = Math.max(SEA.cyprus(x, z) > 0 ? 0.86 : 0, SEA.crete(x, z) > 0 ? 0.55 : 0, SEA.crimea(x, z) > 0 ? 0.4 : 0, SEA.islets(x, z) > 0 ? 0.48 : 0);
     const ana = smooth(-3850, -4400, z) * smooth(-4550, -4000, x) * (1 - smooth(6200, 6800, x));
@@ -122,9 +126,10 @@ const Carto = (() => {
       const dd = Math.hypot(x - ox, z - oz);
       if (dd < orad) oasis = Math.max(oasis, str * smooth(orad, orad * 0.25, dd));
     }
-    const green = clamp01(Math.max(nile * 0.95, delta * 1.0, lev * 0.82, jv * 0.7, cyp * 0.85, anaGreen, riverG * (1 - des * 0.25), meso, cauc, oasis));
-    c = mix(c, PLAIN, green * (0.82 + 0.14 * nM));
-    c = mix(c, PLAIN2, green * smooth(0.05, 0.55, nF) * 0.42);
+    const green = clamp01(Math.max(nile * 0.78, delta * 0.98, lev * 0.58, jv * 0.54, cyp * 0.78, anaGreen * 0.82, riverG * (1 - des * 0.25) * 0.88, meso * 0.78, cauc * 0.86, oasis * 0.9));
+    const patch = 0.8 + 0.2 * smooth(0.22, 0.78, noise(x / 95 + 2, z / 95 + 7));
+    c = mix(c, PLAIN, green * patch * (0.78 + 0.14 * nM));
+    c = mix(c, PLAIN2, green * smooth(0.05, 0.55, nF) * 0.34);
 
     // the rosy rock of Sinai, Edom, Moab and the Red Sea hills
     const arid = clamp01(1 - green * 1.15);
@@ -135,16 +140,16 @@ const Carto = (() => {
     c = mix(c, REDLAND, red);
 
     // bare rock, high limestone and snow on the tallest ranges
-    const rock = clamp01(Math.max(smooth(28, 72, h) * (0.42 + steep * 1.35), smooth(0.55, 1.0, steep) * 0.42) * (0.55 + 0.45 * (1 - green * 0.45)));
-    c = mix(c, HEIGHT, rock * 0.74);
-    c = mix(c, ROCK, smooth(82, 132, h) * (0.48 + 0.25 * nM));
-    c = mix(c, PEAK, smooth(88, 132, h) * 0.55);
-    c = mix(c, SNOW, smooth(122, 158, h) * (0.8 + 0.2 * smooth(0.3, 0.8, nM)));
+    const rock = clamp01(Math.max(smooth(30, 74, h) * (0.38 + steep * 1.15), smooth(0.55, 1.0, steep) * 0.38) * (0.55 + 0.45 * (1 - green * 0.45)));
+    c = mix(c, HEIGHT, rock * 0.68);
+    c = mix(c, ROCK, smooth(76, 122, h) * (0.4 + 0.22 * nM));
+    c = mix(c, PEAK, smooth(82, 116, h) * 0.62);
+    c = mix(c, SNOW, smooth(104, 140, h) * (0.9 + 0.1 * smooth(0.3, 0.8, nM)));
 
     // sand ripples on the great dune seas
     if (des > 0.35) {
-      const rip = Math.sin((x + z * 0.42) * 0.052 + noise(x / 250 + 3, z / 250) * 3.5);
-      const k = des * (0.48 - green * 0.3) * (0.035 + 0.028 * rip);
+      const rip = Math.sin((x * 0.72 + z * 0.34) * 0.038 + noise(x / 420 + 3, z / 420) * 3.2);
+      const k = des * (0.44 - green * 0.3) * (0.022 + 0.016 * rip);
       c = [c[0] * (1 + k), c[1] * (1 + k * 0.92), c[2] * (1 + k * 0.8)];
     }
 
@@ -154,7 +159,7 @@ const Carto = (() => {
     if (seaNear < 95) c = mix(c, BEACH, smooth(95, 26, seaNear) * 0.7);
     if (Terrain.nileDist(x, z) < 120) c = mix(c, BEACH, smooth(120, 58, Terrain.nileDist(x, z)) * 0.28);
 
-    const fleck = 1 + noise(x / 57 + 1, z / 57 + 7) * 0.025 + noise(x / 31 + 12, z / 31 + 4) * 0.018;
+    const fleck = 1 + noise(x / 57 + 1, z / 57 + 7) * 0.014 + noise(x / 31 + 12, z / 31 + 4) * 0.009;
     return [c[0] * fleck, c[1] * fleck, c[2] * fleck];
   }
 
@@ -184,7 +189,7 @@ const Carto = (() => {
       H[k] = lie(x, z); S[k] = shoreField(x, z);
     }
     const img = pen.createImageData(GRID, GRID);
-    const rise = [1.55, 1.85, 2.2][level], cStep = [5, 11, 28][level], wStep = [34, 66, 125][level];
+    const rise = [1.35, 1.65, 2.0][level], cStep = [5, 11, 28][level], wStep = [34, 66, 125][level];
     const inkW = cell * 0.72, ringW = cell * 0.46;
     const lx = -0.52, ly = 0.68, lz = -0.52, llen = Math.hypot(lx, ly, lz);
     for (let j = 0; j < GRID; j++) for (let i = 0; i < GRID; i++) {
@@ -215,12 +220,13 @@ const Carto = (() => {
         // hillshade with the sun in the north-west, painted in sepia shadows and cream light
         const nx = -gx * rise, nz = -gz * rise, len = Math.hypot(nx, 1, nz);
         const lit = (nx * lx + ly + nz * lz) / (len * llen);
-        const shade = 0.94 + (lit - 0.67) * 1.95;
+        const rough = 0.24 + 0.76 * smooth(9, 44, h);
+        const shade = 0.95 + (lit - 0.67) * 1.34 * rough;
         if (shade < 1) {
-          const t = clamp01((1 - shade) * 0.95);
+          const t = clamp01((1 - shade) * 0.86);
           lr = lr + (SHADOW[0] - lr) * t; lg = lg + (SHADOW[1] - lg) * t; lb = lb + (SHADOW[2] - lb) * t;
         } else {
-          const t = clamp01((shade - 1) * 0.92);
+          const t = clamp01((shade - 1) * 0.9);
           lr = lr + (LIGHT[0] - lr) * t; lg = lg + (LIGHT[1] - lg) * t; lb = lb + (LIGHT[2] - lb) * t;
         }
         r = lr + (wc[0] - lr) * wMain; g = lg + (wc[1] - lg) * wMain; b = lb + (wc[2] - lb) * wMain;
@@ -251,14 +257,14 @@ const Carto = (() => {
         for (let q = 1; q <= 4; q++) {
           const dl = s + q * wStep;
           if (Math.abs(dl) < ringW) {
-            const a = (level === 2 ? 0.17 : 0.16) * (1 - q * 0.16) * (1 - Math.abs(dl) / ringW);
+            const a = (level === 2 ? 0.13 : 0.13) * (1 - q * 0.16) * (1 - Math.abs(dl) / ringW);
             r = r + (INK[0] - r) * a; g = g + (INK[1] - g) * a; b = b + (INK[2] - b) * a;
           }
         }
       }
 
       // paper grain and the fade into blank parchment past the edge of the walkable land
-      const grain = 1 + noise(x / 61 + 9, z / 43 + 2) * 0.028 + noise(x / 23 + 4, z / 29 + 8) * 0.016;
+      const grain = 1 + noise(x / 61 + 9, z / 43 + 2) * 0.014 + noise(x / 23 + 4, z / 29 + 8) * 0.008;
       r *= grain; g *= grain; b *= grain;
       const gone = smooth(25, 520, beyond(x, z));
       if (gone > 0) {
@@ -323,7 +329,7 @@ const Carto = (() => {
     if (typeof HYDRO !== 'undefined') {
       for (const r of HYDRO.rivers) {
         const major = /Nile|Tigris|Euphrates/.test(r.name);
-        const w = Math.max(major ? 12 : 7, u * (major ? [5.0, 4.0, 4.2][level] : [3.0, 2.6, 3.1][level]));
+        const w = Math.max(major ? 12 : 7, u * (major ? [5.8, 4.4, 4.6][level] : [3.6, 2.9, 3.3][level]));
         for (const seg of r.segs) {
           let hit = false;
           for (let i = 1; i < seg.length && !hit; i++) {
@@ -331,9 +337,9 @@ const Carto = (() => {
             if (Math.max(ax, bx) + 600 > x0 && Math.min(ax, bx) - 600 < x0 + size && Math.max(az, bz) + 600 > z0 && Math.min(az, bz) - 600 < z0 + size) hit = true;
           }
           if (!hit) continue;
-          line(seg, w * 1.35, '#335a70');
-          line(seg, w, '#7fb6cf');
-          line(seg, w * 0.42, '#c4e2ec');
+          line(seg, w * 1.26, '#2c536a');
+          line(seg, w, '#76aec8');
+          line(seg, w * 0.38, '#b9dbe8');
         }
       }
     }
@@ -345,7 +351,7 @@ const Carto = (() => {
     const wide = (w) => Math.max(w * 0.82, u * [2.5, 2.0, 1.15][level]);
     for (const [a, b, w] of roads) {
       const major = w >= 4.2;
-      g.globalAlpha = major ? (level === 2 ? 0.4 : 0.62) : 0.42;
+      g.globalAlpha = major ? (level === 2 ? 0.32 : 0.58) : 0.4;
       line([a, b], wide(w) + u * [1.8, 1.4, 0.75][level], '#6b5338');
       g.globalAlpha = 1;
     }

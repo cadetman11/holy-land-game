@@ -704,3 +704,21 @@ Audio decoding was checked directly; speakers were not listened to.
 - Region names such as Arabia and the deserts are being dropped by label collisions.
 
 **Open:** Pass 2: fix the east seam, thin the labels and icons, soften relief, brighten snow, tidy the Nile and graticule.
+
+## Pass 73 — Map pass 2 and 3: clean labels, real rivers on the ground, correct ranges
+
+**Rendered and compared (pass 2):** Captured the whole map again and put it beside a Natural Earth I shaded-relief reference map of the same region. The east seam was gone; the map read as a clean atlas. Remaining faults listed from that comparison:
+- The quest offer icons were gone but all 22 "great" town labels still crowded the Levant, and the player arrow covered the word Jerusalem.
+- Tigris and Euphrates were built from broken Natural Earth pieces and ran as straight crossing lines with a loop near Basra.
+- Zagros ran diagonally across the Persian Gulf instead of along its eastern side; Alborz sat in the wrong place; Lake Urmia had drifted into the Caspian.
+- The east of Persia was blank, and Syria was missing its desert label because of a one-pixel collision with Amman.
+- Snow and lowland relief still looked either too flat or too wrinkled.
+
+**Fixed (pass 2 and 3):**
+- Labels: at the widest view only twelve great cities are named (Jerusalem, Cairo, Alexandria, Damascus, Aleppo, Baghdad, Basra, Mecca, Amman, Konya, Tarsus, Acre). Jerusalem has a red dot and its name sits clear of your arrow. Quest offer seals are hidden until the map is zoomed in. Town dots for all ordinary towns are now drawn as small plain marks. The 22 city names at closer zoom are unchanged.
+- Rivers: the Nile is the real mapped course north of Aswan, with a clean southern reach and three delta mouths; the Tigris and Euphrates now follow the game's own meandering river beds (the same ones built in 3D) from upper Syria to Basra; the Orontes runs through Homs, Hama and Antioch; the Jordan keeps its real pieces; broken Karkheh, Ceyhan, Kura and Aras lines were removed.
+- Relief: Zagros now runs north-west to south-east along the eastern side of the Persian Gulf; added Kopet Dag, Hindu Kush, Sulaiman/Kirthar and Makran so the east edge is real country, not blank; Lake Urmia was moved west of the Caspian beside Lake Van. Snow caps are brighter, lowland shading is calmer, and the Syrian desert edge is broken up by noise.
+- Cartography: added Khorasan, Mount Ararat, Kopet Dag, Hindu Kush, Sulaiman Mountains, Cyprus and Crete; graticule degree labels now sit only at the top and right edges of the view; rivers have their own blue italic labels.
+- Colour: the Nile delta and Levant greens are less flat, the sea is a lighter atlas blue, and coastlines and lake outlines are crisp.
+
+**Checked:** Rendered 1440×900 overview after each pass with no console errors, no tile seams, no overlapping labels or icons. Still open for pass 4: soften the smooth "sausage" look of the highest ranges, add a neat map border, check the corner radar at close zoom, and make a final side-by-side pass.
