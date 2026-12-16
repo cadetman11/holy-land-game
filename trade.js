@@ -125,6 +125,7 @@ const Trade = (() => {
     return Math.max(0, Math.min(room(town), Math.floor(Quests.state.silver / p)));
   }
   function buy(town, k, n = 1) {
+    if (typeof Prayer !== 'undefined' && Prayer.closed) { say('The market is closed for prayer', 1.8); return 0; }
     const p = price(town, k), c = data();
     let got = 0;
     for (let i = 0; i < n; i++) {
@@ -143,6 +144,7 @@ const Trade = (() => {
     return got;
   }
   function sell(town, k, n = 1) {
+    if (typeof Prayer !== 'undefined' && Prayer.closed) { say('The market is closed for prayer', 1.8); return 0; }
     const c = data(), p = fetches(town, k);
     let sold = 0;
     while (sold < n && c[k] && c[k].n > 0) {
@@ -283,6 +285,7 @@ const Trade = (() => {
     if (fresh) fresh.scrollTop = keepScroll;
   }
   function open(town) {
+    if (typeof Prayer !== 'undefined' && Prayer.closed) { say(`The market of ${town} is closed for prayer`, 2); return; }
     if (!MARKETS[town]) return;
     filt = 'all'; amt = '1'; order = 'useful';
     Quests.show(`The market of ${town}`, '', [['Close']]);
@@ -315,7 +318,11 @@ const Trade = (() => {
   spotSources.push(() => {
     const p = player.model.root.position;
     for (const s of spots) s.mark.visible = Math.hypot(s.x - p.x, s.z - p.z) < 160;
-    return spots.map(s => ({ x: s.x, z: s.z, r: 4, label: `F: trade at the market of ${s.town}`, act: () => open(s.town) }));
+    const closed = typeof Prayer !== 'undefined' && Prayer.closed;
+    const friday = typeof Prayer !== 'undefined' && Prayer.friday;
+    return spots.map(s => ({ x: s.x, z: s.z, r: 4,
+      label: closed ? `${s.town} market — closed for prayer` : friday ? `F: trade at the Friday market of ${s.town}` : `F: trade at the market of ${s.town}`,
+      act: () => open(s.town) }));
   });
 
   return { open, carried, price, fetches, WARES, MARKETS, spots, capacity, buy, sell, best, maxBuy, cargo: () => data(), RARE };

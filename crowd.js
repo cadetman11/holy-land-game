@@ -639,6 +639,7 @@ const want = new THREE.Vector3();
 // fight: the middle of a duel, or null. hero: where the player stands.
 function updateCrowd(dt, hero, fight) {
   const rep = typeof Rep !== 'undefined' ? Rep.aura() : null;
+  const praying = typeof Prayer !== 'undefined' && Prayer.active;
   for (const p of folk) {
     const at = p.root.position, off = Math.hypot(at.x - hero.x, at.z - hero.z);
     p.root.visible = off < (HD ? 65 : 95);   // the finer people cost more to draw
@@ -657,27 +658,35 @@ function updateCrowd(dt, hero, fight) {
     const scare = fight ? Math.hypot(at.x - fight.x, at.z - fight.z) : 99;
     const repMode = rep ? rep.attitude : '';
     const plain = !(typeof Civilians !== 'undefined' && Civilians.isProtected(p));
-    if (repMode === 'avoid' && plain && off < 6.5) {   // townsfolk step out of the way of a feared player
+    const called = praying && p.praySpot && plain;
+    if (called) {   // walking to the mosque for prayer, then standing quietly to pray
+      const dx = p.praySpot[0] - at.x, dz = p.praySpot[1] - at.z, dd = Math.hypot(dx, dz);
+      if (dd > 0.55) { want.set(dx, 0, dz); speed = 2.9; look = Math.atan2(dx, dz); }
+      else { want.set(0, 0, 0); if (p.prayLook != null) look = p.prayLook; }
+    } else if (repMode === 'avoid' && plain && off < 6.5) {   // townsfolk step out of the way of a feared player
       if (off > 0.01) { want.set(at.x - hero.x, 0, at.z - hero.z); speed = Math.max(speed, 3.4); }
       look = Math.atan2(hero.x - at.x, hero.z - at.z);
     } else if (scare < 8) {                       // back away from a sword fight, but keep watching
       if (scare < 6.5) { want.set(at.x - fight.x, 0, at.z - fight.z); speed = 3.2; }
       look = Math.atan2(fight.x - at.x, fight.z - at.z);
     } else if (p.kind === 'walk') {
-      const [tx, tz] = p.route[p.next];
-      const prev = p.route[p.next - p.dir] || p.route[p.next + p.dir];
-      const dx = tx - prev[0], dz = tz - prev[1], len = Math.hypot(dx, dz) || 1;
-      want.set(tx - dz / len * p.lane - at.x, 0, tz + dx / len * p.lane - at.z);
-      if (want.length() < 1) {
-        if (!p.route[p.next + p.dir]) { p.dir = -p.dir; p.pause = rand(1, 4); }
-        p.next += p.dir;
-        want.set(0, 0, 0);
+      if (praying) { want.set(0, 0, 0); }   // town life pauses for prayer
+      else {
+        const [tx, tz] = p.route[p.next];
+        const prev = p.route[p.next - p.dir] || p.route[p.next + p.dir];
+        const dx = tx - prev[0], dz = tz - prev[1], len = Math.hypot(dx, dz) || 1;
+        want.set(tx - dz / len * p.lane - at.x, 0, tz + dx / len * p.lane - at.z);
+        if (want.length() < 1) {
+          if (!p.route[p.next + p.dir]) { p.dir = -p.dir; p.pause = rand(1, 4); }
+          p.next += p.dir;
+          want.set(0, 0, 0);
+        }
+        if ((p.pause -= dt) > 0) want.set(0, 0, 0);
+        // step around the player rather than through
+        const gx = at.x - hero.x, gz = at.z - hero.z, near = Math.hypot(gx, gz);
+        if (near < 1.4 && want.lengthSq()) { want.normalize(); want.x += gx / near * 1.3; want.z += gz / near * 1.3; }
+        if (repMode === 'greet' && plain && off < 4.2) { speed *= 0.55; look = Math.atan2(hero.x - at.x, hero.z - at.z); }
       }
-      if ((p.pause -= dt) > 0) want.set(0, 0, 0);
-      // step around the player rather than through
-      const gx = at.x - hero.x, gz = at.z - hero.z, near = Math.hypot(gx, gz);
-      if (near < 1.4 && want.lengthSq()) { want.normalize(); want.x += gx / near * 1.3; want.z += gz / near * 1.3; }
-      if (repMode === 'greet' && plain && off < 4.2) { speed *= 0.55; look = Math.atan2(hero.x - at.x, hero.z - at.z); }
     } else {
       want.set(p.home[0] - at.x, 0, p.home[1] - at.z);
       if (want.length() < 0.15) { want.set(0, 0, 0); look = p.face; }
@@ -692,8 +701,8 @@ function updateCrowd(dt, hero, fight) {
       if (look === null) look = Math.atan2(want.x, want.z);
       // turn back if a wall or stall is in the way
       p.stuck = Math.hypot(at.x - bx, at.z - bz) < speed * dt * 0.35 ? (p.stuck || 0) + dt : 0;
-      if (p.stuck > 0.6 && p.kind === 'stand') { p.home = [at.x, at.z]; p.stuck = 0; }
-      if (p.stuck > 1.2 && p.kind === 'walk' && p.route[p.next - p.dir]) { p.dir = -p.dir; p.next += p.dir; p.stuck = 0; }
+      if (!called && p.stuck > 0.6 && p.kind === 'stand') { p.home = [at.x, at.z]; p.stuck = 0; }
+      if (!called && p.stuck > 1.2 && p.kind === 'walk' && p.route[p.next - p.dir]) { p.dir = -p.dir; p.next += p.dir; p.stuck = 0; }
     }
     // never stand inside the player
     const gx = at.x - hero.x, gz = at.z - hero.z, near = Math.hypot(gx, gz);

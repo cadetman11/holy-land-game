@@ -604,3 +604,18 @@ body.creating #wanted { display: none; }
 #reputation.feared .repHead, #reputation.feared #repTitle { color: var(--rubric-dark); }
 body.creating #reputation { display: none; }
 @media (max-width: 640px) { #reputation { left: 10px; top: 132px; font-size: 12px; gap: 6px; } }
+
+/* ---------- prayer times and day clock ---------- */
+#prayerHud { position: fixed; right: 74px; top: 16px; z-index: 2; display: flex; align-items: center; gap: 9px; padding: 5px 11px 6px;
+  background-color: var(--paper); background-image: var(--grain); border: 1.5px solid var(--ink); box-shadow: var(--hard); color: var(--ink-soft); pointer-events: none;
+  font-family: var(--caps); font-size: 15px; line-height: 1.1; white-space: nowrap; }
+#clockNow { color: var(--ink); font-weight: 600; font-size: 19px; letter-spacing: .02em; }
+#clockDay { color: var(--ink-soft); }
+#clockNote { font-style: italic; color: var(--ink-soft); }
+#prayerHud.friday #clockDay, #prayerHud.friday #clockNote { color: var(--rubric-dark); }
+#prayerHud.praying { border-color: var(--rubric); }
+#prayerHud.praying #clockNote { color: var(--rubric-dark); }
+#prayerHud.ramadan { border-color: #8a6a2a; }
+body.creating #prayerHud { display: none; }
+@media (max-width: 900px) { #clockNote { display: none; } }
+@media (max-width: 640px) { #prayerHud { right: 62px; top: 10px; font-size: 12px; padding: 3px 7px 4px; gap: 5px; } #clockNow { font-size: 15px; } }

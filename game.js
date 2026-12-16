@@ -271,6 +271,7 @@ function startGame() {
   if (typeof Justice !== 'undefined') Justice.reset();
   if (typeof Civilians !== 'undefined') Civilians.reset();
   if (typeof Rep !== 'undefined') Rep.reset();
+  if (typeof Prayer !== 'undefined') Prayer.reset();
   Net.regroup();
   Shop.reset();
   if (typeof Jobs !== 'undefined' && Jobs.restore) Jobs.restore();
@@ -520,6 +521,7 @@ let camReach = 1;
 const camPos = new THREE.Vector3(START[0] - 6, 4, START[1]), camLook = new THREE.Vector3(START[0], 1.5, START[1]);
 function step(dt) {
   Daylight.update();
+  if (!creating && typeof Prayer !== 'undefined') Prayer.update(dt);
   if (creating) { Sound.update(dt); Net.update(dt); return creatorFrame(dt); }
   if (typeof Cosmetics !== 'undefined' && Cosmetics.openState) { Sound.update(dt); Net.update(dt); return Cosmetics.frame(dt); }
   if (msgTimer > 0 && (msgTimer -= dt) <= 0) $('msg').style.opacity = 0;

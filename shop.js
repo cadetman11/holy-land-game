@@ -232,6 +232,7 @@ const Shop = (() => {
   }
   function open(id) {
     const who = PEOPLE[id];
+    if (typeof Prayer !== 'undefined' && Prayer.closed && who && who.stock) { say(`${who.name}'s shop is closed for prayer`, 2); return; }
     Quests.show(who.name, '', [['Your pack and selling', () => Pack.open(true)], ['Leave']], who.role);
     $('talk').classList.add('pack');
     drawShop(id);
@@ -275,6 +276,7 @@ const Shop = (() => {
   }
   function buy(id, k) {
     const g = GOODS[k], price = typeof Rep !== 'undefined' ? Rep.shopPrice(g.price) : g.price;
+    if (typeof Prayer !== 'undefined' && Prayer.closed) { say(`${PEOPLE[id].name}'s shop is closed for prayer`, 2); return; }
     if (!Quests.spend(price)) say('Not enough silver', 1.2);
     else {
       if (g.stack) Gear.put(k, 1);

@@ -379,7 +379,14 @@ const Quests = (() => {
       let best = Infinity;
       for (const id in PEOPLE) {
         const t = PEOPLE[id].body.root.position, d = Math.hypot(t.x - p.x, t.z - p.z);
-        if (canTalk(id) && d < 3.4 && d < best) { best = d; near = { label: 'F: talk to ' + PEOPLE[id].name.replace(/^The /, 'the '), act: () => talk(id) }; }
+        if (!(canTalk(id) && d < 3.4 && d < best)) continue;
+        best = d;
+        const name = PEOPLE[id].name;
+        if (typeof Prayer !== 'undefined' && Prayer.closed && PEOPLE[id].stock) {
+          near = { label: `F: ${name.replace(/^The /, 'the ')} — shop closed for prayer`, act: () => say(`${name}'s shop is closed for prayer`, 2) };
+        } else {
+          near = { label: 'F: talk to ' + name.replace(/^The /, 'the '), act: () => talk(id) };
+        }
       }
       for (const source of spotSources) for (const s of source()) {
         const d = Math.hypot(s.x - p.x, s.z - p.z);

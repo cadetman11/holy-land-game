@@ -236,6 +236,14 @@ const Sound = (() => {
     wave: on((v = 1) => rush(now(), 2.6, 300, 0.4, 0.2 * v, { type: 'lowpass', to: 1500, attack: 1.2, from: soft })),
     creak: on((v = 1) => { const f = rnd(90, 150); tone(now(), 0.55, [[0, f], [0.25, f * 1.35], [0.55, f * 1.05]], 0.09 * v, { type: 'sawtooth', attack: 0.12, shake: 23, depth: f * 0.2, through: 620, q: 7 }); }),
     flap: on((v = 1) => rush(now(), 0.14, 420, 0.8, 0.22 * v, { to: 160 })),
+    prayer: on(() => {   // a quiet reed-flute call from the minaret: seven soft notes, no voice
+      const t = now();
+      const notes = [[0, 0.6, 293.66], [0.62, 0.55, 311.13], [1.2, 0.75, 349.23], [2.0, 0.9, 392.0], [2.95, 0.55, 349.23], [3.55, 0.6, 311.13], [4.2, 1.7, 293.66]];
+      for (const [at, len, f] of notes) {
+        tone(t + at, len, [[0, f * 0.995], [len * 0.3, f], [len, f * 0.99]], 0.07, { type: 'triangle', attack: 0.09, echo: true, shake: 4.5, depth: 1.8 });
+        tone(t + at, len, [[0, f * 2], [len, f * 2]], 0.014, { type: 'sine', attack: 0.14, echo: true });
+      }
+    }),
   };
   function horn(t, far, path, length, vol) {   // a ram's horn
     for (const [mult, v] of [[1, 1], [2.01, 0.45]]) tone(t, length, path.map(([w, f]) => [w, f * mult]), vol * v * far, { type: 'sawtooth', attack: 0.09, through: 640 * mult, q: 1.3, shake: 5, depth: 2 * mult, echo: true });
