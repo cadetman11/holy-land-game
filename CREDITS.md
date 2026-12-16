@@ -17,6 +17,11 @@ All other sounds in the game are made in code (wind, sea, crowd murmur, horn, sw
 - three.js (MIT) — `three.min.js`
 - PeerJS (MIT) — `peerjs.min.js` — used for friend-code joining and party play.
 
+## Map data
+
+- Coastlines, rivers and lakes: **Natural Earth** 10m physical data (public domain) — warped to the game's world grid in `coastline.js` and `hydro.js`.
+- Ground heights: **Mapzen / Tilezen elevation tiles** (`elevation-tiles-prod`, from SRTM and other public surveys), free to use with credit — https://registry.opendata.aws/terrain-tiles/ — reduced to the game's world grid in `elevation.js`.
+
 ## Fonts (bundled in `fonts/`)
 
 - **EB Garamond** — SIL Open Font License 1.1 — licence in `fonts/OFL-EBGaramond.txt`
