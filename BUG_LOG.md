@@ -1049,3 +1049,19 @@ Audio decoding was checked directly; speakers were not listened to.
 - Polls the first connected gamepad every 16 ms. Left stick / D-pad walk (`KeyW/S/A/D`), right stick turns the camera, LB/LT hold block (`K`), RB/RT hold run (`Shift`), A interacts (`F`), X attacks (`J`), B dodges/jumps (`Space`), Y mounts (`H`), Back opens the map (`M`), Start opens the menu (`Escape`). Shows short connect/disconnect messages. Browser emulation check: stick up set `KeyW`, A fired `KeyF`, X fired `KeyJ`, stick release cleared `KeyW`. Added a help-table row.
 
 **No errors in browser console** on the rebuilt fresh origin; all new scripts loaded (`polish.js`, `gamepad.js`).
+
+## Pass 90 — Gameplay item 10A: player requests
+
+**What was added (`net.js`, `index.html`, `ui.css`)**
+- New **Ask a player** panel (`R`, or the **Ask a player (R)** button in the friends panel). It lists party members and sends: trade, duel, share errand or story, come to me, visit my home. It also has a **Join party by friend code** section.
+- **Requests between players:** each request has a random id; directed messages (`req`, `reqres`, `reqTimeout`) are relayed through the party leader like duels. The receiver sees a top-centre prompt: “<Name> wants to trade with you”, with Accept (Enter) and Decline (Backspace) buttons and a live countdown. Only one incoming request is held at a time; a second one gets a “busy” decline.
+- **Accepts:** trade shows an agreed note; duel starts the existing friendly duel; errand/story sends the current goal and marker, the receiver gets a town-crier note and a GPS waypoint; come-to-me drops a GPS waypoint at the sender; visit-my-home makes the receiver share their room only when they are inside their own home (otherwise the sender is told they are not home) and the sender calls `Homes.visit(share)`.
+- **Auto-cancel:** incoming and outgoing requests time out after 20–21 seconds. Both sides show a small timeout message, the prompt closes, and the other side is told through `reqTimeout`.
+- **Join-party ask:** a friend with a code connects to the host over PeerJS with `metadata.ask` and their name. The host sees the same kind of prompt (“<Name> asks to join your party”) and gets 20 seconds to accept or decline. Accept sends `joinYes`, then the normal `join` flow connects; decline sends `joinNo` and the requester sees declined, closed, full or no-answer.
+
+**Tested with two real browser tabs over the live PeerJS broker**
+- Guest used `Net.askJoin` with the host's friend code; host prompt showed “Caravan Guard asks to join your party” with 20 s timer. Host accepted; host became leader with 1 link, guest became guest and saw “Caravan Guard is with you”.
+- Host sent trade; guest prompt showed “Caravan Guard wants to trade with you”. Guest accepted; host saw “Caravan Guard agreed to trade with you”.
+- Host sent duel; guest prompt showed the duel ask. Guest declined; host saw “Caravan Guard declined”.
+- Host sent come-to-me; both timers counted down (checked manually with `Net.update(0.033)` because background tabs pause animation frames). After 20 s, guest showed “Caravan Guard's request timed out” and prompt hid; host showed “Your request to Caravan Guard timed out” and outgoing request cleared.
+- Ask panel listed the party member in its target select; `net.js` syntax check passed and no console errors appeared.

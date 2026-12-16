@@ -11,7 +11,7 @@ const Net = (() => {
   const STATES = ['idle', 'wind', 'strike', 'recover', 'block', 'dodge', 'stagger', 'dead'];
   const WEAPONS = ['straight', 'broad', 'sabre', 'arming', 'damascus', 'mace', 'axe', 'great', 'nomad'];
   const GEARS = ['padded', 'mail', 'lamellar', 'hauberk'];
-  const RELAYED = ['hello', 's', 'say', 'ask', 'no', 'yes', 'swing', 'res', 'yield', 'stop'];   // guest to guest, through the leader
+  const RELAYED = ['hello', 's', 'say', 'ask', 'no', 'yes', 'swing', 'res', 'yield', 'stop', 'chat', 'req', 'reqres', 'reqTimeout', 'bubble', 'typing'];   // guest to guest, through the leader
   const myId = 'rtj-' + Array.from(crypto.getRandomValues(new Uint8Array(24)), v => 'abcdefghijklmnopqrstuvwxyz0123456789'[v % 36]).join('');
 
   const others = new Map(), links = new Map();   // party members by id; open connections by id
@@ -19,6 +19,9 @@ const Net = (() => {
   let peer = null, open_ = false, role = 'solo', hostId = '', hostName = '';
   let clock = 0, worldClock = 0, lookClock = 0, sentLook = '', asked = null, asking = null, fight = null, bubble = 0;
   let roster = [], invites = [], shownList = '', houseOffer = null, sentHome = 'null', note = '', lineFor = 0, beating = false;
+  // requests between players, and a friend knocking to join an open party
+  let incomingReq = null, outgoingReq = null, reqSeq = 0, askConn = null, askBuilt = false, askingFriend = null, openAsk = false;
+  let handed = false, typingOn = false, typingSent = 0, typingClock = 0, reqShown = -1;
   // the leader's enemies and things, as a companion sees them
   const foeDefs = new Map(), puppets = new Map(), props = new Map(), sentFoes = new Set();
   let leading = { goal: '', mark: null, gold: [] };
@@ -30,6 +33,8 @@ const Net = (() => {
   const among = (v, list, or) => list.includes(v) ? v : or;
   const text = (v, most) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, most) : '');
   const cleanName = v => text(v, 24) || 'Traveller';
+  const REQ_LABEL = { trade: 'wants to trade with you', duel: 'challenges you to a friendly duel', join: 'asks to join your party', errand: 'wants to share their errand or story with you', come: 'asks you to come to them', home: 'asks to visit your home' };
+  const REQ_ASK = { trade: 'trade', duel: 'a friendly duel', errand: 'share their errand or story', come: 'come to you', home: 'visit your home' };
   function cleanLook(l = {}) {
     const w = { woman: !!l.woman, mask: !!l.mask, boots: !!l.boots, skin: colour(l.skin), beard: colour(l.beard), cloth: colour(l.cloth), tunic: colour(l.tunic), armor: colour(l.armor),
       trousers: colour(l.trousers), trim: colour(l.trim), sash: colour(l.sash), cape: maybe(l.cape), cross: maybe(l.cross), shield: colour(l.shield),
@@ -140,6 +145,181 @@ const Net = (() => {
     }
   }
 
+  /* ---------- requests between players ---------- */
+  function ensureReqBox() {
+    if (document.getElementById('reqPrompt')) return;
+    const box = document.createElement('div');
+    box.id = 'reqPrompt'; box.setAttribute('role', 'alertdialog'); box.setAttribute('aria-live', 'assertive');
+    box.innerHTML = '<b id="reqText"></b><small id="reqTime"></small><div class="reqBtns"><button id="reqYes" type="button">Accept (Enter)</button><button id="reqNo" type="button">Decline (Backspace)</button></div>';
+    document.body.append(box);
+    document.getElementById('reqYes').onclick = () => { document.getElementById('reqYes').blur(); answerReq(true); };
+    document.getElementById('reqNo').onclick = () => { document.getElementById('reqNo').blur(); answerReq(false); };
+  }
+  function showReq() {
+    ensureReqBox();
+    const box = document.getElementById('reqPrompt');
+    if (!box) return;
+    if (!incomingReq) { box.style.display = 'none'; return; }
+    box.style.display = 'block';
+    const label = REQ_LABEL[incomingReq.kind] || 'asks you';
+    reqShown = Math.ceil(incomingReq.timer);
+    document.getElementById('reqText').textContent = `${incomingReq.fromName} ${label}`;
+    document.getElementById('reqTime').textContent = `From ${incomingReq.fromName} · ${Math.max(0, reqShown)}s`;
+  }
+  function closeIncoming() { incomingReq = null; showReq(); }
+  function applyErrand(name, payload) {
+    const goal = text(payload && payload.goal, 160) || 'their errand';
+    const mark = payload && Array.isArray(payload.mark) ? payload.mark : null;
+    Social.system(`${name} shared: ${goal}`);
+    say(`${name} shared: ${goal}`, 3);
+    if (mark && typeof GPS !== 'undefined' && GPS.add) GPS.add(num(mark[0], BOUNDS.x0, BOUNDS.x1), num(mark[1], BOUNDS.z0, BOUNDS.z1), 'Shared by ' + name);
+  }
+  function answerReq(yes) {
+    const r = incomingReq; if (!r) return;
+    closeIncoming();
+    if (r.conn) {
+      const c = r.conn;
+      if (yes && role !== 'guest' && links.size < PARTY - 1) {
+        try { c.send({ t: 'joinYes', name: heroTitle(), code: myId }); } catch (e) { /* link dropped */ }
+        say(`You welcomed ${r.fromName} — they are joining your party`, 2.4);
+      } else {
+        try { c.send({ t: 'joinNo', why: yes ? 'full' : 'declined' }); } catch (e) { /* link dropped */ }
+        say(yes ? 'Your party is full' : `You declined ${r.fromName}`, 2);
+      }
+      setTimeout(() => { try { c.close(); } catch (e) { /* already closed */ } }, 900);
+      return;
+    }
+    if (yes && r.kind === 'home') {
+      const share = typeof Homes !== 'undefined' && Homes.share ? Homes.share() : null;
+      if (!share) { send({ t: 'reqres', id: r.id, yes: false, why: 'notHome' }, r.fromId); say('Be inside your own home to invite visitors', 2.4); return; }
+      send({ t: 'reqres', id: r.id, yes: true, share }, r.fromId);
+      say(`You invited ${r.fromName} to visit your home`, 2.2);
+      return;
+    }
+    send({ t: 'reqres', id: r.id, yes: !!yes }, r.fromId);
+    if (!yes) { say(`You declined ${r.fromName}`, 1.8); return; }
+    if (r.kind === 'trade') say(`Trade agreed with ${r.fromName}`, 2.2);
+    else if (r.kind === 'duel') startDuel(r.fromId);
+    else if (r.kind === 'errand') applyErrand(r.fromName, r.payload);
+    else if (r.kind === 'come') {
+      const x = num(r.payload && r.payload.x, BOUNDS.x0, BOUNDS.x1), z = num(r.payload && r.payload.z, BOUNDS.z0, BOUNDS.z1);
+      if (typeof GPS !== 'undefined' && GPS.add) { GPS.add(x, z, 'To ' + r.fromName); say(`Waypoint set to ${r.fromName}`, 2.2); }
+      else say(`You agreed to meet ${r.fromName}`, 2);
+    }
+  }
+  function sendRequest(kind, toId) {
+    if (!REQ_ASK[kind]) return;
+    if (!links.size) return say('Join a party to send requests', 1.8);
+    const o = others.get(toId); if (!o) return say('Pick a party member first', 1.8);
+    if (typeof Social !== 'undefined' && Social.isBlocked && Social.isBlocked(o.name)) return say(`${o.name} is blocked`, 1.8);
+    if (outgoingReq) return say('Wait for your last request to be answered', 1.8);
+    let payload = null;
+    if (kind === 'errand') {
+      const goal = text($('goal')?.textContent, 160);
+      const mark = typeof Story !== 'undefined' && Story.marker ? Story.marker() : null;
+      const tgt = typeof Quests !== 'undefined' && Quests.targets ? Quests.targets()[0] : null;
+      const m = Array.isArray(mark) ? mark : Array.isArray(tgt) ? tgt : null;
+      payload = { goal, mark: m ? [num(m[0], BOUNDS.x0, BOUNDS.x1), num(m[1], BOUNDS.z0, BOUNDS.z1)] : null };
+    } else if (kind === 'come') {
+      const p = player.model.root.position;
+      payload = { x: Math.round(p.x * 10) / 10, z: Math.round(p.z * 10) / 10 };
+    }
+    const id = 'rq' + (++reqSeq) + '-' + Date.now().toString(36);
+    outgoingReq = { id, kind, toId, toName: o.name, timer: 21 };
+    send({ t: 'req', id, kind, data: payload }, toId);
+    say(`You asked ${o.name} to ${REQ_ASK[kind]}`, 2);
+  }
+  function handleReq(msg, o) {
+    if (msg.t === 'req') {
+      const kind = among(msg.kind, ['trade', 'duel', 'errand', 'come', 'home'], null);
+      const id = text(msg.id, 64);
+      if (!kind || !id) return;
+      if (outgoingReq && outgoingReq.id === id && outgoingReq.toId === o.id) return;
+      if (incomingReq) { send({ t: 'reqres', id, yes: false, why: 'busy' }, o.id); return; }
+      incomingReq = { id, kind, fromId: o.id, fromName: o.name, payload: msg.data && typeof msg.data === 'object' ? msg.data : null, timer: 20, conn: null };
+      Sound.talk?.(); say(`${o.name} ${REQ_LABEL[kind]}`, 2.2);
+      showReq();
+    } else if (msg.t === 'reqres') {
+      const id = text(msg.id, 64);
+      if (!outgoingReq || outgoingReq.id !== id || outgoingReq.toId !== o.id) return;
+      const r = outgoingReq; outgoingReq = null;
+      if (!msg.yes) {
+        say(msg.why === 'notHome' ? `${o.name} is not inside their home` : msg.why === 'busy' ? `${o.name} is busy with another request` : `${o.name} declined`, 2.2);
+        return;
+      }
+      if (r.kind === 'trade') say(`${o.name} agreed to trade with you`, 2.2);
+      else if (r.kind === 'duel') startDuel(r.toId);
+      else if (r.kind === 'errand') say(`${o.name} accepted — your errand is shared`, 2.4);
+      else if (r.kind === 'come') say(`${o.name} is coming to you`, 2);
+      else if (r.kind === 'home') {
+        const s = msg.share && typeof msg.share === 'object' ? msg.share : null;
+        if (s && typeof Homes !== 'undefined' && Homes.visit) { Homes.visit(s); say(`Visiting ${o.name}'s home`, 2.4); }
+        else say(`${o.name} is not inside their home right now`, 2.2);
+      }
+    } else if (msg.t === 'reqTimeout') {
+      const id = text(msg.id, 64);
+      if (incomingReq && incomingReq.id === id) { say(`${incomingReq.fromName}'s request timed out`, 2); closeIncoming(); }
+      if (outgoingReq && outgoingReq.id === id) { say(`Your request to ${outgoingReq.toName} timed out`, 2); outgoingReq = null; }
+    }
+  }
+  const partyOpen = () => { try { return localStorage.getItem('holy-land-open-party') !== '0'; } catch (e) { return true; } };
+  function askPanel(force) {
+    openAsk = force ?? !openAsk;
+    let p = document.getElementById('askPanel');
+    if (!p) {
+      p = document.createElement('div'); p.id = 'askPanel'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Ask a player');
+      p.innerHTML = '<b>Ask a player</b><label>Party member<select id="askWho"></select></label>'
+        + '<div class="askBtns"><button type="button" data-ask="trade">Trade</button><button type="button" data-ask="duel">Duel</button><button type="button" data-ask="errand">Share errand / story</button><button type="button" data-ask="come">Come to me</button><button type="button" data-ask="home">Visit my home</button></div>'
+        + '<details id="askJoinBox"><summary>Join party by friend code</summary><label>Friend code<input id="askCode" maxlength="80" autocomplete="off" placeholder="Paste friend code"></label><label>Their name<input id="askName" maxlength="16" autocomplete="off" placeholder="Name"></label><button id="askJoinBtn" type="button">Ask to join party</button></details>'
+        + '<button id="askX" type="button">Close</button>';
+      document.body.append(p);
+      p.querySelector('#askX').onclick = () => { p.style.display = 'none'; openAsk = false; };
+      p.querySelectorAll('button[data-ask]').forEach(b => b.onclick = () => { b.blur(); sendRequest(b.dataset.ask, p.querySelector('#askWho').value); p.style.display = 'none'; openAsk = false; });
+      p.querySelector('#askJoinBtn').onclick = () => { const c = p.querySelector('#askCode').value, n = p.querySelector('#askName').value; p.style.display = 'none'; openAsk = false; askJoin(c, n); };
+    } else { p.style.display = openAsk ? 'block' : 'none'; }
+    if (!openAsk) return;
+    const sel = p.querySelector('#askWho'), old = sel.value;
+    sel.innerHTML = '';
+    for (const o of others.values()) { const op = document.createElement('option'); op.value = o.id; op.textContent = o.name; sel.append(op); }
+    if (!sel.options.length) { const op = document.createElement('option'); op.value = ''; op.textContent = 'No one in your party yet'; sel.append(op); }
+    if ([...sel.options].some(op => op.value === old)) sel.value = old;
+    p.querySelectorAll('button[data-ask]').forEach(b => { b.disabled = !sel.value; });
+  }
+  function askJoin(code, name) {
+    code = text(code, 80).replace(/\s+/g, '');
+    if (!code) return say('Enter a friend code first', 1.8);
+    if (code === myId) return say('That is your own code', 1.6);
+    if (!window.Peer) return say('The online library did not load. Check your connection and reload.', 2.4);
+    if (role === 'guest') return say('Leave your current party before joining another', 2);
+    startPeer();
+    const nm = cleanName(name || 'Friend');
+    const go = () => {
+      try { askConn?.close(); } catch (e) { /* old ask */ }
+      const conn = askConn = peer.connect(code, { reliable: true, metadata: { ask: true, name: heroTitle() } });
+      let done = false;
+      const finish = why => {
+        if (done) return; done = true; clearTimeout(timer);
+        if (askConn === conn) askConn = null;
+        try { conn.close(); } catch (e) { /* already closed */ }
+        if (why) say(why, 2.4);
+      };
+      const timer = setTimeout(() => finish(`No answer from ${nm} — the party may be closed or full`), 20000);
+      askingFriend = nm;
+      conn.on('data', msg => {
+        if (!msg || done) return;
+        if (msg.t === 'joinYes') { finish(); rememberFriend(nm, code); connectCode(code, nm); }
+        else if (msg.t === 'joinNo') finish(msg.why === 'closed' ? `${nm}'s party is closed to asks` : msg.why === 'full' ? `${nm}'s party is full` : `${nm} declined your request to join`);
+      });
+      conn.on('error', () => finish(`${nm} could not be reached`));
+      conn.on('close', () => { if (!done) finish(`${nm} did not answer`); });
+      say(`Asking ${nm} to join their party…`, 2.2);
+    };
+    if (open_) go(); else {
+      let tries = 0;
+      const t = setInterval(() => { if (open_) { clearInterval(t); go(); } else if (++tries > 60) { clearInterval(t); say('The network is not ready. Try again in a moment.', 2.4); } }, 200);
+    }
+  }
+
   /* ---------- messages ---------- */
   function send(msg, to) {
     msg.from = myId;
@@ -182,6 +362,7 @@ const Net = (() => {
     if (role === 'guest' && id === hostId && fromLeader(msg, id)) return;
     const o = others.get(id);
     if (!o) return;
+    if (msg.t === 'req' || msg.t === 'reqres' || msg.t === 'reqTimeout') { handleReq(msg, o); return; }
     if (role === 'leader' && fromGuest(msg, o)) return;
     if (msg.t === 's' && Array.isArray(msg.p) && Array.isArray(msg.pose)) {
       o.to.set(num(msg.p[0], -7500, 7500), num(msg.p[1], -45, 90), num(msg.p[2], -7500, 7500));
@@ -418,6 +599,8 @@ const Net = (() => {
     if (fight) endDuel();
     const was = role;
     role = 'solo';
+    incomingReq = null; outgoingReq = null; showReq();
+    try { askConn?.close(); } catch (e) { /* old ask */ } askConn = null;
     for (const id of [...others.keys()]) removePlayer(id);
     const open = [...links.values()];
     links.clear(); expected.clear(); sentFoes.clear();
@@ -496,6 +679,16 @@ const Net = (() => {
   function arrive(conn) {   // somebody is connecting to you
     wire(conn);
     conn.on('open', () => {
+      if (conn.metadata && conn.metadata.ask === true) {   // a friend asks to join an open party
+        const nm = cleanName(conn.metadata.name);
+        if (role === 'guest') { try { conn.send({ t: 'joinNo', why: 'busy' }); } catch (e) { /* closed */ } return; }
+        if (!partyOpen()) { try { conn.send({ t: 'joinNo', why: 'closed' }); } catch (e) { /* closed */ } return; }
+        if (links.size >= PARTY - 1) { try { conn.send({ t: 'joinNo', why: 'full' }); } catch (e) { /* closed */ } return; }
+        if (incomingReq) { try { conn.send({ t: 'joinNo', why: 'busy' }); } catch (e) { /* closed */ } return; }
+        incomingReq = { id: 'join-' + conn.peer, kind: 'join', fromId: conn.peer, fromName: nm, payload: null, timer: 20, conn };
+        Sound.talk?.(); say(`${nm} asks to join your party`, 2.2); showReq();
+        return;
+      }
       const admit = () => {
         if (role === 'guest' || links.size >= PARTY - 1) return false;
         // invited players come from the account server; a friend with your code may also knock
@@ -586,6 +779,7 @@ const Net = (() => {
       codeWired = true;
       const mc = $('myCode'); if (mc) mc.textContent = myId;
       const cp = $('copyCode'); if (cp) cp.onclick = () => { try { navigator.clipboard?.writeText(myId); } catch (e) { /* ok */ } cp.textContent = 'Copied!'; setTimeout(() => { cp.textContent = 'Copy'; }, 1400); };
+      const ao = $('askOpen'); if (ao) ao.onclick = () => { ao.blur(); askPanel(true); };
       const fj = $('friendJoin'); if (fj) fj.onclick = () => { const c = $('friendCode')?.value || '', n = $('friendName')?.value || 'Friend'; if (c.trim()) connectCode(c, n); };
       const rc = $('recentJoin'); if (rc) rc.onclick = () => { try { const f = JSON.parse(localStorage.getItem(FRIEND_KEY) || 'null'); if (f) { if ($('friendCode')) $('friendCode').value = f.code; connectCode(f.code, f.name); } } catch (e) { /* ok */ } };
     }
@@ -615,6 +809,24 @@ const Net = (() => {
 
   /* ---------- every frame ---------- */
   function update(dt) {
+    if (incomingReq) {
+      incomingReq.timer -= dt;
+      if (incomingReq.timer <= 0) {
+        const r = incomingReq;
+        say(`${r.fromName}'s request timed out`, 2);
+        if (r.conn) { try { r.conn.send({ t: 'joinNo', why: 'timeout' }); } catch (e) { /* closed */ } setTimeout(() => { try { r.conn.close(); } catch (e) { /* closed */ } }, 300); }
+        else send({ t: 'reqTimeout', id: r.id }, r.fromId);
+        closeIncoming();
+      } else if (Math.ceil(incomingReq.timer) !== reqShown) { reqShown = Math.ceil(incomingReq.timer); showReq(); }
+    }
+    if (outgoingReq) {
+      outgoingReq.timer -= dt;
+      if (outgoingReq.timer <= 0) {
+        const r = outgoingReq; outgoingReq = null;
+        send({ t: 'reqTimeout', id: r.id }, r.toId);
+        say(`Your request to ${r.toName} timed out`, 2);
+      }
+    }
     drawPlayers(dt);
     if (role === 'guest') drawWorld(dt);
     if (bubble > 0 && (bubble -= dt) <= 0) asked = null;
@@ -657,8 +869,10 @@ const Net = (() => {
   addEventListener('keydown', e => {
     if (creating || e.repeat || e.target.tagName === 'INPUT') return;
     if (e.code === 'KeyO') toggle();
+    if (e.code === 'KeyR') askPanel();
     if (e.code === 'KeyG' && links.size) challenge();
     if ($('invite').style.display === 'block' && (e.code === 'Enter' || e.code === 'Backspace')) { e.preventDefault(); answer(e.code === 'Enter'); }
+    if ($('reqPrompt')?.style.display === 'block' && (e.code === 'Enter' || e.code === 'Backspace')) { e.preventDefault(); answerReq(e.code === 'Enter'); return; }
     const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code);
     if (n >= 0) greet(n);
   });
@@ -720,9 +934,9 @@ const Net = (() => {
       const at = o.model.root.position;
       player.model.root.position.set(at.x + 2, height(at.x + 2, at.z), at.z);
     },
-    update, watchDuel, endDuel, lost, challenge, greet, toggle, beat, answer, leaveParty,
+    update, watchDuel, endDuel, lost, challenge, greet, toggle, beat, answer, leaveParty, request: sendRequest, askJoin, askPanel, answerRequest: answerReq, askOpen: () => askPanel(true), partyOpen,
     swing(n) { if (fight) send({ t: 'swing', n }, fight.id); },
     positions: () => [...others.values()].filter(o => !o.inside).map(o => o.model.root.position),
-    get state() { return { role, links: links.size, open: open_, roster, invites, note, puppets: puppets.size, props: props.size, goal: leading.goal, players: [...others.values()].map(o => ({ name: o.name, hp: o.hp, at: o.model.root.position.toArray().map(v => +v.toFixed(1)) })), duel: fight?.id || null }; },
+    get state() { return { role, links: links.size, open: open_, roster, invites, note, puppets: puppets.size, props: props.size, goal: leading.goal, players: [...others.values()].map(o => ({ name: o.name, hp: o.hp, at: o.model.root.position.toArray().map(v => +v.toFixed(1)) })), duel: fight?.id || null, request: incomingReq ? { kind: incomingReq.kind, from: incomingReq.fromName, timer: +incomingReq.timer.toFixed(1) } : null, outgoing: outgoingReq ? { kind: outgoingReq.kind, to: outgoingReq.toName, timer: +outgoingReq.timer.toFixed(1) } : null }; },
   };
 })();
