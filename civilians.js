@@ -116,6 +116,7 @@ const Civilians = (() => {
     }
     const coins = Math.floor(rand(2, 8));   // 2 to 7 silver
     Quests.earn(coins);
+    if (typeof Rep !== 'undefined' && Rep.addFear) Rep.addFear(1, 'Pickpocketing');
     say(`Pickpocketed ${coins} silver — nobody noticed`, 1.9);
     try { Sound.accept?.(); } catch (e) { /* no sound yet */ }
     return true;

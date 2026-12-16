@@ -163,6 +163,7 @@ const Justice = (() => {
     const before = wanted;
     wanted = Math.max(0, Math.min(5, wanted + delta));
     heat = 0; decayClock = 0; lastReason = reason;
+    if (typeof Rep !== 'undefined' && Rep.onCrime) Rep.onCrime(kind, delta, wanted);
     if (wanted !== before) {
       say(`Wanted ${wanted} of 5 — ${reason}`, 2.4);
       flash();

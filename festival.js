@@ -161,6 +161,7 @@ const Festival = (() => {
     f.wins[kind] = (f.wins[kind] || 0) + 1;
     const first = !(cos().titles[kind]);
     Quests.earn(pay);
+    if (typeof Rep !== 'undefined' && Rep.addHonor) Rep.addHonor(4, 'Festival win');
     Sound.fanfare();
     floatText?.(`${note}  +${pay} silver`, '#ffe08a');
     burst?.(player.model.root.position.clone().setY(player.model.root.position.y + 1.6), 0xffd76a, 26);
@@ -305,7 +306,7 @@ const Festival = (() => {
       const won = hag.wins >= 2;
       hag.done = true;
       if (won) {
-        Quests.earn(60); Sound.fanfare(); giveTitle('haggle');
+        Quests.earn(60); if (typeof Rep !== 'undefined' && Rep.addHonor) Rep.addHonor(4, 'Festival win'); Sound.fanfare(); giveTitle('haggle');
         if (!Quests.store.cos.owned.includes('fest_dye')) Cosmetics.award('fest_dye', '');
         floatText?.('Haggling won!  +60 silver', '#ffe08a');
       }

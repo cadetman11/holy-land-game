@@ -98,15 +98,20 @@ const Trade = (() => {
     r[key] = { d: day(), n: clamp(cur + add, -0.3, 0.3) };
   }
   const lean = (town, k) => { const m = MARKETS[town]; return !m ? 1 : m.makes.includes(k) ? 0.58 : m.wants.includes(k) ? 1.55 : 1; };
-  function price(town, k) {
+  function basePrice(town, k) {
     let n = day();
     for (const c of town + k) n = (n * 31 + c.charCodeAt(0)) % 100003;
     const drift = 0.93 + (n % 15) * 0.01, ev = typeof Events !== 'undefined' && Events.marketTown === town ? 1.1 : 1;
     return Math.max(1, Math.round(WARES[k].base * lean(town, k) * drift * ev * (1 + shiftOf(town, k))));
   }
+  function price(town, k) {
+    const base = basePrice(town, k);
+    return typeof Rep !== 'undefined' ? Rep.marketBuy(base) : base;   // reputation changes what a merchant asks
+  }
   function fetches(town, k) {
     const ev = typeof Events !== 'undefined' && Events.marketTown === town ? 1.2 : 1;
-    return Math.max(1, Math.floor(price(town, k) * 0.86 * ev));
+    const base = Math.max(1, Math.floor(basePrice(town, k) * 0.86 * ev));
+    return typeof Rep !== 'undefined' ? Rep.marketSell(base) : base;   // and what a merchant pays
   }
   // only towns that exist on the map (guards against stray keys)
   const TOWN_NAMES = new Set(TOWNS.map(t => t.name));
@@ -149,6 +154,7 @@ const Trade = (() => {
       shift(town, k, -sold * 0.014);
       const st = typeof Cosmetics !== 'undefined' ? Cosmetics.stats() : (Quests.store.stats ||= {});
       st.sold = (st.sold || 0) + sold; st.soldValue = (st.soldValue || 0) + sold * p;
+      if (typeof Rep !== 'undefined' && Rep.onFairTrade) Rep.onFairTrade(sold, town);
       Quests.save(); Sound.coin();
       if (typeof floatText === 'function') floatText(`Sold ${WARES[k].name} × ${sold}  +${sold * p} silver`, '#ffd76a');
       if (typeof Tutorial !== 'undefined') Tutorial.onEvent('sold', { k, n: sold, p });

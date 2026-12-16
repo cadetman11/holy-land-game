@@ -270,6 +270,7 @@ function startGame() {
   player = newPlayer();
   if (typeof Justice !== 'undefined') Justice.reset();
   if (typeof Civilians !== 'undefined') Civilians.reset();
+  if (typeof Rep !== 'undefined') Rep.reset();
   Net.regroup();
   Shop.reset();
   if (typeof Jobs !== 'undefined' && Jobs.restore) Jobs.restore();
@@ -538,6 +539,7 @@ function step(dt) {
     Quests.update(dt);
     Jobs.update(dt);
     if (typeof Justice !== 'undefined') Justice.update(dt);
+    if (typeof Rep !== 'undefined') Rep.update(dt);
     Story.update(dt);
     Boats.update(dt);
     Arms.update(dt);
@@ -659,7 +661,7 @@ function step(dt) {
   $('foeHud').style.display = duel ? 'block' : 'none';
   if (!mapOpen && !Quests.talking) { Shop.update(dt); Egypt.update(dt); }
   Homes.update();
-  if (!mapOpen) { Jobs.draw(); Festival.draw(dt); Social.draw(); Cosmetics.draw(); if (typeof Justice !== 'undefined') Justice.draw(); }
+  if (!mapOpen) { Jobs.draw(); Festival.draw(dt); Social.draw(); Cosmetics.draw(); if (typeof Justice !== 'undefined') Justice.draw(); if (typeof Rep !== 'undefined') Rep.draw(); }
   Quests.draw(dt);
   Story.draw();
   GPS.draw();

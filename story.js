@@ -138,6 +138,7 @@ const Story = (() => {
     if (d.s < stepsOf(ch).length) { save(); Sound.accept(); return; }
     Quests.earn(ch.pay);
     Net.reward(ch.pay);
+    if (typeof Rep !== 'undefined' && Rep.onHelp) Rep.onHelp('story');
     player.hp = player.maxHp;
     Sound.fanfare();
     d.c++; d.s = 0;

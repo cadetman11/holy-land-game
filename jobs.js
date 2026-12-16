@@ -189,6 +189,7 @@ const Jobs = (() => {
       st.races[a.dest.name] = jd().best[key];
     }
     Quests.earn(share);
+    if (typeof Rep !== 'undefined' && Rep.onHelp) Rep.onHelp('job');
     Quests.store.stats.bestEarn ||= 0; Quests.store.stats.bestEarn = Math.max(Quests.store.stats.bestEarn, share);
     let msg = `Job done: ${a.title}  +${share} silver`;
     if (players > 0) { Net.reward(share); msg += `  (split ${parts} ways)`; }

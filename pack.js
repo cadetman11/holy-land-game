@@ -4,7 +4,7 @@
 const Pack = (() => {
   const TABS = [['all', 'All'], ['weapon', 'Weapons'], ['armour', 'Armour'], ['clothes', 'Cloaks and boots'], ['mount', 'Horses and camels'], ['food', 'Food and drink']];
   const group = g => g.stack ? 'food' : g.slot === 'weapon' || g.slot === 'bow' || g.slot === 'lance' ? 'weapon' : g.slot === 'armour' || g.slot === 'shield' ? 'armour' : g.slot === 'mount' ? 'mount' : 'clothes';
-  const worth = g => Math.floor(g.price / 2);
+  const worth = g => { const half = Math.floor(g.price / 2); return typeof Rep !== 'undefined' ? Rep.marketSell(half) : half; };
   const percent = v => Math.round(v * 100);
   let tab = 'all', selling = false, sure = '';
 

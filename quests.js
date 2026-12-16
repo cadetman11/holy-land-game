@@ -222,6 +222,7 @@ const Quests = (() => {
     done.push(quest.id);
     silver += quest.pay;
     Net.reward(quest.pay);
+    if (typeof Rep !== 'undefined' && Rep.onHelp) Rep.onHelp('errand');
     player.hp = player.maxHp;
     say(done.length === QUESTS.length ? 'Every errand is done' : `${quest.title}: done  +${quest.pay} silver`, 3);
     save();

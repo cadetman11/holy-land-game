@@ -591,3 +591,16 @@ body.mapping #youHud, body.mapping #goal, body.mapping #armsHud, body.mapping #d
 @keyframes wantedBump { 40% { transform: translateY(-3px); } }
 body.creating #wanted { display: none; }
 @media (max-width: 640px) { #wantedLabel { font-size: 13px; } #wantedStars { font-size: 16px; } }
+
+/* ---------- reputation ---------- */
+#reputation { position: fixed; left: 18px; top: 132px; z-index: 2; display: flex; align-items: center; gap: 10px; max-width: min(92vw, 460px); padding: 3px 10px 4px;
+  background-color: var(--paper); background-image: var(--grain); border: 1.5px solid var(--ink); box-shadow: var(--hard); color: var(--ink-soft); pointer-events: none;
+  font-family: var(--caps); font-size: 14px; line-height: 1.1; white-space: nowrap; }
+#reputation .repHead { color: var(--rubric-dark); letter-spacing: .08em; }
+#reputation .repStat b { color: var(--ink); font-weight: 600; }
+#repTitle { font-style: italic; overflow: hidden; text-overflow: ellipsis; }
+#reputation.honored { border-color: #8a6a2a; }
+#reputation.feared { border-color: var(--rubric); }
+#reputation.feared .repHead, #reputation.feared #repTitle { color: var(--rubric-dark); }
+body.creating #reputation { display: none; }
+@media (max-width: 640px) { #reputation { left: 10px; top: 132px; font-size: 12px; gap: 6px; } }

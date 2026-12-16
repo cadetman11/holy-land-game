@@ -253,16 +253,17 @@ const Shop = (() => {
     for (const k of who.stock) {
       const g = GOODS[k], have = g.stack ? Gear.count(k) : (Quests.owns(k) ? 1 : 0);
       const full = g.stack ? have >= g.stack : have > 0;
+      const price = typeof Rep !== 'undefined' ? Rep.shopPrice(g.price) : g.price;
       const li = mk('li', have ? 'worn' : '');
       li.append(Images.el(g.name, 'pic'));
       const words = mk('div');
       words.append(mk('b', '', have ? `${g.name}  ×${have}` : g.name), mk('span', '', g.about));
-      words.append(mk('em', '', `${g.price} silver${g.stack ? ` · you carry ${have} of ${g.stack}` : have ? ' · you own this' : ''}`));
+      words.append(mk('em', '', `${price} silver${g.stack ? ` · you carry ${have} of ${g.stack}` : have ? ' · you own this' : ''}`));
       li.append(words);
-      const box = mk('div', 'do'), b = mk('button', '', have && !g.stack ? 'Owned' : `Buy (${g.price})`);
+      const box = mk('div', 'do'), b = mk('button', '', have && !g.stack ? 'Owned' : `Buy (${price})`);
       b.type = 'button';
-      b.disabled = full || Quests.state.silver < g.price;
-      if (Quests.state.silver < g.price) b.title = 'Not enough silver';
+      b.disabled = full || Quests.state.silver < price;
+      if (Quests.state.silver < price) b.title = 'Not enough silver';
       b.onclick = () => { buy(id, k); drawShop(id); };
       box.append(b); li.append(box); list.append(li);
     }
@@ -273,15 +274,15 @@ const Shop = (() => {
     $('talkBody').replaceChildren(body);
   }
   function buy(id, k) {
-    const g = GOODS[k];
-    if (!Quests.spend(g.price)) say('Not enough silver', 1.2);
+    const g = GOODS[k], price = typeof Rep !== 'undefined' ? Rep.shopPrice(g.price) : g.price;
+    if (!Quests.spend(price)) say('Not enough silver', 1.2);
     else {
       if (g.stack) Gear.put(k, 1);
       else { Quests.give(k); Gear.wear(g.slot, k); }
       if (g.slot === 'mount') horse.root.position.set(PEOPLE[id].at[0] + 2.5, 0, PEOPLE[id].at[1] - 2);
       say(`You bought: ${g.name}`, 1.8);
       Sound.buy();
-      if (typeof floatText === 'function') floatText(`${g.name}  -${g.price} silver`, '#ffd76a');
+      if (typeof floatText === 'function') floatText(`${g.name}  -${price} silver`, '#ffd76a');
     }
     open(id);
   }
