@@ -366,7 +366,7 @@ function makePerson(role, faith, culture) { return HD ? makePersonHD(role, faith
 /* ---------- where people go ---------- */
 function addWalker(route, width, type, speed, faith, culture) {
   const p = makePerson(type, type === 'templar' ? 'christian' : faith, culture);
-  Object.assign(p, { route, width, speed: speed || rand(1.1, 1.8), lane: rand(-width, width), dir: Math.random() < 0.5 ? 1 : -1, pause: 0, stuck: 0, kind: 'walk' });
+  Object.assign(p, { route, width, speed: speed || rand(1.1, 1.8), lane: rand(-width, width), dir: Math.random() < 0.5 ? 1 : -1, pause: 0, stuck: 0, kind: 'walk', culture });
   const i = Math.floor(rand(0, route.length - 1)), t = Math.random();
   p.next = p.dir > 0 ? i + 1 : i;
   p.root.position.set(route[i][0] + (route[i + 1][0] - route[i][0]) * t, 0, route[i][1] + (route[i + 1][1] - route[i][1]) * t);
@@ -375,7 +375,7 @@ function addWalker(route, width, type, speed, faith, culture) {
 }
 function addStander(x, z, face, type, faith, culture) {
   const p = makePerson(type, faith, culture);
-  Object.assign(p, { kind: 'stand', home: [x, z], face, speed: 1.6 });
+  Object.assign(p, { kind: 'stand', home: [x, z], face, speed: 1.6, culture });
   p.root.position.set(x, 0, z);
   p.root.rotation.y = face;
   folk.push(p);
@@ -644,6 +644,13 @@ function updateCrowd(dt, hero, fight) {
     // those a long way off are taken out of the scene altogether, so they cost nothing
     if (off > 220) { if (p.root.parent) scene.remove(p.root); continue; }
     if (!p.root.parent) scene.add(p.root);
+    if (p.dead) {   // fallen: lie still while the town goes on around them
+      p.deadT = (p.deadT || 0) + dt;
+      const k = Math.min(1, p.deadT / 0.55);
+      p.root.rotation.x = -1.45 * k * k;
+      at.y = height(at.x, at.z) + 0.07 * k;
+      continue;
+    }
     want.set(0, 0, 0);
     let speed = p.speed, look = null;
     const scare = fight ? Math.hypot(at.x - fight.x, at.z - fight.z) : 99;

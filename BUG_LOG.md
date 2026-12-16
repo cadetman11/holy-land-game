@@ -865,3 +865,23 @@ Audio decoding was checked directly; speakers were not listened to.
 - Screenshot at Jerusalem gate with 3 stars: HUD shows three red stars, two dim stars, label `Wanted · 3 / 5 · Guards hunting`; a town guard walks toward the player; no overlap with goal text or player bars. No console errors.
 
 **Notes for later items:** `crime('kill')` and `crime('pickpocket')` are ready for the civilian system in item 3; reputation hooks (item 4) can listen to `crime` and `pay`.
+
+## Pass 83 — Gameplay item 3: civilians can be killed and pickpocketed
+
+**Added `civilians.js` (loaded straight after `justice.js`):**
+- **Killable civilians:** a sword swing (`Battle.playerStrikes`) that does not hit an enemy first checks `Civilians.tryHit(player)`. Ordinary townspersons in `folk` fall on one sword hit: a red burst plays, a short message shows, and `Justice.crime('kill', ..., 2)` raises the wanted level by 2 stars (which brings guards at 2+). Quest people, guard captains and town guards (`templar`) are protected from killing; a swing at them only starts a brawl as before.
+- **Falling and replacement:** `crowd.js` skips AI and animation for dead folk, tips the body over (`rotation.x = -1.45`) over 0.55 s and lays it on the ground. `Civilians.update` removes the corpse after 14 s and puts a new person of the same role, faith, culture, route or standing place into town after 18–30 s (`replaced` flag on the new body). `addWalker`/`addStander` now keep the culture on each person so replacements look right.
+- **Pickpocket:** `Civilians` adds a `spotSources` prompt for any pickable person within 0.55–2.2 m (not protected, not a child, not a `templar`, player on foot and outside). Prompt reads `F: pickpocket` when beside or behind, and `F: pickpocket (in front — risky)` when in front. Pressing F (or tapping the prompt) calls `attempt`.
+- **Steal and notice chance:** base notice chance 0.26 from behind and still; +0.42 when the player stands in front; +0.40 when the player is moving faster than 6.2 m/s (sprint/gallop), +0.16 over 3.4 m/s; capped 0.05–0.95. If noticed: the person turns to face the player, no coins are taken, message says pickpocket seen, and `Justice.crime('pickpocket', 'Pickpocket seen', 1)` raises the wanted level. If not noticed: 2–7 silver is added to the purse (`Quests.earn`) with message `Pickpocketed N silver — nobody noticed`. Each person has a 1.4 s cooldown after a quiet steal and 8–10 s after being caught.
+- `startGame()` calls `Civilians.reset()`: clears corpses, pending replacements and timers. `game.js` calls `Civilians.update(dt)` after `updateCrowd` each frame.
+- `tests`: the pickpocket notice chance uses the real player speed tracked each frame; the front/speed bonuses are active even though the prompt warns when in front.
+
+**Checked in the browser (fresh origin at 127.0.0.1:8797, Chromium tab, live game):**
+- On load: 3,569 folk, 2,873 pickable, 316 protected (quest people, captains, templars). `updateCrowd` has the dead branch; `Civilians.eligibleSpot` allows all sides with front warning.
+- Sword swing at a townsperson: dead = true, wanted 0 → 2, message `Wanted 2 of 5 — A townsperson is dead`. After 12 steps the body lies at `rotation.x = -1.45`. After setting `deadT = 20` and updating, corpse removed from `folk` (3,569 → 3,568); after 40 s update one replacement appeared and count returned to 3,569 with 1 `replaced`.
+- Behind a stander at 1.25 m: prompt display `block`, text `F: pickpocket`, frontness -1. Forced quiet roll: silver +7, wanted 0, message `Pickpocketed 7 silver — nobody noticed`. Forced caught roll: silver unchanged, wanted 1, message `Wanted 1 of 5 — Pickpocket seen`.
+- Same roll 0.4: behind passed unseen (wanted 0); in front the prompt showed `F: pickpocket (in front — risky)` and the attempt was caught (wanted 1) — front chance is higher.
+- Sprint test from behind: moved at 9.0 m/s to 1.85 m behind the target with roll 0.5, picked and was caught (wanted 1) — moving fast raises the chance.
+- Screenshot with the tutorial still open on the fresh origin confirmed the `F: pickpocket` prompt at the bottom; console logs empty.
+
+**Notes:** protected or quest folk still respond to a brawl swing through item 2's rule; item 4 can attach honor/fear to the same `Justice` events and pickpocket calls.

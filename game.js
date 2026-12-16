@@ -269,6 +269,7 @@ function startGame() {
   }
   player = newPlayer();
   if (typeof Justice !== 'undefined') Justice.reset();
+  if (typeof Civilians !== 'undefined') Civilians.reset();
   Net.regroup();
   Shop.reset();
   if (typeof Jobs !== 'undefined' && Jobs.restore) Jobs.restore();
@@ -548,6 +549,7 @@ function step(dt) {
     const fight = duel && player.state !== 'dead' && foe.state !== 'dead'
       ? player.model.root.position.clone().lerp(foe.model.root.position, 0.5) : null;
     updateCrowd(dt, player.model.root.position, fight);
+    if (typeof Civilians !== 'undefined') Civilians.update(dt);
     Life.update(dt, player.model.root.position);
     Routines.update(dt, player.model.root.position);
     Festival.update(dt);
