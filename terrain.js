@@ -3,6 +3,8 @@
    game loads: the broad shape of the country, hills and wadis over it, then level ground for the towns,
    graded roads and the beds of the waters. Everywhere something already stood stays at height nought. */
 const BOUNDS = { x0: -12000, x1: 13000, z0: -9600, z1: 8600 };   // the edges of the land you can walk
+// the window of the great parchment map: the Levant, Arabia, Egypt, Persia and the seas round them
+const ATLAS = { x0: -6800, x1: 13600, z0: -10300, z1: 9800 };
 const inX = v => Math.max(BOUNDS.x0, Math.min(BOUNDS.x1, v)), inZ = v => Math.max(BOUNDS.z0, Math.min(BOUNDS.z1, v));
 // bridges of boats and the decks of ships: firm footing over water
 const PLATFORMS = [];

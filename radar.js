@@ -242,8 +242,8 @@ const Radar = (() => {
 
   /* ---------- the great map ---------- */
   const REGIONS = [
-    [-5350, -3050, 'MEDITERRANEAN SEA', 1], [1400, -8350, 'BLACK SEA', 1], [8050, -5900, 'CASPIAN SEA', 1],
-    [-100, 6200, 'RED SEA', 1], [-2760, 3300, 'Gulf of Suez', 1], [-1960, 2450, 'Gulf of Aqaba', 1],
+    [-4300, -3050, 'MEDITERRANEAN SEA', 1], [1400, -8350, 'BLACK SEA', 1], [8050, -5900, 'CASPIAN SEA', 1],
+    [-100, 6200, 'RED SEA', 1], [-2800, 3000, 'Gulf of Suez', 1], [-1960, 2450, 'Gulf of Aqaba', 1],
     [8450, 1300, 'PERSIAN GULF', 1], [10600, 3800, 'Gulf of Oman', 1], [10600, 6900, 'ARABIAN SEA', 1], [4450, 7800, 'GULF OF ADEN', 1],
     [-250, -6950, 'ANATOLIA', 0], [-450, -1900, 'LEVANT', 0], [-5700, 3600, 'EGYPT', 0], [-4900, 6050, 'UPPER EGYPT', 0], [-4860, 8040, 'NUBIA', 0], [-2550, 2600, 'SINAI', 0],
     [150, 4300, 'THE HEJAZ', 0], [2100, 5650, 'ARABIA', 0], [3150, 6850, 'YEMEN', 0], [9350, 4850, 'OMAN', 0],
@@ -255,22 +255,22 @@ const Radar = (() => {
   const LOCAL_LABELS = new Set(['Carmel', 'Galilee', 'Judea', 'Moab', 'The Negev', 'Dead Sea', 'Sea of Galilee', 'JORDAN', 'PALMYRA ROAD', 'BABYLONIA', 'Gulf of Suez', 'Gulf of Aqaba']);
   // mountains, deserts, rivers, lakes and islands, in a quieter letter than the great names of the lands
   const GEO_LABELS = [
-    ['ZAGROS MOUNTAINS', 9600, 1200, 11.5, 'rgba(84,62,42,.82)', '', '1.4px', 0],
-    ['ALBORZ MOUNTAINS', 8000, -2900, 11.5, 'rgba(84,62,42,.82)', '', '1.4px', 0],
+    ['ZAGROS MOUNTAINS', 11000, 1800, 11.5, 'rgba(84,62,42,.82)', '', '1.4px', 0],
+    ['ALBORZ MOUNTAINS', 7800, -3200, 11.5, 'rgba(84,62,42,.82)', '', '1.4px', 0],
     ['TAURUS MOUNTAINS', 180, -5360, 11.5, 'rgba(84,62,42,.82)', '', '1.4px', 0],
     ['PONTIC MOUNTAINS', 3200, -7000, 10.5, 'rgba(84,62,42,.78)', '', '1.2px', 0],
     ['MOUNT ARARAT', 6250, -6550, 10.5, 'rgba(84,62,42,.86)', '', '1px', 0],
-    ['HAJAR MOUNTAINS', 9620, 4120, 10.5, 'rgba(84,62,42,.78)', '', '1px', 0],
+    ['HAJAR MOUNTAINS', 10100, 4350, 10.5, 'rgba(84,62,42,.78)', '', '1px', 0],
     ['KOPET DAG', 9560, -3900, 10.5, 'rgba(84,62,42,.82)', '', '1px', 0],
-    ['HINDU KUSH', 12780, -3780, 11, 'rgba(84,62,42,.86)', '', '1px', 0],
-    ['SULAIMAN MOUNTAINS', 12600, -1600, 10.5, 'rgba(84,62,42,.8)', '', '1px', 0],
-    ['HEJAZ MOUNTAINS', -620, 3560, 10.5, 'rgba(84,62,42,.74)', '', '1px', 1],
-    ['MOUNT LEBANON', 300, -2900, 10, 'rgba(84,62,42,.8)', '', '0.8px', 1],
+    ['HINDU KUSH', 13100, -3780, 11, 'rgba(84,62,42,.86)', '', '1px', 0, 'right'],
+    ['SULAIMAN MOUNTAINS', 12800, -1600, 10.5, 'rgba(84,62,42,.8)', '', '1px', 0, 'right'],
+    ['HEJAZ MOUNTAINS', -620, 3560, 10.5, 'rgba(84,62,42,.74)', '', '1px', 2],
+    ['MOUNT LEBANON', 300, -2900, 10, 'rgba(84,62,42,.8)', '', '0.8px', 2],
     ['ETHIOPIAN HIGHLANDS', -500, 8100, 11, 'rgba(84,62,42,.82)', '', '1.2px', 0],
     ['SYRIAN DESERT', 3800, 200, 12.5, 'rgba(108,74,40,.8)', 'italic', '1.3px', 2],
     ["AN-NAFUD", 1050, 3400, 12, 'rgba(108,74,40,.8)', 'italic', '1.3px', 2],
     ["RUB' AL KHALI", 3500, 6100, 13.5, 'rgba(108,74,40,.8)', 'italic', '1.4px', 2],
-    ['LIBYAN DESERT', -7200, 5200, 12, 'rgba(108,74,40,.72)', 'italic', '1.3px', 2],
+    ['LIBYAN DESERT', -4900, 5200, 12, 'rgba(108,74,40,.72)', 'italic', '1.3px', 2],
     ['Nubian Desert', -2500, 7600, 11.5, 'rgba(108,74,40,.72)', 'italic', '1.1px', 2],
     ['CYPRUS', -2560, -4080, 11, 'rgba(72,52,33,.8)', 'italic', '0.8px', 2],
     ['CRETE', -5660, -4340, 11, 'rgba(72,52,33,.76)', 'italic', '0.8px', 2],
@@ -279,9 +279,9 @@ const Radar = (() => {
     ['Tigris', 5820, -3130, 12, 'rgba(38,84,112,.9)', 'italic', '', 2],
     ['Jordan', 750, -850, 10.5, 'rgba(38,84,112,.9)', 'italic', '', 2],
     ['Orontes', 3360, -2980, 10, 'rgba(38,84,112,.86)', 'italic', '', 1],
-    ['Dead Sea', 770, 790, 10.5, 'rgba(38,84,112,.92)', 'italic', '', 2],
+    ['Dead Sea', 900, 1000, 10.5, 'rgba(38,84,112,.92)', 'italic', '', 2],
     ['Sea of Galilee', 725, -1450, 10, 'rgba(38,84,112,.92)', 'italic', '', 2],
-    ['Lake Van', 6420, -5940, 11, 'rgba(38,84,112,.9)', 'italic', '', 2],
+    ['Lake Van', 6000, -5850, 11, 'rgba(38,84,112,.9)', 'italic', '', 2],
     ['Lake Urmia', 6650, -4800, 10.5, 'rgba(38,84,112,.9)', 'italic', '', 2],
     ['Lake Assad', 3920, -3450, 9.5, 'rgba(38,84,112,.8)', 'italic', '', 1],
     ['Lake Nasser', -3500, 6920, 10, 'rgba(38,84,112,.9)', 'italic', '', 1],
@@ -290,7 +290,7 @@ const Radar = (() => {
   const TOWN_NAMES = new Set(TOWNS.map(t => t.name));
 
   function neatline(g, on) {
-    const [a0, b0] = on(BOUNDS.x0, BOUNDS.z0), [a1, b1] = on(BOUNDS.x1, BOUNDS.z1);
+    const [a0, b0] = on(ATLAS.x0, ATLAS.z0), [a1, b1] = on(ATLAS.x1, ATLAS.z1);
     g.save();
     g.strokeStyle = 'rgba(48, 42, 34, .58)'; g.lineWidth = 1.2; g.strokeRect(a0, b0, a1 - a0, b1 - b0);
     g.strokeStyle = 'rgba(48, 42, 34, .3)'; g.lineWidth = 1; g.strokeRect(a0 - 4, b0 - 4, a1 - a0 + 8, b1 - b0 + 8);
@@ -300,10 +300,31 @@ const Radar = (() => {
   function graticule(g, on, w, h) {
     if (typeof HYDRO === 'undefined' || !HYDRO.graticule) return;
     g.save();
-    g.strokeStyle = 'rgba(68, 86, 96, .18)'; g.lineWidth = 1; g.setLineDash([4, 4]);
+    g.strokeStyle = 'rgba(68, 86, 96, .2)'; g.lineWidth = 1; g.setLineDash([4, 4]);
+    // the Natural Earth lines end at the old map edge: carry each straight on until it leaves the atlas window
+    const grow = seg => {
+      if (seg.length < 2) return seg;
+      const out = seg.slice();
+      const extend = (a, b, front) => {
+        let dx = a[0] - b[0], dz = a[1] - b[1]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
+        let x = a[0], z = a[1];
+        for (let n = 0; n < 140 && x > ATLAS.x0 - 500 && x < ATLAS.x1 + 500 && z > ATLAS.z0 - 500 && z < ATLAS.z1 + 500; n++) { x += dx * 120; z += dz * 120; }
+        const pts = [];
+        for (let k = 1; k <= 4; k++) pts.push([a[0] + (x - a[0]) * k / 4, a[1] + (z - a[1]) * k / 4]);
+        if (front) out.unshift(...pts.reverse()); else out.push(...pts);
+      };
+      extend(seg[seg.length - 1], seg[seg.length - 2], false);
+      extend(seg[0], seg[1], true);
+      return out;
+    };
+    const LONS = HYDRO.graticule.lon.map(l => ({ deg: l.deg, segs: l.segs.map(grow) }));
+    const LATS = HYDRO.graticule.lat.map(l => ({ deg: l.deg, segs: l.segs.map(grow) }));
     const draw = segs => { for (const seg of segs) { g.beginPath(); let pen = false; for (const [x, z] of seg) { const [a, b] = on(x, z); if (a < -200 || a > w + 200 || b < -200 || b > h + 200) { pen = false; continue; } if (pen) g.lineTo(a, b); else { g.moveTo(a, b); pen = true; } } g.stroke(); } };
-    for (const l of HYDRO.graticule.lon) draw(l.segs);
-    for (const l of HYDRO.graticule.lat) draw(l.segs);
+    const [leftA, topB] = on(ATLAS.x0, ATLAS.z0), [rightA, bottomB] = on(ATLAS.x1, ATLAS.z1);
+    g.save(); g.beginPath(); g.rect(leftA, topB, rightA - leftA, bottomB - topB); g.clip();
+    for (const l of LONS) draw(l.segs);
+    for (const l of LATS) draw(l.segs);
+    g.restore();
     g.setLineDash([]);
     g.font = '500 10px "EB Garamond", Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     try { g.letterSpacing = '0.5px'; } catch (e) { /* older canvas */ }
@@ -311,34 +332,33 @@ const Radar = (() => {
       g.lineWidth = 2.6; g.strokeStyle = 'rgba(246,239,222,.78)'; g.strokeText(text, a, b);
       g.fillStyle = 'rgba(50,72,86,.76)'; g.fillText(text, a, b);
     };
-    const topB = on(BOUNDS.x0, BOUNDS.z0)[1], rightA = on(BOUNDS.x1, BOUNDS.z0)[0];
-    for (const l of HYDRO.graticule.lon) {
-      let hit = null, topA = null, topV = 1e9;
+    for (const l of LONS) {
+      let hit = null;
       for (const seg of l.segs) {
-        for (let i = 1; i < seg.length; i++) {
+        for (let i = 1; i < seg.length && hit === null; i++) {
           const [a1, b1] = on(seg[i - 1][0], seg[i - 1][1]), [a2, b2] = on(seg[i][0], seg[i][1]);
           if ((b1 - topB) * (b2 - topB) <= 0 && b1 !== b2) {
             const a = a1 + (a2 - a1) * (topB - b1) / (b2 - b1);
-            if (a > w * 0.22 && a < w - 70 && !hit) hit = a;
+            if (a > leftA + 24 && a < rightA - 24) hit = a;
           }
         }
-        for (const [x, z] of seg) {
-          const [a, b] = on(x, z);
-          if (a > w * 0.22 && a < w - 70 && b < topV) { topV = b; topA = a; }
-        }
+        if (hit !== null) break;
       }
-      if (topA !== null && topV < topB + 44) label(l.deg + '°E', hit !== null ? hit : topA, topB - 10);
+      if (hit !== null) label(l.deg + '°E', hit, topB - 10);
     }
-    for (const l of HYDRO.graticule.lat) {
+    for (const l of LATS) {
       let hit = null;
-      for (const seg of l.segs) for (let i = 1; i < seg.length; i++) {
-        const [a1, b1] = on(seg[i - 1][0], seg[i - 1][1]), [a2, b2] = on(seg[i][0], seg[i][1]);
-        if ((a1 - rightA) * (a2 - rightA) <= 0 && a1 !== a2) {
-          const b = b1 + (b2 - b1) * (rightA - a1) / (a2 - a1);
-          if (b > 64 && b < h - 26 && !hit) hit = b;
+      for (const seg of l.segs) {
+        for (let i = 1; i < seg.length && hit === null; i++) {
+          const [a1, b1] = on(seg[i - 1][0], seg[i - 1][1]), [a2, b2] = on(seg[i][0], seg[i][1]);
+          if ((a1 - rightA) * (a2 - rightA) <= 0 && a1 !== a2) {
+            const b = b1 + (b2 - b1) * (rightA - a1) / (a2 - a1);
+            if (b > topB + 26 && b < bottomB - 26) hit = b;
+          }
         }
+        if (hit !== null) break;
       }
-      if (hit !== null) label(l.deg + '°N', w - 16, hit);
+      if (hit !== null) label(l.deg + '°N', Math.min(w - 14, rightA + 17), hit);
     }
     try { g.letterSpacing = '0px'; } catch (e) { /* ignore */ }
     g.restore();
@@ -346,16 +366,19 @@ const Radar = (() => {
 
   function names(g, on, w, h) {
     const taken = [];
-    const put = (text, x, z, size, colour = '#3b2b1c', halo = 'rgba(244,236,214,.88)', lift = 0, italic = '', spacing = '0px') => {
+    const put = (text, x, z, size, colour = '#3b2b1c', halo = 'rgba(244,236,214,.88)', lift = 0, italic = '', spacing = '0px', align = 'center') => {
       let [a, b] = on(x, z);
       b += lift;
       if (a < -180 || b < -30 || a > w + 180 || b > h + 30) return false;
       g.font = `${italic} 500 ${size}px "EB Garamond", "IM Fell English", Georgia, serif`;
       try { g.letterSpacing = spacing; } catch (e) { /* older canvas */ }
-      const tw = g.measureText(text).width, half = tw / 2 + 5, box = [a - half, b - size * 0.68, a + half, b + size * 0.68];
+      const tw = g.measureText(text).width, half = tw / 2 + 5;
+      const bx0 = align === 'right' ? a - tw - 5 : align === 'left' ? a - 5 : a - half;
+      const bx1 = align === 'right' ? a + 5 : align === 'left' ? a + tw + 5 : a + half;
+      const box = [bx0, b - size * 0.68, bx1, b + size * 0.68];
       if (taken.some(t => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1])) { try { g.letterSpacing = '0px'; } catch (e) { /* ignore */ } return false; }
       taken.push(box);
-      g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+      g.textAlign = align; g.textBaseline = 'middle'; g.lineJoin = 'round';
       const lw = Math.max(2.4, size * 0.22);
       g.lineWidth = lw; g.strokeStyle = halo; g.strokeText(text, a, b);
       g.fillStyle = colour; g.fillText(text, a, b);
@@ -390,12 +413,12 @@ const Radar = (() => {
     }
     // mountains, deserts, rivers, lakes and islands: the whole map carries the great ones,
     // the middle views carry the local ones, the closest views let the town names take over
-    for (const [t, x, y, size, colour, italic, spacing, local] of GEO_LABELS) {
+    for (const [t, x, y, size, colour, italic, spacing, local, align] of GEO_LABELS) {
       // 0 = whole map only, 1 = middle views only, 2 = both whole map and middle views
       if (z < 0.15) { if (local === 1) continue; }
       else if (z < 0.95) { if (local === 0) continue; }
       else continue;
-      put(t, x, y, z < 0.15 ? size : size + 2, colour, 'rgba(246,239,220,.6)', 0, italic, spacing);
+      put(t, x, y, z < 0.15 ? size : size + 2, colour, 'rgba(246,239,220,.6)', 0, italic, spacing, align);
     }
     // every ordinary town, and the small shrines and villages when close enough to read them
     for (const t of TOWNS) {
@@ -414,12 +437,12 @@ const Radar = (() => {
     if (z > 1.5) for (const s of STREETS) if (s.name) put(s.name, (s.from[0] + s.to[0]) / 2, (s.from[1] + s.to[1]) / 2, 12, '#5a4426', 'rgba(246,239,220,.86)', 0, 'italic');
   }
 
-  function overview() {   // the whole Middle East, fitted beside the side panel
+  function overview() {   // the whole atlas sheet, fitted beside the side panel (or centred when it is hidden)
     const w = full.clientWidth || innerWidth, h = full.clientHeight || innerHeight;
-    const r = side.getBoundingClientRect(), left = Math.max(0, r.right && r.width ? r.right : (w <= 640 ? 178 : 262)) + 10;
-    const usable = Math.max(280, w - left), pad = 34;
-    const ppu = Math.min((usable - pad * 2) / (BOUNDS.x1 - BOUNDS.x0), (h - pad * 2) / (BOUNDS.z1 - BOUNDS.z0));
-    const mx = (BOUNDS.x0 + BOUNDS.x1) / 2, mz = (BOUNDS.z0 + BOUNDS.z1) / 2;
+    const r = side.getBoundingClientRect(), left = r.width > 0 ? Math.max(0, r.right + 10) : 0;
+    const usable = Math.max(240, w - left), pad = 34;
+    const ppu = Math.min((usable - pad * 2) / (ATLAS.x1 - ATLAS.x0), (h - pad * 2) / (ATLAS.z1 - ATLAS.z0));
+    const mx = (ATLAS.x0 + ATLAS.x1) / 2, mz = (ATLAS.z0 + ATLAS.z1) / 2;
     return { x: mx + (w / 2 - (left + usable / 2)) / ppu, z: mz, ppu };
   }
   function open() {
@@ -441,7 +464,7 @@ const Radar = (() => {
     if (keys.KeyS || keys.ArrowDown) { view.z += step; goal = null; }
     if (keys.KeyA || keys.ArrowLeft) { view.x -= step; goal = null; }
     if (keys.KeyD || keys.ArrowRight) { view.x += step; goal = null; }
-    view.x = clamp(view.x, BOUNDS.x0, BOUNDS.x1); view.z = clamp(view.z, BOUNDS.z0 - 900, BOUNDS.z1);
+    view.x = clamp(view.x, ATLAS.x0, ATLAS.x1); view.z = clamp(view.z, ATLAS.z0, ATLAS.z1);
     const on = (x, z) => [w / 2 + (x - view.x) * view.ppu, h / 2 + (z - view.z) * view.ppu];
     g.save();
     g.translate(w / 2, h / 2); g.scale(view.ppu, view.ppu); g.translate(-view.x, -view.z);
@@ -458,7 +481,8 @@ const Radar = (() => {
     arrow(g, ...on(p.x, p.z), 12, Math.PI - player.model.root.rotation.y);
     // a measure of distance, drawn as an old map's rule on a slip of parchment
     const unit = [25, 50, 100, 200, 500, 1000, 2000].find(u => u * view.ppu > 70) || 2000;
-    const bx = 12, by = h - 36, bw = unit * view.ppu + 18, bh = 27;
+    const [scaleL, scaleB] = on(ATLAS.x0, ATLAS.z1);
+    const bx = Math.max(12, Math.min(w - 150, scaleL + 10)), by = Math.min(h - 34, Math.max(8, scaleB + 4)), bw = unit * view.ppu + 18, bh = 27;
     g.fillStyle = 'rgba(242,230,204,.92)'; g.fillRect(bx, by, bw, bh);
     g.strokeStyle = 'rgba(74,55,36,.85)'; g.lineWidth = 1.4; g.strokeRect(bx, by, bw, bh);
     g.beginPath(); g.moveTo(bx + 9, by + 18.5); g.lineTo(bx + 9 + unit * view.ppu, by + 18.5);
@@ -467,7 +491,8 @@ const Radar = (() => {
     g.fillStyle = '#3b2b1c'; g.font = '12px "EB Garamond", Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(unit + ' paces', bx + 9 + unit * view.ppu / 2, by + 7.5);
     // a small compass rose in the corner
-    const nx = w - 34, ny = 34, nr = 17;
+    const [compR, compT] = on(ATLAS.x1, ATLAS.z0);
+    const nx = Math.min(w - 26, compR + 26), ny = Math.min(h - 28, Math.max(26, compT + 2)), nr = 17;
     g.save(); g.translate(nx, ny);
     g.fillStyle = 'rgba(242,230,204,.93)'; g.beginPath(); g.arc(0, 0, nr + 4, 0, 7); g.fill();
     g.strokeStyle = 'rgba(74,55,36,.85)'; g.lineWidth = 1.3; g.stroke();

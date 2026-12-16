@@ -62,7 +62,9 @@ const Land = (() => {
   // Sinai and Egypt: desert, but green wherever the river reaches
   function colourSouth(x, z, y, steep) {
     tone.copy(sand).lerp(waste, 0.75);
-    const near = Terrain.nileDist(x, z), delta = smooth(2300, 2000, z) * smooth(-4560, -4300, x) * smooth(-3350, -3600, x);
+    const near = Terrain.nileDist(x, z);
+    const fanT = smooth(2500, 1320, z), halfW = 110 + 770 * fanT, fanX = Math.abs(x + 4040 + noise(z / 150 + 4, x / 190) * 70);
+    const delta = fanT * (1 - smooth(halfW * 0.72, halfW * 1.08, fanX));
     const lush = Math.max(smooth(150, 55, near), delta * 0.9);
     tone.lerp(green, lush);
     if (noise(x / 46 + 9, z / 46 + 4) > 0.15) tone.lerp(lush > 0.4 ? upland : rock, 0.2);

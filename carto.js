@@ -15,11 +15,11 @@ const Carto = (() => {
   const SAND = [234, 218, 176], DESERT = [239, 221, 176], DESERT2 = [226, 195, 146], STEPPE = [218, 208, 168], PLAIN = [166, 190, 134], PLAIN2 = [126, 156, 106],
     UPLAND = [196, 170, 127], HEIGHT = [160, 132, 101], ROCK = [131, 111, 95], PEAK = [222, 214, 199], SNOW = [243, 242, 234],
     WASTE = [231, 214, 172], REDLAND = [189, 140, 104], SALT = [242, 236, 220], BEACH = [238, 227, 194],
-    SHALLOW = [150, 193, 206], MIDSEA = [102, 154, 181], DEEP = [47, 96, 132],
+    SHALLOW = [160, 202, 211], MIDSEA = [93, 148, 178], DEEP = [36, 82, 120],
     INK = [34, 45, 55], SHADOW = [86, 79, 78], LIGHT = [255, 249, 232];
 
   // Past the edge of the land that can be walked the map fades into a clean parchment sheet.
-  const beyond = (x, z) => Math.max(BOUNDS.x0 - x, x - BOUNDS.x1, BOUNDS.z0 - z, z - BOUNDS.z1) + noise(x / 140, z / 140) * 60;
+  const beyond = (x, z) => Math.max(ATLAS.x0 - x, x - ATLAS.x1, ATLAS.z0 - z, z - ATLAS.z1) - 30 + noise(x / 140, z / 140) * 60;
 
   // The relief is read straight from the same real height grid the 3D land uses: no hand-drawn ranges
   // or peaks are painted on any more. Inside the terrain grid this is the ground the player walks on,
@@ -43,9 +43,9 @@ const Carto = (() => {
   }
 
   const lie = (x0, z0) => {
-    const out = Math.max(BOUNDS.x0 - x0, x0 - BOUNDS.x1, BOUNDS.z0 - z0, z0 - BOUNDS.z1);
+    const out = Math.max(ATLAS.x0 - x0, x0 - ATLAS.x1, ATLAS.z0 - z0, z0 - ATLAS.z1);
     if (out <= 0) return elevAt(x0, z0);
-    const k = smooth(0, 180, out), x = clamp(x0 + noise(x0 / 150 + 4, z0 / 150) * 90 * k, BOUNDS.x0, BOUNDS.x1), z = clamp(z0 + noise(x0 / 150, z0 / 150 + 9) * 90 * k, BOUNDS.z0, BOUNDS.z1);
+    const k = smooth(0, 180, out), x = clamp(x0 + noise(x0 / 150 + 4, z0 / 150) * 90 * k, ATLAS.x0, ATLAS.x1), z = clamp(z0 + noise(x0 / 150, z0 / 150 + 9) * 90 * k, ATLAS.z0, ATLAS.z1);
     return elevAt(x, z);
   };
   const riverZone = (x, z) => x > 4300 && z < 620;
@@ -98,7 +98,10 @@ const Carto = (() => {
     // fertile land: the Nile and its delta, the Levant and its hills, the Jordan, Cyprus, Anatolia's shores,
     // the banks of the two rivers, the oases, and the green foothills of the northern mountains
     const nile = smooth(250, 42, nileDistAt(x, z));
-    const delta = smooth(2520, 1980, z) * smooth(-4700, -4300, x) * smooth(-3280, -3650, x);
+    // the green fan of the Nile delta, narrowing to the apex at Cairo and widening to the two mouths
+    const fanT = smooth(2500, 1320, z), halfW = 110 + 770 * fanT;
+    const fanX = Math.abs(x + 4040 + noise(z / 150 + 4, x / 190) * 70);
+    const delta = fanT * (1 - smooth(halfW * 0.72, halfW * 1.08, fanX));
     const levZ = (1 - smooth(600, 1250, z)) * (1 - smooth(-3650, -4550, z));
     const lev = (1 - smooth(180, 950, x)) * (1 - smooth(640, 1080, x)) * levZ;
     const jv = smooth(85, 12, Terrain.jordanDist(x, z));
@@ -189,10 +192,11 @@ const Carto = (() => {
       // water: the depth is read from the distance to the shore, so it stays smooth at every scale
       const wMain = smooth(inkW * 1.25, -inkW * 1.25, s);
       const depth = Math.max(0, -s);
-      let wc = mix(mix(SHALLOW, MIDSEA, smooth(0, 44, depth)), DEEP, smooth(62, 300, depth));
-      const bathy = smooth(0.42, 0.86, noise(x / 900 + 2, z / 900 + 7));
-      wc = mix(wc, [62, 113, 145], bathy * 0.16);
-      wc = mix(wc, PARCH, 0.04 + 0.025 * noise(x / 130 + 5, z / 130 + 2));
+      let wc = mix(mix(SHALLOW, MIDSEA, smooth(0, 70, depth)), DEEP, smooth(85, 270, depth));
+      const bathy = smooth(0.45, 0.86, noise(x / 850 + 2, z / 850 + 7));
+      wc = mix(wc, [38, 86, 124], bathy * 0.22);
+      wc = mix(wc, [186, 218, 220], smooth(16, 0, depth) * 0.2);
+      wc = mix(wc, PARCH, 0.035 + 0.02 * noise(x / 130 + 5, z / 130 + 2));
 
       let r, g, b;
       const landHere = s > -inkW * 1.6;
@@ -249,7 +253,7 @@ const Carto = (() => {
         for (let q = 1; q <= 4; q++) {
           const dl = s + q * wStep;
           if (Math.abs(dl) < ringW) {
-            const a = (level === 2 ? 0.13 : 0.13) * (1 - q * 0.16) * (1 - Math.abs(dl) / ringW);
+            const a = 0.16 * (1 - q * 0.16) * (1 - Math.abs(dl) / ringW);
             r = r + (INK[0] - r) * a; g = g + (INK[1] - g) * a; b = b + (INK[2] - b) * a;
           }
         }
