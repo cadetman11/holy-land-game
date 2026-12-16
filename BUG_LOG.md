@@ -1084,3 +1084,19 @@ Audio decoding was checked directly; speakers were not listened to.
 - Guest muted host: host's next message “After mute” was not added to guest log. Guest un-muted and blocked host: host's come-to-me request was auto-declined and cleared from host's outgoing list (host saw “busy with another request”).
 - Guest sent “Nearby talk” with Nearby tab selected; host received it as `local` with overhead bubble.
 - `net.js` and `social.js` syntax checks passed; no console errors on the new build.
+
+## Pass 92 — Gameplay item 10C: party, handover and friend list
+
+**What was added (`net.js`, `index.html`, `ui.css`)**
+- **Leader handover:** `leaveParty` on a leader with guests sends `becomeHost` to the oldest guest (`links` insertion order) and `handover` with the new leader's name and peer id to the other guests before the old links close. Links now close after 140 ms so those messages can leave.
+- The promoted guest runs `leaveParty` on their old guest state (own errands reset, visitors leave), becomes `role = 'leader'`, and shows “You now lead the party (OldName left)” in the message line and a Town crier chat note. Other guests see “OldName left the party. NewName now leads — rejoining NewName…”, get the same persistent Town crier note, and after 700 ms reconnect to the new leader's peer id with the normal friend-code join. A `handed` flag stops their old-host link close from starting the usual old-leader reconnect.
+- **Open party setting:** new checkbox **Friends may ask to join my open party** in the friends panel, saved as `holy-land-open-party` (`1` open by default, `0` closed). The host's join-ask handler rejects asks with `joinNo { why: 'closed' }` when it is off, and says “Your party is open/closed…” when toggled. A new **Ask to join open party** button uses the pasted friend code and name (same `Net.askJoin` handshake as 10A).
+- **Friend list:** the account roster rows already showed online/away/with friends/in your party and Add friend/Unfriend + Invite; each row now also has a **Block/Unblock** button backed by `Social.toggleBlock`. Blocked rows show state `blocked` and hide the Invite button. The list key includes block flags and the open-party setting so rows redraw when they change.
+- **Request reasons:** blocked requests now return `why: 'blocked'` and the sender sees “… cannot receive your request”; join-ask blocked/closed/busy reasons are mapped to clear messages.
+- `Net.state` now includes `host` (the current host id) for checks.
+
+**Tested with live browser tabs (PeerJS broker)**
+- Three fresh tabs on port 8812: host + two guests joined through join asks (links 2 on host; each guest links 1 with two players visible). Open-party checkbox was unchecked on the host and saved `0`; guest ask got “Host's party is closed to asks”. It was checked again and saved `1`; guest asked again and host accepted, links became 2.
+- Host left the party. After about 6 s, guest 1 was `role: leader, links: 1` (empty host) and guest 2 was `role: guest, host: <guest 1 peer id>, links: 1`; the party stayed together. Both saw the usual joined message after reconnecting.
+- Fresh build on port 8813, two tabs: after host left, guest showed message “You now lead the party (Caravan Guard left)” and Town crier note “Caravan Guard left the party. You now lead the party.”, with `role: leader`. `net.js` syntax check passed.
+- Not tested live: signed-in account roster rows (add/remove friend, online states and row Block button) because the local account server at port 8797 is not running the studio API on this machine; the row logic was reviewed and syntax-checked only.

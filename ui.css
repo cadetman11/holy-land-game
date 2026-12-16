@@ -168,6 +168,7 @@ body.bow-held > canvas { cursor: crosshair; }
 #invite { display: none; position: fixed; z-index: 6; top: 14px; left: 50%; transform: translateX(-50%); padding: 10px 18px 12px; text-align: center;
   background-color: var(--paper); background-image: var(--grain); border: 1.5px solid var(--ink); box-shadow: var(--hard); }
 #invite button { font-size: 14px; padding: 4px 12px; margin: 7px 4px 0; }
+#openPartyRow { display: flex; align-items: center; gap: 6px; margin: 7px 0 3px; font-size: 13px; color: var(--ink-soft); }
 #reqPrompt { display: none; position: fixed; z-index: 9; top: 16px; left: 50%; transform: translateX(-50%); width: min(430px, 92vw); padding: 12px 16px 13px; text-align: center;
   background-color: var(--paper); background-image: var(--grain); border: 1.5px solid var(--ink); border-top: 5px solid var(--rubric); box-shadow: var(--hard-lg); color: var(--ink); }
 #reqPrompt b { display: block; font-family: var(--display); font-weight: 400; font-size: 19px; color: var(--ink); }
