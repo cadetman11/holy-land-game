@@ -249,165 +249,37 @@ const Terrain = (() => {
   // sharp crests with broad hollows between, as rain leaves bare hills (nought to one, about a half on the whole)
   const fold = v => (1 - Math.abs(v)) * (1 - Math.abs(v));
   const crest = (x, z) => fold(value(x / 175 + 3, z / 175 + 41)) * 0.68 + fold(value(x / 68 + 9, z / 68 + 4)) * 0.32;
-  // a tall belt of mountains along a line, steep on both sides and jagged along the spine
-  function chain(x, z, pts, w, h) {
-    let d = 1e9;
-    for (let k = 0; k < pts.length - 1; k++) {
-      const a = pts[k], b = pts[k + 1], vx = b[0] - a[0], vz = b[1] - a[1];
-      const t = Math.max(0, Math.min(1, ((x - a[0]) * vx + (z - a[1]) * vz) / (vx * vx + vz * vz)));
-      const dd = Math.hypot(x - a[0] - vx * t, z - a[1] - vz * t);
-      if (dd < d) d = dd;
-    }
-    if (d >= w) return 0;
-    const t = 1 - d / w, shape = t * t * (3 - 2 * t);
-    const jag = 0.58 + 0.42 * crest(x * 1.85, z * 1.85) + 0.16 * value(x / 88 + 5, z / 88 + 12);
-    return shape * h * Math.max(0.2, jag);
-  }
-
-  // the broad shape: coast, the hill country of Judea, the great rift, and the tableland of Moab
-  function broad(x, z) {
-    let h = mix(0, -12, smooth(-520, -1350, x));
-    // the central hills stand as a long spine down the land
-    h += 15 * (1 - smooth(130, 500, Math.abs(x - 40 + value(z / 310, 7) * 90))) * (1 - smooth(1100, 1600, z));
-    // the walls of the great rift are ragged, not ruled; the floor of the rift falls with the Jordan, from the Sea of Galilee to the Dead Sea, and the river runs a little below its banks
-    const floor = -17 + (-24 + 17) * Math.max(0, Math.min(1, (z + 1218) / 1583));
-    h = mix(h, floor, smooth(535, 665, x + value(z / 95, x / 210) * 42));
-    h = mix(h, 36, smooth(950, 1190, x + value(z / 76 + 5, x / 160) * 58));
-    // the highlands east of the rift: Gilead in the north, the tableland of Moab, and the mountains of Edom
-    const gilead = smooth(1020, 1220, x) * (1 - smooth(1850, 2150, x)) * smooth(-1250, -850, z) * (1 - smooth(-150, 100, z));
-    const moab = smooth(1000, 1200, x) * (1 - smooth(1800, 2150, x)) * smooth(-350, 0, z) * (1 - smooth(1050, 1350, z));
-    const edom = smooth(980, 1160, x) * (1 - smooth(1700, 2050, x)) * smooth(1100, 1400, z);
-    const hauran = smooth(1650, 1900, x) * (1 - smooth(2500, 2800, x)) * smooth(-2350, -2050, z) * (1 - smooth(-1300, -1000, z));
-    h += gilead * 17 + moab * 16 + edom * 24 + hauran * 8;
-    // Mount Lebanon and the Anti-Lebanon stand tall between the coast and Damascus
-    if (x > 1400 && x < 2750 && z > -3700 && z < -1500) {
-      h += chain(x, z, [[1740, -3340], [1920, -2800], [2120, -2280], [2320, -1780]], 240, 76);
-      h += chain(x - 250, z, [[1740, -3340], [1920, -2800], [2120, -2280], [2320, -1780]], 185, 44);
-    }
-    // eastwards: the high plateau of Jordan slowly falls across the Syrian desert to the flat plain of Iraq
-    h = mix(h, mix(26, 15, smooth(-1700, -2600, z)), smooth(2000, 3000, x));
-    h = mix(h, 12, smooth(2900, 4000, x));
-    h = mix(h, 3, smooth(4400, 5600, x));
-    return h;
-  }
-  function relief(x, z) {
-    const coast = smooth(-900, -1450, x), rift = smooth(520, 640, x) * (1 - smooth(980, 1150, x)), moab = smooth(1050, 1250, x);
-    const desert = Math.max(rift, smooth(1200, 1600, z), smooth(330, 520, x) * smooth(-250, 150, z));
-    let amp = 24;
-    amp = mix(amp, 2.2, coast);
-    amp = mix(amp, 3.5, rift);
-    amp = mix(amp, 28, moab);
-    const east = smooth(2300, 3400, x), iraq = smooth(4300, 5600, x);
-    amp = mix(amp, 10, east);          // the Syrian desert: long low stony hills
-    amp = mix(amp, 3.2, iraq);         // the plain of the two rivers: almost flat, with low tells
-    // bend the ground a little before reading it, so that no hill is round and no valley straight
+  // ---------- the real ground: measured heights from the SRTM / Tilezen grid ----------
+  // One pace of height is 25 metres (0.04 paces per metre), so the highest real peaks stand about
+  // as tall as the old hand-drawn ones did, and the lowlands stay low and walkable.
+  const METRE = 0.04, BASE = SEA.level + 1.5;
+  const ELEV = typeof ELEVATION !== 'undefined' ? ELEVATION : null;
+  const realMetres = (x, z) => ELEV ? ELEV.at(x, z) : 0;
+  // The lie of the land: real ground shape, with the game's small texture laid on top
+  // (rolling folds, shallow gullies, dry wadi cuts and the dune seas of Arabia and Libya).
+  function ground(x, z, d) {
+    const m = Math.max(0, realMetres(x, z));
+    const base = BASE + m * METRE, rise = base - BASE;
+    const rugged = smooth(2, 46, rise);            // nought on the low ground, one on the high ranges
+    const open = smooth(18, 150, d);               // the shore stays smooth and gentle
     const wx = x + value(x / 260 + 11, z / 260 + 3) * 55, wz = z + value(x / 260 + 47, z / 260 + 91) * 55;
-    const hills = rolls(wx, wz), dry = Math.max(desert, moab);
-    // more rise than fall, so the hill country stands up round the holy city
-    let y = hills * amp * 0.8 + Math.max(0, hills) * amp * 0.35 + (crest(wx, wz) - 0.52) * amp * 0.8;
-    y -= (wadi(wx, wz) * (2.5 + 5 * dry) * (1 - iraq * 0.85) + gully(wx, wz) * (0.6 + 2 * dry) * (1 - iraq * 0.8)) * (1 - coast) * (1 - rift * 0.7);
-    // the Judean hills rise steeply on either side of the holy city, cut by deep dry valleys
-    const judea = (1 - smooth(160, 580, Math.abs(x - 40 + value(z / 310, 7) * 90))) * (1 - smooth(1100, 1650, z)) * (1 - coast);
-    y += judea * (11 + Math.max(0, crest(wx * 1.35, wz * 1.35) - 0.3) * 44 + rolls(wx * 0.8, wz * 0.8) * 7);
-    // flat-topped rock mesas stand in the dry south and east
-    y += smooth(0.58, 0.72, rolls(wx * 0.55 + 9, wz * 0.55 + 2) * 0.5 + 0.5) * smooth(0.35, 0.75, dry) * 16 * (1 - iraq);
-    // the long ridge of Carmel runs out into the sea
-    const cx = x + 1930, cz = z + 1185, k = Math.max(0, Math.min(1, (cx * 420 + cz * 140) / 196000));
-    y += (25 - k * 7 + value(x / 40, z / 40) * 6) * (1 - smooth(18, 115, Math.hypot(cx - 420 * k, cz - 140 * k)));
-    // low dunes behind the beach
-    return y + smooth(-1600, -1680, x) * (1 - smooth(-1760, -1800, x)) * Math.abs(value(x / 25, z / 70)) * 1.8;
-  }
-
-  // Sinai and Egypt: flat by the sea and along the river, mountains in Sinai, dunes in the western desert
-  const egypt = (x, z) => smooth(-1850, -2150, x) * smooth(1350, 1650, z);
-  function south(x, z, h) {
-    const e = egypt(x, z);
-    if (!e) return h;
-    const peaks = smooth(2050, 2750, z) * (1 - smooth(-2900, -3350, x)), rough = rolls(x * 1.3, z * 1.3);
-    let y = -13 + value(x / 60, z / 60) * 0.3;
-    y += peaks * (8 + rough * 16 + Math.max(0, rough) * 18 + crest(x * 1.6, z * 1.6) * 26 - gully(x, z) * 5);
-    // the granite peaks of Sinai stand sharply above the desert
-    if (x > -3250 && x < -1700 && z > 2150 && z < 3600) {
-      y += chain(x, z, [[-2740, 3160], [-2410, 2820], [-2020, 2500]], 260, 76);
-      y += chain(x, z, [[-2680, 3260], [-2260, 2980], [-1900, 2680]], 175, 40);
-    }
-    // the western desert lies in long dunes, each with a sharp back
+    const hills = rolls(wx, wz);
+    const amp = (2.8 + 7.4 * rugged) * (0.35 + 0.65 * open);
+    let y = base + hills * amp * 0.85 + Math.max(0, hills) * amp * 0.3 + (crest(wx, wz) - 0.52) * amp * 0.85;
+    // wadis and side gullies cut the dry ground; the flat plain of Iraq stays smoother
+    const dry = 0.5 + 0.5 * smooth(300, 1900, m), plain = smooth(4300, 5600, x) * (1 - smooth(650, 300, z));
+    y -= (wadi(wx, wz) * (1.7 + 3.4 * dry) + gully(wx, wz) * (0.5 + 1.5 * dry)) * (1 - 0.55 * rugged) * (0.4 + 0.6 * open) * (1 - plain * 0.72);
+    // low dunes behind the Levant beach and in the western desert
+    y += smooth(-1600, -1680, x) * (1 - smooth(-1760, -1800, x)) * Math.abs(value(x / 25, z / 70)) * 1.8;
     y += smooth(-4350, -4700, x) * smooth(1900, 2300, z) * (1.5 + fold(value((x + z * 0.35) / 42, z / 170)) * 7);
-    // the Nile valley has low desert shoulders, and the Eastern Desert rises toward the Red Sea hills
-    if (x > -4700 && x < -2850 && z > 2350 && z < 6500) {
-      const nd = nileDist(x, z);
-      y += smooth(130, 250, nd) * (1 - smooth(520, 950, nd)) * (8 + 5 * (value(x / 180, z / 180) * 0.5 + 0.5));
-    }
-    if (x > -2800 && x < -1700 && z > 2350 && z < 6500) {
-      y += smooth(-2750, -2350, x) * (1 - smooth(-2150, -1750, x)) * smooth(2400, 2900, z) * (1 - smooth(5900, 6400, z)) * (5 + Math.max(0, crest(x / 170, z / 170) - 0.35) * 18);
-    }
-    return mix(h, Math.max(y, -13), e);
-  }
-
-  // the dry south: the Hijaz and the Arabian shore, and the high plateau of Anatolia
-  function arabia(x, z, h) {
-    const a = smooth(-1850, -1480, x) * smooth(2100, 2600, z);
-    if (a <= 0) return h;
-    const ridge = Math.max(0, crest(x * 1.35, z * 1.35) - 0.46) * 30;
-    const rolling = (rolls(x * 1.2, z * 1.2) * 0.5 + 0.5) * 12;
-    const plain = 3 + 7 * smooth(-1000, -350, x);
-    let extra = 0;
-    // the Hijaz mountains run tall along the Red Sea coast, with high peaks above the coastal plain
-    if (x > -1900 && x < 2900 && z > 1900 && z < 7600) {
-      extra += chain(x, z, [[-1500, 2350], [-1020, 3150], [-430, 3850], [120, 4550], [820, 5400], [1550, 6300], [2350, 7100]], 300, 74);
-      extra += chain(x - 140, z, [[-1300, 2750], [-760, 3510], [-150, 4200], [430, 4950], [1050, 5700], [1700, 6350]], 190, 36);
-    }
     // the long sharp dunes of the Nafud and the tall dunes of the Rub al Khali
     if (z > 3000 && x > -1300 && x < 4000) {
       const nafud = smooth(3000, 3600, z) * (1 - smooth(4250, 4700, z)) * smooth(-1200, -700, x) * (1 - smooth(2600, 3200, x));
-      extra += nafud * (1.5 + fold(value((x + z * 0.45) / 58, z / 240)) * 14);
+      y += nafud * (1.5 + fold(value((x + z * 0.45) / 58, z / 240)) * 12);
       const rub = smooth(5000, 5700, z) * smooth(-400, 200, x) * (1 - smooth(3800, 4300, x));
-      extra += rub * (2.5 + fold(value((x + z * 0.3) / 82, z / 360)) * 24);
+      y += rub * (2.5 + fold(value((x + z * 0.3) / 82, z / 360)) * 18);
     }
-    return mix(h, Math.max(1.8, plain + rolling + ridge + extra), a);
-  }
-  function anatolia(x, z, h) {
-    const a = smooth(-4000, -4450, z) * smooth(-4500, -3950, x) * (1 - smooth(6000, 6500, x));
-    if (a <= 0) return h;
-    const high = smooth(-200, 1800, x) * (1 - smooth(3600, 4800, x));
-    const rolling = (rolls(x * 1.15, z * 1.15) * 0.5 + 0.5) * 14;
-    const ridge = Math.max(0, crest(x * 1.3, z * 1.3) - 0.48) * 38;
-    let extra = 0;
-    // the Taurus wall runs across the south, and the Armenian highlands rise in the north-east
-    if (x > -4500 && x < 3850 && z > -5450 && z < -3680) {
-      extra += chain(x, z, [[-4420, -4740], [-3520, -5160], [-2500, -5160], [-1380, -4940], [-280, -4640], [760, -4460], [1780, -4160], [2760, -3980], [3620, -3820]], 280, 56);
-    }
-    if (x > 3250 && x < 6200 && z > -5950 && z < -4050) {
-      extra += chain(x, z, [[3660, -4380], [4380, -4880], [5140, -5300], [5900, -5660]], 270, 60);
-    }
-    // Mount Ararat stands alone at the north-east end of the highlands
-    if (x > 4720 && x < 5680 && z > -5900 && z < -4900) {
-      const d = Math.hypot((x - 5200) / 1.08, z + 5400);
-      if (d < 390) extra += 122 * Math.pow(1 - d / 390, 1.55) * (0.82 + 0.18 * crest(x * 2.1, z * 2.1));
-    }
-    return mix(h, 15 + high * 9 + rolling + ridge + extra, a);
-  }
-  // the hills of Europe, from Italy and the Balkans to Greece, north of the Great Sea
-  function europe(x, z, h) {
-    const a = smooth(-4500, -5600, z) * (1 - smooth(-4700, -4000, x));
-    if (a <= 0) return h;
-    const rolling = (rolls(x * 1.15, z * 1.15) * 0.5 + 0.5) * 13;
-    const ridge = Math.max(0, crest(x * 1.3, z * 1.3) - 0.48) * 32;
-    return mix(h, 13 + rolling + ridge, a);
-  }
-  // the plateau of Persia, between the Caspian and the Gulf, with long dry ranges
-  function persia(x, z, h) {
-    const a = smooth(6700, 7700, x) * smooth(-5600, -4500, z) * (1 - smooth(2700, 3600, z));
-    if (a <= 0) return h;
-    const rolling = (rolls(x * 1.1, z * 1.1) * 0.5 + 0.5) * 12;
-    const ridge = Math.max(0, crest(x * 1.25, z * 1.25) - 0.46) * 30;
-    let extra = 0;
-    // the long parallel folds of the Zagros run down the western side of Persia
-    if (x > 7300 && x < 10800 && z > -4500 && z < 3500) {
-      extra += chain(x, z, [[7900, -4000], [8150, -3100], [8350, -2200], [8500, -1200], [8650, -300], [8850, 650], [9200, 1550], [9650, 2350], [10150, 3000]], 340, 82);
-      extra += chain(x, z, [[7800, -3700], [8050, -2800], [8230, -1900], [8390, -900], [8580, 0], [8860, 900], [9260, 1800], [9780, 2600]], 230, 46);
-    }
-    return mix(h, 18 + rolling + ridge + extra, a);
+    return y;
   }
 
   // how far each point is from ground already in use
@@ -468,19 +340,20 @@ const Terrain = (() => {
         if (!m) continue;
         const d = SEA.inland(x, z);
         if (d < -60) { H[c] = SEA.bed; continue; }   // open water
-        H[c] = persia(x, z, anatolia(x, z, europe(x, z, arabia(x, z, south(x, z, broad(x, z) + relief(x, z)))))) * m;
+        H[c] = ground(x, z, d) * m;
         if (d < 90) H[c] = mix(Math.min(H[c], SEA.level + 1.2 + d * 0.03), H[c], smooth(20, 90, d));
         if (d < 0) H[c] = mix(SEA.bed, SEA.level + 0.4, smooth(-60, 0, d));
       }
     }
     // raise Cyprus, Crete, the peninsula of Crimea and the Aegean islets from the sea, with their own hills
-    for (const [isle, top, jx0, jx1, jz0, jz1] of [[SEA.cyprus, 11, -3330, -1710, -4610, -3780], [SEA.crete, 7, -6530, -4800, -4660, -4070], [SEA.crimea, 8, 190, 2490, -9050, -8330], [SEA.islets, 5, -8150, -3780, -8930, -4780]]) {
+    for (const [isle, jx0, jx1, jz0, jz1] of [[SEA.cyprus, -3330, -1710, -4610, -3780], [SEA.crete, -6530, -4800, -4660, -4070], [SEA.crimea, 190, 2490, -9050, -8330], [SEA.islets, -8150, -3780, -8930, -4780]]) {
       for (let j = Math.max(0, Math.floor((jz0 - MINZ) / CELL)); j <= Math.min(NZ - 1, Math.ceil((jz1 - MINZ) / CELL)); j++) {
         for (let i = Math.max(0, Math.floor((jx0 - MINX) / CELL)); i <= Math.min(NX - 1, Math.ceil((jx1 - MINX) / CELL)); i++) {
           const x = MINX + i * CELL, z = MINZ + j * CELL, c = j * NX + i, d = isle(x, z);
           if (d <= 0) continue;
-          const upland = (rolls(x * 1.5, z * 1.5) * 0.5 + 0.5) * 8 + Math.max(0, crest(x * 1.6, z * 1.6) - 0.5) * 22;
-          H[c] = SEA.level + 1.0 + smooth(0, 26, d) * (top - 3) + smooth(24, 150, d) * upland;
+          // islands rise from the same real height grid as the mainland, with a gentle shore
+          const g = Math.max(ground(x, z, d), SEA.level + 0.9);
+          H[c] = mix(SEA.level + 0.9, g, smooth(0, 26, d));
         }
       }
     }
@@ -496,6 +369,14 @@ const Terrain = (() => {
           if (far[c] > 20) H[c] = shaped;
         }
       }
+    }
+    // the real plain of Iraq lies low, so keep the dry banks of the two rivers above their water line
+    for (const way of RIVERS) for (let k = 0; k < way.length - 1; k++) {
+      along(way[k], way[k + 1], 150, (c, d) => {
+        const ci = c % NX, cj = (c - ci) / NX, x = MINX + ci * CELL, z = MINZ + cj * CELL;
+        if (SEA.inland(x, z) < 14) return;
+        H[c] = Math.max(H[c], mix(RIVER_Y + 2.8, H[c], smooth(42, 150, d)));
+      });
     }
     // level ground for the towns, each at the height the country has there
     for (const [x, z, r] of Object.values(SITES)) {
@@ -530,7 +411,11 @@ const Terrain = (() => {
         for (let s = 0; s < n; s++) points.push([a[0] + (b[0] - a[0]) * s / n, a[1] + (b[1] - a[1]) * s / n]);
       }
       points.push(way[way.length - 1]);
-      for (const p of points) lift.push(sample(p[0], p[1]));
+      for (const p of points) {
+        // where a road crosses the Euphrates or Tigris, keep the causeway just above the water
+        const bridge = p[0] > 4300 && p[1] < 620 && riverDist(p[0], p[1]) < 150 ? RIVER_Y + 1.0 : -1e9;
+        lift.push(Math.max(sample(p[0], p[1]), bridge));
+      }
       for (let pass = 0; pass < 14; pass++) for (let k = 1; k < lift.length - 1; k++) lift[k] = (lift[k - 1] + lift[k] * 2 + lift[k + 1]) / 4;
       for (let k = 0; k < points.length - 1; k++) {
         along(points[k], points[k + 1], 26, (c, d, t) => { if (far[c] > 4) H[c] = mix(mix(lift[k], lift[k + 1], t), H[c], smooth(7, 26, d)); });
@@ -571,5 +456,5 @@ const Terrain = (() => {
     return LAKES.some(l => inLake(l, x, z) && sample(x, z) < l.level - 0.6);
   }
   build();
-  return { sample, wet, inLake, noise: value, hash, smooth, mix, nileDist, riverDist, RIVER_Y, jordanDist, jordanLevel, jordanPoint };
+  return { sample, ground: (x, z) => ground(x, z, SEA.inland(x, z)), wet, inLake, noise: value, hash, smooth, mix, nileDist, riverDist, RIVER_Y, jordanDist, jordanLevel, jordanPoint };
 })();
