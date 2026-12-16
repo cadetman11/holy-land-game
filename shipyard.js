@@ -41,7 +41,7 @@ const Shipyard = (() => {
 
   /* ---------- the rig's geometry: yard, curved lateen sail, cloth points ---------- */
   function rigGeo(opts, lod) {
-    const R = lod ? 3 : 10, K = lod ? 4 : 14;
+    const R = lod ? 4 : 10, K = lod ? 6 : 14;
     const A0 = V(0, 4.05, 5.05), B0 = V(0, 11.25, -4.45), C0 = V(0, 3.35, -3.0);
     const yardAt = t => { const p = A0.clone().lerp(B0, t); p.y += 0.24 * Math.sin(Math.PI * t); p.z += 0.16 * Math.sin(Math.PI * t); return p; };
     const u0 = 0.035, u1 = 0.965;
@@ -91,7 +91,7 @@ const Shipyard = (() => {
     const { sail = 0xe8dcc0, stripe = null, planks = [0x7c5332, 0x6a4326], trim = 0x8a2f22,
       oars = false, shields = false, cargo = true, open = false, lod = false } = opts;
     const out = [], put = (geo, color, kind = 'wood', role = '') => out.push({ geo, color, kind, role });
-    const N = lod ? 11 : 32, T = lod ? 4 : 10, at = i => -1 + 2 * i / N;
+    const N = lod ? 13 : 32, T = lod ? 5 : 10, at = i => -1 + 2 * i / N;
     // the planks, strake by strake, with a dark wale below a painted top strake
     for (let k = 0; k < T; k++) {
       const tri = [];
@@ -119,10 +119,10 @@ const Shipyard = (() => {
       put(tube(low, 0.055, lod ? 7 : 22, lod ? 3 : 5), trim);
     }
     // deck boards, laid fore and aft, with dark seams between them
-    const boards = lod ? 2 : 9;
+    const boards = lod ? 3 : 9;
     for (let b = 0; b < boards; b++) {
       const tri = [], v0 = b / boards * 2 - 1, v1 = (b + 1) / boards * 2 - 1;
-      const dn = lod ? 4 : 20, step = 1.8 / dn;
+      const dn = lod ? 6 : 20, step = 1.8 / dn;
       for (let i = 0; i < dn; i++) {
         const a = -0.9 + i * step, c = a + step, wa = inside(a), wc = inside(c);
         quad(tri, V(v0 * wa, DECK, a * HALF), V(v0 * wc, DECK, c * HALF), V(v1 * wc, DECK, c * HALF), V(v1 * wa, DECK, a * HALF));
@@ -254,7 +254,7 @@ const Shipyard = (() => {
     if (cargo) {
       const jars = open ? [[-0.35, 4.9], [0.2, 4.55]] : lod ? [[-0.4, 4.2], [0.35, 3.6]] : [[-0.5, 4.25], [0.1, 4.6], [0.55, 4.15], [-0.2, 3.75]];
       for (const [x, z] of jars) {
-        put(latheAt([[0.045, 0], [0.17, 0.14], [0.26, 0.48], [0.2, 0.7], [0.085, 0.78], [0.115, 0.92], [0.13, 0.94]], x, DECK + 0.01, z, lod ? 5 : 10), [0xb0603a, 0xa8562f, 0xc17a4c][Math.abs(Math.round((x + z) * 10)) % 3]);
+        put(latheAt([[0.045, 0], [0.17, 0.14], [0.26, 0.48], [0.2, 0.7], [0.085, 0.78], [0.115, 0.92], [0.13, 0.94]], x, DECK + 0.01, z, lod ? 7 : 10), [0xb0603a, 0xa8562f, 0xc17a4c][Math.abs(Math.round((x + z) * 10)) % 3]);
         if (!lod) put(ringAt(0.105, 0.02, x, DECK + 0.95, z), 0x8a2f22);
       }
       if (!open) put(boxAt(1.15, 0.14, 0.45, 0.05, DECK + 0.05, 4.2), 0x6a4424);
@@ -366,7 +366,7 @@ const Shipyard = (() => {
     meshList(wood, 'wood', rig);
     // furled roll along the yard (shown when the sail is lowered)
     const roll = new THREE.Group(), rollCloth = [], rollTies = [];
-    const nRoll = lod ? 4 : 9;
+    const nRoll = lod ? 5 : 9;
     for (let k = 0; k < nRoll; k++) {
       const t = 0.07 + k * 0.86 / (nRoll - 1), p = g.yardAt(t), r = lod ? 0.17 : 0.18;
       rollCloth.push({ geo: new THREE.SphereGeometry(r, 6, 4).scale(1.15, 1, 1.5).translate(p.x, p.y - 0.15, p.z), color: shadeHex(g.sailColor, 0.92) });

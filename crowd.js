@@ -182,12 +182,15 @@ function makePersonHD(role, faith, culture) {
   const upper = new THREE.Group();
   upper.position.y = WAIST;
   frame.add(upper);
-  // head and trunk are one mesh (fewer draw calls); neck stays as an empty pivot
-  const trunk = part([...body, ...face]);
+  const trunk = part(body);
   trunk.position.y = -WAIST;
   upper.add(trunk);
   const neck = new THREE.Group();
   neck.position.y = 1.52 - WAIST;
+  const headMesh = part(face);
+  headMesh.position.y = -1.52;
+  headMesh.castShadow = false;
+  neck.add(headMesh);
   upper.add(neck);
 
   const robes = [];
@@ -204,45 +207,39 @@ function makePersonHD(role, faith, culture) {
     robes.push(garment(cloak, 0.02, 0.42, legRig));
   }
 
-  // thigh+shin and upper arm+forearm are each one mesh (fewer draw calls);
-  // the knee and elbow pivots stay as empty groups so the animation code still runs
+  // separate knee, elbow and neck joints keep the close-up walk and look-about natural;
+  // limbs do not cast shadows (saves draw calls and reads fine at this scale)
+  const shadowless = g => { g.traverse(o => { if (o.isMesh) o.castShadow = false; }); return g; };
   const hose = pick([0x4b3a2a, 0x3c3630, 0x6a5238]), shins = [];
-  const shift = (list, dx, dy, dz) => list.map(([geo, col, x = 0, y = 0, z = 0]) => [geo, col, x + dx, y + dy, z + dz]);
-  const shinPieces = [
-    [taper([[0, 0, 0.006], [0, -0.12, -0.014], [0, -0.3, 0]], 0.064, 0.043, 4, 6), hose],                     // calf
-    [bent([[0, -0.22, 0], [0, -0.42, 0]], 0.058, 0.055), 0x3a2414],                                            // boot
-    [torusG(0.06, 0.008, 3, 8).rotateX(Math.PI / 2), 0x6a4a2a, 0, -0.23, 0],
-    [ball(0.058, 6), 0x3a2414, 0, -0.43, -0.01],
-    [bent([[0, -0.43, -0.02], [0, -0.442, 0.07], [0, -0.45, 0.15]], 0.058, 0.04), 0x3a2414],
-    [ball(0.04, 6), 0x3a2414, 0, -0.45, 0.15],
-    [box(0.092, 0.018, 0.23), 0x1c1008, 0, -0.482, 0.062]];
   const legs = [-1, 1].map(s => {
     const leg = jointed(frame, 0.1 * s, 0.92, [
       [bent([[0, 0.02, 0], [0, -0.22, 0.012], [0, -0.44, 0.008]], 0.09, 0.062), hose],
-      [ball(0.062, 6), hose, 0, -0.44, 0.008],
-      ...shift(shinPieces, 0, -0.44, 0)]);
-    const sg = new THREE.Group(); leg.add(sg); shins.push(sg);
-    leg.traverse(o => { if (o.isMesh) o.castShadow = false; });
-    return leg;
+      [ball(0.062, 6), hose, 0, -0.44, 0.008]]);
+    shins.push(shadowless(jointed(leg, 0, -0.44, [
+      [taper([[0, 0, 0.006], [0, -0.12, -0.014], [0, -0.3, 0]], 0.064, 0.043, 4, 6), hose],                     // calf
+      [bent([[0, -0.22, 0], [0, -0.42, 0]], 0.058, 0.055), 0x3a2414],                                            // boot
+      [torusG(0.06, 0.008, 3, 8).rotateX(Math.PI / 2), 0x6a4a2a, 0, -0.23, 0],
+      [ball(0.058, 6), 0x3a2414, 0, -0.43, -0.01],
+      [bent([[0, -0.43, -0.02], [0, -0.442, 0.07], [0, -0.45, 0.15]], 0.058, 0.04), 0x3a2414],
+      [ball(0.04, 6), 0x3a2414, 0, -0.45, 0.15],
+      [box(0.092, 0.018, 0.23), 0x1c1008, 0, -0.482, 0.062]])));
+    return shadowless(leg);
   });
   const sleeve = guard ? 0x8a9098 : robe, fores = [];
   const arms = [-1, 1].map(s => {
-    const forePieces = [
+    const arm = jointed(upper, 0.248 * s * wide, 1.42 - WAIST, [
+      [ball(0.076, 8).scale(1, 0.9, 1), sleeve, -0.008 * s, -0.012, -0.003],
+      [taper([[0, 0, 0], [0.016 * s, -0.14, -0.012], [0.015 * s, -0.28, -0.012]], 0.072, 0.054, 4, 6), sleeve],
+      [ball(0.054, 6), sleeve, 0.015 * s, -0.28, -0.012]]);
+    fores.push(shadowless(jointed(arm, 0.015 * s, -0.28, [
       [taper([[0, 0, -0.012], [-0.001 * s, -0.11, 0.008], [-0.003 * s, -0.22, 0.04]], 0.055, 0.04, 4, 6), sleeve],
       [torusG(0.04, 0.004, 3, 8).rotateX(Math.PI / 2 - 0.25), trim, -0.003 * s, -0.215, 0.038],                  // cuff
       [taper([[-0.003 * s, -0.215, 0.038], [-0.003 * s, -0.255, 0.043]], 0.026, 0.022, 3, 10), skin],              // wrist
       [ball(0.033, 6).scale(0.7, 1.15, 1), skin, -0.003 * s, -0.278, 0.044],                                     // palm
       [bent([[-0.022 * s, -0.262, 0.058], [-0.03 * s, -0.29, 0.072], [-0.026 * s, -0.308, 0.07]], 0.012, 0.008), skin],   // thumb
       ...(HD ? [-1.5, -0.5, 0.5, 1.5].map(i => [bent([[-0.003 * s, -0.29, 0.044 + i * 0.015], [-0.009 * s, -0.33, 0.046 + i * 0.016], [-0.02 * s, -0.343, 0.044 + i * 0.015]], 0.0082, 0.0058), skin])
-        : [[ball(0.028, 8).scale(0.6, 1.2, 1), skin, -0.006 * s, -0.312, 0.044]])];
-    const arm = jointed(upper, 0.248 * s * wide, 1.42 - WAIST, [
-      [ball(0.076, 8).scale(1, 0.9, 1), sleeve, -0.008 * s, -0.012, -0.003],
-      [taper([[0, 0, 0], [0.016 * s, -0.14, -0.012], [0.015 * s, -0.28, -0.012]], 0.072, 0.054, 4, 6), sleeve],
-      [ball(0.054, 6), sleeve, 0.015 * s, -0.28, -0.012],
-      ...shift(forePieces, 0.015 * s, -0.28, 0)]);
-    const fg = new THREE.Group(); arm.add(fg); fores.push(fg);
-    arm.traverse(o => { if (o.isMesh) o.castShadow = false; });
-    return arm;
+        : [[ball(0.028, 8).scale(0.6, 1.2, 1), skin, -0.006 * s, -0.312, 0.044]])])));
+    return shadowless(arm);
   });
 
   let carry = null, staff = null;
@@ -761,7 +758,7 @@ function updateCrowd(dt, hero, fight) {
   const praying = typeof Prayer !== 'undefined' && Prayer.active;
   for (const p of folk) {
     const at = p.root.position, off = Math.hypot(at.x - hero.x, at.z - hero.z);
-    const nearR = HD ? 28 : 95;
+    const nearR = HD ? 20 : 95;
     p.root.visible = off < nearR;   // the finer people cost more to draw
     // lazy people are built only while they can be seen, then freed; the rest leave the scene far out
     if (p.lazy) {

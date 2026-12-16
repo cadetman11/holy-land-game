@@ -778,6 +778,12 @@ function buildSepulchre() {
     door(x, -12.3, 0, 2.6, 3);
     add('plain', box(1.4, 1.8, 0.2), x, 6.2, -12.4, 0x2a1d12);
   }
+  for (let k = 0; k < 4; k++) add('stone', box(7.2 - k * 0.35, 0.16, 0.55), -34.8, 0.08 + k * 0.16, -12.75 - k * 0.5, STONE2);   // steps to the court
+  for (const s of [-1, 1]) {
+    add('marble', cyl(0.42, 0.48, 4.4, 10), -34.8 + s * 4.4, 2.2, -12.5, 0xe9dcc0);
+    add('marble', box(1.05, 0.24, 1.05), -34.8 + s * 4.4, 0.12, -12.5, 0xe8dcc0);
+    add('marble', box(1.15, 0.3, 1.15), -34.8 + s * 4.4, 4.5, -12.5, 0xf0e2c4);
+  }
   add('wood', box(2.6, 0.32, 0.55), -34.8, 4.05, -12.45, 0x4a2e18);
   add('plain', box(3.4, 0.7, 0.16), -34.8, 3.2, -12.42, 0x2a1d12);
   // the bell tower, rebuilt in the Crusader manner with a belfry and stone spire
@@ -851,6 +857,8 @@ function buildCitadel() {
   // the gateway and a banner on the great tower
   door(-71, 19.9, 0, 2.6, 2.8);
   add('stone', box(4.2, 0.4, 1.4), -71, 3.6, 19.9, STONE2);
+  for (let k = -2; k <= 2; k++) add('wood', box(0.09, 2.3, 0.09), -71 + k * 0.5, 2.55, 19.65, 0x3a2a1c);
+  for (const y of [1.75, 2.65, 3.45]) add('wood', box(2.7, 0.1, 0.1), -71, y, 19.65, 0x3a2a1c);
   add('wood', cyl(0.06, 0.07, 2.8, 6), -73, 20.6, 30, 0x5a3a1c);
   add('cloth', box(0.08, 1.5, 1.7), -73 + 0.86, 21.55, 30, 0x9a3328);
   add('cloth', box(0.09, 0.35, 1.3), -73 + 0.86, 21.4, 30, 0xd8b050);
@@ -1311,8 +1319,8 @@ function palm(x, z, lite) {
     add('wood', torusG(0.19 + 0.04 * (1 - t), 0.028, 3, 6).rotateX(Math.PI / 2), x + 81 * lean * t * t, h * t, z, 0x6f5030);
   }
   add('plain', new THREE.IcosahedronGeometry(0.27, 0).scale(1.05, 0.85, 1.05), tx, h - 0.02, z, 0x5c6a32);   // crown boss
-  for (let i = 0; i < 7; i++) {
-    const a = i / 7 * Math.PI * 2;
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * Math.PI * 2;
     for (let j = 0; j < 3; j++) {
       const leaf = new THREE.ConeGeometry(0.36 - j * 0.08, 0.9, 4, 1, true);
       leaf.scale(1, 1, 0.18);
@@ -1327,9 +1335,9 @@ function palm(x, z, lite) {
       const t = i * 3.14 + 0.4;
       for (let n = 0; n < 2; n++) add('plain', pebble(0.075).scale(1, 1.35, 1), tx + Math.cos(t) * 0.3 + hr(-0.1, 0.1), h - 0.3 - hr(0, 0.36), z + Math.sin(t) * 0.3 + hr(-0.1, 0.1), n % 3 ? 0xb8641c : 0xd89a2c);
     }
-    for (let i = 0; i < 7; i++) {
-      const a = i / 7 * Math.PI * 2;
-      for (let j = 1; j < 2; j++) for (const side of [-1, 1]) {   // leaflets along each frond, following its droop
+    for (let i = 0; i < 8; i++) {
+      const a = i / 8 * Math.PI * 2;
+      for (let j = 1; j < 3; j++) for (const side of [-1, 1]) {   // leaflets along each frond, following its droop
         const leaf = coneG(0.075, 0.8 - j * 0.05, 4, 1, true);
         leaf.scale(1, 1, 0.15); leaf.rotateX(Math.PI / 2); leaf.translate(0, 0, 0.4);
         leaf.rotateX(j * 0.3 + 0.28); leaf.rotateY(side * 1.05);
@@ -1364,7 +1372,7 @@ function olive(x, z, size) {
     // (the seeded numbers are drawn in this order in both versions)
     const r = srand(0.7, 1.1) * s, cx = x + srand(-0.7, 0.7) * s, cy = y + srand(1.6, 2.3) * s, cz = z + srand(-0.7, 0.7) * s;
     add('plain', new THREE.IcosahedronGeometry(HD ? r * 0.86 : r, 0).scale(1, 0.7, 1), cx, cy, cz, i % 2 ? 0x74835a : 0x5f7048);
-    if (HD) for (let n = 0; n < 2; n++) {   // leaves all over the clump
+    if (HD) for (let n = 0; n < 3; n++) {   // leaves all over the clump
       const up = hr(-0.55, 1), round = Math.sqrt(1 - up * up), t = hr(0, 6.283), out = r * hr(0.9, 1.08);
       const leaf = new THREE.TetrahedronGeometry(0.15 * s);
       leaf.scale(1.5, 0.35, 0.8); leaf.rotateZ(hr(-0.9, 0.9)); leaf.rotateY(hr(0, 6.283));
@@ -1377,7 +1385,7 @@ function olive(x, z, size) {
       limb.translate(0, 0.55 * s, 0); limb.rotateZ(0.75); limb.rotateY(i * 2.1 + hr(0, 1));
       add('wood', limb, x, y + 1.2 * s, z, 0x6a5238);
     }
-    for (let i = 0; i < 2; i++) {   // sprigs that break up the outline
+    for (let i = 0; i < 3; i++) {   // sprigs that break up the outline
       const t = hr(0, 6.283), r = hr(0.6, 1.35) * s;
       add('plain', new THREE.IcosahedronGeometry(hr(0.16, 0.34) * s, 0).scale(1, 0.6, 1), x + Math.cos(t) * r, y + hr(1.45, 2.65) * s, z + Math.sin(t) * r, [0x74835a, 0x5f7048, 0x879468, 0x55663c][i % 4]);
     }

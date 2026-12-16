@@ -1143,6 +1143,15 @@ function meccanSanctuary(x, z, way) {
       add('gold', box(8.3, 0.12, 0.07), kx + (fx ? fx * 0.99 : 0), 0.55, kz + (fz ? fz * 0.99 : 0), 0xb8934a, fa);
     }
   }
+  // a stone minbar with five steps and a small gilded cap, to the right of the house
+  {
+    const [bx, bz] = P(7.4, 8.4);
+    for (let k = 0; k < 5; k++) add('marble', box(1.5, 0.24 + k * 0.26, 0.9), bx, (0.24 + k * 0.26) / 2, bz - 1.5 + k * 0.55, 0xeadcc0, face);
+    add('marble', box(1.7, 1.6, 1.2), bx, 0.8, bz + 1.05, 0xeadcc0, face);
+    add('gold', box(0.5, 0.5, 0.5), bx, 1.85, bz + 1.05, 0xd8b050, face);
+    add('gold', domeGeo(0.38, 10), bx, 2.15, bz + 1.05, 0xd8b050, face);
+    solid(bx, bz + 0.6, 1.6, 2.6, 1.8);
+  }
   // sabil, lamps, a row of arcades on the fourth side, and palm trees around the outer court
   const [sx, sz] = P(0, -D / 2 + 7);
   sabil(sx, sz, 1.8);
