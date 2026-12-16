@@ -813,3 +813,31 @@ Audio decoding was checked directly; speakers were not listened to.
 - Map relief is paint only; 3D terrain and mountains were not changed, so no new mountain can block a road.
 
 **Preview:** Saved the full 1440×900 minimap render as `minimap-preview.jpg` in the game folder.
+
+## Pass 81 — Gameplay item 1: collision on everything
+
+**Added solids to missing props and hazards:**
+- `life.js`: crates, barrels, jars, sacks, baskets, campfires, quay mooring posts, shipyard timber stack.
+- `world.js`: country boulders, door awnings, door water jars and benches, street stall poles, two jars by house doors inside rooms.
+- `landmarks.js`: barrels, crates, jars and sacks in landmark yards, pigeon towers, well-house jars, theatre statue bases, ruin column drums, camp fire pits, fish-market baskets, glassworks, pottery vats and jars, oil-press baskets and jars, bitumen pools and baskets.
+- `towns.js`: docked ship hulls, quay piles/posts/lamps/breakwater blocks/lantern towers, shop awning posts, bazaar stall posts.
+- `country.js`: khan crates, camp firewood piles.
+- `festival.js`: bunting poles, arch posts, stalls, stage.
+- `story.js`: escort cart and camel push the player away when moving.
+- `net.js`: other players push the local player out of their space.
+- `boats.js`/`game.js`: own ship hull blocks a swimmer (`Boats.block` in `keepApart`).
+
+**Combat and arrows:**
+- `battle.js`: blade checks a solid wall in front with close sampling (0.12 units) so thin walls are not skipped; sparks and clang on hit. Enemy blows and lance charges use finer `clearBetween` sampling (0.12 units) so attacks do not cross walls.
+- `arms.js`: arrow collision is tested closely along each step (0.14 units, up to 120 samples) and the arrow stops and sticks at the first solid or ground point. It no longer tunnels through thin walls.
+
+**Checked in the browser (Chromium tab, live game):**
+- Walked into a house wall: stopped exactly at wall face + player radius; not inside solid.
+- Walked into a palm tree at (-95, 19): stopped at z 19.61, outside the trunk.
+- Walked through 15 house doorways near Jerusalem: 15 of 15 entered the house; doors and interiors are not blocked by the new solids. Across all 2,596 house shells, only 3 door centre lines touch any solid (all pre-existing neighbour wall/prop overlaps).
+- Sword swing at a wall: produced 8 spark particles and a clang; grace to wall works.
+- Arrow fired at a wall from 3 m: stopped on the wall face at z -172.87 and stuck; `Arms.flying` stayed active. An earlier shot that stuck outside the wall line was blocked by another solid in its path.
+- All 24 quays: pier centre lines clear; no quay-end or berth issue. Town centres and shell door checks unaffected except noted.
+- Page loaded with no console errors; screenshot at Jerusalem start normal, HUD and minimap intact.
+
+**Not changed:** map terrain, coast, scale, town positions, roads, journey lengths.

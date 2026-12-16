@@ -358,6 +358,18 @@ const Boats = (() => {
     if (pirate.men.every(o => o.hp <= 0)) { pirate.sinking = 0.01; beaten(); }
   } }));
 
+  function block(p) {   // a swimmer cannot pass through your ship
+    if (aboard || boarding || !mine.visible) return;
+    const dx = p.x - x, dz = p.z - z, fx = Math.sin(a), fz = Math.cos(a);
+    let along = dx * fx + dz * fz, across = dx * fz - dz * fx;
+    const hz = 8.2 * shipScale + 0.4, hx = 2.4 * shipScale + 0.4;
+    if (Math.abs(along) >= hz || Math.abs(across) >= hx) return;
+    if (hz - Math.abs(along) < hx - Math.abs(across)) along = (along < 0 ? -1 : 1) * hz;
+    else across = (across < 0 ? -1 : 1) * hx;
+    p.x = x + along * fx + across * fz;
+    p.z = z + along * fz - across * fx;
+  }
+
   function wound(power) {   // one of their arrows finds you
     if (player.state === 'dead') return;
     player.hp = Math.max(0, player.hp - power * Gear.harm());
@@ -559,7 +571,7 @@ const Boats = (() => {
   addEventListener('beforeunload', () => { if (running) keep(); });
 
   return {
-    update, reset, board, ashore, crew, wound, build, capacity, shipName, atPort, changeShip, yard,
+    update, reset, board, ashore, crew, wound, block, build, capacity, shipName, atPort, changeShip, yard,
     get ships() { return SHIPS; }, get shipId() { return mineId(); },
     get aboard() { return aboard; }, get fighting() { return !!boarding || (!!pirate && !pirate.sinking); }, get boarding() { return !!boarding; },
     get pirate() { return pirate; }, hail, lash,

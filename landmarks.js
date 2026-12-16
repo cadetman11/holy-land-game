@@ -342,13 +342,16 @@ function fondaco(x, z, way, color = 0xd9c49a, accent = 0x8a2a24) {
 
 /* ---------- workshops, markets and waterworks ---------- */
 function prop(x, z, what) {   // packs and jars standing on the ground of a building
-  if (what === 'barrel') { add('wood', cyl(0.34, 0.34, 0.9, 10), x, 0.45, z, 0x7a5a34); return; }
-  if (what === 'crate') { add('wood', box(0.8, 0.8, 0.8), x, 0.4, z, 0x9a7a4a, 0.3); return; }
+  const gy = ground(x, z);
+  if (what === 'barrel') { add('wood', cyl(0.34, 0.34, 0.9, 10), x, 0.45, z, 0x7a5a34); solid(x, z, 0.68, 0.68, gy + 0.9); return; }
+  if (what === 'crate') { add('wood', box(0.8, 0.8, 0.8), x, 0.4, z, 0x9a7a4a, 0.3); solid(x, z, 0.85, 0.85, gy + 0.8); return; }
   if (what === 'jar') {
     for (let i = 0; i < 3; i++) add('plain', new THREE.LatheGeometry([[0, 0], [0.12, 0.02], [0.2, 0.25], [0.14, 0.5], [0.07, 0.58], [0.1, 0.65]].map(p => new THREE.Vector2(...p)), 8), x + (i - 1) * 0.5, 0, z + (i % 2) * 0.3, [0xb0643a, 0x9a5430, 0xc08050][i]);
+    solid(x, z + 0.15, 1.4, 0.75, gy + 0.65);
     return;
   }
   for (const [dx, dy, dz, c] of [[0, 0.22, 0, 0xc9b088], [0.55, 0.22, 0.1, 0xb59a6a], [0.25, 0.55, 0.05, 0xa8905c]]) add('cloth', ball(0.32, 10).scale(1, 0.75, 0.9), x + dx, dy, z + dz, c, 0.4);
+  solid(x + 0.25, z + 0.05, 1.1, 0.9, gy + 0.8);
 }
 
 // Nabulsi soap: domed stone boiling house, copper cauldron, racks of pale soap drying in rows
@@ -400,7 +403,7 @@ function glassWorks(x, z) {
     add('plain', new THREE.LatheGeometry([[0, 0], [0.11, 0.02], [0.17, 0.24], [0.09, 0.42], [0.05, 0.52], [0.07, 0.6]].map(p => new THREE.Vector2(...p)), 8), gx, 0.8, gz, [0x2f6a7a, 0x3a7a5a, 0x4a8a9a, 0x6aa8a0, 0x1f4a6a][i % 5]);
     solid(gx, gz, 1.0, 0.8, 0.9);
   }
-  for (const [dx, dz] of [[-6, 5], [-6.8, 6.2]]) add('plain', cyl(0.5, 0.38, 0.9, 10), x + dx, 0.45, z + dz, 0xa89070);
+  for (const [dx, dz] of [[-6, 5], [-6.8, 6.2]]) { add('plain', cyl(0.5, 0.38, 0.9, 10), x + dx, 0.45, z + dz, 0xa89070); solid(x + dx, z + dz, 0.95, 0.95, ground(x + dx, z + dz) + 0.9); }
   mapShapes.big.push({ x, z: z + 2, w: 14, d: 17, c: '#b8a078' });
 }
 
@@ -423,6 +426,7 @@ function potteryWorks(x, z) {
     const jx = x - 3.9 + i * 1.3, jz = z + 4.6 + (i % 2) * 1.4;
     if (fromRoad(jx, jz) < 4) continue;
     add('plain', new THREE.LatheGeometry([[0, 0], [0.14, 0.02], [0.24, 0.3], [0.2, 0.55], [0.1, 0.68], [0.13, 0.76]].map(p => new THREE.Vector2(...p)), 9), jx, 0.02, jz, i % 3 ? 0xb0643a : 0xc07a48);
+    solid(jx, jz, 0.65, 0.65, ground(jx, jz) + 0.8);
   }
   mapShapes.big.push({ x, z, w: 16, d: 18, c: '#b07a52' });
 }
@@ -440,8 +444,8 @@ function oilPress(x, z) {
     add('wood', cyl(0.09, 0.09, 3.6, 6), sx, 1.2, sz, 0x6a4424);
     solid(sx, sz, 3.6, 3.6, 1.4);
   }
-  for (const [dx, dz, col] of [[-5.2, 3, 0x4a3a22], [-6.2, 4, 0x2a2a1e], [-5.8, 5.4, 0x5a4a2a]]) { add('wood', cyl(0.42, 0.34, 0.5, 10), x + dx, 0.25, z + dz, 0xa8803c); add('plain', ball(0.3, 8), x + dx, 0.5, z + dz, col); }
-  for (let i = 0; i < 4; i++) add('plain', new THREE.LatheGeometry([[0, 0], [0.16, 0.02], [0.28, 0.35], [0.2, 0.62], [0.09, 0.72], [0.12, 0.8]].map(p => new THREE.Vector2(...p)), 9), x - 5.5 + i * 0.9, 0.02, z + 6.4, 0x9a6a3a);
+  for (const [dx, dz, col] of [[-5.2, 3, 0x4a3a22], [-6.2, 4, 0x2a2a1e], [-5.8, 5.4, 0x5a4a2a]]) { add('wood', cyl(0.42, 0.34, 0.5, 10), x + dx, 0.25, z + dz, 0xa8803c); add('plain', ball(0.3, 8), x + dx, 0.5, z + dz, col); solid(x + dx, z + dz, 0.85, 0.85, ground(x + dx, z + dz) + 0.8); }
+  for (let i = 0; i < 4; i++) { add('plain', new THREE.LatheGeometry([[0, 0], [0.16, 0.02], [0.28, 0.35], [0.2, 0.62], [0.09, 0.72], [0.12, 0.8]].map(p => new THREE.Vector2(...p)), 9), x - 5.5 + i * 0.9, 0.02, z + 6.4, 0x9a6a3a); solid(x - 5.5 + i * 0.9, z + 6.4, 0.7, 0.7, ground(x - 5.5 + i * 0.9, z + 6.4) + 0.85); }
   mapShapes.big.push({ x, z: z + 2, w: 16, d: 14, c: '#b8a078' });
 }
 
@@ -460,6 +464,7 @@ function fishMarket(x, z, color = 0x2f5573) {
   for (const [dx, dz] of [[w / 2 + 0.8, 1.2], [w / 2 + 1.4, -0.4], [-w / 2 - 0.9, 0.9]]) {
     add('wood', cyl(0.42, 0.34, 0.42, 10), x + dx, 0.21, z + dz, 0xb08a48);
     for (let k = 0; k < 4; k++) add('plain', ball(0.12, 6).scale(0.5, 0.4, 1.4), x + dx + (k - 1.5) * 0.13, 0.44, z + dz, 0x9ab0b8, k);
+    solid(x + dx, z + dz, 0.95, 0.95, ground(x + dx, z + dz) + 0.6);
   }
   mapShapes.big.push({ x, z, w: w + 2, d: d + 2, c: '#8a7a62' });
 }
@@ -496,6 +501,7 @@ function pigeonTower(x, z, h = 8, color = 0xd2b688) {
   }
   add('wood', cyl(0.06, 0.06, 2.4, 6), x, h + 4, z, 0x5a3a1c);
   add('cloth', box(1.0, 0.55, 0.05), x + 0.5, h + 4.8, z, 0x9b3224);
+  solid(x, z, 4, 4, h + 2.8);
   mapShapes.big.push({ x, z, w: 4.6, d: 4.6, c: '#c9b28a' });
 }
 
@@ -549,7 +555,7 @@ function wellHouse(x, z, opt = {}) {
   add('water', cyl(r, r, 0.1, 18), x, 0.34, bz, 0x3f7f86);
   add('stone', new THREE.TorusGeometry(r, 0.32, 6, 20).rotateX(Math.PI / 2), x, 0.3, bz, 0xc9b48a);
   add('plain', box(0.9, 0.35, 2.4), x, 0.2, z + 2.4, 0x9aa4a8);
-  for (const s of [-1, 1]) add('stone', cyl(0.5, 0.4, 0.55, 10), x + s * (r + 1.2), 0.27, bz + 1.4, 0xc9b48a);
+  for (const s of [-1, 1]) { add('stone', cyl(0.5, 0.4, 0.55, 10), x + s * (r + 1.2), 0.27, bz + 1.4, 0xc9b48a); solid(x + s * (r + 1.2), bz + 1.4, 0.9, 0.9, 0.55); }
   solid(x, bz, r * 1.7, r * 1.7, 0.45);
   mapShapes.big.push({ x, z: z + 1.5, w: 9, d: 14, c: '#b8a078' });
 }
@@ -585,6 +591,7 @@ function theatre(x, z, r0 = 7) {
     add('stone', box(0.9, 1.1, 0.9), x + dx, 0.9, z + 5.2, 0xd4c4a0);
     add('marble', cyl(0.34, 0.28, 1.8, 10), x + dx, 2.3, z + 5.2, 0xeee2c8);
     add('marble', ball(0.24, 10), x + dx, 3.35, z + 5.2, 0xeee2c8);
+    solid(x + dx, z + 5.2, 0.95, 0.95, 3.4);
   }
   mapShapes.big.push({ x, z: z + 2, w: r0 * 3.2, d: r0 * 2 + 6, c: '#d8c8a4' });
 }
@@ -597,7 +604,7 @@ function ruinSite(x, z, r = 12) {
     add('stone', box(1.1, 3.0, 1.1), x + 2.6, 1.5, z, DUSK);
     add('stone', new THREE.TorusGeometry(1.8, 0.34, 6, 12, Math.PI), x, 4.4, z, DUSK);
     solid(x - 2.6, z, 1.3, 1.3, 4.4); solid(x + 2.6, z, 1.3, 1.3, 3.0);
-    for (const [dx, dz] of [[-1, 2.4], [2.2, 2.8], [0.2, 3.6]]) add('marble', cyl(0.5, 0.5, 1.1, 12), x + dx, 0.55, z + dz, 0xd8c8a4, dx);
+    for (const [dx, dz] of [[-1, 2.4], [2.2, 2.8], [0.2, 3.6]]) { add('marble', cyl(0.5, 0.5, 1.1, 12), x + dx, 0.55, z + dz, 0xd8c8a4, dx); solid(x + dx, z + dz, 1.0, 1.0, ground(x + dx, z + dz) + 1.1); }
   }
   mapShapes.big.push({ x, z, w: r * 1.8, d: r * 1.8, c: '#b8a078' });
 }
@@ -617,6 +624,7 @@ function tentsAt(x, z, n = 5, color = 0x3a2e26) {
   add('lamp', ball(0.32, 8), x, 0.3, z, 0xffa030);
   for (const a of [0, 2.1, 4.2]) add('wood', cyl(0.05, 0.06, 1.7, 6), x + Math.sin(a) * 0.75, 0.85, z + Math.cos(a) * 0.75, 0x4a3018);
   add('plain', ball(0.38, 10).scale(1, 0.85, 1), x, 1.2, z, 0x3a3a3e);
+  solid(x, z, 1.9, 1.9, ground(x, z) + 0.9);
 }
 
 /* ---------- the great buildings of Jordan, Syria and Iraq ---------- */
@@ -763,12 +771,13 @@ function bitumenPits(x, z) {
   for (const [dx, dz, r] of [[-4, -2, 3.2], [3.5, 1.5, 4], [-1, 4.5, 2.4]]) {
     add('plain', new THREE.CircleGeometry(r, 16).rotateX(-Math.PI / 2), x + dx, 0.22, z + dz, dark);
     add('stone', new THREE.TorusGeometry(r, 0.28, 6, 18).rotateX(Math.PI / 2), x + dx, 0.22, z + dz, 0x9a8a74);
+    solid(x + dx, z + dz, r * 1.7, r * 1.7, ground(x + dx, z + dz) + 0.5);
   }
   for (const s of [-1, 1]) { add('wood', cyl(0.14, 0.18, 7, 6), x + s * 1.4, 3.5, z + 7, 0x6a4424); solid(x + s * 1.4, z + 7, 0.4, 0.4, 7); }
   add('wood', box(3.6, 0.18, 0.18), x, 6.9, z + 7, 0x5a3a1c);
   add('wood', cyl(0.04, 0.04, 4.2, 6), x, 4.9, z + 7, 0x3a2a1a);
   add('plain', cyl(0.42, 0.34, 0.6, 10), x, 2.6, z + 7, 0x262220);
-  for (const [dx, dz] of [[6.5, -5], [7.4, -3.6], [-7, 4.5]]) { add('cloth', ball(0.55, 10).scale(1, 0.8, 1), x + dx, 0.42, z + dz, 0x2a2622); add('lamp', ball(0.2, 6), x + dx, 0.86, z + dz, 0xffa030); }
+  for (const [dx, dz] of [[6.5, -5], [7.4, -3.6], [-7, 4.5]]) { add('cloth', ball(0.55, 10).scale(1, 0.8, 1), x + dx, 0.42, z + dz, 0x2a2622); add('lamp', ball(0.2, 6), x + dx, 0.86, z + dz, 0xffa030); solid(x + dx, z + dz, 1.1, 1.1, ground(x + dx, z + dz) + 0.8); }
   mapShapes.big.push({ x, z, w: 20, d: 18, c: '#2a2622' });
 }
 

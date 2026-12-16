@@ -104,6 +104,7 @@ const Net = (() => {
       const at = o.model.root.position, far = at.distanceTo(o.to);
       const was = at.clone();
       if (far > 8) at.copy(o.to); else at.lerp(o.to, 1 - Math.exp(-10 * dt));
+      if (here(o) && !o.inside && !o.boat) pushOut(at, 0.36);
       const speed = far > 8 ? 0 : Math.min(16, Math.hypot(at.x - was.x, at.z - was.z) / Math.max(dt, 0.001));
       o.pacing = (o.pacing || 0) + (speed - (o.pacing || 0)) * Math.min(1, 8 * dt);
       o.moving = o.pacing > 0.4 ? 1 : 0;

@@ -363,6 +363,10 @@ const Story = (() => {
       b.walked = (b.walked || 0) + moved * 2.6;
       b.legs.forEach((g, i) => { g.rotation.x = moved ? Math.sin(b.walked) * (i % 2 ? -0.32 : 0.32) : 0; });
       b.root.visible = Math.hypot(p.x - e.at.x, p.z - e.at.z) < 130;
+      if (!Boats.aboard && !Homes.inside) {
+        const rad = step().escort === 'cart' ? 1.65 : 1.35, dx = p.x - e.at.x, dz = p.z - e.at.z, d = Math.hypot(dx, dz);
+        if (d < rad && d > 0.001) { p.x = e.at.x + dx / d * rad; p.z = e.at.z + dz / d * rad; }
+      }
     }
     e.people.forEach((person, i) => {
       const [x, z, yaw] = spot((b ? 2.8 : 0) + i * 1.5);

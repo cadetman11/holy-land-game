@@ -191,6 +191,7 @@ const Life = (() => {
     for (let i = 0; i < 7; i++) add('stone', new THREE.DodecahedronGeometry(0.16), x + Math.sin(i * 0.9) * 0.55, y + 0.08, z + Math.cos(i * 0.9) * 0.55, 0x6a625a);
     for (let i = 0; i < 3; i++) add('wood', rod(0.08, 0.08, 0.9).rotateZ(Math.PI / 2), x, y + 0.1 + i * 0.03, z, 0x3a2414, i * 1.05);
     add('cloth', oval(0.2, 0.18, 0.2), x + 1, y + 0.2, z, 0x3a3a3e);   // the pot
+    solid(x, z, 1.3, 1.3, y + 0.55);
     const tongues = new THREE.Mesh(merge([[new THREE.ConeGeometry(0.2, 0.55, 6), 0xffffff, 0, 0.3], [new THREE.ConeGeometry(0.11, 0.4, 5), 0xffffff, 0.14, 0.22, 0.05], [new THREE.ConeGeometry(0.1, 0.36, 5), 0xffffff, -0.13, 0.2, -0.06]]), flame);
     tongues.position.set(x, y, z);
     scene.add(tongues);
@@ -234,11 +235,11 @@ const Life = (() => {
 
   /* ---------- things to stand about ---------- */
   const thing = {
-    crate(x, y, z) { const s = rnd(0.6, 0.95); add('wood', cube(s, s, s), x, y + s / 2, z, choose([0x9a7a4a, 0x8a6a3c, 0xa8865a]), rnd(0, 1.5)); },
-    barrel(x, y, z) { add('wood', rod(0.34, 0.34, 0.9, 10), x, y + 0.45, z, 0x7a5a34); for (const h of [0.2, 0.7]) add('lead', rod(0.355, 0.355, 0.06, 10), x, y + h, z, 0x3a3a40); },
-    jars(x, y, z) { for (let i = 0; i < 3; i++) { const g = new THREE.LatheGeometry([[0, 0], [0.12, 0.02], [0.2, 0.25], [0.14, 0.5], [0.07, 0.58], [0.1, 0.65]].map(p => new THREE.Vector2(...p)), 9); add('plain', g, x + rnd(-0.4, 0.4), y, z + rnd(-0.4, 0.4), choose([0xb0643a, 0x9a5430, 0xc08050])); } },
-    sacks(x, y, z) { for (const [dx, dy, dz] of [[0, 0.22, 0], [0.55, 0.22, 0.1], [0.25, 0.55, 0.05]]) add('cloth', oval(0.34, 0.24, 0.3), x + dx, y + dy, z + dz, choose([0xc9b088, 0xb59a6a, 0xa8905c]), rnd(0, 3)); },
-    basket(x, y, z, fruit) { add('wood', rod(0.34, 0.24, 0.3, 10), x, y + 0.15, z, 0xa8803c); for (let i = 0; i < 9; i++) add('plain', new THREE.SphereGeometry(0.09, 6, 5), x + rnd(-0.2, 0.2), y + 0.33 + rnd(0, 0.07), z + rnd(-0.2, 0.2), fruit); },
+    crate(x, y, z) { const s = rnd(0.6, 0.95); add('wood', cube(s, s, s), x, y + s / 2, z, choose([0x9a7a4a, 0x8a6a3c, 0xa8865a]), rnd(0, 1.5)); solid(x, z, s * 0.95, s * 0.95, y + s); },
+    barrel(x, y, z) { add('wood', rod(0.34, 0.34, 0.9, 10), x, y + 0.45, z, 0x7a5a34); for (const h of [0.2, 0.7]) add('lead', rod(0.355, 0.355, 0.06, 10), x, y + h, z, 0x3a3a40); solid(x, z, 0.68, 0.68, y + 0.9); },
+    jars(x, y, z) { for (let i = 0; i < 3; i++) { const g = new THREE.LatheGeometry([[0, 0], [0.12, 0.02], [0.2, 0.25], [0.14, 0.5], [0.07, 0.58], [0.1, 0.65]].map(p => new THREE.Vector2(...p)), 9); add('plain', g, x + rnd(-0.4, 0.4), y, z + rnd(-0.4, 0.4), choose([0xb0643a, 0x9a5430, 0xc08050])); } solid(x, z, 0.95, 0.95, y + 0.55); },
+    sacks(x, y, z) { for (const [dx, dy, dz] of [[0, 0.22, 0], [0.55, 0.22, 0.1], [0.25, 0.55, 0.05]]) add('cloth', oval(0.34, 0.24, 0.3), x + dx, y + dy, z + dz, choose([0xc9b088, 0xb59a6a, 0xa8905c]), rnd(0, 3)); solid(x + 0.25, z + 0.05, 1.15, 0.9, y + 0.75); },
+    basket(x, y, z, fruit) { add('wood', rod(0.34, 0.24, 0.3, 10), x, y + 0.15, z, 0xa8803c); for (let i = 0; i < 9; i++) add('plain', new THREE.SphereGeometry(0.09, 6, 5), x + rnd(-0.2, 0.2), y + 0.33 + rnd(0, 0.07), z + rnd(-0.2, 0.2), fruit); solid(x, z, 0.62, 0.62, y + 0.42); },
   };
   // an awning on poles with a table of goods under it
   function stallAt(x, z, turn, tint) {
@@ -408,7 +409,7 @@ const Life = (() => {
       solid(x, z, 3.7, 0.3, y + 1.9, t);
     }
     // posts to tie up to, and coils of rope, along the pier
-    for (let u = -6; u <= 14; u += 5) for (const v of [-1.45, 1.45]) { const [x, z] = at(u, v); add('wood', rod(0.13, 0.16, 0.6, 8), x, SEA.level + 1.6, z, 0x4a3018); }
+    for (let u = -6; u <= 14; u += 5) for (const v of [-1.45, 1.45]) { const [x, z] = at(u, v); add('wood', rod(0.13, 0.16, 0.6, 8), x, SEA.level + 1.6, z, 0x4a3018); solid(x, z, 0.3, 0.3, SEA.level + 1.9); }
     for (const [u, v] of [[2, 1], [9, -1]]) { const [x, z] = at(u, v); add('cloth', new THREE.TorusGeometry(0.28, 0.08, 6, 14).rotateX(Math.PI / 2), x, SEA.level + 1.43, z, 0x9a8050); }
     // fishers, porters, and the master with his tally
     for (const [u, v, face] of [[13.5, 1, Math.PI / 2], [6, -1.1, -Math.PI / 2]]) {
@@ -499,6 +500,7 @@ const Life = (() => {
     if (w) { const p = stander(w[0], w[1], rnd(0, 6.3), 'merchant', faith, cKey); give(p, cube(0.06, 1.4, 0.06), 0x6a4a28, 0.45, 1.2, 0.1); }
     const stack = spot(y.x, y.z, 4, 12, 1.2);
     if (stack) for (let k = 0; k < 5; k++) add('wood', rod(0.14, 0.16, rnd(2.2, 3.6), 6).rotateZ(Math.PI / 2), stack[0] + rnd(-0.5, 0.5), height(stack[0], stack[1]) + 0.16 + (k > 2 ? 0.3 : 0), stack[1] + (k % 3) * 0.34, 0x7a5a38, rnd(0, 3));
+    if (stack) solid(stack[0], stack[1], 3.6, 1.1, height(stack[0], stack[1]) + 0.7);
     herd('donkey', y.x + rnd(-14, 14), y.z + rnd(-14, 14), 2, 5);
   }
   // windmills on the heights near the coast and the lake

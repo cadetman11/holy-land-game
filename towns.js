@@ -139,6 +139,7 @@ function ship(x, z, turn, small = 1) {
     if (small < 1) p.geo.scale(small, small, small);
     add(p.kind, p.geo, x, SEA.level, z, p.color, turn);
   }
+  solid(x, z, 4.2 * small, 15 * small, SEA.level + 6 * small, turn);
 }
 /* Every harbour has a pier you can walk out along, ships lying off, and a berth where your own boat waits.
    (x, z) is the shore, `way` the direction out over the water. `opts.size` 1, 2 or 3: a creek landing, a port or
@@ -156,13 +157,14 @@ function quay(name, x, z, way, river = false, opts = {}) {
   }
   for (let k = 0; k < Math.ceil(n / 3); k++) for (const s of [-half, half]) {
     const [px, pz] = at(-8.6 + k * 6.6, s);
-    if (px !== undefined) add('wood', cyl(0.18, 0.18, 3.4, 6), px, SEA.level + 0.25, pz, 0x5a3a1c);
+    if (px !== undefined) { add('wood', cyl(0.18, 0.18, 3.4, 6), px, SEA.level + 0.25, pz, 0x5a3a1c); solid(px, pz, 0.38, 0.38, y - 0.5); }
   }
   // mooring posts and rope coils along the edges
   const endU = -10 + n * 2.2 - 2.9, midU = (-10 + endU) / 2;
   for (let u = 0; u <= endU - 2; u += 6) for (const s of [-half, half]) {
     const [px, pz] = at(u, s);
     add('wood', cyl(0.13, 0.17, 0.9, 8), px, y + 0.25, pz, 0x4a3018);
+    solid(px, pz, 0.32, 0.32, y + 0.75);
   }
   for (const [u, v] of [[2, half - 0.3], [endU - 4, -half + 0.3], [endU * 0.5, half - 0.3]]) {
     const [px, pz] = at(u, v);
@@ -173,6 +175,7 @@ function quay(name, x, z, way, river = false, opts = {}) {
     const [px, pz] = at(-6 + k * 11, -half + 0.25);
     add('wood', cyl(0.07, 0.09, 2.4, 6), px, y + 1.2, pz, 0x4a3018);
     add('lamp', ball(0.13, 8), px, y + 2.5, pz, 0xffc060);
+    solid(px, pz, 0.22, 0.22, y + 2.4);
   }
   const [mx, mz] = at(midU, 0);
   PLATFORMS.push({ x: mx, z: mz, a: turn, hx: width / 2, hz: (endU + 10) / 2 + 1.1, y });
@@ -201,6 +204,7 @@ function quay(name, x, z, way, river = false, opts = {}) {
         const t = (k + 0.5) / blocks, px = m0x + (m1x - m0x) * t, pz = m0z + (m1z - m0z) * t;
         if (!Terrain.wet(px, pz)) continue;
         add('stone', box(3.6, 2.4 + (k % 3 === 0 ? 0.4 : 0), 3.2), px, SEA.level + 0.7, pz, k & 1 ? 0xb8a88a : 0xc4b494, ang);
+        solid(px, pz, 3.6, 3.2, SEA.level + 2.6, ang);
         if (k % 2 === 0) add('stone', box(1.4, 0.7, 2.2), px, SEA.level + 2.1, pz, 0xa89878, ang);
       }
       if (Terrain.wet(m1x, m1z)) {
@@ -208,6 +212,7 @@ function quay(name, x, z, way, river = false, opts = {}) {
         add('stone', cyl(2.8, 2.8, 0.5, 12), m1x, SEA.level + 6.5, m1z, STONE2);
         for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; add('stone', box(0.28, 1.7, 0.28), m1x + Math.sin(a) * 1.8, SEA.level + 7.6, m1z + Math.cos(a) * 1.8, STONE); }
         dome('lead', m1x, SEA.level + 8.5, m1z, 1.9, 0x6f9a90, 1.1);
+        solid(m1x, m1z, 4.8, 4.8, SEA.level + 8.2);
         add('lamp', ball(0.6, 10), m1x, SEA.level + 7.5, m1z, 0xffc060);
         add('wood', cyl(0.06, 0.06, 2.4, 6), m1x, SEA.level + 10.4, m1z, 0x5a3a1c);
         add('cloth', box(1.6, 1.0, 0.05), m1x + 0.85, SEA.level + 10.9, m1z, size >= 3 ? 0xb02a20 : 0x2f4a7a);
@@ -969,7 +974,7 @@ function shopRoom(x, z, way, kind, town) {
   const tint = { provisions: 0x5a7a3a, smith: 0x55555c, armourer: 0x2f4a7a, clothier: 0x8a2a24, spice: 0xc8761e, linen: 0xe4d6b4, stable: 0x7a5a2c }[kind];
   const awning = [x + way[0] * 3.7, z + way[1] * 3.7];
   add('cloth', box(way[0] ? 1.4 : 5, 0.1, way[0] ? 5 : 1.4), awning[0], 2.75, awning[1], tint);
-  for (const s of [-2.35, 2.35]) c.put('wood', cyl(0.07, 0.08, 2.75, 8), s, -4.28, 1.375, 0x6a4424);   // posts to hold it up
+  for (const s of [-2.35, 2.35]) { c.put('wood', cyl(0.07, 0.08, 2.75, 8), s, -4.28, 1.375, 0x6a4424); const [qx, qz] = c.at(s, -4.28); solid(qx, qz, 0.2, 0.2, 2.75); }   // posts to hold it up
   c.put('wood', box(1.9, 0.6, 0.1), 0, -3.12, 3.2, 0x8a5c34);
   c.put('cloth', box(1.5, 0.3, 0.12), 0, -3.14, 3.2, tint);
   furnishing = true;
@@ -1049,7 +1054,7 @@ function bazaar(x, z, way, town) {
       put('wood', cyl(0.3, 0.24, 0.22, 10), a + k * 0.8, -0.6, 1.0, 0xb08a58);
       put('plain', domeGeo(0.27, 10), a + k * 0.8, -0.6, 1.1, heaps[(i + k + 6) % 5]);
     }
-    for (const s of [-1.45, 1.45]) for (const b of [-1.7, 1.7]) put('wood', cyl(0.06, 0.07, 2.7, 6), a + s, b, 1.35, 0x6a4424);
+    for (const s of [-1.45, 1.45]) for (const b of [-1.7, 1.7]) { put('wood', cyl(0.06, 0.07, 2.7, 6), a + s, b, 1.35, 0x6a4424); const [qx, qz] = at(a + s, b); solid(qx, qz, 0.22, 0.22, 2.6); }
     put('cloth', box(3.1, 0.07, 3.7), a, 0, 2.73 + (i % 2) * 0.04, cloths[(i + SHOPS.length) % 5]);
     put('lamp', ball(0.11, 8), a, -1.5, 2.45, 0xffd080);
     sellers.push([...at(a, 0.7), face]);

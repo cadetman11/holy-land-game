@@ -86,12 +86,25 @@ const Battle = (() => {
   /* ---------- blows ---------- */
   const reach = (a, d) => d.state !== 'dead' && gap(a, d) <= 2.15 && facing(a, d) >= 0.45;
 
+  function wallInFront(a) {   // the first solid thing a blade meets, if any
+    const pos = a.model.root.position, fx = Math.sin(a.model.root.rotation.y), fz = Math.cos(a.model.root.rotation.y), p = new THREE.Vector3();
+    for (let d = 0.7; d <= 2.16; d += 0.12) for (const h of [0.45, 0.95, 1.45, 1.9]) {
+      p.set(pos.x + fx * d, pos.y + h, pos.z + fz * d);
+      if (insideSolid(p, 0.04)) return p.clone();
+    }
+    return null;
+  }
   function playerStrikes() {
     if (Net.dueling) return Net.swing(player.swing);
     // from the saddle you reach further and to the side, and speed is weight behind the blade
     const saddle = Shop.mounted, weight = saddle ? 1 + Math.min(Arms.pace, 22) / 18 : 1;
-    const hit = list.filter(f => saddle ? f.state !== 'dead' && gap(player, f) <= 3.3 && facing(player, f) >= -0.6 : reach(player, f)).sort((a, b) => (a === foe ? -1 : b === foe ? 1 : gap(player, a) - gap(player, b)));
-    if (!hit.length) return;
+    const hit = list.filter(f => (saddle ? f.state !== 'dead' && gap(player, f) <= 3.3 && facing(player, f) >= -0.6 : reach(player, f)) && clearBetween(player, f))
+      .sort((a, b) => (a === foe ? -1 : b === foe ? 1 : gap(player, a) - gap(player, b)));
+    if (!hit.length) {
+      const w = wallInFront(player);
+      if (w) { burst(w, 0xffd070, 8); sfx.clang(); shake = 0.05; }
+      return;
+    }
     for (const f of hit.slice(0, player.swing === 2 ? 2 : 1)) {   // an overhead cut can catch two
       if (f.puppet) Net.hitEnemy(f, player.swing);
       else land(player, f, Gear.damage(player.swing) * weight);
@@ -122,6 +135,7 @@ const Battle = (() => {
     d.hp = Math.max(0, d.hp - power);
     burst(at, 0xb3261c, 12); sfx.hit(); shake = d === player ? 0.2 : 0.09;
     d.model.root.position.addScaledVector(dirTo(a, d), 0.25);
+    if (d !== player && !d.puppet) pushOut(d.model.root.position, 0.36);
     d.combo = 0; d.queued = false;
     if (d !== player) { d.engaged = true; }
     if (d.hp <= 0) return die(d);
@@ -131,6 +145,7 @@ const Battle = (() => {
   function strikes(f) {   // an enemy's blade comes down
     const d = f.aim || player;
     if (!reach(f, d)) return;
+    if (!clearBetween(f, d)) { const w = wallInFront(f); if (w) { burst(w, 0xffd070, 6); sfx.clang(); } return; }
     if (d.remote) return Net.strike(d, f);
     land(f, d, enemyPower(f) * Gear.harm());
   }

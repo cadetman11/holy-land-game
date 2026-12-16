@@ -429,6 +429,7 @@ function keepApart() {
   const p = player.model.root.position;
   if (Boats.aboard || Boats.boarding) return;   // the deck holds you
   pushOut(p, 0.36);
+  if (Swim.wet) Boats.block(p);
   if (!Homes.inside) {
     p.x = inX(p.x); p.z = inZ(p.z);
     if (!Terrain.wet(p.x, p.z)) dry.set(p.x, 0, p.z);
@@ -439,7 +440,8 @@ function keepApart() {
 }
 function clearBetween(f, g) {
   const a = f.model.root.position, b = g.model.root.position, p = new THREE.Vector3();
-  for (let i = 1; i < 16; i++) if (insideSolid(p.copy(a).lerp(b, i / 16).setY(a.y + 1.4), 0)) return false;
+  const n = Math.min(48, Math.max(12, Math.ceil(a.distanceTo(b) / 0.12)));
+  for (let i = 1; i < n; i++) if (insideSolid(p.copy(a).lerp(b, i / n).setY(a.y + 1.4), 0)) return false;
   return true;
 }
 

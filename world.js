@@ -720,7 +720,7 @@ function stall(x, z, face, tint) {   // face is the direction toward the street
   const a = face > 0 ? Math.PI / 2 : -Math.PI / 2;
   block('wood', x, z, 2.6, 0.9, 1, WOOD, a);
   // four posts, each cut to where the sloping cloth passes over it
-  for (const s of [-1.3, 1.3]) for (const [o, h] of [[0.8, 2.36], [-0.8, 2.82]]) add('wood', cyl(0.06, 0.06, h, 6), x + face * o, h / 2, z + s, WOOD);
+  for (const s of [-1.3, 1.3]) for (const [o, h] of [[0.8, 2.36], [-0.8, 2.82]]) { add('wood', cyl(0.06, 0.06, h, 6), x + face * o, h / 2, z + s, WOOD); solid(x + face * o, z + s, 0.24, 0.24, 2.3); }
   const awning = box(2.9, 0.08, 1.9);
   awning.rotateX(0.28);
   add('cloth', awning, x, 2.6, z, cloth, a);
@@ -837,13 +837,14 @@ function house(x, z, w, d, style) {
       for (const k of [-1, 1]) put('stone', box(0.18, 2, 0.2), at + k * 0.66, 1, 0.05, st.trim);   // door posts
       put('stone', box(1.5, 0.14, 0.45), at, 0.07, 0.2, st.trim);                                  // step
     } });
+    const spotAt = (off, depth) => [x + nx * (out + depth) + nz * off, z + nz * (out + depth) - nx * off];
     if (st.awning && srand() < st.awning) {   // a cloth over the door, held on two poles
       put('cloth', box(1.9, 0.07, 1.15).rotateX(0.25), at, 2.45, 0.55, st.cloth[Math.floor(srand(0, st.cloth.length))]);
-      for (const k of [-1, 1]) put('wood', cyl(0.04, 0.05, 2.3, 6), at + k * 0.88, 1.15, 1.05, 0x6a4424);
+      for (const k of [-1, 1]) { put('wood', cyl(0.04, 0.05, 2.3, 6), at + k * 0.88, 1.15, 1.05, 0x6a4424); const q = spotAt(at + k * 0.88, 1.05); solid(q[0], q[1], 0.18, 0.18, 2.3); }
     }
     if (srand() < 0.25) {   // a water jar or a bench by the door
-      if (srand() < 0.5) { put('plain', new THREE.SphereGeometry(0.24, 9, 7).scale(1, 1.3, 1), at + 1.15, 0.31, 0.3, 0xb0643a); put('plain', cyl(0.11, 0.09, 0.14, 9), at + 1.15, 0.66, 0.3, 0x9a5430); }
-      else put('stone', box(1.3, 0.42, 0.42), at - 1.05, 0.21, 0.32, STONE);
+      if (srand() < 0.5) { put('plain', new THREE.SphereGeometry(0.24, 9, 7).scale(1, 1.3, 1), at + 1.15, 0.31, 0.3, 0xb0643a); put('plain', cyl(0.11, 0.09, 0.14, 9), at + 1.15, 0.66, 0.3, 0x9a5430); const q = spotAt(at + 1.15, 0.3); solid(q[0], q[1], 0.48, 0.48, 0.85); }
+      else { put('stone', box(1.3, 0.42, 0.42), at - 1.05, 0.21, 0.32, STONE); const q = spotAt(at - 1.05, 0.32); solid(q[0], q[1], nx ? 0.5 : 1.4, nx ? 1.4 : 0.5, 0.45); }
     }
     // a projecting wooden window on one side of some Egyptian and Levantine houses
     if (st.bay && !bay && srand() < 0.45) {
@@ -946,7 +947,7 @@ function furnishShell(s, way) {
   // a shelf of pots on the far wall, and jars by the door
   thing('wood', 1.3, 0.06, 0.26, 0, deep - 0.1, 1.55, 0x6a4424);
   for (let i = 0; i < 4; i++) round('plain', cyl(0.09, 0.11, 0.2 + (i % 2) * 0.08, 10), -0.45 + i * 0.3, deep - 0.1, 1.7, i % 2 ? 0xb0643a : 0x6f8a8a);
-  for (let i = 0; i < 2; i++) round('plain', sphereG(0.24 - i * 0.05, 10, 8).scale(1, 1.3, 1), side * (wide - 0.3), -deep + 0.35 + i * 0.5, 0.33 - i * 0.05, 0xb0643a);
+  for (let i = 0; i < 2; i++) { round('plain', sphereG(0.24 - i * 0.05, 10, 8).scale(1, 1.3, 1), side * (wide - 0.3), -deep + 0.35 + i * 0.5, 0.33 - i * 0.05, 0xb0643a); block_(0.5, 0.5, side * (wide - 0.3), -deep + 0.35 + i * 0.5, 0.7); }
   furnishing = false;
 }
 
@@ -975,7 +976,7 @@ function buildHouses() {
     for (const [z, face] of [[16.6, -1], [7.4, 1]]) {
       const cloth = [0xb8432f, 0x2f6f8f, 0xd8a43a, 0x6f8a3a][Math.floor(srand(0, 4))];
       block('wood', x, z, 2.6, 0.9, 1, WOOD);
-      for (const s of [-1.3, 1.3]) for (const [o, h] of [[0.8, 2.36], [-0.8, 2.82]]) add('wood', cyl(0.06, 0.06, h, 6), x + s, h / 2, z + face * o, WOOD);
+      for (const s of [-1.3, 1.3]) for (const [o, h] of [[0.8, 2.36], [-0.8, 2.82]]) { add('wood', cyl(0.06, 0.06, h, 6), x + s, h / 2, z + face * o, WOOD); solid(x + s, z + face * o, 0.24, 0.24, 2.3); }
       const awning = box(2.9, 0.08, 1.9);
       awning.rotateX(face * 0.28);
       add('cloth', awning, x, 2.6, z, cloth);
@@ -1054,7 +1055,7 @@ function buildCountry() {
     if (x > 330 && z > -120 && i % 7) continue;   // the desert toward Jericho is bare
     if (!clearOf(x, z)) continue;
     if (i % 2) olive(x, z);
-    else add('stone', new THREE.DodecahedronGeometry(srand(0.2, 0.9)), x, height(x, z) + 0.15, z, 0xbfa478);
+    else { const r = srand(0.2, 0.9); add('stone', new THREE.DodecahedronGeometry(r), x, height(x, z) + 0.15, z, 0xbfa478); solid(x, z, r * 1.5, r * 1.5, height(x, z) + r * 1.4); }
   }
   for (let i = 0; i < 110; i++) { const x = srand(115, 210), z = srand(-85, 55); if (clearOf(x, z) && Math.hypot(x - OLIVET.x, z - OLIVET.z) > 17) olive(x, z); }
   for (const [x, z] of [[-95, 19], [-97, 4], [-106, 20], [-78, 8], [-54, -8], [-70, -15], [24, -28], [26, 22], [28, 44], [74, 24], [72, -28], [30, -30], [76, 44], [-28, -4], [-22, -10],

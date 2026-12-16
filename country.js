@@ -75,7 +75,7 @@ function khan(x, z) {   // a walled yard for caravans, open to the north
   add('cloth', box(w - 4, 0.12, 3.6), x, 4.1, z + d / 2 - 2.3, 0x9b4a34);
   block('stone', x - 7, z + 1, 2.6, 0.9, 2.6, STONE);   // the well
   add('water', cyl(1, 1, 0.1, 16), x - 7, 0.95, z + 1, 0x3f7f86);
-  for (const [bx, bz] of [[13, 3], [14, 5], [12.6, 5.4], [-13, -8]]) add('wood', box(1.1, 0.8, 1.1), x + bx, 0.4, z + bz, 0x9a7446, srand(0, 1));
+  for (const [bx, bz] of [[13, 3], [14, 5], [12.6, 5.4], [-13, -8]]) { add('wood', box(1.1, 0.8, 1.1), x + bx, 0.4, z + bz, 0x9a7446, srand(0, 1)); solid(x + bx, z + bz, 1.25, 1.25, ground(x + bx, z + bz) + 0.85); }
   mapShapes.big.push({ x, z, w, d, c: '#b08d62' });
 }
 
@@ -117,6 +117,7 @@ function camp(x, z, color, n) {
     tent(x + Math.sin(a) * r, z + Math.cos(a) * r, i % 3 ? 0xe6d8b4 : color, i % 4 ? 1 : 1.35);
   }
   for (let i = 0; i < 9; i++) add('wood', box(0.2, 0.2, 1.2), x + Math.sin(i * 0.7) * 0.4, ground(x, z) + 0.15, z + Math.cos(i * 0.7) * 0.4, 0x4a3420, i * 0.7);
+  solid(x, z, 1.7, 1.7, ground(x, z) + 0.45);
   mapShapes.big.push({ x, z, w: 10, d: 10, c: '#b05a3a', round: true });
 }
 function castle(x, z) {

@@ -216,19 +216,22 @@ const Arms = (() => {
       a.v.y -= GRAVITY * dt;
       p.addScaledVector(a.v, dt);
       a.mesh.lookAt(p.clone().add(a.v));
-      let hit = null;
+      let hit = null, hitK = 0, blocked = null, blockK = 0;
       const targets = a.mine ? marks() : player.state === 'dead' ? [] : [{ pos: player.model.root.position, hit: power => Boats.wound(power) }];
-      // tried at several points along the step, so a fast arrow cannot pass through anyone
-      for (let k = 1; k <= 5 && !hit; k++) {
-        const q = was.clone().lerp(p, k / 5);
-        hit = targets.find(m => Math.hypot(m.pos.x - q.x, m.pos.z - q.z) < 0.68 && q.y > m.pos.y && q.y < m.pos.y + 2.25);
+      // tried closely along the step, so a fast arrow cannot pass through anyone or anything thin
+      const n = Math.min(120, Math.max(6, Math.ceil(was.distanceTo(p) / 0.14)));
+      for (let k = 1; k <= n; k++) {
+        const q = was.clone().lerp(p, k / n);
+        if (!hit) { const m = targets.find(m => Math.hypot(m.pos.x - q.x, m.pos.z - q.z) < 0.68 && q.y > m.pos.y && q.y < m.pos.y + 2.25); if (m) { hit = m; hitK = k; } }
+        if (!blocked && (q.y < Math.max(height(q.x, q.z), q.x < -1700 ? SEA.level : -1e3) || insideSolid(q, 0.02))) { blocked = q; blockK = k; }
       }
-      if (hit) {
+      if (hit && (!blocked || hitK <= blockK)) {
         if (hit.foe) hit.foe.chase = 8;
         hit.hit(a.power);
         Sound.arrow('flesh');
         land(a, i);
-      } else if (p.y < Math.max(height(p.x, p.z), p.x < -1700 ? SEA.level : -1e3) || insideSolid(p, 0.02)) {
+      } else if (blocked) {
+        p.copy(blocked);
         const sunk = p.x < -1700 && p.y < SEA.level, far = Math.hypot(p.x - player.model.root.position.x, p.z - player.model.root.position.z);
         a.stuck = sunk ? 0.02 : 14;
         if (far < 60) Sound.arrow(sunk ? 'water' : 'wood', 1 - far / 70);
@@ -241,7 +244,7 @@ const Arms = (() => {
     if (pace < 9) return;
     for (const f of Battle.list) {
       if (f.state === 'dead' || (spent.get(f) || 0) > 0) continue;
-      if (gap(player, f) > 3.6 || facing(player, f) < 0.86) continue;
+      if (gap(player, f) > 3.6 || facing(player, f) < 0.86 || !clearBetween(player, f)) continue;
       spent.set(f, 1.4);
       f.chase = 8;
       Battle.land(player, f, pace * 2.6 * (Gear.worn('lance')?.dmg || 1));

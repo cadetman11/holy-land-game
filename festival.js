@@ -46,6 +46,7 @@ const Festival = (() => {
     for (let i = 0; i < 6; i++) {
       const a = i / 6 * Math.PI * 2, px = Math.sin(a) * R, pz = Math.cos(a) * R;
       mesh(cyl(0.08, 0.11, 4.6, 8), 0x5a3a1c, site, px, 2.3, pz, { map: 'wood' });
+      solid(SX + px, SZ + pz, 0.32, 0.32, SY + 4.6);
       mesh(ball(0.09, 10), 0xd9b35c, site, px, 4.68, pz, STEEL);
       const lamp = mesh(ball(0.22, 12), 0xffc36a, site, px, 4.25, pz, { glow: 0xff9a30 });
       lamp.userData.lamp = true;
@@ -60,6 +61,7 @@ const Festival = (() => {
     // festival arch at the entrance with a great gold star banner
     for (const s of [-1, 1]) {
       mesh(box(0.34, 5.4, 0.34), 0x4a3018, site, s * 2.6, 2.7, R - 1.2, { map: 'wood' });
+      solid(SX + s * 2.6, SZ + R - 1.2, 0.45, 0.45, SY + 5.4);
       mesh(ball(0.3, 12), 0xd9b35c, site, s * 2.6, 5.5, R - 1.2, STEEL);
     }
     mesh(box(5.9, 0.5, 0.3), 0x1f3f75, site, 0, 5.15, R - 1.2, { map: 'cloth' });
@@ -76,10 +78,13 @@ const Festival = (() => {
       for (const sx of [-1.15, 1.15]) for (const sz of [-0.75, 0.75]) mesh(cyl(0.05, 0.06, 2.4, 6), 0x6a4424, g, sx, 1.2, sz);
       mesh(box(2.6, 0.07, 1.9), cloths[i], g, 0, 2.43, 0, { map: 'cloth' });
       for (const j of [-1, 0, 1]) mesh(ball(0.22, 8).scale(1, 0.6, 1), [0xc8562a, 0x7a9a3a, 0xe0a82c][(i + j + 3) % 3], g, j * 0.65, 0.94, 0.3);
+      const tx = SX + Math.sin(a) * (R + 2.6) + Math.sin(face) * 0.3, tz = SZ + Math.cos(a) * (R + 2.6) + Math.cos(face) * 0.3;
+      solid(tx, tz, 2.5, 2.5, SY + 2.5, face);
     }
     // stage with braziers, and the sword contest ring beside it
     mesh(box(6, 0.45, 4), 0x6a4424, site, -10.5, 0.22, -2, { map: 'wood' });
     mesh(box(6.2, 0.12, 4.2), 0xb8862c, site, -10.5, 0.5, -2);
+    solid(SX - 10.5, SZ - 2, 6.2, 4.2, SY + 0.6);
     for (const s of [-1, 1]) {
       const b = mesh(cyl(0.3, 0.22, 0.9, 12), 0x3a2a1c, site, -10.5 + s * 2.4, 0.95, -0.4);
       const fl = mesh(new THREE.ConeGeometry(0.22, 0.55, 8), 0xffa040, b, 0, 0.6, 0, { glow: 0xff6a20 });
