@@ -137,14 +137,14 @@ const Radar = (() => {
       const lake = LAKES.find(l => ((x - l.x) / (l.rx * 1.15)) ** 2 + ((z - l.z) / (l.rz * 1.15)) ** 2 < 1);
       if (lake) return lake.name;
       if (Terrain.nileDist(x, z) < 90) return 'The Nile';
-      if (x > 9000 && z > 2500) return z > 4300 ? 'The Arabian Sea' : 'Gulf of Oman';
-      if (x > 7450 && z > 380) return x < 8800 ? 'The Persian Gulf' : 'Gulf of Oman';
+      if (x > 9300 && z > 2600) return z > 4300 ? 'The Arabian Sea' : 'Gulf of Oman';
+      if (x > 7600 && z > 450) return x < 9350 ? 'The Persian Gulf' : 'Gulf of Oman';
       if (x > 6200 && z > 6800) return 'The Arabian Sea';
-      if (x > 2000 && z > 7250) return x > 6800 ? 'The Arabian Sea' : 'The Gulf of Aden';
-      if (x > -1500 && x < 5200 && z < -7300) return 'The Black Sea';
-      if (x > 6900 && x < 9100 && z < -3800) return 'The Caspian Sea';
-      if (x > -5300 && x < -4000 && z < -5500) return 'The Aegean Sea';
-      if (x > -4500 && x < -250 && z < -3900) return 'The Sea off Anatolia';
+      if (x > 2000 && z > 6950) return x > 6500 ? 'The Arabian Sea' : 'The Gulf of Aden';
+      if (x > -2550 && x < 5350 && z < -7100) return 'The Black Sea';
+      if (x > 6300 && x < 9400 && z < -3400) return 'The Caspian Sea';
+      if (x > -8200 && x < -3780 && z < -5000) return 'The Aegean Sea';
+      if (x > -4500 && x < -250 && z < -3950) return 'The Sea off Anatolia';
       if (z > 3450) return 'The Red Sea';
       if (x < -2600) return 'Gulf of Suez';
       if (x > -2450) return 'Gulf of Aqaba';
@@ -174,7 +174,7 @@ const Radar = (() => {
     if (x > 6900 && z < 2400) return 'Persia';
     if (z > 2400) {
       if (z > 6200) return x < 4700 ? 'Yemen' : 'Arabia';
-      if (x > 8450) return 'Oman';
+      if (x > 8600) return 'Oman';
       if (x > 7550 && z < 3700) return 'The Gulf coast';
       if (x > 6900) return 'Persia';
       if (x < 350 && z > 3300 && z < 5900) return 'The Hejaz';
@@ -242,11 +242,11 @@ const Radar = (() => {
 
   /* ---------- the great map ---------- */
   const REGIONS = [
-    [-5350, -3050, 'MEDITERRANEAN SEA', 1], [1700, -8450, 'BLACK SEA', 1], [8050, -6500, 'CASPIAN SEA', 1],
-    [350, 6800, 'RED SEA', 1], [-2760, 3300, 'Gulf of Suez', 1], [-1930, 2620, 'Gulf of Aqaba', 1],
-    [8420, 1650, 'PERSIAN GULF', 1], [11050, 3900, 'Gulf of Oman', 1], [10600, 6900, 'ARABIAN SEA', 1], [4450, 7800, 'GULF OF ADEN', 1],
-    [-250, -6950, 'ANATOLIA', 0], [-250, -2200, 'LEVANT', 0], [-5700, 3600, 'EGYPT', 0], [-4900, 6050, 'UPPER EGYPT', 0], [-4860, 8040, 'NUBIA', 0], [-2450, 2800, 'SINAI', 0],
-    [300, 4600, 'THE HEJAZ', 0], [2100, 5650, 'ARABIA', 0], [3300, 7400, 'YEMEN', 0], [9350, 4850, 'OMAN', 0],
+    [-5350, -3050, 'MEDITERRANEAN SEA', 1], [1400, -8350, 'BLACK SEA', 1], [8050, -5900, 'CASPIAN SEA', 1],
+    [-100, 6200, 'RED SEA', 1], [-2760, 3300, 'Gulf of Suez', 1], [-1960, 2450, 'Gulf of Aqaba', 1],
+    [8450, 1300, 'PERSIAN GULF', 1], [10600, 3800, 'Gulf of Oman', 1], [10600, 6900, 'ARABIAN SEA', 1], [4450, 7800, 'GULF OF ADEN', 1],
+    [-250, -6950, 'ANATOLIA', 0], [-450, -1900, 'LEVANT', 0], [-5700, 3600, 'EGYPT', 0], [-4900, 6050, 'UPPER EGYPT', 0], [-4860, 8040, 'NUBIA', 0], [-2550, 2600, 'SINAI', 0],
+    [150, 4300, 'THE HEJAZ', 0], [2100, 5650, 'ARABIA', 0], [3150, 6850, 'YEMEN', 0], [9350, 4850, 'OMAN', 0],
     [3350, -1400, 'SYRIA', 0], [5800, -2500, 'MESOPOTAMIA', 0], [6650, -520, 'BABYLONIA', 0], [9750, -500, 'PERSIA', 0], [11100, -2600, 'KHORASAN', 0],
     [4800, -5100, 'ARMENIA', 0], [5600, -8050, 'THE CAUCASUS', 0],
     [-1640, -1220, 'Carmel', 2], [-300, -1250, 'Galilee', 2], [-450, 700, 'Judea', 2], [1250, -200, 'Moab', 2], [-700, 1800, 'The Negev', 2],
@@ -255,21 +255,23 @@ const Radar = (() => {
   const LOCAL_LABELS = new Set(['Carmel', 'Galilee', 'Judea', 'Moab', 'The Negev', 'Dead Sea', 'Sea of Galilee', 'JORDAN', 'PALMYRA ROAD', 'BABYLONIA', 'Gulf of Suez', 'Gulf of Aqaba']);
   // mountains, deserts, rivers, lakes and islands, in a quieter letter than the great names of the lands
   const GEO_LABELS = [
-    ['ZAGROS MOUNTAINS', 9450, 1000, 11.5, 'rgba(84,62,42,.82)', '', '1.4px', 0],
-    ['ALBORZ MOUNTAINS', 8250, -4100, 11.5, 'rgba(84,62,42,.82)', '', '1.4px', 0],
+    ['ZAGROS MOUNTAINS', 10100, 300, 11.5, 'rgba(84,62,42,.82)', '', '1.4px', 0],
+    ['ALBORZ MOUNTAINS', 8000, -2900, 11.5, 'rgba(84,62,42,.82)', '', '1.4px', 0],
     ['TAURUS MOUNTAINS', 180, -5360, 11.5, 'rgba(84,62,42,.82)', '', '1.4px', 0],
-    ['MOUNT ARARAT', 6740, -7320, 10.5, 'rgba(84,62,42,.86)', '', '1px', 0],
-    ['HAJAR MOUNTAINS', 9700, 3150, 10.5, 'rgba(84,62,42,.78)', '', '1px', 0],
+    ['PONTIC MOUNTAINS', 3200, -7000, 10.5, 'rgba(84,62,42,.78)', '', '1.2px', 0],
+    ['MOUNT ARARAT', 6250, -6550, 10.5, 'rgba(84,62,42,.86)', '', '1px', 0],
+    ['HAJAR MOUNTAINS', 9000, 3300, 10.5, 'rgba(84,62,42,.78)', '', '1px', 0],
     ['KOPET DAG', 10600, -5700, 10.5, 'rgba(84,62,42,.82)', '', '1px', 0],
     ['HINDU KUSH', 11600, -7000, 11, 'rgba(84,62,42,.86)', '', '1px', 0],
     ['SULAIMAN MOUNTAINS', 11450, -1500, 10.5, 'rgba(84,62,42,.8)', '', '1px', 0],
     ['HEJAZ MOUNTAINS', -520, 3780, 10.5, 'rgba(84,62,42,.74)', '', '1px', 1],
-    ['MOUNT LEBANON', 1930, -3100, 10, 'rgba(84,62,42,.8)', '', '0.8px', 1],
-    ['SYRIAN DESERT', 4100, -320, 12.5, 'rgba(108,74,40,.8)', 'italic', '1.3px', 2],
+    ['MOUNT LEBANON', 600, -3300, 10, 'rgba(84,62,42,.8)', '', '0.8px', 1],
+    ['ETHIOPIAN HIGHLANDS', -500, 8100, 11, 'rgba(84,62,42,.82)', '', '1.2px', 0],
+    ['SYRIAN DESERT', 3800, 200, 12.5, 'rgba(108,74,40,.8)', 'italic', '1.3px', 2],
     ["AN-NAFUD", 1050, 3400, 12, 'rgba(108,74,40,.8)', 'italic', '1.3px', 2],
-    ["RUB' AL KHALI", 3300, 6450, 13.5, 'rgba(108,74,40,.8)', 'italic', '1.4px', 2],
+    ["RUB' AL KHALI", 3500, 6100, 13.5, 'rgba(108,74,40,.8)', 'italic', '1.4px', 2],
     ['LIBYAN DESERT', -7200, 5200, 12, 'rgba(108,74,40,.72)', 'italic', '1.3px', 2],
-    ['Nubian Desert', -1000, 7400, 11.5, 'rgba(108,74,40,.72)', 'italic', '1.1px', 2],
+    ['Nubian Desert', -2500, 7600, 11.5, 'rgba(108,74,40,.72)', 'italic', '1.1px', 2],
     ['CYPRUS', -2560, -4080, 11, 'rgba(72,52,33,.8)', 'italic', '0.8px', 2],
     ['CRETE', -5660, -4340, 11, 'rgba(72,52,33,.76)', 'italic', '0.8px', 2],
     ['Nile', -3640, 3900, 13, 'rgba(38,84,112,.9)', 'italic', '', 2],
