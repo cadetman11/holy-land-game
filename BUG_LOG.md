@@ -798,3 +798,18 @@ Audio decoding was checked directly; speakers were not listened to.
 - The shallow shelf is narrower (44 units instead of 92) and less bright, so coasts read as an atlas outline rather than a glow.
 
 **Checked:** Overview 1440×900 render. Desert contrast, darker rock ridges and quieter shore all visible; no script errors. Next: 3D shore checks along the Levant, Red Sea and Persian Gulf, and checks for towns, roads and quays.
+
+## Pass 80 — Coast checks, Qatif quay fix, road fix and preview for the morning
+
+**Checked in the 3D world at ground level** (captured from the live renderer):
+- Levant: stood on Jaffa beach by the harbour. Sand slopes cleanly into the sea, ships float at the right depth, no gaps or floating shore.
+- Red Sea: stood on the east shore south of Jeddah at (-1135, 4400). Beach, turquoise shallows and deep water meet in one clean line.
+- Persian Gulf: stood near Qatif at (7900, 1500) and again on the new Qatar land. Sand flat meets the water cleanly; no stretched or broken shore. The minimap and the 3D shore use the same `SEA.inland` edge, so they line up.
+
+**Object checks and fixes:**
+- All towns are on land (`SEA.inland > 0` for every town).
+- All sea-quay ends and berths are in water. The wider Persian Gulf first left the Qatif berth dry (`SEA.inland 0`, not wet). Restored the west shore near Qatif by shifting the GULF points at z 1130–1560 west by 45–60 units. Qatif berth is now at -63 and wet; Basra, Ubulla, Hormuz, Jaffa, Acre, Jeddah, Yanbu and Ayla berths are all wet. Nile river quays are unaffected.
+- The Levant coast road between Acre and Jaffa ran up to 38 units into the sea where the coast bulges east near z -1100. Moved that road inland through new points at z -1200, -1050, -850 and -600. Re-checked every road segment: the only remaining slight negatives are the short harbour approach at Hormuz (about -10), which is meant to reach the quay.
+- Map relief is paint only; 3D terrain and mountains were not changed, so no new mountain can block a road.
+
+**Preview:** Saved the full 1440×900 minimap render as `minimap-preview.jpg` in the game folder.
