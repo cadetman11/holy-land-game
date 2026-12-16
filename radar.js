@@ -244,7 +244,7 @@ const Radar = (() => {
   const REGIONS = [
     [-5350, -3050, 'MEDITERRANEAN SEA', 1], [1700, -8450, 'BLACK SEA', 1], [8050, -6500, 'CASPIAN SEA', 1],
     [350, 6800, 'RED SEA', 1], [-2760, 3300, 'Gulf of Suez', 1], [-1930, 2620, 'Gulf of Aqaba', 1],
-    [8420, 1650, 'PERSIAN GULF', 1], [9900, 3350, 'Gulf of Oman', 1], [10600, 6900, 'ARABIAN SEA', 1], [3900, 8100, 'GULF OF ADEN', 1],
+    [8420, 1650, 'PERSIAN GULF', 1], [11050, 3900, 'Gulf of Oman', 1], [10600, 6900, 'ARABIAN SEA', 1], [3900, 8100, 'GULF OF ADEN', 1],
     [-250, -6950, 'ANATOLIA', 0], [-250, -2200, 'LEVANT', 0], [-5700, 3600, 'EGYPT', 0], [-4900, 6050, 'UPPER EGYPT', 0], [-3760, 7550, 'NUBIA', 0], [-2450, 2800, 'SINAI', 0],
     [300, 4600, 'THE HEJAZ', 0], [2100, 5650, 'ARABIA', 0], [3300, 7400, 'YEMEN', 0], [9350, 4850, 'OMAN', 0],
     [3350, -1400, 'SYRIA', 0], [5800, -2500, 'MESOPOTAMIA', 0], [6650, -520, 'BABYLONIA', 0], [9750, -500, 'PERSIA', 0], [11100, -2600, 'KHORASAN', 0],
@@ -259,7 +259,7 @@ const Radar = (() => {
     ['ALBORZ MOUNTAINS', 8250, -4100, 11.5, 'rgba(84,62,42,.82)', '', '1.4px', 0],
     ['TAURUS MOUNTAINS', 180, -5360, 11.5, 'rgba(84,62,42,.82)', '', '1.4px', 0],
     ['MOUNT ARARAT', 6740, -7320, 10.5, 'rgba(84,62,42,.86)', '', '1px', 0],
-    ['HAJAR MOUNTAINS', 9920, 3620, 10.5, 'rgba(84,62,42,.78)', '', '1px', 0],
+    ['HAJAR MOUNTAINS', 9700, 3150, 10.5, 'rgba(84,62,42,.78)', '', '1px', 0],
     ['KOPET DAG', 10600, -5700, 10.5, 'rgba(84,62,42,.82)', '', '1px', 0],
     ['HINDU KUSH', 11600, -7000, 11, 'rgba(84,62,42,.86)', '', '1px', 0],
     ['SULAIMAN MOUNTAINS', 11450, -1500, 10.5, 'rgba(84,62,42,.8)', '', '1px', 0],
@@ -285,6 +285,14 @@ const Radar = (() => {
   ];
   const TOWN_NAMES = new Set(TOWNS.map(t => t.name));
 
+  function neatline(g, on) {
+    const [a0, b0] = on(BOUNDS.x0, BOUNDS.z0), [a1, b1] = on(BOUNDS.x1, BOUNDS.z1);
+    g.save();
+    g.strokeStyle = 'rgba(48, 42, 34, .58)'; g.lineWidth = 1.2; g.strokeRect(a0, b0, a1 - a0, b1 - b0);
+    g.strokeStyle = 'rgba(48, 42, 34, .3)'; g.lineWidth = 1; g.strokeRect(a0 - 4, b0 - 4, a1 - a0 + 8, b1 - b0 + 8);
+    g.restore();
+  }
+
   function graticule(g, on, w, h) {
     if (typeof HYDRO === 'undefined' || !HYDRO.graticule) return;
     g.save();
@@ -303,19 +311,19 @@ const Radar = (() => {
       let best = null;
       for (const seg of l.segs) for (const [x, z] of seg) {
         const [a, b] = on(x, z);
-        if (a < w * 0.22 || a > w - 28 || b < -3 || b > h + 3) continue;
+        if (a < w * 0.22 || a > w - 70 || b < -3 || b > h + 3) continue;
         if (!best || b < best[1]) best = [a, b];
       }
-      if (best && best[1] < 44) label(l.deg + '°E', best[0], Math.max(12, best[1] + 10));
+      if (best && best[1] < 42) label(l.deg + '°E', best[0], Math.max(14, best[1] + 11));
     }
     for (const l of HYDRO.graticule.lat) {
       let best = null;
       for (const seg of l.segs) for (const [x, z] of seg) {
         const [a, b] = on(x, z);
-        if (b < 24 || b > h - 26 || a < -3 || a > w + 3) continue;
+        if (b < 64 || b > h - 26 || a < -3 || a > w + 3) continue;
         if (!best || a > best[0]) best = [a, b];
       }
-      if (best && best[0] > w - 70) label(l.deg + '°N', Math.min(w - 22, best[0] - 10), best[1]);
+      if (best && best[0] > w - 70) label(l.deg + '°N', w - 16, best[1]);
     }
     try { g.letterSpacing = '0px'; } catch (e) { /* ignore */ }
     g.restore();
@@ -418,6 +426,7 @@ const Radar = (() => {
     Carto.paint(g, { x0: view.x - w / 2 / view.ppu, z0: view.z - h / 2 / view.ppu, x1: view.x + w / 2 / view.ppu, z1: view.z + h / 2 / view.ppu }, view.ppu, { left: goal ? 2 : 5 });
     g.restore();
     route(g, on, 5);
+    neatline(g, on);
     graticule(g, on, w, h);
     townDots(g, on, view.ppu, view.ppu > 0.55);
     names(g, on, w, h);

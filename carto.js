@@ -12,8 +12,8 @@ const Carto = (() => {
 
   /* ---------- the colours of a physical atlas ---------- */
   const PARCH = [239, 230, 207];
-  const SAND = [232, 214, 170], DESERT = [234, 212, 160], DESERT2 = [213, 178, 122], STEPPE = [214, 203, 161], PLAIN = [166, 190, 134], PLAIN2 = [126, 156, 106],
-    UPLAND = [195, 168, 123], HEIGHT = [160, 131, 99], ROCK = [132, 112, 95], PEAK = [232, 225, 211], SNOW = [252, 251, 247],
+  const SAND = [232, 214, 170], DESERT = [234, 212, 160], DESERT2 = [211, 175, 118], STEPPE = [214, 203, 161], PLAIN = [166, 190, 134], PLAIN2 = [126, 156, 106],
+    UPLAND = [195, 168, 123], HEIGHT = [160, 131, 99], ROCK = [132, 112, 95], PEAK = [228, 221, 207], SNOW = [250, 249, 243],
     WASTE = [226, 208, 164], REDLAND = [187, 137, 101], SALT = [240, 234, 218], BEACH = [236, 224, 190],
     SHALLOW = [166, 204, 215], MIDSEA = [103, 156, 183], DEEP = [48, 98, 134],
     INK = [34, 45, 55], SHADOW = [86, 79, 78], LIGHT = [255, 249, 232];
@@ -40,6 +40,10 @@ const Carto = (() => {
     { w: 220, h: 104, p: [[9700, -5700], [10300, -5520], [10900, -5300], [11500, -5000], [12000, -4600]] }, // Kopet Dag
     { w: 310, h: 162, p: [[10800, -7600], [11350, -7000], [11850, -6350], [12250, -5600]] }, // Hindu Kush
     { w: 230, h: 96, p: [[11200, -4200], [11150, -3300], [11100, -2400], [11150, -1500], [11400, -600]] }, // Sulaiman and Kirthar
+    { w: 200, h: 78, p: [[7800, -3700], [8050, -2800], [8230, -1900], [8390, -900], [8580, 0], [8860, 900], [9260, 1800], [9780, 2600]] }, // western Zagros folds
+    { w: 190, h: 66, p: [[-4250, -5300], [-3350, -5680], [-2350, -5640], [-1250, -5380], [-180, -5120], [830, -4880], [1900, -4530]] }, // northern Taurus folds
+    { w: 220, h: 126, p: [[11250, -8100], [11800, -7450], [12250, -6800], [12650, -6100]] }, // northern Hindu Kush
+    { w: 220, h: 118, p: [[4500, -8600], [5200, -9000], [5900, -9280], [6600, -9340]] }, // High Caucasus
   ];
   for (const r of RANGES) { const m = r.w * 1.4; r.x0 = Math.min(...r.p.map(p => p[0])) - m; r.x1 = Math.max(...r.p.map(p => p[0])) + m; r.z0 = Math.min(...r.p.map(p => p[1])) - m; r.z1 = Math.max(...r.p.map(p => p[1])) + m; }
   const PEAKS = [[6710, -7040, 182, 150], [5940, -8540, 112, 105], [7480, -4620, 110, 95], [2240, 7020, 94, 90], [-2520, 2820, 80, 85], [2120, -2750, 62, 65], [11550, -6900, 172, 130], [11120, -3000, 98, 85]];
@@ -53,9 +57,12 @@ const Carto = (() => {
       if (x < r.x0 || x > r.x1 || z < r.z0 || z > r.z1) continue;
       let d = 1e9;
       for (let i = 1; i < r.p.length; i++) { const v = segDist(x, z, r.p[i - 1], r.p[i]); if (v < d) d = v; }
-      if (d > r.w * 1.35) continue;
-      const t = smooth(r.w, 0, d), n = 0.7 + 0.3 * noise(x / 280 + r.w, z / 280 - r.h);
-      m = Math.max(m, r.h * t * t * (3 - 2 * t) * n);
+      if (d > r.w * 1.4) continue;
+      const wob = noise(x / 150 + r.w, z / 150 - r.h);
+      const ww = r.w * (0.78 + 0.34 * wob);
+      const t = smooth(ww, 0, d);
+      const crest = 0.82 + 0.22 * noise(x / 230 + r.w, z / 230 - r.h) + 0.10 * noise(x / 84 + 7, z / 84 + 3);
+      m = Math.max(m, r.h * t * t * (3 - 2 * t) * crest);
     }
     for (const [px, pz, ph, pr] of PEAKS) {
       const d = Math.hypot(x - px, z - pz);
@@ -142,9 +149,10 @@ const Carto = (() => {
     // bare rock, high limestone and snow on the tallest ranges
     const rock = clamp01(Math.max(smooth(30, 74, h) * (0.38 + steep * 1.15), smooth(0.55, 1.0, steep) * 0.38) * (0.55 + 0.45 * (1 - green * 0.45)));
     c = mix(c, HEIGHT, rock * 0.68);
-    c = mix(c, ROCK, smooth(76, 122, h) * (0.4 + 0.22 * nM));
-    c = mix(c, PEAK, smooth(82, 116, h) * 0.62);
-    c = mix(c, SNOW, smooth(104, 140, h) * (0.9 + 0.1 * smooth(0.3, 0.8, nM)));
+    c = mix(c, ROCK, smooth(74, 118, h) * (0.46 + 0.22 * nM));
+    c = mix(c, PEAK, smooth(84, 118, h) * 0.54);
+    const snowLine = smooth(108, 144, h) * (0.72 + 0.28 * smooth(0.35, 0.8, noise(x / 120 + 4, z / 120 + 8)));
+    c = mix(c, SNOW, snowLine * 0.92);
 
     // sand ripples on the great dune seas
     if (des > 0.35) {
@@ -199,8 +207,10 @@ const Carto = (() => {
       // water: the depth is read from the distance to the shore, so it stays smooth at every scale
       const wMain = smooth(inkW * 1.25, -inkW * 1.25, s);
       const depth = Math.max(0, -s);
-      let wc = mix(mix(SHALLOW, MIDSEA, smooth(0, 70, depth)), DEEP, smooth(50, 300, depth));
-      wc = mix(wc, PARCH, 0.045 + 0.03 * noise(x / 130 + 5, z / 130 + 2));
+      let wc = mix(mix(SHALLOW, MIDSEA, smooth(0, 92, depth)), DEEP, smooth(70, 320, depth));
+      const bathy = smooth(0.42, 0.86, noise(x / 900 + 2, z / 900 + 7));
+      wc = mix(wc, [62, 113, 145], bathy * 0.16);
+      wc = mix(wc, PARCH, 0.04 + 0.025 * noise(x / 130 + 5, z / 130 + 2));
 
       let r, g, b;
       const landHere = s > -inkW * 1.6;

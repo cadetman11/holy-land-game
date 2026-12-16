@@ -722,3 +722,19 @@ Audio decoding was checked directly; speakers were not listened to.
 - Colour: the Nile delta and Levant greens are less flat, the sea is a lighter atlas blue, and coastlines and lake outlines are crisp.
 
 **Checked:** Rendered 1440×900 overview after each pass with no console errors, no tile seams, no overlapping labels or icons. Still open for pass 4: soften the smooth "sausage" look of the highest ranges, add a neat map border, check the corner radar at close zoom, and make a final side-by-side pass.
+
+## Pass 74 — Map pass 4: rugged ranges, atlas frame and sea shading
+
+**Rendered and compared:** Put the rendered overview beside the Natural Earth I reference again. Issues found:
+- The highest ranges looked like smooth white "sausages" with rounded ends; snow covered too much of each ridge.
+- The map had no frame, so the parchment margins and degree labels looked accidental.
+- Hajar Mountains was hidden by the Gulf of Oman label.
+
+**Fixed:**
+- Each range now varies in width and height along its course with two scales of noise, so crests and snow lines are broken and rugged. Added parallel folds (western Zagros, northern Taurus, High Caucasus, northern Hindu Kush) to make broad belts instead of single ridges. Snow is patchier and sits only on the crests; rock is stronger below it.
+- Added a double-rule neatline around the map bounds in `radar.js`, with the compass rose sitting on the top-right corner and degree labels in the margins. Softened the shallow-water shelf and added a faint bathymetric wash to the sea.
+- Moved Hajar Mountains and the Gulf of Oman label so both show. Moved Syrian Desert label clear of Amman. A negative-noise error that briefly blacked out the ranges was found and fixed before commit (`Math.pow` on signed noise).
+
+**Checked:** 1440×900 overview render, zero near-black pixels, no console errors, all requested region names visible (Anatolia, Levant, Egypt, Arabia, Mesopotamia, Persia), all seven seas, all named mountain ranges and sand seas readable. Began the mid-zoom check: Levant at 0.30 px/pace shows towns, roads, Sea of Galilee and the Jordan cleanly; fixing lake/river labels at mid zoom next.
+
+**Open:** Pass 5: keep river and lake labels at middle zooms, check close zoom and the corner radar, final side-by-side and final commit.
