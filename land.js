@@ -302,5 +302,5 @@ const Land = (() => {
       m.visible = Math.hypot(s.center.x - hero.x, s.center.z - hero.z) - s.radius < reach;
     }
   }
-  return { update: (...a) => { breeze.value = performance.now() / 1000; update(...a); }, refresh: () => { at = null; } };
+  return { update: (...a) => { breeze.value = performance.now() / 1000 * (typeof Wind !== 'undefined' ? 0.72 + 0.4 * Wind.now().force : 1); update(...a); }, refresh: () => { at = null; } };
 })();

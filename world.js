@@ -34,10 +34,10 @@ function makeSky() {
   return new THREE.Mesh(new THREE.SphereGeometry(600, 32, 20), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
     uniforms: { sun: { value: SUN_DIR }, horizon: { value: new THREE.Color(0.82, 0.6, 0.4) }, middle: { value: new THREE.Color(0.34, 0.48, 0.68) },
-      top: { value: new THREE.Color(0.09, 0.18, 0.40) }, cloud: { value: new THREE.Color(0.93, 0.80, 0.66) }, stars: { value: 0 } },
+      top: { value: new THREE.Color(0.09, 0.18, 0.40) }, cloud: { value: new THREE.Color(0.93, 0.80, 0.66) }, stars: { value: 0 }, starTurn: { value: 0 } },
     vertexShader: `varying vec3 d; void main(){ d = normalize(position);
       gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `uniform vec3 sun, horizon, middle, top, cloud; uniform float stars; varying vec3 d;
+    fragmentShader: `uniform vec3 sun, horizon, middle, top, cloud; uniform float stars, starTurn; varying vec3 d;
       float h(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
       float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
         return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
@@ -51,8 +51,10 @@ function makeSky() {
         float s = max(dot(d, sun), 0.0);
         c += mix(vec3(1.0,0.72,0.4) * (pow(s, 8.0) * 0.25 + pow(s, 900.0) * 4.0),
           vec3(0.75,0.82,1.0) * (pow(s, 60.0) * 0.12 + smoothstep(0.99955, 0.9997, s) * 0.9), stars);   // sun, or moon
-        vec3 q = floor(d * 220.0);
-        c += vec3(step(0.9975, fract(sin(dot(q, vec3(12.99, 78.23, 37.72))) * 43758.5))) * stars * smoothstep(0.02, 0.25, d.y) * 0.8;
+        float ca = cos(starTurn), sa = sin(starTurn);
+        vec3 sd = vec3(d.x * ca - d.z * sa, d.y, d.x * sa + d.z * ca);
+        vec3 q = floor(sd * 220.0);
+        c += vec3(step(0.9975, fract(sin(dot(q, vec3(12.99, 78.23, 37.72))) * 43758.5))) * stars * smoothstep(0.02, 0.25, sd.y) * 0.8;
         gl_FragColor = vec4(pow(c, vec3(2.2)), 1.0);
         #include <encodings_fragment>
       }`,
@@ -63,7 +65,7 @@ sky.frustumCulled = false;
 sky.renderOrder = -1;   // drawn first, and kept around the camera
 scene.add(sky);
 // haze the colour of the horizon, so the far country fades into the sky and seems to go on
-scene.fog = new THREE.Fog(new THREE.Color(0.82, 0.6, 0.4), HD ? 70 : 50, HD ? 640 : 470);
+scene.fog = new THREE.Fog(new THREE.Color(0.82, 0.6, 0.4), HD ? 75 : 55, HD ? 720 : 540);
 /* ranges of hills beyond the edge of the land, that travel with you and are never reached */
 const ridges = [[1150, 75, 150, 0.55, 3], [960, 30, 85, 0.75, 11]].map(([r, low, high, shade, turn]) => {
   const g = new THREE.CylinderGeometry(r, r, 1, 144, 1, true), p = g.attributes.position;

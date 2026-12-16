@@ -1008,3 +1008,44 @@ Audio decoding was checked directly; speakers were not listened to.
 - Steering around a real house: starting 8.2 m from a target behind the house with the straight path blocked by walls, `Companion.step` reached the target (distance 0) without ever entering a solid.
 - Riding camel called from 22 m: arrived at 1.55 s, stopped 2.58 m away, minimum camera-line distance 2.54 m, 0 solid hits, not near a door. Fight: max distance 4.9 m, minimum camera-line distance 3.0 m.
 - Reload restore observed after a full page reload while the cargo job was active.
+
+## Pass 89 — Gameplay item 9: the polish list
+
+**Enemy brains (`battle.js`)**
+- **Circle:** waiting enemies now keep circling the defender at a 3.1 m ring (55% speed) and flip direction at random; hurt enemies hold a wider 2.85 m ring.
+- **Block:** shield users raise guard against an incoming swing with the old `guard` chance; a hurt fighter guards more often and from further away (2.9 m, ×1.35 chance, capped 0.9).
+- **Back off when hurt:** any blow that takes an enemy below half health sets a retreat timer. While retreating they walk away from their target (up to 6.2 m), keep their shield toward the foe, and guard incoming swings. Below 28% health the retreat lasts longer.
+- **Shout for help:** the first time an enemy drops below half health (and at most every 12 s) they shout. Nearby idle enemies of the same band within 34 m join the fight with `engaged = true` and a short attack delay. The HUD message reads e.g. “Test Bandit shouts for help!”.
+
+**Multiplayer smoothness (`net.js`)**
+- Remote players use faster interpolation (12/s position, 16/s turn) while keeping the 8 m snap guard; name tags over heads already existed and stay.
+- Guests now try to rejoin once when the leader's link drops (1.6 s delay, “X dropped out — trying to reconnect…”); PeerJS disconnected transport still auto-reconnects.
+
+**Horizon and sky (`world.js`, `daylight.js`)**
+- Fog pushed back from 50–470 to 55–540 (HD 75–720), so the land runs farther before it fades into the horizon haze; land tiles already build out to `fog.far + 40`.
+- Sun path was already clock-driven (east to west); the moon now travels across the night (sunset to sunrise arc) instead of sitting fixed.
+- Stars slowly wheel with the clock: new `starTurn` sky uniform rotates the star field through 2π per day (same shader used for environment reflections).
+- Verified probe vectors at 8, 12, 17, 19, 22, 2 and 5.5 h: sun/moon vector moves continuously through the night (19 h x 0.80 → 22 h x 0.39 → 2 h x -0.37 → 5.5 h x -0.83); `starTurn` runs 2.09 → 3.14 → 4.97 → 5.76 → 1.44 rad and star strength 0/0.06/0.89/1/0.62.
+
+**Camera bob (`game.js`)**
+- While mounted on a horse or camel and moving, the camera gets a gentle vertical bob (0.055 m) and small side sway (0.025 m), scaled by mount speed, faster on a horse than a camel. Aim is set before the bob, so the horizon breathes without swinging the view.
+
+**Wind (`polish.js`, `land.js`, `world.js` cloth)**
+- New `Polishing` module `Polish` updates every frame: 170 drifting sand particles blow along `Wind.now()` direction and swirl, stronger in gusts; cloth material gets a vertex wind wave so banners, awnings and tent cloth ripple; plant sway clock (`breeze`) now speeds up with wind force; crowd robes already flutter with `cloth.js`.
+- Sand ripples: a tiled ripple decal sits under the player only on sand ground (`Sound.ground === 'sand'`), aligned with the wind. Verified visible at Rub al Khali (1500,6500) and Nafud (300,3800), hidden on earth/stone.
+- Mud: dark mud patches placed beside each built spring house (17 found, 7.5×5.5 stone shells); checked count 17.
+- Footprints: pooled 44 fading prints, placed every 0.52 m behind the player, left/right alternating, fading over 7 s; 44 visible after a short walk in the check.
+- Ground cobbles/paving were already textured in `world.js` (`cobble` map) and stay.
+
+**Crowd variety (`crowd.js`)**
+- Added `elder` townsfolk (shorter stride scale 0.92, longer robe, faith headwear) in both the HD and light person builders; 28 elders present in the city check; elders also walk the country roads.
+- Rich merchants wear brighter dyed robes and trim; poorer townsfolk, women and pilgrims wear muted earth colours.
+- Short speech bubbles over nearby townsfolk (new canvas sprite pool in `polish.js`, 10 short phrases like “Peace be upon you”, “Fresh water here!”), shown every few seconds and fading in 3 s; 2 bubble sprites were live in the check.
+
+**Money feedback (`quests.js`, `ui.css`)**
+- The purse now counts up and down instead of jumping: exponential count at 5.5/s with a minimum step of 1, and green/red flash classes (`coinUp` / `coinDown`). Checked: starting 140 → after +40 read 144, then 163, then 180; after spending 25 read 178, then counted down to 155.
+
+**Gamepad (`gamepad.js`, `index.html`)**
+- Polls the first connected gamepad every 16 ms. Left stick / D-pad walk (`KeyW/S/A/D`), right stick turns the camera, LB/LT hold block (`K`), RB/RT hold run (`Shift`), A interacts (`F`), X attacks (`J`), B dodges/jumps (`Space`), Y mounts (`H`), Back opens the map (`M`), Start opens the menu (`Escape`). Shows short connect/disconnect messages. Browser emulation check: stick up set `KeyW`, A fired `KeyF`, X fired `KeyJ`, stick release cleared `KeyW`. Added a help-table row.
+
+**No errors in browser console** on the rebuilt fresh origin; all new scripts loaded (`polish.js`, `gamepad.js`).

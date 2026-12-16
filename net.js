@@ -103,14 +103,14 @@ const Net = (() => {
     for (const o of others.values()) {
       const at = o.model.root.position, far = at.distanceTo(o.to);
       const was = at.clone();
-      if (far > 8) at.copy(o.to); else at.lerp(o.to, 1 - Math.exp(-10 * dt));
+      if (far > 8) at.copy(o.to); else at.lerp(o.to, 1 - Math.exp(-12 * dt));
       if (here(o) && !o.inside && !o.boat) pushOut(at, 0.36);
       const speed = far > 8 ? 0 : Math.min(16, Math.hypot(at.x - was.x, at.z - was.z) / Math.max(dt, 0.001));
       o.pacing = (o.pacing || 0) + (speed - (o.pacing || 0)) * Math.min(1, 8 * dt);
       o.moving = o.pacing > 0.4 ? 1 : 0;
       o.walk = (o.walk || 0) + dt * (o.moving ? cadence(o.pacing) : 0);
       const turn = o.ry - o.model.root.rotation.y;
-      o.model.root.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, 14 * dt);
+      o.model.root.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, 16 * dt);
       o.t += dt; o.target = o.pose;
       applyPose(o, dt);
       o.model.body.rotation.x = o.state === 'dead' ? -1.5 : 0;
@@ -439,7 +439,14 @@ const Net = (() => {
     conn.on('close', () => {
       if (links.get(conn.peer) !== conn) return;
       links.delete(conn.peer);
-      if (role === 'guest') return leaveParty(`${hostName} has left, so the party is over`);
+      if (role === 'guest') {
+        // the leader's link dropped: try once to rejoin before the party closes
+        const id = hostId, nm = hostName;
+        if (!id) return leaveParty(`${nm} has left, so the party is over`);
+        say(`${nm} dropped out — trying to reconnect…`, 2.2);
+        setTimeout(() => { if (role === 'guest' && hostId === id && !links.size) join(nm, id); }, 1600);
+        return;
+      }
       const name = others.get(conn.peer)?.name;
       removePlayer(conn.peer);
       send({ t: 'gone', who: conn.peer });

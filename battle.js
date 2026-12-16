@@ -141,6 +141,10 @@ const Battle = (() => {
     d.combo = 0; d.queued = false;
     if (d !== player) { d.engaged = true; }
     if (d.hp <= 0) return die(d);
+    if (d !== player && !d.puppet && d.hp < d.maxHp * 0.5) {
+      d.retreat = d.hp < d.maxHp * 0.28 ? 1.5 : 0.9;   // hurt: give ground and call the band
+      if (!d.calledHelp || performance.now() - d.calledHelp > 12000) { d.calledHelp = performance.now(); rally(d); }
+    }
     if (d === player || d.state !== 'strike') { set(d, 'stagger'); d.stun = a.swing === 2 ? 0.55 : 0.3; }
   }
   function enemyPower(f) { return f.data.dmg * (f.swing === 2 ? 1.35 : 1); }
@@ -168,6 +172,22 @@ const Battle = (() => {
   /* ---------- each frame ---------- */
   const defenders = () => [player, ...Net.allies()].filter(p => p.state !== 'dead');
 
+  // shout for help: nearby idle enemies of the same band join the fight
+  function rally(f) {
+    let joined = 0;
+    for (const e of list) {
+      if (e === f || e.puppet || e.state === 'dead' || e.engaged) continue;
+      const a = e.model.root.position, b = f.model.root.position;
+      if (e.tag === f.tag && Math.hypot(a.x - b.x, a.z - b.z) < 34) { e.engaged = true; e.aim = player; e.aiWait = Math.min(e.aiWait, 0.9); joined++; }
+    }
+    const line = joined ? `${f.data.name} shouts for help!` : `${f.data.name} shouts a warning!`;
+    if (f.lastShout !== line || performance.now() - (f.lastShoutAt || 0) > 12000) {
+      f.lastShout = line; f.lastShoutAt = performance.now();
+      say(line, 1.8);
+    }
+    f.helpPulse = 1.2;
+  }
+
   function think(f, dt, who) {
     const d = f.data;
     let aim = f.aim && who.includes(f.aim) ? f.aim : null;
@@ -191,18 +211,28 @@ const Battle = (() => {
     if (f.state === 'block' && f.t > 0.55) set(f, 'idle');
     if (f.state !== 'idle') return;
 
-    // react to the defender's swing by raising the shield
-    if (aim.state === 'wind' && aim.t < dt * 1.5 && dist < 2.4 && Math.random() < d.guard) return set(f, 'block');
+    if (f.retreat > 0) {   // hurt enemies back off and keep their guard up
+      f.retreat -= dt;
+      if (dist < 6.2) {
+        move(f, to.clone().negate(), d.speed * 0.85, dt);
+        if (aim.state === 'wind' && dist < 2.9 && Math.random() < Math.min(0.85, d.guard + 0.25)) return set(f, 'block');
+        return;
+      }
+    }
+    const hurt = d.hp < d.maxHp * 0.5;
+
+    // react to the defender's swing by raising the shield (a hurt fighter guards more)
+    if (aim.state === 'wind' && aim.t < dt * 1.5 && dist < (hurt ? 2.9 : 2.4) && Math.random() < Math.min(0.9, d.guard * (hurt ? 1.35 : 1))) return set(f, 'block');
 
     // wait your turn: only one blade at each defender
     const busy = list.some(e => e !== f && e.aim === aim && e.engaged && (e.state === 'wind' || e.state === 'strike' || e.state === 'recover'));
     f.aiWait -= dt;
-    const ring = busy ? 3.1 : 1.75;
+    const ring = busy ? 3.1 : hurt ? 2.85 : 1.75;
     if (dist > ring) move(f, to.clone(), d.speed, dt);
-    else if (dist < (busy ? 2.5 : 1.05)) move(f, to.clone().negate(), d.speed * 0.7, dt);
-    else {
-      if (Math.random() < dt * 0.6) f.strafe = -f.strafe;
-      move(f, new THREE.Vector3(to.z * f.strafe, 0, -to.x * f.strafe), d.speed * 0.35, dt);
+    else if (dist < (busy ? 2.5 : hurt ? 2.75 : 1.05)) move(f, to.clone().negate(), d.speed * (hurt ? 0.8 : 0.7), dt);
+    else {   // circle the defender, waiting a turn
+      if (Math.random() < dt * 0.65) f.strafe = -f.strafe;
+      move(f, new THREE.Vector3(to.z * f.strafe, 0, -to.x * f.strafe), d.speed * (busy ? 0.55 : 0.42), dt);
     }
     if (!busy && f.aiWait <= 0 && dist < 1.95) {
       f.combo = Math.floor(rand(0, d.combo));

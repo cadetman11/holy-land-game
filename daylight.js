@@ -36,12 +36,17 @@ const Daylight = (() => {
     reflect.push(pmrem.fromScene(envScene, 0, 1, 900).texture);
   }
 
-  function place(hour) {   // where the light comes from: the sun from east to west, then the moon
+  function place(hour) {   // where the light comes from: the sun from east to west, then the moon across the night
     if (hour >= 5.9 && hour < 18.1) {
       const a = (hour - 6) / 12 * Math.PI;
       SUN_DIR.set(Math.cos(a) * 0.75, Math.max(0.3, Math.sin(a) * 0.85), 0.42);
-    } else SUN_DIR.set(0.45, 0.65, -0.4);
+    } else {
+      const t = (((hour - 18.1) + 24) % 24) / 11.9;   // sunset to sunrise
+      const a = Math.PI * (0.08 + 0.84 * Math.min(1, Math.max(0, t)));
+      SUN_DIR.set(Math.cos(a) * 0.7, Math.max(0.22, Math.sin(a) * 0.72), -0.35);
+    }
     SUN_DIR.normalize();
+    if (typeof sky !== 'undefined') sky.material.uniforms.starTurn.value = ((hour % 24) / 24) * Math.PI * 2;   // stars wheel with the clock
   }
 
   // a little light goes with you in the dark

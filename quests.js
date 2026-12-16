@@ -401,8 +401,21 @@ const Quests = (() => {
     const chase = hunt.done ? 'The city is safe. Look for the gold markers.' : `Find the ${hunt.def.name.replace(/^The /, '')} ${hunt.def.where}`;
     const text = Net.goal || (typeof Festival !== 'undefined' && Festival.goal && Festival.goal()) || (typeof Jobs !== 'undefined' && Jobs.goal && Jobs.goal()) || Story.goal() || goal() || chase + (hunt.done || done.length === QUESTS.length ? '' : '. Gold markers have work for you.');
     if (text !== shown) $('goal').textContent = shown = text;
-    const money = silver + ' silver';
-    if ($('purse').textContent !== money) $('purse').textContent = money;
+    // the purse counts up when silver is earned and down when it is spent
+    if (draw.moneyWas === undefined) { draw.moneyWas = silver; draw.moneyShown = silver; }
+    const purseEl = $('purse');
+    if (draw.moneyWas !== silver) {
+      const up = silver > draw.moneyWas;
+      draw.moneyWas = silver;
+      if (purseEl) { purseEl.classList.remove('coinUp', 'coinDown'); void purseEl.offsetWidth; purseEl.classList.add(up ? 'coinUp' : 'coinDown'); }
+    }
+    if (draw.moneyShown !== silver) {
+      const diff = silver - draw.moneyShown;
+      const step = Math.sign(diff) * Math.max(1, Math.abs(diff) * Math.min(1, (dt || 0.016) * 5.5));
+      draw.moneyShown = Math.abs(diff) <= Math.abs(step) ? silver : draw.moneyShown + step;
+    }
+    const money = Math.round(draw.moneyShown) + ' silver';
+    if (purseEl && purseEl.textContent !== money) purseEl.textContent = money;
   }
 
   return {

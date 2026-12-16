@@ -563,6 +563,7 @@ function step(dt) {
     Social.update(dt);
     Cosmetics.update(dt);
     Doors.update(dt, player.model.root.position);
+    if (typeof Polish !== 'undefined') Polish.update(dt, player.model.root.position);
     Camps.update(dt);
     const p = player.model.root.position;
     if (!Boats.aboard) {
@@ -652,6 +653,14 @@ function step(dt) {
   } else {
     camera.lookAt(camLook);
     if (Shop.mounted) camera.position.y += 0.7;
+  }
+  if (Shop.mounted) {   // gentle bob in the saddle on a horse or camel
+    const bob = Math.min(1, Math.abs(Shop.horse?.speed || 0) / 5);
+    if (bob > 0.02) {
+      const tt = performance.now() / 1000, rate = Shop.camel ? 3.2 : 4.1;
+      camera.position.y += Math.sin(tt * rate * 2) * 0.055 * bob;
+      camera.position.x += Math.cos(tt * rate) * 0.025 * bob;
+    }
   }
   followSun(a);
 

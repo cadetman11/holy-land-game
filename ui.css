@@ -79,6 +79,10 @@ kbd { font: 600 12.5px/1.3 var(--serif); color: var(--ink); background: var(--pa
 #purse::before { content: ''; position: absolute; left: 0; top: 1px; width: 21px; height: 21px; background: url("icons/coin.png") center / contain no-repeat; }
 #purse.bump { animation: purseBump .32s ease; }
 @keyframes purseBump { 40% { transform: scale(1.12); color: var(--rubric); } }
+#purse.coinUp { animation: purseBump .32s ease, coinUp .55s ease; }
+#purse.coinDown { animation: purseBump .32s ease, coinDown .55s ease; }
+@keyframes coinUp { 35% { color: #2f7a3a; transform: translateY(-2px) scale(1.1); } }
+@keyframes coinDown { 35% { color: #a33a2a; transform: translateY(2px) scale(.95); } }
 #youHud .vitals { display: flex; flex-direction: column; gap: 4px; width: 100%; margin: 0; }
 #youHud .bar { flex: none; height: 11px; margin: 0; }
 #youHud .bar.stam { flex: none; height: 6px; }

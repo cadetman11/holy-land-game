@@ -82,10 +82,15 @@ function makePersonHD(role, faith, culture) {
   let head = civilianHead(headKind, faith), length = outfit === 'robe' ? 0.76 : 0.55;
   const wear = cultureWear(culture);
   if (wear) { robe = pick(wear.robes); cloth = pick(wear.cloth); head = pick(wear.heads); length = 0.7; }
+  const rich = role === 'merchant' && Math.random() < 0.55;
+  const poor = (role === 'townsman' || role === 'pilgrim' || role === 'woman') && Math.random() < 0.32;
+  if (rich) { robe = pick([0x9b2c22, 0x1f4a5a, 0x6a2f62, 0xd8a43a]); cloth = pick([0xf0e8d8, 0xd8a43a]); }
+  if (poor) { robe = pick([0x6a5a44, 0x7a6a52, 0x5a5040]); cloth = pick([0x8a7a60, 0x6a604e]); }
   const trim = robe === PAINTS[6] ? PAINTS[0] : PAINTS[6];
   if (role === 'woman') { length = 0.86; head = 'veil'; }
   if (role === 'merchant') length = 0.78;
   if (role === 'child') head = faith === 'jewish' ? 'cap' : faith === 'muslim' ? pick(['cap', 'none']) : 'none';
+  if (role === 'elder') { length = 0.8; head = faith === 'jewish' ? 'cap' : faith === 'muslim' ? 'turban' : 'headcloth'; }
   if (role === 'pilgrim') { robe = pick([0x8a7458, 0x6f5c46, 0x9a8a6a]); length = 0.72; }
   if (role === 'scholar') {        // a monk, a religious scholar or a sage
     length = 0.86;
@@ -239,6 +244,7 @@ function makePersonHD(role, faith, culture) {
     upper.add(sack);
   }
   if (role === 'child') root.scale.setScalar(0.64);
+  else if (role === 'elder') root.scale.setScalar(0.92);
   scene.add(root);
   return { root, frame, upper, neck, legs, shins, arms, fores, robes, carry, staff, step: rand(0, 6), t: rand(0, 90), pace: 0, role, faith, land: landName };
 }
@@ -255,10 +261,15 @@ function makePersonPlain(role, faith, culture) {
   let head = civilianHead(headKind, faith), length = outfit === 'robe' ? 0.76 : 0.55;
   const wear = cultureWear(culture);
   if (wear) { robe = pick(wear.robes); cloth = pick(wear.cloth); head = pick(wear.heads); length = 0.7; }
+  const rich = role === 'merchant' && Math.random() < 0.55;
+  const poor = (role === 'townsman' || role === 'pilgrim' || role === 'woman') && Math.random() < 0.32;
+  if (rich) { robe = pick([0x9b2c22, 0x1f4a5a, 0x6a2f62, 0xd8a43a]); cloth = pick([0xf0e8d8, 0xd8a43a]); }
+  if (poor) { robe = pick([0x6a5a44, 0x7a6a52, 0x5a5040]); cloth = pick([0x8a7a60, 0x6a604e]); }
   const trim = robe === PAINTS[6] ? PAINTS[0] : PAINTS[6];
   if (role === 'woman') { length = 0.86; head = 'veil'; }
   if (role === 'merchant') length = 0.78;
   if (role === 'child') head = faith === 'jewish' ? 'cap' : faith === 'muslim' ? pick(['cap', 'none']) : 'none';
+  if (role === 'elder') { length = 0.8; head = faith === 'jewish' ? 'cap' : faith === 'muslim' ? 'turban' : 'headcloth'; }
   if (role === 'pilgrim') { robe = pick([0x8a7458, 0x6f5c46, 0x9a8a6a]); length = 0.72; }
   if (role === 'scholar') {        // a monk, a religious scholar or a sage
     length = 0.86;
@@ -358,6 +369,7 @@ function makePersonPlain(role, faith, culture) {
     frame.add(part([[ball(0.24, 10).scale(1, 0.85, 1.1), 0xbfa678, 0.1, 1.6, -0.24]]));
   }
   if (role === 'child') root.scale.setScalar(0.64);
+  else if (role === 'elder') root.scale.setScalar(0.92);
   scene.add(root);
   return { root, frame, legs, arms, carry, staff, step: rand(0, 6), pace: 0, role, faith, land: landName };
 }
@@ -382,7 +394,7 @@ function addStander(x, z, face, type, faith, culture) {
 }
 
 (function populate() {
-  const crowd = ['townsman', 'townsman', 'woman', 'woman', 'merchant', 'pilgrim', 'scholar', 'child'];
+  const crowd = ['townsman', 'townsman', 'woman', 'woman', 'merchant', 'pilgrim', 'scholar', 'child', 'elder', 'elder', 'townsman', 'woman'];
   const streets = [   // route, half-width to stray, how many
     [[[-172, 12], [-110, 12], [-60, 12], [-20, 12], [17, 12]], 2, 22],
     [[[-110, -180], [-110, -112], [-110, -38], [-110, 12], [-110, 80]], 1.7, 16],
@@ -429,7 +441,7 @@ function addStander(x, z, face, type, faith, culture) {
     [[[410, 100], [430, 100], [450, 100]], 4, 8],
     [[[-370, 112], [-400, 115], [-420, 115]], 3, 7],
   ];
-  const who = ['townsman', 'woman', 'pilgrim', 'pilgrim', 'merchant', 'scholar'];
+  const who = ['townsman', 'woman', 'pilgrim', 'pilgrim', 'merchant', 'scholar', 'elder', 'child'];
   for (const [route, width, n] of roads) for (let i = 0; i < n; i++) addWalker(route, width, pick(who));
   for (const [x, z, f] of [[-240, 42, 1], [-238, 44, -2], [-225, 50, -1.5], [-245, 52, 1.6], [-231, 37, 0]]) addStander(x, z, f, 'merchant');
   for (const [x, z] of [[176, -13], [178, -20], [174.5, -17]]) addStander(x, z, Math.PI / 2, pick(['pilgrim', 'scholar']));
