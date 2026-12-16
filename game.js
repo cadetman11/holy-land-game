@@ -56,9 +56,7 @@ function applyPose(f, dt) {
   m.knees[0].rotation.x = bend0 + p.crouch * 1.7;
   m.knees[1].rotation.x = bend1 + p.crouch * 0.9;
   for (const leg of m.legs) leg.position.y = 0.9 - p.crouch * 0.3 + rise;
-  const legs = [0, 1].map(i => [m.legs[i].rotation.x, m.knees[i].rotation.x]);
-  const none = [[0, 0], [0, 0]];
-  if (HD) for (const r of m.robes) flutter(r.mesh, r.free ? none : legs, gait, f.walk, gait * r.trail * (1 + 0.9 * f.running), 0.01);
+  poseRobes(m, gait, f.walk, gait * (1 + 0.9 * f.running), 0.01);
 }
 
 /* ---------- sound and sparks ---------- */

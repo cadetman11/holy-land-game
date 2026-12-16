@@ -181,16 +181,17 @@ function makePersonHD(role, faith, culture) {
   upper.add(neck);
 
   const robes = [];
+  const legRig = { legX: 0.1, thighLen: 0.44, shinLen: 0.44, thighR: 0.09, shinR: 0.064, margin: 0.02 };
   const skirt = robeSkirt(length, wide, robe, trim);
   skirt.position.y = hem;
   frame.add(skirt);
-  robes.push(garment(skirt, 0.94 - hem, 0.94 - hem));
+  robes.push(garment(skirt, 0.94 - hem, 0.94 - hem, legRig));
   if (coat !== null) {   // a merchant's long open coat
     const geo = new THREE.CylinderGeometry(0.222, 0.34, 0.8, seg(20), 7, true, Math.PI * 0.3, Math.PI * 1.4);
     const cloak = painted(geo, () => coat);
     cloak.position.set(0, 0.94, -0.012);
     frame.add(cloak);
-    robes.push(garment(cloak, 0.02, 0.42));
+    robes.push(garment(cloak, 0.02, 0.42, legRig));
   }
 
   const hose = pick([0x4b3a2a, 0x3c3630, 0x6a5238]), shins = [];
@@ -281,7 +282,6 @@ function makePersonPlain(role, faith, culture) {
 
   const hem = 0.98 - length, wide = role === 'woman' ? 0.9 : 1;
   const body = [
-    [lathe([[0.19 + length * 0.17, 0], [0.19 + length * 0.09, length * 0.33], [0.2, length * 0.7], [0.19, length]], 20, 7, 0.08).scale(wide, 1, 0.86), robe, 0, hem, 0],
     [lathe([[0.19, 0], [0.185, 0.1], [0.22, 0.28], [0.235, 0.38], [0.2, 0.46], [0.09, 0.52], [0.001, 0.53]], 16).scale(wide, 1, 0.8), robe, 0, 0.96, 0],
     [limb(0.2, 0.2, 0.08).scale(wide, 1, 0.84), 0x4a3018, 0, 0.99, 0],
     [box(0.07, 0.06, 0.02), 0xc9a45c, 0, 0.99, 0.172],
@@ -331,6 +331,10 @@ function makePersonPlain(role, faith, culture) {
   const root = new THREE.Group(), frame = new THREE.Group();
   root.add(frame);
   frame.add(part(body));
+  const legRig = { legX: 0.1, thighLen: 0.44, shinLen: 0.44, thighR: 0.09, shinR: 0.064, margin: 0.02 };
+  const skirt = part([[lathe([[0.19 + length * 0.17, 0], [0.19 + length * 0.09, length * 0.33], [0.2, length * 0.7], [0.19, length]], 20, 7, 0.08).scale(wide, 1, 0.86), robe, 0, hem, 0]]);
+  frame.add(skirt);
+  const robes = [garment(skirt, 0.94 - hem, 0.94 - hem, legRig)];
   const jointed = (x, y, pieces) => {
     const g = new THREE.Group();
     g.position.set(x, y, 0);
@@ -371,7 +375,7 @@ function makePersonPlain(role, faith, culture) {
   if (role === 'child') root.scale.setScalar(0.64);
   else if (role === 'elder') root.scale.setScalar(0.92);
   scene.add(root);
-  return { root, frame, legs, arms, carry, staff, step: rand(0, 6), pace: 0, role, faith, land: landName };
+  return { root, frame, legs, arms, robes, carry, staff, step: rand(0, 6), pace: 0, role, faith, land: landName };
 }
 function makePerson(role, faith, culture) { return HD ? makePersonHD(role, faith, culture) : makePersonPlain(role, faith, culture); }
 
@@ -625,8 +629,8 @@ function swingHD(p, dt, speed) {
     p.staff.rotation.x = a * 0.36;
   }
   if (p.root.position.distanceToSquared(camera.position) < 900) {
-    const legs = [0, 1].map(i => [p.legs[i].rotation.x, p.shins[i].rotation.x]);
-    for (const robe of p.robes) flutter(robe, legs, p.pace, p.step, p.pace * (0.55 + hurry), p.root.position.distanceToSquared(camera.position) < 150 ? 0.012 : 0);
+    const legs = [0, 1].map(i => [p.legs[i].rotation.x, p.shins[i].rotation.x, 0]);
+    for (const robe of p.robes) flutter(robe, legs, p.pace, p.step, p.pace * (0.55 + hurry), p.root.position.distanceToSquared(camera.position) < 150 ? 0.012 : 0, { hipY: 0.92, yaw: 0 });
   }
 }
 function swingPlain(p, dt, speed) {
@@ -644,6 +648,10 @@ function swingPlain(p, dt, speed) {
   p.arms[0].rotation.z = p.carry === 'jar' ? 0.12 : 0;
   p.arms[1].rotation.x = p.carry === 'sack' ? -0.5 : a * 0.7;
   p.frame.position.y = Math.abs(Math.cos(p.step)) * 0.035 * p.pace;
+  if (p.root.visible && p.robes) {
+    const legs = [0, 1].map(i => [p.legs[i].rotation.x, 0, 0]);
+    for (const robe of p.robes) flutter(robe, legs, p.pace, p.step, p.pace * 0.55, 0, { hipY: 0.92, yaw: 0 });
+  }
 }
 function swing(p, dt, speed) { (HD ? swingHD : swingPlain)(p, dt, speed); }
 

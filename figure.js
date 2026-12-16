@@ -380,19 +380,23 @@ function makeFighter(look) {
   const outfit = look.outfit || 'surcoat', wide = look.woman ? 0.9 : 1;
   const long = outfit === 'robe' || look.woman;
   const trim = look.trim ?? 0xd8b050, sash = look.sash ?? 0x6a3a2a;
+  const legRig = { legX: 0.118 * wide, thighLen: 0.45, shinLen: 0.44, thighR: 0.108 * wide, shinR: 0.08 * wide, margin: 0.024 * wide };
 
   // chest and waist
   const chest = [[0.001, -0.02], [0.192, 0], [0.187, 0.08], [0.205, 0.18], [0.248, 0.34], [0.268, 0.45], [0.25, 0.54], [0.17, 0.62], [0.085, 0.65], [0.001, 0.66]];
   mesh(lathe(chest.map(([r, y]) => [r * wide, y]), 28), look.tunic, torso, 0, 0, 0, CLOTH).scale.z = 0.76;
   // the skirt of the tunic, rippled toward the hem
   const drop = long ? 0.76 : 0.52;
-  const skirt = [[long ? 0.4 : 0.33, 0.07 - drop], [long ? 0.33 : 0.29, 0.07 - drop * 0.66], [0.235, 0.07 - drop * 0.3], [0.2, 0.07]];
+  const skirt = [
+    [long ? 0.4 : 0.33, 0.07 - drop], [long ? 0.365 : 0.31, 0.07 - drop * 0.83], [long ? 0.33 : 0.29, 0.07 - drop * 0.66],
+    [long ? 0.28 : 0.26, 0.07 - drop * 0.47], [0.235, 0.07 - drop * 0.3], [0.215, 0.07 - drop * 0.14], [0.2, 0.07],
+  ];
   const robes = [];
   const tunic = mesh(lathe(skirt.map(([r, y]) => [r * wide, y]), 36, 9, 0.07), look.tunic, hips, 0, 0, 0, BOTH);
   tunic.scale.z = 0.84;
-  robes.push({ mesh: garment(tunic, 0, drop), trail: 0.55 });
+  robes.push({ mesh: garment(tunic, 0, drop, legRig), trail: 0.55 });
   const band = mesh(torusG((long ? 0.4 : 0.33) * wide, 0.014, 6, 40).rotateX(Math.PI / 2).scale(1, 1, 0.84), trim, hips, 0, 0.07 - drop, 0);
-  robes.push({ mesh: garment(band, drop - 0.07, drop), trail: 0.55 });
+  robes.push({ mesh: garment(band, drop - 0.07, drop, legRig, (long ? 0.4 : 0.33) * wide), trail: 0.55 });
 
   if (outfit === 'lamellar' || gear === 'lamellar') {   // rows of small plates
     for (let i = 0; i < 7; i++) {
@@ -407,7 +411,9 @@ function makeFighter(look) {
   if (gear === 'mail' || gear === 'hauberk') {   // a shirt of rings over the tunic
     mesh(lathe(chest.slice(1, 8).map(([r, y]) => [(r + 0.012) * wide, y]), 28), 0x9aa0a8, torso, 0, 0, 0, MAIL).scale.z = 0.77;
     const low = gear === 'hauberk' ? 0.38 : 0.17;
-    mesh(lathe([[0.3 * wide, 0.06 - low], [0.212 * wide, 0.08]], 36, 9, 0.05), 0x9aa0a8, hips, 0, 0, 0, { ...MAIL, side: THREE.DoubleSide }).scale.z = 0.86;
+    const mailSkirt = mesh(lathe([[0.3 * wide, 0.06 - low], [0.212 * wide, 0.08]], 36, 9, 0.05), 0x9aa0a8, hips, 0, 0, 0, { ...MAIL, side: THREE.DoubleSide });
+    mailSkirt.scale.z = 0.86;
+    robes.push({ mesh: garment(mailSkirt, 0, low, legRig), trail: 0.35 });
     if (gear === 'hauberk') mesh(cylinderG(0.11, 0.2, 0.12, 20, 1, true), 0x9aa0a8, torso, 0, 0.66, 0, { ...MAIL, side: THREE.DoubleSide });
   }
   if (gear === 'padded') {   // quilted linen

@@ -216,6 +216,7 @@ function ride(m, h) {
   m.knees.forEach(knee => { knee.rotation.x = h.camel ? 1.45 : 1.15; });
   m.body.position.y = h.camel ? h.seat + h.frame.position.y : 0.55 + (h.body.position.y - 1) * 0.9;
   m.torso.rotation.x += g * 0.3 + Math.sin(h.step * Math.PI * 2) * 0.05 * g;
+  poseRobes(m, 0, 0, 0, 0.01);
 }
 
 const Shop = (() => {

@@ -59,6 +59,7 @@ const Swim = (() => {
       m.knees[i].rotation.x = 0.3 + tread * 0.5 + Math.sin(t * 2.4 + i * Math.PI) * 0.18;
     });
     m.torso.rotation.x = 0;
+    poseRobes(m, 0, 0, 0, 0.01);
   }
 
   // after the usual pose each frame
@@ -72,6 +73,7 @@ const Swim = (() => {
     if (rise > 0.15) {   // knees up in the air
       m.legs.forEach((leg, i) => { leg.rotation.x = -0.7 + i * 0.25; m.knees[i].rotation.x = 1.25; });
       m.left.shoulder.rotation.x -= 0.7;
+      poseRobes(m, 0, 0, 0, 0.01);
     }
   }
 
