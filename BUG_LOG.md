@@ -763,3 +763,15 @@ Audio decoding was checked directly; speakers were not listened to.
 - Longitude labels now meet the top frame by interpolation and fall back to each line's top point, so 15°E, 20°E, 25°E, 30°E, 35°E, 40°E, 45°E and 50°E all sit evenly in the top margin above the neatline. Latitude labels on the right frame use the same interpolation (20°N to 40°N).
 
 **Checked:** 1440×900 overview and 0.30 px/pace mid zoom over Aswan/Lake Nasser rendered with no console errors and no near-black pixels. Labels do not overlap (Luxor, Aswan, Lake Nasser, Upper Egypt, Nubia). No change to bounds, scale, towns or journey lengths. Corner radar and close zoom were verified in the previous pass.
+
+## Pass 77 — Map pass 7: natural meanders and river labels on their channels
+
+**Rendered and compared:** Captured middle zoom over Mesopotamia (0.30 px/pace) and the north Levant. Against the reference, two faults stood out:
+- At middle zoom the Euphrates and Tigris ran as long straight blue channels with hard rounded corners, like canals. The Nile delta branches had the same look.
+- The "Orontes" label sat over the Lebanon hills about 290 px west of its river; "Tigris" sat ~200 px east of the Tigris over the Zagros foothills. A first move put "Tigris" one pixel into the MESOPOTAMIA label at overview, so it was moved again.
+
+**Fixed:**
+- Resampled the Euphrates, Tigris and three Nile delta branches at 15–18 world units and bent them with three tapered sine waves (wavelengths 300/132/58 world units, total bow about 27 world units; 16 on the delta). Endpoints stay fixed, so mouths and sources are unchanged; the meanders are far wider than a river line at overview and read as gentle winding bends at middle zoom. Bounds, scale, towns and roads are untouched.
+- "Orontes" now sits on its channel at the Hama bend, "Tigris" on the upper Tigris clear of the MESOPOTAMIA label, and "Euphrates" is centred on its river.
+
+**Checked:** Overview 1440×900 (all nine top-margin longitude marks 15°E–50°E, Tigris and Euphrates labels both visible on their rivers, no overlaps) and middle zoom over Mesopotamia (Raqqa, Samarra, Baghdad, Fallujah, Hit, Anbar, Lake Tharthar, Lake Assad, Orontes, Hama, Aleppo and Palmyra all clean and readable). Tile draws stayed fast (8 frames / 54 tiles in 3.1 s). No console errors.
