@@ -12,10 +12,10 @@ const Carto = (() => {
 
   /* ---------- the colours of a physical atlas ---------- */
   const PARCH = [239, 230, 207];
-  const SAND = [232, 214, 170], DESERT = [234, 212, 160], DESERT2 = [211, 175, 118], STEPPE = [214, 203, 161], PLAIN = [166, 190, 134], PLAIN2 = [126, 156, 106],
-    UPLAND = [195, 168, 123], HEIGHT = [160, 131, 99], ROCK = [132, 112, 95], PEAK = [228, 221, 207], SNOW = [250, 249, 243],
-    WASTE = [226, 208, 164], REDLAND = [187, 137, 101], SALT = [240, 234, 218], BEACH = [236, 224, 190],
-    SHALLOW = [166, 204, 215], MIDSEA = [103, 156, 183], DEEP = [48, 98, 134],
+  const SAND = [234, 218, 176], DESERT = [239, 221, 176], DESERT2 = [226, 195, 146], STEPPE = [218, 208, 168], PLAIN = [166, 190, 134], PLAIN2 = [126, 156, 106],
+    UPLAND = [196, 170, 127], HEIGHT = [160, 132, 101], ROCK = [131, 111, 95], PEAK = [222, 214, 199], SNOW = [243, 242, 234],
+    WASTE = [231, 214, 172], REDLAND = [189, 140, 104], SALT = [242, 236, 220], BEACH = [238, 227, 194],
+    SHALLOW = [150, 193, 206], MIDSEA = [102, 154, 181], DEEP = [47, 96, 132],
     INK = [34, 45, 55], SHADOW = [86, 79, 78], LIGHT = [255, 249, 232];
 
   // Past the edge of the land that can be walked the map fades into a clean parchment sheet.
@@ -138,7 +138,7 @@ const Carto = (() => {
     let c = mix(SAND, WASTE, clamp01(0.38 + nW * 0.34));
     c = mix(c, STEPPE, smooth(-8, 4, h) * 0.24);
     c = mix(c, DESERT, des * 0.72);
-    c = mix(c, DESERT2, des * smooth(0.35, 0.85, nW) * 0.34);
+    c = mix(c, DESERT2, des * smooth(0.28, 0.82, nW) * 0.44);
     c = mix(c, UPLAND, smooth(8, 32, h) * (0.36 + 0.16 * nM));
 
     const seaNear = SEA.inland(x, z);
@@ -177,14 +177,14 @@ const Carto = (() => {
     const rock = clamp01(Math.max(smooth(30, 74, h) * (0.38 + steep * 1.15), smooth(0.55, 1.0, steep) * 0.38) * (0.55 + 0.45 * (1 - green * 0.45)));
     c = mix(c, HEIGHT, rock * 0.68);
     c = mix(c, ROCK, smooth(74, 118, h) * (0.46 + 0.22 * nM));
-    c = mix(c, PEAK, smooth(84, 118, h) * 0.54);
-    const snowLine = smooth(108, 144, h) * (0.72 + 0.28 * smooth(0.35, 0.8, noise(x / 120 + 4, z / 120 + 8)));
-    c = mix(c, SNOW, snowLine * 0.92);
+    c = mix(c, PEAK, smooth(86, 120, h) * 0.5);
+    const snowLine = smooth(122, 158, h) * (0.6 + 0.4 * smooth(0.42, 0.84, noise(x / 120 + 4, z / 120 + 8)));
+    c = mix(c, SNOW, snowLine * 0.86);
 
     // sand ripples on the great dune seas
     if (des > 0.35) {
       const rip = Math.sin((x * 0.72 + z * 0.34) * 0.038 + noise(x / 420 + 3, z / 420) * 3.2);
-      const k = des * (0.44 - green * 0.3) * (0.022 + 0.016 * rip);
+      const k = des * (0.46 - green * 0.3) * (0.028 + 0.02 * rip);
       c = [c[0] * (1 + k), c[1] * (1 + k * 0.92), c[2] * (1 + k * 0.8)];
     }
 
@@ -195,7 +195,7 @@ const Carto = (() => {
     const nld = nileDistAt(x, z);
     if (nld < 120) c = mix(c, BEACH, smooth(120, 58, nld) * 0.28);
 
-    const fleck = 1 + noise(x / 57 + 1, z / 57 + 7) * 0.014 + noise(x / 31 + 12, z / 31 + 4) * 0.009;
+    const fleck = 1 + noise(x / 57 + 1, z / 57 + 7) * 0.010 + noise(x / 31 + 12, z / 31 + 4) * 0.006;
     return [c[0] * fleck, c[1] * fleck, c[2] * fleck];
   }
 
@@ -235,7 +235,7 @@ const Carto = (() => {
       // water: the depth is read from the distance to the shore, so it stays smooth at every scale
       const wMain = smooth(inkW * 1.25, -inkW * 1.25, s);
       const depth = Math.max(0, -s);
-      let wc = mix(mix(SHALLOW, MIDSEA, smooth(0, 92, depth)), DEEP, smooth(70, 320, depth));
+      let wc = mix(mix(SHALLOW, MIDSEA, smooth(0, 44, depth)), DEEP, smooth(62, 300, depth));
       const bathy = smooth(0.42, 0.86, noise(x / 900 + 2, z / 900 + 7));
       wc = mix(wc, [62, 113, 145], bathy * 0.16);
       wc = mix(wc, PARCH, 0.04 + 0.025 * noise(x / 130 + 5, z / 130 + 2));

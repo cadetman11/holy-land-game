@@ -787,3 +787,14 @@ Audio decoding was checked directly; speakers were not listened to.
 - Widened the central Persian Gulf mostly on the Iranian side (west shore by Qatif kept almost unchanged), and rebuilt Qatar as a land thumb pushing north into the gulf from the Arabian shore. `whereAt` now names the sea east of the cape as the Arabian Sea.
 
 **Checked:** Overview render at 1440×900 shows the enclosed Gulf of Aden with the cape and its label inside the water, and a wider Persian Gulf with the Qatar thumb. No dark pixels or script errors. Ground-level 3D shore checks follow in the next step.
+
+## Pass 79 — Realism pass: lighter sand seas, quieter snow and softer shelf glow
+
+**Compared with the reference:** The reference deserts are pale cream and gold, with sand seas lighter than the surrounding rock. Our deserts were a flat yellow-brown and the coastal halo was a broad bright blue glow; snow covered too much of the mid ranges.
+
+**Fixed (map paint only, `carto.js`):**
+- Sand seas are lighter and warmer (DESERT, DESERT2, WASTE, SAND raised; dune ripples slightly stronger), while plains and uplands keep their tone. Paper grain is finer and calmer.
+- Snow now starts higher on the crests (122–158 instead of 108–144) and is softer, so the Caucasus, Zagros and Hindu Kush read as rock with only thin snow caps.
+- The shallow shelf is narrower (44 units instead of 92) and less bright, so coasts read as an atlas outline rather than a glow.
+
+**Checked:** Overview 1440×900 render. Desert contrast, darker rock ridges and quieter shore all visible; no script errors. Next: 3D shore checks along the Levant, Red Sea and Persian Gulf, and checks for towns, roads and quays.
