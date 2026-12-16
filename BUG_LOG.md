@@ -841,3 +841,27 @@ Audio decoding was checked directly; speakers were not listened to.
 - Page loaded with no console errors; screenshot at Jerusalem start normal, HUD and minimap intact.
 
 **Not changed:** map terrain, coast, scale, town positions, roads, journey lengths.
+
+## Pass 82 — Gameplay item 2: wanted level
+
+**Added `justice.js` (loaded before the tutorial and main loop, registered in `index.html`):**
+- Wanted stars 0 to 5 with a clear label in the HUD under the player bars: `Wanted · N / 5 · phrase` and five star glyphs (rubric red when lit, dim when not). Label phrases: Clean·no bounty, Disturbance, Guards searching, Guards hunting, Soldiers called, Full manhunt.
+- Crimes raise the level: `pickpocket` (+1, ready for item 3), `brawl` (+1), `vandal` (+1), `guard` (+1), `kill` (+2, ready for item 3). A short message shows the new level and reason; the HUD box bumps and turns red.
+- Town guards and soldiers: from 2 stars, one guard spawns near the player; 3 stars two guards; 4 stars two guards and a soldier; 5 stars two guards and two soldiers. They use the existing fighter AI (`Battle.spawn`, tag `justice`): they chase, block, strike and call the player out. If a guard falls, the level rises again. Dropping below 2 stars or clearing the bounty removes them.
+- Decay: after 7 quiet seconds without a guard within 30 m (or while inside a house), a timer runs; each star falls after `10 + 4 × stars` seconds. Guards left more than 44 m behind are dropped. A message says when the level falls or clears.
+- Fine and bribe: a guard captain stands in every real town (67 towns including Jerusalem, plus 134 clay jars near markets). Press F at a captain for a prompt saying the fine and bribe cost. The captain offers "Pay fine" (`12 × stars`) or "Pay bribe" (`22 × stars`); either clears all stars and removes guards; not enough silver shows what is needed.
+- Breaking things: clay jars near town markets are solid; a sword swing at a jar breaks it (shards, sound, optional message) and raises 1 star. A sword swing at a captain or townsperson starts a brawl and raises 1 star (2.5 s cooldown between brawl raises).
+- `startGame()` calls `Justice.reset()`: clears stars, guards, timers and restores broken jars.
+- `battle.js`: `playerStrikes()` checks `Justice.trySmash` and `Justice.swingAtTown` when no enemy was hit, before the wall spark check.
+
+**Checked in the browser (Chromium tab, live game):**
+- On load: 67 captains (one per real town; list matches all non-small `TOWNS` + Jerusalem), 134 jars, five star spans, label `Wanted · 0 / 5 · Clean · no bounty`.
+- `crime('pickpocket')` → 1 star, label `Wanted · 1 / 5 · Disturbance`, message `Wanted 1 of 5 — Pickpocket seen`.
+- `crime('brawl')` twice → 2 stars, one town guard spawned, `duel` true, foe name `Town guard`; after 6 s of stepping the guard closed to 1.7 m and struck the player (HP 100 → 84).
+- 4 stars → guards list `Town guard, Town soldier, Town guard`; 5 stars → 4 guards including 2 `Town soldier`.
+- Teleported far away and called `Justice.update()`: stars fell 2 → 1 → 0, guards removed, message `Wanted cleared — the trail has gone cold`.
+- Sword swing at a jar: jar broke (mesh removed, solid removed), wanted 1, message `Wanted 1 of 5 — Breaking town property`; `pay('fine')` spent 12 silver and cleared stars.
+- Sword swing facing a captain: wanted 1, `Brawling in town`; captain prompt appeared and F opened the dialog with `Pay fine (12 silver)` and `Pay bribe (22 silver)` buttons. At Acre, a guard spawned 11 m away, prompt showed `F: Captain of Acre — fine 24 or bribe 44 silver`, clicking Pay fine spent 24 and cleared the wanted level; the talk panel closed.
+- Screenshot at Jerusalem gate with 3 stars: HUD shows three red stars, two dim stars, label `Wanted · 3 / 5 · Guards hunting`; a town guard walks toward the player; no overlap with goal text or player bars. No console errors.
+
+**Notes for later items:** `crime('kill')` and `crime('pickpocket')` are ready for the civilian system in item 3; reputation hooks (item 4) can listen to `crime` and `pay`.

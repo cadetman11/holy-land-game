@@ -101,6 +101,7 @@ const Battle = (() => {
     const hit = list.filter(f => (saddle ? f.state !== 'dead' && gap(player, f) <= 3.3 && facing(player, f) >= -0.6 : reach(player, f)) && clearBetween(player, f))
       .sort((a, b) => (a === foe ? -1 : b === foe ? 1 : gap(player, a) - gap(player, b)));
     if (!hit.length) {
+      if (typeof Justice !== 'undefined' && (Justice.trySmash(player) || Justice.swingAtTown(player))) return;
       const w = wallInFront(player);
       if (w) { burst(w, 0xffd070, 8); sfx.clang(); shake = 0.05; }
       return;
