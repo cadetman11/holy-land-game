@@ -21,7 +21,7 @@ const Net = (() => {
   let roster = [], invites = [], shownList = '', houseOffer = null, sentHome = 'null', note = '', lineFor = 0, beating = false;
   // requests between players, and a friend knocking to join an open party
   let incomingReq = null, outgoingReq = null, reqSeq = 0, askConn = null, askBuilt = false, askingFriend = null, openAsk = false;
-  let handed = false, typingOn = false, typingSent = 0, typingClock = 0, reqShown = -1;
+  let handed = false, localTyping = false, typingOn = false, typingSent = 0, typingClock = 0, reqShown = -1;
   // the leader's enemies and things, as a companion sees them
   const foeDefs = new Map(), puppets = new Map(), props = new Map(), sentFoes = new Set();
   let leading = { goal: '', mark: null, gold: [] };
@@ -33,6 +33,7 @@ const Net = (() => {
   const among = (v, list, or) => list.includes(v) ? v : or;
   const text = (v, most) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, most) : '');
   const cleanName = v => text(v, 24) || 'Traveller';
+  const silenced = nm => typeof Social !== 'undefined' && ((Social.isMuted && Social.isMuted(nm)) || (Social.isBlocked && Social.isBlocked(nm)));
   const REQ_LABEL = { trade: 'wants to trade with you', duel: 'challenges you to a friendly duel', join: 'asks to join your party', errand: 'wants to share their errand or story with you', come: 'asks you to come to them', home: 'asks to visit your home' };
   const REQ_ASK = { trade: 'trade', duel: 'a friendly duel', errand: 'share their errand or story', come: 'come to you', home: 'visit your home' };
   function cleanLook(l = {}) {
@@ -234,6 +235,7 @@ const Net = (() => {
       const kind = among(msg.kind, ['trade', 'duel', 'errand', 'come', 'home'], null);
       const id = text(msg.id, 64);
       if (!kind || !id) return;
+      if (typeof Social !== 'undefined' && Social.isBlocked && Social.isBlocked(o.name)) { send({ t: 'reqres', id, yes: false, why: 'busy' }, o.id); return; }
       if (outgoingReq && outgoingReq.id === id && outgoingReq.toId === o.id) return;
       if (incomingReq) { send({ t: 'reqres', id, yes: false, why: 'busy' }, o.id); return; }
       incomingReq = { id, kind, fromId: o.id, fromName: o.name, payload: msg.data && typeof msg.data === 'object' ? msg.data : null, timer: 20, conn: null };
@@ -336,8 +338,26 @@ const Net = (() => {
       const sender = others.get(conn.peer);
       msg.from = conn.peer;                                        // nobody can speak for someone else,
       if (msg.t === 'hello' && expected.has(conn.peer)) msg.name = expected.get(conn.peer);   // or under another name
+      if (msg.t === 'typing' && !msg.to) {
+        if (sender && !silenced(sender.name)) sender.typingUntil = msg.on ? performance.now() + 3200 : 0;
+        msg.on = !!msg.on;
+        for (const [id2, c2] of links) if (id2 !== conn.peer && c2.open) c2.send(msg);
+        return;
+      }
+      if (msg.t === 'bubble' && !msg.to) {
+        const txt = text(msg.text, 60);
+        if (txt) {
+          if (sender && !silenced(sender.name)) { sender.words = txt.slice(0, 28); sender.wordsFor = 3.4; }
+          msg.text = txt;
+          for (const [id2, c2] of links) if (id2 !== conn.peer && c2.open) c2.send(msg);
+        }
+        return;
+      }
       if ((msg.t === 'chat' || msg.t === 'stat' || msg.t === 'camp') && !msg.to) {
-        if (msg.t === 'chat') { msg.name = sender?.name || 'Traveller'; msg.text = text(msg.text, 120); msg.tab = msg.tab === 'local' ? 'local' : 'party'; if (msg.text) Social.receiveChat(msg.name, msg.text, msg.tab); }
+        if (msg.t === 'chat') {
+          msg.name = sender?.name || 'Traveller'; msg.text = text(msg.text, 120); msg.tab = msg.tab === 'local' ? 'local' : 'party';
+          if (msg.text) { Social.receiveChat(msg.name, msg.text, msg.tab); if (sender) { sender.words = msg.text.slice(0, 28); sender.wordsFor = 3.2; } }
+        }
         else if (msg.t === 'stat') { msg.name = sender?.name || 'Traveller'; if (sender) sender.stats = { name: msg.name, wealth: Math.round(num(msg.wealth, 0, 1e9)), race: msg.race == null ? null : num(msg.race, 0, 9999), raceRoute: text(msg.raceRoute, 40), sold: Math.round(num(msg.sold, 0, 1e6)), title: text(msg.title, 40), isMe: false }; }
         else if (msg.t === 'camp') { Social.applyCampOp(msg); }
         for (const [id2, c2] of links) if (id2 !== conn.peer && c2.open) c2.send(msg);
@@ -363,6 +383,22 @@ const Net = (() => {
     const o = others.get(id);
     if (!o) return;
     if (msg.t === 'req' || msg.t === 'reqres' || msg.t === 'reqTimeout') { handleReq(msg, o); return; }
+    if (msg.t === 'chat') {
+      const txt = text(msg.text, 120);
+      if (txt && !(typeof Social !== 'undefined' && Social.isBlocked && Social.isBlocked(o.name))) {
+        const dm = !!msg.to;
+        Social.receiveChat(o.name, txt, dm ? 'direct' : msg.tab === 'local' ? 'local' : 'party');
+        o.words = txt.slice(0, 28); o.wordsFor = 3.2;
+        if (at3(o) < 25) Sound.talk?.();
+      }
+      return;
+    }
+    if (msg.t === 'typing') { if (!silenced(o.name)) o.typingUntil = msg.on ? performance.now() + 3200 : 0; return; }
+    if (msg.t === 'bubble') {
+      const txt = text(msg.text, 60);
+      if (txt && !silenced(o.name)) { o.words = txt.slice(0, 28); o.wordsFor = 3.4; if (at3(o) < 25) Sound.talk?.(); }
+      return;
+    }
     if (role === 'leader' && fromGuest(msg, o)) return;
     if (msg.t === 's' && Array.isArray(msg.p) && Array.isArray(msg.pose)) {
       o.to.set(num(msg.p[0], -7500, 7500), num(msg.p[1], -45, 90), num(msg.p[2], -7500, 7500));
@@ -444,7 +480,18 @@ const Net = (() => {
       $('line').style.display = 'block';
       lineFor = 4 + $('lineText').textContent.length / 18;
     } else if (msg.t === 'chat') {
-      Social.receiveChat(cleanName(msg.name ?? (id === hostId ? hostName : 'Traveller')), text(msg.text, 120), msg.tab === 'local' ? 'local' : 'party');
+      const nm = cleanName(msg.name ?? (id === hostId ? hostName : 'Traveller'));
+      const txt = text(msg.text, 120);
+      if (txt && !(typeof Social !== 'undefined' && Social.isBlocked && Social.isBlocked(nm))) {
+        Social.receiveChat(nm, txt, msg.to ? 'direct' : msg.tab === 'local' ? 'local' : 'party');
+        const oo = others.get(id); if (oo) { oo.words = txt.slice(0, 28); oo.wordsFor = 3.2; }
+      }
+    } else if (msg.t === 'typing') {
+      const oo = others.get(id); if (oo && !silenced(oo.name)) oo.typingUntil = msg.on ? performance.now() + 3200 : 0;
+    } else if (msg.t === 'bubble') {
+      const txt = text(msg.text, 60);
+      const oo = others.get(id);
+      if (txt && oo && !silenced(oo.name)) { oo.words = txt.slice(0, 28); oo.wordsFor = 3.4; }
     } else if (msg.t === 'stat') {
       if (id === hostId || msg.name) { const nm = cleanName(msg.name ?? (id === hostId ? hostName : 'Traveller')); const oo = others.get(id); const rec = { name: nm, wealth: Math.round(num(msg.wealth, 0, 1e9)), race: msg.race == null ? null : num(msg.race, 0, 9999), raceRoute: text(msg.raceRoute, 40), sold: Math.round(num(msg.sold, 0, 1e6)), title: text(msg.title, 40), isMe: false }; if (id === hostId) hostStats = rec; if (oo) oo.stats = rec; }
     } else if (msg.t === 'camp') {
@@ -681,6 +728,7 @@ const Net = (() => {
     conn.on('open', () => {
       if (conn.metadata && conn.metadata.ask === true) {   // a friend asks to join an open party
         const nm = cleanName(conn.metadata.name);
+        if (typeof Social !== 'undefined' && Social.isBlocked && Social.isBlocked(nm)) { try { conn.send({ t: 'joinNo', why: 'busy' }); } catch (e) { /* closed */ } return; }
         if (role === 'guest') { try { conn.send({ t: 'joinNo', why: 'busy' }); } catch (e) { /* closed */ } return; }
         if (!partyOpen()) { try { conn.send({ t: 'joinNo', why: 'closed' }); } catch (e) { /* closed */ } return; }
         if (links.size >= PARTY - 1) { try { conn.send({ t: 'joinNo', why: 'full' }); } catch (e) { /* closed */ } return; }
@@ -835,8 +883,18 @@ const Net = (() => {
     const line = fight ? 'G: end the duel' : asked && others.has(asked) ? `G: accept the duel with ${others.get(asked).name}` : near ? `G: challenge ${near.name} to a friendly duel` : '';
     $('netPrompt').style.display = line && running ? 'block' : 'none';
     if ($('netPrompt').textContent !== line) $('netPrompt').textContent = line;
-    const party = role === 'solo' ? '' : `Party: ${[heroTitle(), ...[...others.values()].map(o => o.name)].join(', ')}. O: friends, G: duel, Enter: chat, 1 to 7: greet and emote`;
+    const party = role === 'solo' ? '' : `Party: ${[heroTitle(), ...[...others.values()].map(o => o.name)].join(', ')}. O: friends, G: duel, R: ask, Enter: chat, 1 to 7: greet and emote`;
     if ($('room').textContent !== party) $('room').textContent = party;
+    if ((typingClock += dt) >= 0.2) {
+      typingClock = 0;
+      const now = performance.now();
+      const ty = [...others.values()].filter(o => o.typingUntil > now).map(o => o.name);
+      if (typeof Social !== 'undefined' && Social.setTyping) Social.setTyping(ty);
+    }
+    if (localTyping && links.size && performance.now() - typingSent > 1400) {
+      typingSent = performance.now(); typingOn = true;
+      send({ t: 'typing', on: true });
+    }
     if (!links.size) return;
     if (role === 'leader' && (jobClock += dt) >= 0.5) {
       jobClock = 0;
@@ -864,6 +922,20 @@ const Net = (() => {
     if (!links.size) return;
     send({ t: 'say', i });
     say(SAYINGS[i], 1.4);
+  }
+  function typing(on) {
+    localTyping = !!on;
+    const now = performance.now();
+    if (!links.size) return;
+    if (typingOn !== localTyping || now - typingSent > 1400) {
+      typingOn = localTyping; typingSent = now;
+      send({ t: 'typing', on: typingOn });
+    }
+  }
+  function sayBubble(words) {
+    const w = text(words, 60);
+    if (!w || !links.size) return;
+    send({ t: 'bubble', text: w });
   }
 
   addEventListener('keydown', e => {
@@ -904,7 +976,15 @@ const Net = (() => {
     reward(n) { if (role === 'leader') send({ t: 'reward', n }); },
     tell(name, words) { if (role === 'leader') send({ t: 'line', name, text: words }); },
     // chat, wealth stats and shared camp storage (relayed by the leader)
-    chat(words, tab) { const w = text(words, 120); if (w && links.size) send({ t: 'chat', name: heroTitle(), text: w, tab: tab === 'local' ? 'local' : 'party' }); },
+    chat(words, tab, toId) {
+      const w = text(words, 120); if (!w || !links.size) return;
+      const t = tab === 'local' ? 'local' : 'party';
+      if (toId) send({ t: 'chat', name: heroTitle(), text: w, tab: t }, toId);
+      else send({ t: 'chat', name: heroTitle(), text: w, tab: t });
+      send({ t: 'bubble', text: w.slice(0, 60) }, toId || undefined);
+    },
+    bubble: sayBubble, typing,
+    members: () => [...others.values()].map(o => ({ id: o.id, name: o.name })),
     sendStats(st) {
       if (!links.size) return;
       const m = { t: 'stat', name: heroTitle(), wealth: Math.round(num(st.wealth, 0, 1e9)), race: st.race == null ? null : num(st.race, 0, 9999), raceRoute: text(st.raceRoute, 40), sold: Math.round(num(st.sold, 0, 1e6)), title: text(st.title, 40) };
@@ -937,6 +1017,6 @@ const Net = (() => {
     update, watchDuel, endDuel, lost, challenge, greet, toggle, beat, answer, leaveParty, request: sendRequest, askJoin, askPanel, answerRequest: answerReq, askOpen: () => askPanel(true), partyOpen,
     swing(n) { if (fight) send({ t: 'swing', n }, fight.id); },
     positions: () => [...others.values()].filter(o => !o.inside).map(o => o.model.root.position),
-    get state() { return { role, links: links.size, open: open_, roster, invites, note, puppets: puppets.size, props: props.size, goal: leading.goal, players: [...others.values()].map(o => ({ name: o.name, hp: o.hp, at: o.model.root.position.toArray().map(v => +v.toFixed(1)) })), duel: fight?.id || null, request: incomingReq ? { kind: incomingReq.kind, from: incomingReq.fromName, timer: +incomingReq.timer.toFixed(1) } : null, outgoing: outgoingReq ? { kind: outgoingReq.kind, to: outgoingReq.toName, timer: +outgoingReq.timer.toFixed(1) } : null }; },
+    get state() { return { role, links: links.size, open: open_, roster, invites, note, puppets: puppets.size, props: props.size, goal: leading.goal, players: [...others.values()].map(o => ({ name: o.name, hp: o.hp, at: o.model.root.position.toArray().map(v => +v.toFixed(1)), words: o.words || '', typing: (o.typingUntil || 0) > performance.now() })), duel: fight?.id || null, request: incomingReq ? { kind: incomingReq.kind, from: incomingReq.fromName, timer: +incomingReq.timer.toFixed(1) } : null, outgoing: outgoingReq ? { kind: outgoingReq.kind, to: outgoingReq.toName, timer: +outgoingReq.timer.toFixed(1) } : null }; },
   };
 })();

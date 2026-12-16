@@ -22,16 +22,48 @@ const Social = (() => {
 
   /* ---------- chat ---------- */
   const msgs = [];
-  let chatOpen = false, chatTab = 'all', peekT = 0, chatBuilt = false;
-  const CH_TABS = [['all', 'All'], ['party', 'Party'], ['nearby', 'Nearby']];
+  let chatOpen = false, chatTab = 'all', peekT = 0, chatBuilt = false, typingIdle = 0;
+  const CH_TABS = [['all', 'All'], ['party', 'Party'], ['direct', 'Direct'], ['nearby', 'Nearby']];
+  const norm = s => String(s || '').trim().toLowerCase();
+  function loadList(key) { try { const a = JSON.parse(localStorage.getItem(key) || '[]'); return new Set(Array.isArray(a) ? a.map(norm) : []); } catch (e) { return new Set(); } }
+  const muted = loadList('holy-land-muted'), blocked = loadList('holy-land-blocked');
+  function saveList(key, set) { try { localStorage.setItem(key, JSON.stringify([...set])); } catch (e) { /* private window */ } }
+  const isMuted = name => muted.has(norm(name));
+  const isBlocked = name => blocked.has(norm(name));
+  function toggleMute(name) {
+    const n = norm(name); if (!n) return false;
+    if (muted.has(n)) muted.delete(n); else muted.add(n);
+    saveList('holy-land-muted', muted);
+    say(`${name} ${muted.has(n) ? 'is muted' : 'is no longer muted'}`, 1.8);
+    renderChat(); return muted.has(n);
+  }
+  function toggleBlock(name) {
+    const n = norm(name); if (!n) return false;
+    if (blocked.has(n)) blocked.delete(n); else blocked.add(n);
+    saveList('holy-land-blocked', blocked);
+    if (blocked.has(n) && !muted.has(n)) { muted.add(n); saveList('holy-land-muted', muted); }
+    say(`${name} ${blocked.has(n) ? 'is blocked' : 'is no longer blocked'}`, 1.8);
+    renderChat(); return blocked.has(n);
+  }
+  const members = () => { try { return typeof Net !== 'undefined' && Net.members ? Net.members() : []; } catch (e) { return []; } };
+  function fillTo() {
+    const sel = document.getElementById('chatTo'); if (!sel) return '';
+    const cur = sel.value, rows = members();
+    sel.innerHTML = '<option value="">Everyone</option>';
+    for (const r of rows) { const o = document.createElement('option'); o.value = r.id; o.textContent = r.name; sel.append(o); }
+    sel.value = [...sel.options].some(o => o.value === cur) ? cur : '';
+    return sel.value;
+  }
   function buildChat() {
     if (chatBuilt) return; chatBuilt = true;
     const panel = document.createElement('div');
     panel.id = 'chatPanel'; panel.setAttribute('role', 'log'); panel.setAttribute('aria-label', 'Chat');
-    panel.innerHTML = `<div id="chatHead"><div id="chatTabs" role="tablist"></div><button type="button" id="chatX" title="Close chat (Esc)">×</button></div>
+    panel.innerHTML = `<div id="chatHead"><div id="chatTabs" role="tablist"></div><span id="chatTyping" aria-live="polite"></span><button type="button" id="chatX" title="Close chat (Esc)">×</button></div>
       <div id="chatMsgs"></div>
-      <form id="chatForm" autocomplete="off"><input id="chatInput" maxlength="120" placeholder="Say something… (Enter)" aria-label="Chat message"><button type="submit">Send</button></form>
-      <div id="chatEmotes"><span>Emotes</span><button type="button" data-emote="wave">Wave <kbd>5</kbd></button><button type="button" data-emote="cheer">Cheer <kbd>6</kbd></button><button type="button" data-emote="point">Point <kbd>7</kbd></button></div>`;
+      <form id="chatForm" autocomplete="off"><select id="chatTo" aria-label="Send to"><option value="">Everyone</option></select><input id="chatInput" maxlength="120" placeholder="Say something… (Enter)" aria-label="Chat message"><button type="submit">Send</button></form>
+      <div id="chatQuick"><span>Quick</span><button type="button" data-quick="Peace be upon you">Greet</button><button type="button" data-quick="Help me here!">Help</button><button type="button" data-quick="Wait for me">Wait</button><button type="button" data-quick="Follow me">Follow</button><button type="button" data-quick="Thank you!">Thanks</button><button type="button" data-quick="Look out!">Look out</button></div>
+      <div id="chatEmotes"><span>Emotes</span><button type="button" data-emote="wave">Wave <kbd>5</kbd></button><button type="button" data-emote="cheer">Cheer <kbd>6</kbd></button><button type="button" data-emote="point">Point <kbd>7</kbd></button></div>
+      <div id="chatMuted"></div>`;
     document.body.append(panel);
     const tabs = panel.querySelector('#chatTabs');
     for (const [k, label] of CH_TABS) {
@@ -41,6 +73,16 @@ const Social = (() => {
     }
     panel.querySelector('#chatX').onclick = () => hideChat();
     panel.querySelector('#chatForm').onsubmit = e => { e.preventDefault(); sendChat(); };
+    panel.querySelector('#chatTo').onchange = () => { renderChat(); };
+    const inp = panel.querySelector('#chatInput');
+    inp.addEventListener('input', () => {
+      if (typeof Net !== 'undefined' && Net.typing) {
+        Net.typing(inp.value.trim().length > 0);
+        clearTimeout(typingIdle);
+        typingIdle = setTimeout(() => { if (typeof Net !== 'undefined' && Net.typing) Net.typing(false); }, 2200);
+      }
+    });
+    panel.querySelectorAll('button[data-quick]').forEach(b => b.onclick = () => quickChat(b.dataset.quick));
     panel.querySelectorAll('button[data-emote]').forEach(b => b.onclick = () => emote(b.dataset.emote));
     document.getElementById('chatMsgs').addEventListener('click', () => { document.getElementById('chatInput').focus(); });
     document.addEventListener('pointerdown', e => { if (chatOpen && !panel.contains(e.target) && e.target.tagName !== 'INPUT') { if (!panel.classList.contains('pinned')) hideChat(); } });
@@ -52,7 +94,7 @@ const Social = (() => {
     if (!chatOpen) {
       const toast = document.getElementById('chatToast');
       if (toast) {
-        toast.textContent = `${m.name}: ${m.text}`;
+        toast.textContent = `${m.ch === 'direct' ? '(direct) ' : ''}${m.name}: ${m.text}`;
         toast.style.display = 'block'; toast.classList.remove('show'); void toast.offsetWidth; toast.classList.add('show');
         clearTimeout(peekT); peekT = setTimeout(() => { toast.style.display = 'none'; }, 4200);
         toast.onclick = () => { toast.style.display = 'none'; openChat(); };
@@ -63,19 +105,46 @@ const Social = (() => {
     if (!chatBuilt) buildChat();
     const panel = document.getElementById('chatPanel'); if (!panel) return;
     panel.querySelectorAll('#chatTabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tab === chatTab)));
+    fillTo();
     const list = document.getElementById('chatMsgs');
-    const shown = msgs.filter(m => chatTab === 'all' ? true : chatTab === 'party' ? m.ch === 'party' : (m.ch === 'local' || m.ch === 'system'));
+    const shown = msgs.filter(m => {
+      if (m.ch === 'system') return chatTab === 'all' || chatTab === 'nearby';
+      const who = m.from || m.name;
+      if (who !== heroTitle() && (isMuted(who) || isBlocked(who))) return false;
+      if (chatTab === 'all') return true;
+      if (chatTab === 'party') return m.ch === 'party';
+      if (chatTab === 'direct') return m.ch === 'direct';
+      return m.ch === 'local';
+    });
     list.innerHTML = '';
     if (!shown.length) {
       const empty = document.createElement('div'); empty.className = 'chatEmpty';
-      empty.textContent = chatTab === 'party' ? 'No party chat yet. Invite a friend (O) or start a party.' : chatTab === 'nearby' ? 'No talk nearby. Town criers and system notes appear here.' : 'Press Enter to talk with your party and the people near you.';
+      empty.textContent = chatTab === 'party' ? 'No party chat yet. Invite a friend (O) or start a party.' : chatTab === 'direct' ? 'No direct messages yet. Pick a player in the Send to list.' : chatTab === 'nearby' ? 'No talk nearby. Town criers and system notes appear here.' : 'Press Enter to talk with your party and the people near you.';
       list.append(empty);
     }
     for (const m of shown) {
       const row = document.createElement('div'); row.className = 'chatRow ' + m.ch;
-      const who = document.createElement('b'); who.textContent = m.name + ': ';
+      const who = document.createElement('b'); who.textContent = m.name + (m.ch === 'direct' ? ' (direct): ' : ': ');
       const tx = document.createElement('span'); tx.textContent = m.text;
-      row.append(who, tx); list.append(row);
+      row.append(who, tx);
+      const from = m.from || m.name;
+      if (m.ch !== 'system' && from !== heroTitle()) {
+        const tools = document.createElement('span'); tools.className = 'chatTools';
+        const mb = document.createElement('button'); mb.type = 'button'; mb.textContent = isMuted(from) ? 'Unmute' : 'Mute'; mb.onclick = ev => { ev.stopPropagation(); toggleMute(from); };
+        const bb = document.createElement('button'); bb.type = 'button'; bb.textContent = isBlocked(from) ? 'Unblock' : 'Block'; bb.onclick = ev => { ev.stopPropagation(); toggleBlock(from); };
+        tools.append(mb, bb); row.append(tools);
+      }
+      list.append(row);
+    }
+    const mbox = document.getElementById('chatMuted');
+    if (mbox) {
+      mbox.innerHTML = '';
+      if (muted.size || blocked.size) {
+        const lab = document.createElement('span'); lab.textContent = 'Muted / blocked';
+        mbox.append(lab);
+        for (const n of muted) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Unmute ' + n; b.onclick = () => toggleMute(n); mbox.append(b); }
+        for (const n of blocked) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Unblock ' + n; b.onclick = () => toggleBlock(n); mbox.append(b); }
+      }
     }
     list.scrollTop = list.scrollHeight;
   }
@@ -88,20 +157,55 @@ const Social = (() => {
   function hideChat() {
     chatOpen = false;
     const p = document.getElementById('chatPanel'); if (p) p.classList.remove('on', 'pinned');
+    if (typeof Net !== 'undefined' && Net.typing) Net.typing(false);
   }
   function sendChat() {
     const input = document.getElementById('chatInput'); if (!input) return;
     const text = input.value.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 120);
     input.value = '';
+    clearTimeout(typingIdle);
+    if (typeof Net !== 'undefined' && Net.typing) Net.typing(false);
     if (!text) return;
-    const ch = (typeof Net !== 'undefined' && Net.state.links > 0) ? 'party' : 'local';
-    addMsg({ ch, name: heroTitle(), text });
-    if (typeof Net !== 'undefined') Net.chat(text, chatTab === 'nearby' ? 'local' : 'party');
+    if (typeof Net === 'undefined') { addMsg({ ch: 'local', name: heroTitle(), from: heroTitle(), text }); return; }
+    const toId = document.getElementById('chatTo')?.value || '';
+    const target = toId ? members().find(r => r.id === toId) : null;
+    if (toId && !target) { say('That player is no longer in your party', 1.6); renderChat(); return; }
+    if (target) {
+      addMsg({ ch: 'direct', name: heroTitle() + ' → ' + target.name, from: heroTitle(), text });
+      floatText(heroTitle() + ': ' + text, '#fff3d0');
+      Net.chat?.(text, 'direct', target.id);
+    } else {
+      const ch = Net.state.links > 0 ? 'party' : 'local';
+      const sendCh = chatTab === 'nearby' ? 'local' : ch;
+      addMsg({ ch, name: heroTitle(), from: heroTitle(), text });
+      floatText(heroTitle() + ': ' + text, '#fff3d0');
+      Net.chat?.(text, sendCh);
+    }
+  }
+  function quickChat(text) {
+    if (!text) return;
+    const linked = typeof Net !== 'undefined' && Net.state.links > 0;
+    const ch = linked && chatTab !== 'nearby' ? 'party' : 'local';
+    addMsg({ ch, name: heroTitle(), from: heroTitle(), text });
+    floatText(heroTitle() + ': ' + text, '#fff3d0');
+    Sound.talk?.();
+    if (typeof Net !== 'undefined') {
+      Net.chat?.(text, ch);
+      if (Net.bubble) Net.bubble(text);
+    }
   }
   function receiveChat(name, text, ch = 'party') {
     if (!text) return;
-    addMsg({ ch: ch === 'local' ? 'local' : 'party', name: String(name || 'Traveller').slice(0, 24), text: String(text).slice(0, 120) });
+    const nm = String(name || 'Traveller').slice(0, 24);
+    const kind = ch === 'local' || ch === 'direct' || ch === 'system' ? ch : 'party';
+    if (kind !== 'system' && (isMuted(nm) || isBlocked(nm))) return;
+    addMsg({ ch: kind, name: nm, from: nm, text: String(text).slice(0, 120) });
     Sound.talk?.();
+  }
+  function setTyping(names) {
+    const el = document.getElementById('chatTyping'); if (!el) return;
+    const list = (names || []).filter(Boolean).slice(0, 3);
+    el.textContent = !list.length ? '' : list.length === 1 ? `${list[0]} is typing…` : `${list.slice(0, 2).join(', ')} are typing…`;
   }
   function system(text) { addMsg({ ch: 'system', name: 'Town crier', text: String(text).slice(0, 160) }); }
 
@@ -392,7 +496,7 @@ const Social = (() => {
   });
 
   return {
-    update, draw, emote, receiveChat, system, openChat, hideChat, openBoard, drawBoard, board, netWorth, saveMe,
+    update, draw, emote, receiveChat, system, openChat, hideChat, openBoard, drawBoard, board, netWorth, saveMe, setTyping, isMuted, isBlocked, toggleMute, toggleBlock, quickChat,
     openCamp, drawCamp, campMove, applyCampOp, markCamp, campOp(k, n, toStash) { if (typeof Net !== 'undefined') Net.campOp(k, n, toStash); },
     get chatOpen() { return chatOpen; }, get chatTab() { return chatTab; }, setChatTab: t => { chatTab = t; renderChat(); }, get msgs() { return msgs; },
     get camp() { buildCamp(); return campSpots[0] ? { x: campSpots[0].x, z: campSpots[0].z } : null; }, get emoteState() { return act; },

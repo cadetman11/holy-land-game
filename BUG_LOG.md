@@ -1065,3 +1065,22 @@ Audio decoding was checked directly; speakers were not listened to.
 - Host sent duel; guest prompt showed the duel ask. Guest declined; host saw “Caravan Guard declined”.
 - Host sent come-to-me; both timers counted down (checked manually with `Net.update(0.033)` because background tabs pause animation frames). After 20 s, guest showed “Caravan Guard's request timed out” and prompt hid; host showed “Your request to Caravan Guard timed out” and outgoing request cleared.
 - Ask panel listed the party member in its target select; `net.js` syntax check passed and no console errors appeared.
+
+## Pass 91 — Gameplay item 10B: chat
+
+**What was added (`social.js`, `net.js`, `ui.css`)**
+- **Chat tabs:** All, Party, Direct, Nearby. A **Send to** selector in the chat form lists Everyone and each party member. Sending with a player selected sends a direct message to that id only; the log marks it “(direct)”, the toast also shows direct, and a Direct tab filters those messages. Party and nearby channels are kept; nearby messages use the `local` tab through the leader.
+- **Talk bubbles over heads:** chat text now sets the sender's overhead words for about 3 seconds. A separate `bubble` message carries quick-chat text to the party (or to one target for a direct message). When muted or blocked, the bubble and typing note for that player are hidden.
+- **Typing indicator:** typing in the chat input sends `typing { on }` (refreshed every 1.4 s while typing, stopped after 2.2 s idle, on send, or on chat close). The leader relays it and updates its own peer state. The chat header shows “<Name> is typing…” or “<Name1>, <Name2> are typing…”.
+- **Mute and block:** names are stored in `localStorage` (`holy-land-muted`, `holy-land-blocked`). Mute hides that player's chat, bubbles and typing notes in this client's views. Block also hides them and makes this client auto-decline requests and join-party asks from that name. Each chat row shows Mute/Block buttons; the chat footer lists every muted and blocked name with Unmute/Unblock buttons.
+- **Quick chat:** six buttons in the chat panel send Greet (“Peace be upon you”), Help (“Help me here!”), Wait (“Wait for me”), Follow (“Follow me”), Thanks (“Thank you!”) and Look out (“Look out!”). Each sends chat plus an overhead bubble and a local floating line.
+- **Chat helpers:** `Net.members()` returns party ids and names for the selectors; `Net.state.players` now also reports `words` and `typing` for debugging.
+
+**Tested with two live browser tabs (PeerJS broker, fresh origin on port 8811)**
+- Guest asked to join by code; host accepted; party links = 1.
+- Guest opened chat, Send to listed “Caravan Guard”; guest sent a direct message “Secret hello”; host log showed one direct message, host player `words` became “Secret hello”.
+- Guest typing produced host `typing: true` and header “Caravan Guard is typing…” (checked while the guest repeated `Net.typing(true)`).
+- Host sent “Party hello” and quick line “Look out!”; guest log got both as party messages, bubble `words` became “Look out!”, and guest tabs were All/Party/Direct/Nearby with six quick buttons.
+- Guest muted host: host's next message “After mute” was not added to guest log. Guest un-muted and blocked host: host's come-to-me request was auto-declined and cleared from host's outgoing list (host saw “busy with another request”).
+- Guest sent “Nearby talk” with Nearby tab selected; host received it as `local` with overhead bubble.
+- `net.js` and `social.js` syntax checks passed; no console errors on the new build.
