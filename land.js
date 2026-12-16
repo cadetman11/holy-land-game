@@ -8,7 +8,7 @@ const Land = (() => {
   const { smooth, noise } = Terrain;
   const paintOf = c => linear(c);
   const sand = paintOf(0xc4a068), green = paintOf(0x7f8a46), upland = paintOf(0xa68a55), waste = paintOf(0xd0a96c),
-    rock = paintOf(0x8a775e), salt = paintOf(0xe9e0ca), shore = paintOf(0xdcc391), city = paintOf(0xc9a46c), alluv = paintOf(0x86914f);
+    rock = paintOf(0x8a775e), snow = paintOf(0xeee7d8), salt = paintOf(0xe9e0ca), shore = paintOf(0xdcc391), city = paintOf(0xc9a46c), alluv = paintOf(0x86914f);
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, map: TEX.earth, bumpMap: TEX.earth, bumpScale: 0.04, roughness: 1, metalness: 0, envMapIntensity: 0.25 });
   const patches = new Map(), tone = new THREE.Color();
 
@@ -53,6 +53,9 @@ const Land = (() => {
       if (Math.abs(x - l.x) > l.rx * 1.4 || Math.abs(z - l.z) > l.rz * 1.4) continue;
       tone.lerp(l.name === 'Dead Sea' ? salt : shore, smooth(l.level + 5, l.level + 1.2, y));
     }
+    // high mountains stand out as bare rock, with pale snow on the highest caps (towns sit lower on level ground)
+    if (y > 30) tone.lerp(rock, smooth(30, 78, y) * 0.5);
+    if (y > 88) tone.lerp(snow, smooth(90, 132, y) * 0.82);
     return tone.multiplyScalar(1 + noise(x / 17, z / 17) * 0.09 + noise(x / 130 + 3, z / 130) * 0.07);
   }
 

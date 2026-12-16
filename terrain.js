@@ -366,22 +366,41 @@ const Terrain = (() => {
   // sharp crests with broad hollows between, as rain leaves bare hills (nought to one, about a half on the whole)
   const fold = v => (1 - Math.abs(v)) * (1 - Math.abs(v));
   const crest = (x, z) => fold(value(x / 175 + 3, z / 175 + 41)) * 0.68 + fold(value(x / 68 + 9, z / 68 + 4)) * 0.32;
+  // a tall belt of mountains along a line, steep on both sides and jagged along the spine
+  function chain(x, z, pts, w, h) {
+    let d = 1e9;
+    for (let k = 0; k < pts.length - 1; k++) {
+      const a = pts[k], b = pts[k + 1], vx = b[0] - a[0], vz = b[1] - a[1];
+      const t = Math.max(0, Math.min(1, ((x - a[0]) * vx + (z - a[1]) * vz) / (vx * vx + vz * vz)));
+      const dd = Math.hypot(x - a[0] - vx * t, z - a[1] - vz * t);
+      if (dd < d) d = dd;
+    }
+    if (d >= w) return 0;
+    const t = 1 - d / w, shape = t * t * (3 - 2 * t);
+    const jag = 0.58 + 0.42 * crest(x * 1.85, z * 1.85) + 0.16 * value(x / 88 + 5, z / 88 + 12);
+    return shape * h * Math.max(0.2, jag);
+  }
 
   // the broad shape: coast, the hill country of Judea, the great rift, and the tableland of Moab
   function broad(x, z) {
     let h = mix(0, -12, smooth(-520, -1350, x));
     // the central hills stand as a long spine down the land
-    h += 9 * (1 - smooth(130, 500, Math.abs(x - 40 + value(z / 310, 7) * 90))) * (1 - smooth(1100, 1600, z));
+    h += 15 * (1 - smooth(130, 500, Math.abs(x - 40 + value(z / 310, 7) * 90))) * (1 - smooth(1100, 1600, z));
     // the walls of the great rift are ragged, not ruled; the floor of the rift falls with the Jordan, from the Sea of Galilee to the Dead Sea, and the river runs a little below its banks
     const floor = -17 + (-24 + 17) * Math.max(0, Math.min(1, (z + 1218) / 1583));
     h = mix(h, floor, smooth(535, 665, x + value(z / 95, x / 210) * 42));
-    h = mix(h, 30, smooth(950, 1190, x + value(z / 76 + 5, x / 160) * 58));
+    h = mix(h, 36, smooth(950, 1190, x + value(z / 76 + 5, x / 160) * 58));
     // the highlands east of the rift: Gilead in the north, the tableland of Moab, and the mountains of Edom
     const gilead = smooth(1020, 1220, x) * (1 - smooth(1850, 2150, x)) * smooth(-1250, -850, z) * (1 - smooth(-150, 100, z));
     const moab = smooth(1000, 1200, x) * (1 - smooth(1800, 2150, x)) * smooth(-350, 0, z) * (1 - smooth(1050, 1350, z));
     const edom = smooth(980, 1160, x) * (1 - smooth(1700, 2050, x)) * smooth(1100, 1400, z);
     const hauran = smooth(1650, 1900, x) * (1 - smooth(2500, 2800, x)) * smooth(-2350, -2050, z) * (1 - smooth(-1300, -1000, z));
-    h += gilead * 13 + moab * 12 + edom * 19 + hauran * 5;
+    h += gilead * 17 + moab * 16 + edom * 24 + hauran * 8;
+    // Mount Lebanon and the Anti-Lebanon stand tall between the coast and Damascus
+    if (x > 1400 && x < 2750 && z > -3700 && z < -1500) {
+      h += chain(x, z, [[1740, -3340], [1920, -2800], [2120, -2280], [2320, -1780]], 240, 76);
+      h += chain(x - 250, z, [[1740, -3340], [1920, -2800], [2120, -2280], [2320, -1780]], 185, 44);
+    }
     // eastwards: the high plateau of Jordan slowly falls across the Syrian desert to the flat plain of Iraq
     h = mix(h, mix(26, 15, smooth(-1700, -2600, z)), smooth(2000, 3000, x));
     h = mix(h, 12, smooth(2900, 4000, x));
@@ -391,10 +410,10 @@ const Terrain = (() => {
   function relief(x, z) {
     const coast = smooth(-900, -1450, x), rift = smooth(520, 640, x) * (1 - smooth(980, 1150, x)), moab = smooth(1050, 1250, x);
     const desert = Math.max(rift, smooth(1200, 1600, z), smooth(330, 520, x) * smooth(-250, 150, z));
-    let amp = 22;
+    let amp = 24;
     amp = mix(amp, 2.2, coast);
     amp = mix(amp, 3.5, rift);
-    amp = mix(amp, 23, moab);
+    amp = mix(amp, 28, moab);
     const east = smooth(2300, 3400, x), iraq = smooth(4300, 5600, x);
     amp = mix(amp, 10, east);          // the Syrian desert: long low stony hills
     amp = mix(amp, 3.2, iraq);         // the plain of the two rivers: almost flat, with low tells
@@ -404,6 +423,11 @@ const Terrain = (() => {
     // more rise than fall, so the hill country stands up round the holy city
     let y = hills * amp * 0.8 + Math.max(0, hills) * amp * 0.35 + (crest(wx, wz) - 0.52) * amp * 0.8;
     y -= (wadi(wx, wz) * (2.5 + 5 * dry) * (1 - iraq * 0.85) + gully(wx, wz) * (0.6 + 2 * dry) * (1 - iraq * 0.8)) * (1 - coast) * (1 - rift * 0.7);
+    // the Judean hills rise steeply on either side of the holy city, cut by deep dry valleys
+    const judea = (1 - smooth(160, 580, Math.abs(x - 40 + value(z / 310, 7) * 90))) * (1 - smooth(1100, 1650, z)) * (1 - coast);
+    y += judea * (11 + Math.max(0, crest(wx * 1.35, wz * 1.35) - 0.3) * 44 + rolls(wx * 0.8, wz * 0.8) * 7);
+    // flat-topped rock mesas stand in the dry south and east
+    y += smooth(0.58, 0.72, rolls(wx * 0.55 + 9, wz * 0.55 + 2) * 0.5 + 0.5) * smooth(0.35, 0.75, dry) * 16 * (1 - iraq);
     // the long ridge of Carmel runs out into the sea
     const cx = x + 1930, cz = z + 1185, k = Math.max(0, Math.min(1, (cx * 420 + cz * 140) / 196000));
     y += (25 - k * 7 + value(x / 40, z / 40) * 6) * (1 - smooth(18, 115, Math.hypot(cx - 420 * k, cz - 140 * k)));
@@ -419,8 +443,21 @@ const Terrain = (() => {
     const peaks = smooth(2050, 2750, z) * (1 - smooth(-2900, -3350, x)), rough = rolls(x * 1.3, z * 1.3);
     let y = -13 + value(x / 60, z / 60) * 0.3;
     y += peaks * (8 + rough * 16 + Math.max(0, rough) * 18 + crest(x * 1.6, z * 1.6) * 26 - gully(x, z) * 5);
+    // the granite peaks of Sinai stand sharply above the desert
+    if (x > -3250 && x < -1700 && z > 2150 && z < 3600) {
+      y += chain(x, z, [[-2740, 3160], [-2410, 2820], [-2020, 2500]], 260, 76);
+      y += chain(x, z, [[-2680, 3260], [-2260, 2980], [-1900, 2680]], 175, 40);
+    }
     // the western desert lies in long dunes, each with a sharp back
     y += smooth(-4350, -4700, x) * smooth(1900, 2300, z) * (1.5 + fold(value((x + z * 0.35) / 42, z / 170)) * 7);
+    // the Nile valley has low desert shoulders, and the Eastern Desert rises toward the Red Sea hills
+    if (x > -4700 && x < -2850 && z > 2350 && z < 6500) {
+      const nd = nileDist(x, z);
+      y += smooth(130, 250, nd) * (1 - smooth(520, 950, nd)) * (8 + 5 * (value(x / 180, z / 180) * 0.5 + 0.5));
+    }
+    if (x > -2800 && x < -1700 && z > 2350 && z < 6500) {
+      y += smooth(-2750, -2350, x) * (1 - smooth(-2150, -1750, x)) * smooth(2400, 2900, z) * (1 - smooth(5900, 6400, z)) * (5 + Math.max(0, crest(x / 170, z / 170) - 0.35) * 18);
+    }
     return mix(h, Math.max(y, -13), e);
   }
 
@@ -431,7 +468,20 @@ const Terrain = (() => {
     const ridge = Math.max(0, crest(x * 1.35, z * 1.35) - 0.46) * 30;
     const rolling = (rolls(x * 1.2, z * 1.2) * 0.5 + 0.5) * 12;
     const plain = 3 + 7 * smooth(-1000, -350, x);
-    return mix(h, Math.max(1.8, plain + rolling + ridge), a);
+    let extra = 0;
+    // the Hijaz mountains run tall along the Red Sea coast, with high peaks above the coastal plain
+    if (x > -1900 && x < 2900 && z > 1900 && z < 7600) {
+      extra += chain(x, z, [[-1500, 2350], [-1020, 3150], [-430, 3850], [120, 4550], [820, 5400], [1550, 6300], [2350, 7100]], 300, 74);
+      extra += chain(x - 140, z, [[-1300, 2750], [-760, 3510], [-150, 4200], [430, 4950], [1050, 5700], [1700, 6350]], 190, 36);
+    }
+    // the long sharp dunes of the Nafud and the tall dunes of the Rub al Khali
+    if (z > 3000 && x > -1300 && x < 4000) {
+      const nafud = smooth(3000, 3600, z) * (1 - smooth(4250, 4700, z)) * smooth(-1200, -700, x) * (1 - smooth(2600, 3200, x));
+      extra += nafud * (1.5 + fold(value((x + z * 0.45) / 58, z / 240)) * 14);
+      const rub = smooth(5000, 5700, z) * smooth(-400, 200, x) * (1 - smooth(3800, 4300, x));
+      extra += rub * (2.5 + fold(value((x + z * 0.3) / 82, z / 360)) * 24);
+    }
+    return mix(h, Math.max(1.8, plain + rolling + ridge + extra), a);
   }
   function anatolia(x, z, h) {
     const a = smooth(-4000, -4450, z) * smooth(-4500, -3950, x) * (1 - smooth(6000, 6500, x));
@@ -439,7 +489,20 @@ const Terrain = (() => {
     const high = smooth(-200, 1800, x) * (1 - smooth(3600, 4800, x));
     const rolling = (rolls(x * 1.15, z * 1.15) * 0.5 + 0.5) * 14;
     const ridge = Math.max(0, crest(x * 1.3, z * 1.3) - 0.48) * 38;
-    return mix(h, 15 + high * 9 + rolling + ridge, a);
+    let extra = 0;
+    // the Taurus wall runs across the south, and the Armenian highlands rise in the north-east
+    if (x > -4500 && x < 3850 && z > -5450 && z < -3680) {
+      extra += chain(x, z, [[-4420, -4740], [-3520, -5160], [-2500, -5160], [-1380, -4940], [-280, -4640], [760, -4460], [1780, -4160], [2760, -3980], [3620, -3820]], 280, 56);
+    }
+    if (x > 3250 && x < 6200 && z > -5950 && z < -4050) {
+      extra += chain(x, z, [[3660, -4380], [4380, -4880], [5140, -5300], [5900, -5660]], 270, 60);
+    }
+    // Mount Ararat stands alone at the north-east end of the highlands
+    if (x > 4720 && x < 5680 && z > -5900 && z < -4900) {
+      const d = Math.hypot((x - 5200) / 1.08, z + 5400);
+      if (d < 390) extra += 122 * Math.pow(1 - d / 390, 1.55) * (0.82 + 0.18 * crest(x * 2.1, z * 2.1));
+    }
+    return mix(h, 15 + high * 9 + rolling + ridge + extra, a);
   }
   // the hills of Europe, from Italy and the Balkans to Greece, north of the Great Sea
   function europe(x, z, h) {
@@ -455,7 +518,13 @@ const Terrain = (() => {
     if (a <= 0) return h;
     const rolling = (rolls(x * 1.1, z * 1.1) * 0.5 + 0.5) * 12;
     const ridge = Math.max(0, crest(x * 1.25, z * 1.25) - 0.46) * 30;
-    return mix(h, 18 + rolling + ridge, a);
+    let extra = 0;
+    // the long parallel folds of the Zagros run down the western side of Persia
+    if (x > 7300 && x < 10800 && z > -4500 && z < 3500) {
+      extra += chain(x, z, [[7900, -4000], [8150, -3100], [8350, -2200], [8500, -1200], [8650, -300], [8850, 650], [9200, 1550], [9650, 2350], [10150, 3000]], 340, 82);
+      extra += chain(x, z, [[7800, -3700], [8050, -2800], [8230, -1900], [8390, -900], [8580, 0], [8860, 900], [9260, 1800], [9780, 2600]], 230, 46);
+    }
+    return mix(h, 18 + rolling + ridge + extra, a);
   }
 
   // how far each point is from ground already in use

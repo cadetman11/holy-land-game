@@ -931,3 +931,31 @@ Audio decoding was checked directly; speakers were not listened to.
 - Screenshot at Al-Aqsa during Asr: top-right HUD shows `15:03 · Friday · Asr prayer`, on-screen message `The call to prayer rises from the mosques — Asr`, worshippers gathered outside the mosque; the fresh-origin welcome card was also on screen (not an error). **The prayer cue was not listened to** because the browser tab was hidden (audio suspended); only its existence and error-free call were checked.
 
 **Notes**: the shops close for 30 real seconds per prayer (the length of a prayer window on the 8-minute day) rather than a full real minute, so the five daily prayers do not overlap one another or keep the markets shut for most of the day.
+
+## Pass 86 — Gameplay item 6: dramatic landscape
+
+**Changed `terrain.js` (heights only; scale, bounds, town positions, journey lengths, coast and `carto.js`/`radar.js`/`minimap-preview.jpg` untouched):**
+- Added `chain(x, z, pts, w, h)`, a steep-sided jagged ridge builder used for the real mountain belts.
+- **Hijaz** along the Red Sea coast: two parallel chains on the real range line, peaking near 94 m (probe at -1000,3150 was 17 m at Pass 85).
+- **Zagros**: two long parallel folds along western Persia, peaking over 108–121 m (was 32 m).
+- **Mount Lebanon and Anti-Lebanon**: two chains between the coast and Damascus, reaching about 112 m (was 28 m); Damascus sits on its flattened site.
+- **Judean hills**: taller central spine (15 instead of 9), higher hill relief around the holy city, plus extra ridge and valley cuts outside the protected city ground.
+- **Sinai**: two granite chains on the Sinai peaks, raising the range around Mount Sinai from below sea level to about 57 m, on top of the existing southern peaks.
+- **Mount Ararat**: a tall isolated massif in the Armenian highlands at 5200,-5400, reaching 164 m (was 23 m).
+- **Taurus and Armenian highlands**: chains along the Taurus wall and Anti-Taurus line in Anatolia.
+- **Dead Sea rift and eastern tablelands**: Gilead, Moab, Edom and Hauran raised (plateau 36 m, heights up to about 80 m around Moab/Edom), steeper wadi cuts and a steeper rift wall remain.
+- **Dunes**: Nafud dunes (up to about 14 m extra) and tall sharp Rub al Khali dunes (up to 24 m extra, probes about 41–50 m).
+- **Nile valley**: low desert shoulders beside the floodplain and higher Eastern Desert hills toward the Red Sea.
+- **Rocky mesas**: flat-topped stepped mesas in the dry south and east, with rocky cliffs along the rift and wadi cuts.
+- Existing safeguards kept: the coast height clamp still runs first, lakes and rivers are carved after, every SITES town is levelled at its own height, graded roads blend in after, and wadis still cut the eastern tablelands.
+
+**Changed `land.js`:**
+- High ground above 30 m blends toward bare rock (50% by 78 m) and caps above 88 m blend toward pale snow (82% by 132 m). This makes the new peaks visibly rocky and snowy from a distance without changing level towns (highest town is Tabuk at 72.8 m).
+
+**Checked in the browser:**
+- Same full terrain audit run on the new build and on a clean copy of the Pass 85 terrain in a second tab: results are identical for all towns, roads and quays. 81 SITES towns: all dry; Qatif shows the same pre-existing 1.3 m centre gradient as before (unchanged). 58 HIGHWAYS checked every 8 m: 32 wet samples at the same two river/coast crossings as before (road 23 near Babylon, road 26 near 9080,2532 — unchanged from baseline, not introduced here), max slope 1.15 unchanged. 24 QUAYS: all ends dry and all berths wet; the same 4 quays (Alexandria, Jeddah, Basra, Hormuz) have the same pre-existing short wet line between town centre and quay edge as before (unchanged from baseline).
+- Maximum terrain probe heights now: Hijaz 93.8 at (-1000,3150); Zagros 108.0 at (8500,-1200) and 121.5 at (9200,1550); Mount Lebanon 111.7 at (1920,-2800); Mount Ararat 164.3 at (5200,-5400); Sinai 57.0 at (-2410,2820); Moab 79.6 at (1300,400); Rub al Khali 41.1 at (1500,6500); Nafud 29.5 at (300,3800). Town site heights range -16.1 to 72.8 m.
+- Visual check by rendering the real 3D scene from six viewpoints (Zagros foothills, Ararat massif, Hijaz, Lebanon, Sinai and Moab cliffs): tall rocky ridges dominate the horizon; Ararat, Zagros and Lebanon show pale snow caps; Sinai shows red-orange granite; the Rub al Khali/Hijaz views show long dunes and ridges.
+- Full in-game map opened with `mapOpen=1; drawMaps()`: the 2,562×1,440 map canvas rendered for the whole region with all labels, town markers, rivers, coast and relief with no errors, and a capture was checked. No changes were made to the map paint files.
+
+**Result:** dramatic relief is in the same world at the same scale, coast, roads and towns; all town/road/quay results match the baseline, so nothing was blocked or drowned.
