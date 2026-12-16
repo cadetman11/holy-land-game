@@ -257,6 +257,17 @@ const Social = (() => {
     n += Cosmetics.outfitValue();
     const c = cos();
     n += (c.houses?.length || 0) * 680 + (c.rare?.length || 0) * 110;
+    try {
+      if (typeof GOODS !== 'undefined') for (const k in GOODS) if (GOODS[k].slot === 'mount' && Quests.owns(k)) n += Math.round((GOODS[k].price || 0) * 0.6);
+    } catch (e) { /* no mounts */ }
+    try {
+      if (typeof Homes !== 'undefined') for (const h of Homes.houses) {
+        const home = Homes.mine(h.id);
+        if (!home) continue;
+        n += Math.round((home.paid || 0) * 0.7);
+        for (const k of home.stable || []) n += Math.round((GOODS[k]?.price || 0) * 0.6);
+      }
+    } catch (e) { /* no homes */ }
     try { const cargo = Trade.cargo(); for (const k in cargo) n += (cargo[k]?.n || 0) * (Trade.WARES[k]?.base || 5); } catch (e) { /* no cargo */ }
     return Math.round(n);
   }
@@ -298,7 +309,7 @@ const Social = (() => {
     const d = board(), wrap = document.createElement('div');
     const rank = d.rich.findIndex(p => p.isMe) + 1;
     const row = (p, i, col) => `<li class="${p.isMe ? 'me' : ''}"><span class="rk">${i + 1}</span><b>${esc(p.name)}</b>${p.title ? `<em>${esc(p.title)}</em>` : ''}<span class="val">${col(p)}</span></li>`;
-    wrap.innerHTML = `<div class="coinline">Your purse: <b>${Quests.state.silver} silver</b> · Your worth (purse, clothes, houses, rare goods, cargo): <b>${netWorth()} silver</b> · Weekly rank: <b>${rank ? '#' + rank : '—'}</b></div>
+    wrap.innerHTML = `<div class="coinline">Your purse: <b>${Quests.state.silver} silver</b> · Your worth (purse, clothes, mounts, houses, rare goods, cargo): <b>${netWorth()} silver</b> · Weekly rank: <b>${rank ? '#' + rank : '—'}</b></div>
       <div class="wbGrid">
         <div><div class="wbHead"><b>Richest players</b><span>${d.week}</span></div><ul class="wb">${d.rich.slice(0, 8).map((p, i) => row(p, i, x => (x.wealth || 0) + ' silver')).join('')}</ul></div>
         <div><div class="wbHead"><b>Fastest route</b><span>best race time</span></div><ul class="wb">${d.fastest.length ? d.fastest.slice(0, 8).map((p, i) => `<li class="${p.isMe ? 'me' : ''}"><span class="rk">${i + 1}</span><b>${esc(p.name)}</b><em>${esc(p.route)}</em><span class="val">${p.race.toFixed(1)}s</span></li>`).join('') : '<li>No race times yet. Take a race job (J) or the festival camel race.</li>'}</ul>
