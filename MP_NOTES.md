@@ -1,0 +1,55 @@
+# Multiplayer notes
+
+These notes describe online play in this project as it is now, after item 10 of the gameplay list.
+The client files are `net.js`, `social.js`, `account.js`, `homes.js`, `jobs.js`, `battle.js`, `game.js` and `index.html`.
+The account server itself is not in this repository. `account.js` calls it at `http://127.0.0.1:8797` on localhost and at `https://casino-game-x5ud.onrender.com` otherwise.
+
+## 1. What works now
+
+- **Solo play is separate.** Without a party, `net.js` makes no connections and the errands, story, jobs and battles run locally.
+- **Sign-in, saves and the online list (`account.js`).** `Studio.call` sends `POST /api/studio/play` with `{ session, game: 'jerusalem', peer, busy, do, name }` after sign-in (`POST /api/studio/signin`) and save calls (`POST /api/studio/save`). The server replies with `players` (name, online, busy, friend), `invites`, `news` and an optional `join { name, peer }`. Existing actions are `invite`, `accept`, `decline`, `friend` and `unfriend`. The friends panel lists online/away players and can invite, add and remove friends, and block a player locally.
+- **Parties use PeerJS direct links.** A party holds up to four players (`PARTY = 4` in `net.js`). The first player is the leader and runs the enemies, errands, story, job and world props; up to three guests connect to the leader over reliable WebRTC data links through the public PeerJS broker. If the leader is signed in, invitations go through the account server; without sign-in, a friend can join with the friend code (`connectCode`, the `#friendCode` box, and "Join again" for the last friend).
+- **Guests can also ask to join.** `Net.askJoin` connects with `metadata.ask`; the host sees an accept/decline prompt (`reqPrompt`) and can accept or decline while the party is open (`holy-land-open-party` setting in the friends panel). Accepting sends `joinYes`, then the normal join connection starts.
+- **Shared party play.** The leader sends world snapshots ten times a second (`s`, `w`, `foe`, `stat`, `job`, `home`, `camp`, `line`). Guests relay their own state and actions to the leader; guest-to-guest messages pass through the leader using the `RELAYED` list. Remote players are interpolated on this machine, have name tags and talk text over their heads, and can ride mounts and boats. A guest who loses the leader tries once to reconnect before the party closes.
+- **Player requests (item 10A).** `net.js` sends directed `req`, `reqres` and `reqTimeout` messages with 20-second timers. The Ask panel (`R` or the friends-panel button) sends trade, duel, share errand or story, come to me, visit my home, and join party by friend code. The receiver sees who asks and what, with Accept, Decline and a countdown. Accepting a trade records the agreement; a duel starts the existing friendly duel; sharing an errand/story sends the goal and a marker and adds it to the receiver's log and GPS; come-to-me adds a GPS waypoint; visit-my-home shares the room only when the host is inside their own home, and the guest opens it through `Homes.visit`.
+- **Chat (item 10B).** `social.js` keeps the party and nearby tabs and adds a Direct tab and a Send to selector. Party chat, nearby/local chat and direct messages go through `Net.chat`; direct messages are addressed to one player id and relayed by the leader. Chat text and quick lines also show as word bubbles over player heads for nearby talk. `Net.typing` sends short typing notes; the chat header shows who is typing. Quick chat buttons send Greet, Help, Wait, Follow, Thanks and Look out. Mute and block lists are stored in `localStorage` (`holy-land-muted`, `holy-land-blocked`). Muting hides that player's chat, bubbles and typing notes. Blocking also hides chat and makes this client auto-decline their requests and join-party asks. Muted and blocked names can be restored from the chat footer.
+- **Party handover (item 10C).** When the leader leaves a party with guests, the oldest link is sent `becomeHost`, which turns that guest into the leader. Other guests get `handover` with the new leader's name and peer id, see a message saying who now leads (in the message line and in the Town crier chat log), and reconnect to the new leader's peer id. The old leader still shows "You left the party". If no message arrives (for example the tab is closed suddenly), guests try the old leader once and then see that the party is over. Handover reuses the existing peer connection and does not keep a shared world state: a new leader starts from their own world and the others join it.
+- **Friends list and open party (item 10C).** The friends panel shows online, away, with friends, in your party and blocked states. Add/remove friend uses the account server. Block/unblock is local. The "Friends may ask to join my open party" checkbox controls join asks.
+- **Solo compatibility.** The Ask panel, chat targets and join-ask controls check for an active link before sending. Existing party join by friend code, recent join and account invites keep working unchanged.
+
+## 2. What can be added without a server change
+
+These only need changes to the client files (`net.js`, `social.js`, `index.html`, `ui.css`, `homes.js`, `trade.js`) and the existing PeerJS links / browser storage:
+
+- **More request types and clearer results.** Ready-check, follow-me, wait, trade offers with item and coin lists in the request payload, or a request to share a home marker, using the same `req`/`reqres` path. A real two-sided trade confirmation UI over `trade.js` can be built on top of the existing request prompt.
+- **Richer chat.** More quick-chat lines, chat history in `localStorage`, timestamps, message length limits, per-player colour, and a "clear chat" button. Direct messages already work; group chats or party-only notes are more messages on the same links.
+- **Better party tools.** Vote-kick for a guest, leader controls for opening/closing the party (already local), a "who is far away" indicator, and automatic waypoint sharing on the map. Party camp storage and weekly boards already use existing sync messages; more camp actions can reuse `camp` messages.
+- **Voice chat.** WebRTC audio can be added between peers on the same PeerJS connections, with a mute button and push-to-talk. It needs no game server, but it still depends on the public PeerJS broker and NAT traversal.
+- **More remote presentation.** Extra emotes, mount/pet/outfit sync, overhead titles and status notes, and smoother interpolation or prediction. These are client-side message fields and drawing code.
+- **More client-side blocking.** Blocking a name across browser tabs and hiding that player's invites in the local friends list; local "do not show" preferences. Enforcing this for other clients still needs the server.
+- **Local-only friend notes and recent players.** Storing notes or last-seen lists in `localStorage` with the existing `FRIEND_KEY`. Real cross-device friends still need the account server.
+
+## 3. What needs a server change
+
+These cannot be done properly with the current PeerJS star and the current account-server actions. They need changes to the external account server (the `/api/studio/*` endpoints in `account.js`) or a new game server:
+
+- **Public shared world with strangers.** Today every party is an isolated leader-run copy of the world. A shared world needs an authoritative server that owns player positions, NPCs, enemies, doors, jobs and world state, with matchmaking and rooms. PeerJS only connects players who already know a peer id or were invited.
+- **Server-side friends, requests and presence.** The friends list, online state, invites and their delivery rely on account-server actions (`friend`, `unfriend`, `invite`, `accept`, `decline` and the `play` reply). A friend request that works while the other player is offline, and presence for strangers, need new endpoints. Friend add/remove already goes through this server, so changing its storage or rules is a server change.
+- **Server-enforced block and mute.** Blocking currently lives in `localStorage` in the browser. If blocked players should not be able to invite, join or send requests at all, the account server must enforce it by account or peer id, and the roster should expose a blocked flag.
+- **Seamless host migration.** Client handover works only while the new leader's browser is open and guests can reconnect to their peer id. If the leader closes the tab abruptly, the party ends. Keeping the same enemies, errands and party state after a leader leaves needs a server (or a replicated host) that owns the room state.
+- **Large parties, reliable NAT traversal and relaying.** The four-player star and the public PeerJS broker are enough for small groups. Bigger groups, strict networks and firewalls need a TURN/relay server and probably a dedicated game relay. The party cap `PARTY` and the leader relay logic in `net.js` would then change.
+- **Secure trading and shared property.** A trade accepted in chat is only a message; the server does not verify who owns what. Real item/coin exchange, secure home sharing, and a shared bank or market need server-verified inventories and transactions. The current `homes.js` visit copies the host's room description for display; the server would be needed to protect or persist visitor changes.
+- **Offline messages and history.** Direct messages, party chat and requests sent while the player is away are lost. Storing and delivering them needs server-side inboxes, and chat history across devices needs server storage.
+- **Moderation and reporting.** Report, kick/ban across sessions, name rules and server-side chat filtering need account-server support. Right now each client filters locally and the host can only close a link.
+- **Server-persisted saves and account actions.** Sign-in, save sync and friend lists depend on the external account server. Offline single-player saves stay in browser storage, so moving them between devices or restoring an account needs server endpoints.
+- **Public party directory / open parties.** The "open party" flag is local. Listing open parties so strangers or friends can see and ask to join needs the account server to track party state and hand out join permission.
+
+## Files involved
+
+- `net.js`: PeerJS peer lifecycle, party links, leader/guest sync, messages and validation, duels, requests, chat routing, typing, bubbles, join-party ask, party handover, account calls (`Studio.call`), friend list UI.
+- `social.js`: chat panel, tabs and direct messages, talk/quick lines, mute/block lists and controls, emotes, camp, boards.
+- `account.js`: sign-in/save/play calls and the current account server addresses; no server code is in this repo.
+- `homes.js`: `share()` and `visit()` used by home visits.
+- `index.html`, `ui.css`: friends panel, ask/chat/request prompts and styles.
+- `battle.js`, `jobs.js`, `companions.js`: enemies and errands/followers that the leader syncs to guests.
+- `game.js`: per-frame `Net.update`, chat key handling, request and game loop wiring.

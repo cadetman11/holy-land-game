@@ -1100,3 +1100,8 @@ Audio decoding was checked directly; speakers were not listened to.
 - Host left the party. After about 6 s, guest 1 was `role: leader, links: 1` (empty host) and guest 2 was `role: guest, host: <guest 1 peer id>, links: 1`; the party stayed together. Both saw the usual joined message after reconnecting.
 - Fresh build on port 8813, two tabs: after host left, guest showed message “You now lead the party (Caravan Guard left)” and Town crier note “Caravan Guard left the party. You now lead the party.”, with `role: leader`. `net.js` syntax check passed.
 - Not tested live: signed-in account roster rows (add/remove friend, online states and row Block button) because the local account server at port 8797 is not running the studio API on this machine; the row logic was reviewed and syntax-checked only.
+
+## Pass 93 — Gameplay item 10D: multiplayer notes
+
+- Added `MP_NOTES.md` in the project root with three honest lists: what works now, what can be added without a server change, and what needs a server change. It names the client files involved (`net.js`, `social.js`, `account.js`, `homes.js`, `battle.js`, `jobs.js`, `companions.js`, `game.js`, `index.html`, `ui.css`) and records that the account server itself is not in this repository and is called at localhost port 8797 / the render URL in `account.js`.
+- Covered current PeerJS star parties (up to 4), account-server roster/invites/friends, 10A requests, 10B chat and mute/block, 10C handover and open-party asks. Server-change list covers public shared worlds, server-side friend/block/presence, seamless host migration without reconnects, TURN/relays and larger parties, secure trading/property, offline messages, moderation and server-persisted account data.
