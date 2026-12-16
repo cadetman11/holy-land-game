@@ -738,3 +738,16 @@ Audio decoding was checked directly; speakers were not listened to.
 **Checked:** 1440×900 overview render, zero near-black pixels, no console errors, all requested region names visible (Anatolia, Levant, Egypt, Arabia, Mesopotamia, Persia), all seven seas, all named mountain ranges and sand seas readable. Began the mid-zoom check: Levant at 0.30 px/pace shows towns, roads, Sea of Galilee and the Jordan cleanly; fixing lake/river labels at mid zoom next.
 
 **Open:** Pass 5: keep river and lake labels at middle zooms, check close zoom and the corner radar, final side-by-side and final commit.
+
+## Pass 75 — Map pass 5: labels through the zooms and final atlas check
+
+**Rendered and compared:** Rendered the middle zoom over Galilee (0.30 px/pace), the close zoom over Jerusalem (1.35 px/pace), the corner radar and the full overview, and set the final overview beside the Natural Earth I reference one last time.
+- At middle zoom the Sea of Galilee and the Jordan river had no names; lake and river names were only shown on the whole map.
+- At close zoom the town's point icons covered several landmark names in Jerusalem, and the labels sat too low against the icons.
+- Everything else matched the reference: the outline of Anatolia, the Levant, Sinai, the Nile and its fan, the Red Sea and its two gulfs, the Persian Gulf, the Arabian Sea, the Caspian and the Black Sea, with the Taurus, Zagros, Alborz, Caucasus and Hindu Kush in their real positions.
+
+**Fixed:**
+- `GEO_LABELS` now has three display modes: whole map only, middle views only, and both. The deserts, Cyprus, Crete, the Nile, Euphrates, Tigris, Jordan, Dead Sea, Sea of Galilee, Lake Van and Lake Urmia now stay named at middle zoom. Long names still use collision boxes, so nothing overlaps.
+- At close zoom the label placer reserves the space of every map point icon and quest seal before placing names, and landmark names sit 19 px above their point. Marked towns, roads, fields and the walled city of Jerusalem remain legible; labels that cannot fit are dropped instead of being covered.
+
+**Checked:** All three zooms rendered at 1440×900 without script errors, no near-black pixels, no overlapping labels. Corner radar captured at 306×201: compass, player arrow, walls, streets and "David's Gate" all legible. Final overview has every requested land, sea, river, lake, desert and range labelled, with the neatline, degree labels, scale bar and compass rose. Game returned to play mode (`mapOpen = 0`) with the route cleared.

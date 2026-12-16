@@ -265,22 +265,22 @@ const Radar = (() => {
     ['SULAIMAN MOUNTAINS', 11450, -1500, 10.5, 'rgba(84,62,42,.8)', '', '1px', 0],
     ['HEJAZ MOUNTAINS', -520, 3780, 10.5, 'rgba(84,62,42,.74)', '', '1px', 1],
     ['MOUNT LEBANON', 1930, -3100, 10, 'rgba(84,62,42,.8)', '', '0.8px', 1],
-    ['SYRIAN DESERT', 4100, -320, 12.5, 'rgba(108,74,40,.8)', 'italic', '1.3px', 0],
-    ["AN-NAFUD", 1050, 3400, 12, 'rgba(108,74,40,.8)', 'italic', '1.3px', 0],
-    ["RUB' AL KHALI", 3300, 6450, 13.5, 'rgba(108,74,40,.8)', 'italic', '1.4px', 0],
-    ['LIBYAN DESERT', -7200, 5200, 12, 'rgba(108,74,40,.72)', 'italic', '1.3px', 0],
-    ['Nubian Desert', -1000, 7400, 11.5, 'rgba(108,74,40,.72)', 'italic', '1.1px', 0],
-    ['CYPRUS', -2560, -4080, 11, 'rgba(72,52,33,.8)', 'italic', '0.8px', 0],
-    ['CRETE', -5660, -4340, 11, 'rgba(72,52,33,.76)', 'italic', '0.8px', 0],
-    ['Nile', -3640, 3900, 13, 'rgba(38,84,112,.9)', 'italic', '', 0],
-    ['Euphrates', 5400, -1900, 12, 'rgba(38,84,112,.9)', 'italic', '', 0],
-    ['Tigris', 6820, -3000, 12, 'rgba(38,84,112,.9)', 'italic', '', 0],
-    ['Jordan', 750, -850, 10.5, 'rgba(38,84,112,.9)', 'italic', '', 0],
+    ['SYRIAN DESERT', 4100, -320, 12.5, 'rgba(108,74,40,.8)', 'italic', '1.3px', 2],
+    ["AN-NAFUD", 1050, 3400, 12, 'rgba(108,74,40,.8)', 'italic', '1.3px', 2],
+    ["RUB' AL KHALI", 3300, 6450, 13.5, 'rgba(108,74,40,.8)', 'italic', '1.4px', 2],
+    ['LIBYAN DESERT', -7200, 5200, 12, 'rgba(108,74,40,.72)', 'italic', '1.3px', 2],
+    ['Nubian Desert', -1000, 7400, 11.5, 'rgba(108,74,40,.72)', 'italic', '1.1px', 2],
+    ['CYPRUS', -2560, -4080, 11, 'rgba(72,52,33,.8)', 'italic', '0.8px', 2],
+    ['CRETE', -5660, -4340, 11, 'rgba(72,52,33,.76)', 'italic', '0.8px', 2],
+    ['Nile', -3640, 3900, 13, 'rgba(38,84,112,.9)', 'italic', '', 2],
+    ['Euphrates', 5400, -1900, 12, 'rgba(38,84,112,.9)', 'italic', '', 2],
+    ['Tigris', 6820, -3000, 12, 'rgba(38,84,112,.9)', 'italic', '', 2],
+    ['Jordan', 750, -850, 10.5, 'rgba(38,84,112,.9)', 'italic', '', 2],
     ['Orontes', 2280, -2930, 10, 'rgba(38,84,112,.86)', 'italic', '', 1],
-    ['Dead Sea', 770, 790, 10.5, 'rgba(38,84,112,.92)', 'italic', '', 0],
-    ['Sea of Galilee', 725, -1450, 10, 'rgba(38,84,112,.92)', 'italic', '', 0],
-    ['Lake Van', 6420, -5940, 11, 'rgba(38,84,112,.9)', 'italic', '', 0],
-    ['Lake Urmia', 6650, -4800, 10.5, 'rgba(38,84,112,.9)', 'italic', '', 0],
+    ['Dead Sea', 770, 790, 10.5, 'rgba(38,84,112,.92)', 'italic', '', 2],
+    ['Sea of Galilee', 725, -1450, 10, 'rgba(38,84,112,.92)', 'italic', '', 2],
+    ['Lake Van', 6420, -5940, 11, 'rgba(38,84,112,.9)', 'italic', '', 2],
+    ['Lake Urmia', 6650, -4800, 10.5, 'rgba(38,84,112,.9)', 'italic', '', 2],
     ['Lake Assad', 3920, -3450, 9.5, 'rgba(38,84,112,.8)', 'italic', '', 1],
   ];
   const TOWN_NAMES = new Set(TOWNS.map(t => t.name));
@@ -348,6 +348,12 @@ const Radar = (() => {
       return true;
     };
     const z = view.ppu;
+    // at close range keep labels clear of the map's own point icons
+    if (z > 0.55) {
+      const r = z > 1.5 ? 13 : 11;
+      for (const p of Carto.places()) { const [a, b] = on(p.x, p.z); taken.push([a - r, b - r, a + r, b + r]); }
+      for (const [x, zz] of Quests.offers()) { const [a, b] = on(x, zz); taken.push([a - r, b - r - 9, a + r, b + r - 9]); }
+    }
     // the seas and great lands first; on the whole map only the great names
     if (z < 0.85) for (const [x, y, t, kind] of REGIONS) {
       if (kind === 2 && z < 0.78) continue;
@@ -370,8 +376,9 @@ const Radar = (() => {
     // mountains, deserts, rivers, lakes and islands: the whole map carries the great ones,
     // the middle views carry the local ones, the closest views let the town names take over
     for (const [t, x, y, size, colour, italic, spacing, local] of GEO_LABELS) {
-      if (z < 0.15) { if (local) continue; }
-      else if (z < 0.95) { if (!local) continue; }
+      // 0 = whole map only, 1 = middle views only, 2 = both whole map and middle views
+      if (z < 0.15) { if (local === 1) continue; }
+      else if (z < 0.95) { if (local === 0) continue; }
       else continue;
       put(t, x, y, z < 0.15 ? size : size + 2, colour, 'rgba(246,239,220,.6)', 0, italic, spacing);
     }
@@ -387,7 +394,7 @@ const Radar = (() => {
       if (TOWN_NAMES.has(l.name)) continue;
       const port = / harbour$| shipyard$/.test(l.name);
       const show = port ? z > 0.95 : (z > 0.68 || (l.r >= 24 && z > 0.36));
-      if (show) put(l.name, l.at[0], l.at[1], z > 1.7 ? 14 : 12, '#42301e', 'rgba(246,239,220,.86)', -12, port ? '' : 'italic');
+      if (show) put(l.name, l.at[0], l.at[1], z > 1.7 ? 14 : 12, '#42301e', 'rgba(246,239,220,.86)', z > 0.55 ? -19 : -12, port ? '' : 'italic');
     }
     if (z > 1.5) for (const s of STREETS) if (s.name) put(s.name, (s.from[0] + s.to[0]) / 2, (s.from[1] + s.to[1]) / 2, 12, '#5a4426', 'rgba(246,239,220,.86)', 0, 'italic');
   }
