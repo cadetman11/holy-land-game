@@ -74,20 +74,20 @@ const Doors = (() => {
     const stealing = d.stolen;
     d.stolen = false; d.forced = false; d.insideT = 0; d.alarm = 0;
     setLocked(d, isNight() && !owned(d.s));
+    if (typeof Justice !== 'undefined') Justice.crime('trespass', stealing ? 'The householder called the guards' : 'Trespassing at night', 1);
     say(stealing ? 'The householder shouts “Thief! Guards!” and shoves you out' : 'The householder wakes, shouts “Get out! Guards!” and shoves you out', 2.8);
     if (typeof floatText === 'function') floatText('Shoved out!', '#ffb08a');
     try { Sound.talk?.(); } catch (e) { /* sound may be locked */ }
-    if (typeof Justice !== 'undefined') Justice.crime('trespass', stealing ? 'The householder called the guards' : 'Trespassing at night', 1);
   }
 
   function force(d) {
     if (!d.locked) return;
     d.forced = true;
     setLocked(d, false);
+    if (typeof Justice !== 'undefined') Justice.crime('breakin', 'Breaking into a locked house', 1);
     say('You force the locked door — a voice inside shouts “Thief! Guards!”', 2.6);
     if (typeof floatText === 'function') floatText('Locked door forced', '#ffb08a');
     try { Sound.bump?.() || Sound.rustle?.(); } catch (e) { /* sound may be locked */ }
-    if (typeof Justice !== 'undefined') Justice.crime('breakin', 'Breaking into a locked house', 1);
   }
 
   function steal(d) {
@@ -96,8 +96,8 @@ const Doors = (() => {
     Quests.earn(6);
     try { Sound.coin?.(); } catch (e) { /* sound may be locked */ }
     if (typeof floatText === 'function') floatText('+6 silver stolen', '#ffd76a');
-    say('You slip a few coins and a keepsake into your pack — the householder sees you!', 2.4);
     if (typeof Justice !== 'undefined') Justice.crime('theft', 'Stealing from a house', 1);
+    say('You slip a few coins and a keepsake into your pack — the householder sees you!', 2.4);
   }
 
   // prompts: force a locked house door, or take something inside a house that is not yours

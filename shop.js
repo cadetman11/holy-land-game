@@ -357,7 +357,7 @@ const Shop = (() => {
         if (mv.moving) { at.x = mv.x; at.z = mv.z; horse.root.rotation.y = Math.atan2(mv.vx, mv.vz); }
         coming = false; stuck = 0;
       } else if (coming) {
-        const spot = Companion.spot(p, py, horse.camel ? 2.9 : 2.3, 1.0, horse.root, radius, [at.x, at.z]);
+        const spot = Companion.spot(p, py, horse.camel ? 2.9 : 2.3, 1.0, horse.root, radius);
         const d = Math.hypot(p.x - at.x, p.z - at.z), dtSpot = Math.hypot(spot[0] - at.x, spot[1] - at.z);
         if (d > 140) {   // left far behind: catch up at a walk beside the rider
           at.set(spot[0], height(spot[0], spot[1]), spot[1]); stuck = 0; coming = false;
@@ -367,7 +367,7 @@ const Shop = (() => {
           if (mv.moving) { at.x = mv.x; at.z = mv.z; horse.root.rotation.y = Math.atan2(mv.vx, mv.vz); }
           stuck = mv.moving ? 0 : stuck + dt;
           if (stuck > 2.2) {   // boxed in: try the other side of the rider
-            const alt = Companion.spot(p, py, -(horse.camel ? 2.9 : 2.3), 1.2, horse.root, radius, [at.x, at.z]);
+            const alt = Companion.spot(p, py, -(horse.camel ? 2.9 : 2.3), 1.2, horse.root, radius);
             const mv2 = Companion.step(at.x, at.z, alt[0], alt[1], speed, dt, radius, horse.root);
             if (mv2.moving) { at.x = mv2.x; at.z = mv2.z; horse.root.rotation.y = Math.atan2(mv2.vx, mv2.vz); stuck = 0; }
           }
