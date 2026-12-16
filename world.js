@@ -66,25 +66,25 @@ sky.renderOrder = -1;   // drawn first, and kept around the camera
 scene.add(sky);
 // haze the colour of the horizon, so the far country fades into the sky and seems to go on
 scene.fog = new THREE.Fog(new THREE.Color(0.82, 0.6, 0.4), HD ? 75 : 55, HD ? 720 : 540);
-/* ranges of hills beyond the edge of the land, that travel with you and are never reached */
-const ridges = [[1150, 75, 150, 0.55, 3], [960, 30, 85, 0.75, 11]].map(([r, low, high, shade, turn]) => {
+/* ranges of hills beyond the edge of the land, that travel with you and are never reached;
+   each profile is the real height of the ground on that ring, from the same grid the land uses */
+const ridges = [[1150, 0.55], [960, 0.75]].map(([r, shade]) => {
   const g = new THREE.CylinderGeometry(r, r, 1, 144, 1, true), p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const a = Math.atan2(p.getX(i), p.getZ(i)) + turn;
-    const k = 0.5 + 0.25 * Math.sin(a * 5) + 0.17 * Math.sin(a * 11 + turn) + 0.08 * Math.sin(a * 23);
-    p.setY(i, p.getY(i) > 0 ? low + (high - low) * k : -120);
-  }
+  for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) > 0 ? 0 : -120);
   const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.82 - 0.27 * shade, 0.6 - 0.22 * shade, 0.4 - 0.1 * shade),
     side: THREE.BackSide, fog: false, transparent: true, opacity: 0.6, depthWrite: false }));
   m.frustumCulled = false;
-  // where each point of the range stands, and how high it rises when there is land under it
+  // where each point of the range stands on the height grid
   m.userData.peaks = [];
-  for (let i = 0; i < p.count; i++) if (p.getY(i) > -120) m.userData.peaks.push([i, p.getX(i), p.getZ(i), p.getY(i)]);
+  for (let i = 0; i < p.count; i++) if (p.getY(i) > -120) {
+    m.userData.peaks.push([i, p.getX(i), p.getZ(i)]);
+  }
   scene.add(m);
   return m;
 });
-/* No hills stand in the sea: each point of a range sinks out of sight where it, or the way to it, is water.
-   Over the flat land of Egypt they are only low dunes. */
+/* The profile is cut from the real height grid on the ring around the eye: sea and low ground sink
+   below the horizon, and the Zagros wall, the Anatolian plateau, Sinai and the hills of Moab stand where
+   the ground really rises. No hills are painted over water. */
 let ridgesAt = null;
 function shapeRidges(eye) {
   if (ridgesAt && Math.hypot(eye.x - ridgesAt.x, eye.z - ridgesAt.z) < 16) return;
@@ -92,11 +92,11 @@ function shapeRidges(eye) {
   const { smooth } = Terrain;
   for (const m of ridges) {
     const p = m.geometry.attributes.position;
-    for (const [i, dx, dz, top] of m.userData.peaks) {
+    for (const [i, dx, dz] of m.userData.peaks) {
       let dry = 1;
       for (const k of [0.45, 0.75, 1, 1.5]) dry = Math.min(dry, smooth(-60, 260, SEA.inland(eye.x + dx * k, eye.z + dz * k)));
-      const x = eye.x + dx, z = eye.z + dz, flat = smooth(-2900, -3400, x) * smooth(1300, 1800, z);
-      p.setY(i, Terrain.mix(-120, top * (1 - 0.75 * flat), dry));
+      const h = Terrain.sample(eye.x + dx, eye.z + dz);
+      p.setY(i, Terrain.mix(-120, Math.max(0, h), dry));
     }
     p.needsUpdate = true;
   }
@@ -350,38 +350,14 @@ const ball = (r, n = 14) => sphereG(r, n, n);
 const domeGeo = (r, n = 24) => sphereG(r, n, 12, 0, Math.PI * 2, 0, Math.PI / 2);
 
 /* ---------- the lie of the land ---------- */
-const OLIVET = { x: 185, z: -15, r: 70, top: 14, h: 16 };
-const HILLS = [
-  OLIVET,
-  { x: 345, z: -405, r: 55, top: 10, h: 13 },    // the two Horns of Hattin
-  { x: 425, z: -385, r: 60, top: 12, h: 15 },
-  { x: -400, z: -235, r: 75, top: 26, h: 11 },   // the mound under Belmont castle
-  { x: -235, z: -1600, r: 190, top: 35, h: 46 },  // Gerizim and Ebal, either side of Nablus
-  { x: 150, z: -1500, r: 170, top: 30, h: 48 },
-  { x: 470, z: -1790, r: 150, top: 18, h: 44 },   // Tabor
-  { x: -1500, z: -1060, r: 150, top: 30, h: 16 },  // the landward end of Carmel
-  { x: 150, z: 720, r: 95, top: 16, h: 26 },      // the mound of Herodium
-  { x: 700, z: 1370, r: 125, top: 55, h: 34 },    // Masada
-  { x: 1180, z: -520, r: 320, top: 60, h: 30 },   // the heights of Gilead
-  { x: 2380, z: -1610, r: 150, top: 44, h: 24 },  // Jabal al-Druze, above the Hauran
-  { x: -520, z: 760, r: 250, top: 50, h: 26 },
-  { x: 260, z: 1560, r: 280, top: 40, h: 28 },
-  { x: -2480, z: 3045, r: 140, top: 24, h: 56 },   // Mount Sinai
-  { x: -2330, z: 2870, r: 150, top: 22, h: 34 },
-  { x: -2580, z: 2950, r: 140, top: 20, h: 38 },
-];
+// the summit of the Mount of Olives, east of the city: its ground comes from the real height grid
+const OLIVET = { x: 185, z: -15, h: 0 };
 function height(x, z, bare) {   // bare: the ground itself, under any bridge
   if (x > 11000) return 0;   // the rooms indoors are built flat, far off the edge of the land
   if (!bare) { const deck = platformAt(x, z); if (deck) return deck.y; }
-  let y = 0;
-  for (const o of HILLS) {
-    const d = Math.hypot(x - o.x, (z - o.z) * 0.75);
-    if (d >= o.r) continue;
-    const t = clamp((o.r - d) / (o.r - o.top), 0, 1);
-    y = Math.max(y, o.h * t * t * (3 - 2 * t));
-  }
-  return Terrain.sample(x, z) + y;
+  return Terrain.sample(x, z);
 }
+OLIVET.h = height(OLIVET.x, OLIVET.z);
 
 /* ---------- solid things you cannot walk through ---------- */
 const solids = [];

@@ -286,6 +286,8 @@ const Terrain = (() => {
   function spare() {
     const far = new Float32Array(NX * NZ).fill(1e6), abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
     const take = (x0, z0, x1, z1) => {
+      // the Mount of Olives, east of the walls, keeps the real shape of the ground instead of a flat pad
+      if (x0 > 106 && x1 < 360 && z0 > -260 && z1 < 240) return;
       for (let j = Math.round((z0 - MINZ) / CELL); j <= Math.round((z1 - MINZ) / CELL); j++)
         for (let i = Math.round((x0 - MINX) / CELL); i <= Math.round((x1 - MINX) / CELL); i++) far[j * NX + i] = 0;
     };
