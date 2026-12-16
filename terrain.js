@@ -500,7 +500,11 @@ const Terrain = (() => {
     // level ground for the towns, each at the height the country has there
     for (const [x, z, r] of Object.values(SITES)) {
       const y = sample(x, z);
-      along([x, z], [x, z], r + 60, (c, d) => { H[c] = mix(y, H[c], smooth(r, r + 60, d)); });
+      along([x, z], [x, z], r + 60, (c, d) => {
+        const ci = c % NX, cj = (c - ci) / NX;
+        if (SEA.inland(MINX + ci * CELL, MINZ + cj * CELL) < 0) return;   // never raise the sea bed: the 3D shore stays on the drawn coast
+        H[c] = mix(y, H[c], smooth(r, r + 60, d));
+      });
     }
     // the beds of the two eastern rivers: cut below the plain, with low banks falling away
     for (const way of RIVERS) for (let k = 0; k < way.length - 1; k++) {
