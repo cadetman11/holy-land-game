@@ -119,7 +119,7 @@ const Land = (() => {
     out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     return out;
   }
-  const clump = (r, flat) => { const g = new THREE.IcosahedronGeometry(r, HD ? 1 : 0); g.scale(1, flat, 1); return g; };
+  const clump = (r, flat) => { const g = new THREE.IcosahedronGeometry(r, 0); g.scale(1, flat, 1); return g; };
   const frond = turn => { const g = new THREE.ConeGeometry(0.34, 2.6, 4); g.scale(1, 1, 0.16); g.rotateZ(1.95); g.translate(1.1, 0, 0); g.rotateY(turn); return g; };
   const blades = () => {
     const p = [];
@@ -269,7 +269,7 @@ const Land = (() => {
     const a = way[k], b = way[k + 1], dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz), n = Math.ceil(len / 8), turn = Math.atan2(-dz, dx);
     for (let m = 0; m < n; m++) {
       const x = a[0] + dx * (m + 0.5) / n, z = a[1] + dz * (m + 0.5) / n, piece = len / n + 1;
-      const g = new THREE.PlaneGeometry(piece, 70, 2, 2);
+      const g = new THREE.PlaneGeometry(piece, 70);
       g.rotateX(-Math.PI / 2); g.rotateY(turn); g.translate(x, RIVER_Y + 0.55, z);
       add('water', g, 0, 0, 0, 0x3f7f86);
     }

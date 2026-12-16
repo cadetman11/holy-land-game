@@ -5,7 +5,7 @@
 const HD = location.protocol === 'game:' || /[?&]hd\b/.test(location.search);
 let segFine = true;   // false while building the lighter people of the far towns
 // more sides on round things; shapes with fewer than 8 are meant to look angular
-const seg = n => (HD && segFine && n >= 8 ? Math.round(n * 1.25) : n);
+const seg = n => (HD && segFine && n >= 20 ? n + 4 : n);   // only the largest curves get extra sides; small props keep a light mesh
 const sphereG = (r, w, h, ...rest) => (r < 0.07 ? new THREE.SphereGeometry(r, w, h, ...rest) : new THREE.SphereGeometry(r, seg(w), seg(h), ...rest));
 const pebble = r => new THREE.IcosahedronGeometry(r, 0);   // twenty faces: enough for tiny things, and there are thousands
 const cylinderG = (a, b, h, n, ...rest) => new THREE.CylinderGeometry(a, b, h, seg(n), ...rest);

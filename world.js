@@ -65,7 +65,7 @@ sky.frustumCulled = false;
 sky.renderOrder = -1;   // drawn first, and kept around the camera
 scene.add(sky);
 // haze the colour of the horizon, so the far country fades into the sky and seems to go on
-scene.fog = new THREE.Fog(new THREE.Color(0.82, 0.6, 0.4), HD ? 75 : 55, HD ? 720 : 540);
+scene.fog = new THREE.Fog(new THREE.Color(0.82, 0.6, 0.4), HD ? 65 : 55, HD ? 560 : 540);
 /* ranges of hills beyond the edge of the land, that travel with you and are never reached;
    each profile is the real height of the ground on that ring, from the same grid the land uses */
 const ridges = [[1150, 0.55], [960, 0.75]].map(([r, shade]) => {
@@ -294,7 +294,7 @@ const KINDS = {
   grass:  { rough: 1 },
   lamp:   { material: new THREE.MeshStandardMaterial({ color: 0x3a2410, emissive: 0xffa838 }) },
 };
-const bins = {}, TILE = HD ? 60 : 170;   // smaller patches in the download, so less is drawn each frame
+const bins = {}, TILE = HD ? 150 : 170;   // smaller patches in the download, so less is drawn each frame
 const furniture = [];   // meshes of things inside houses
 const scenery = [];     // meshes of everything else built, to be left out when far off
 let furnishing = false;
@@ -407,7 +407,7 @@ function finishGeometry() {
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const cyl = (a, b, h, n = 12) => cylinderG(a, b, h, n);
 const ball = (r, n = 14) => sphereG(r, n, n);
-const domeGeo = (r, n = 24) => sphereG(r, n, 12, 0, Math.PI * 2, 0, Math.PI / 2);
+const domeGeo = (r, n = 12) => sphereG(r, n, Math.min(12, Math.max(4, Math.round(n / 2))), 0, Math.PI * 2, 0, Math.PI / 2);
 
 /* ---------- the lie of the land ---------- */
 // the summit of the Mount of Olives, east of the city: its ground comes from the real height grid
@@ -573,7 +573,7 @@ function buildGround() {
 }
 
 function merlons(x, z, len, a, y, depth, color) {
-  for (let d = -len / 2 + 0.9; d < len / 2 - 0.4; d += 2.1) {
+  for (let d = -len / 2 + 0.9; d < len / 2 - 0.4; d += 2.9) {
     const px = x + d * Math.cos(a), pz = z - d * Math.sin(a);
     add('stone', box(1.1, 0.9, depth), px, y + 0.45, pz, color, a);
     add('stone', box(1.24, 0.14, depth + 0.07), px, y + 0.94, pz, STONE2, a);       // cap stone
@@ -872,15 +872,15 @@ function arcade(x, z, len, a, h = 3.4) {
   const r = len / n / 2;
   for (let i = 0; i <= n; i++) {
     const d = -len / 2 + i * len / n, px = x + d * Math.cos(a), pz = z - d * Math.sin(a);
-    add('marble', cyl(0.34, 0.4, 0.22, 10), px, 0.11, pz, 0xe8d6b0);                 // plinth
-    add('marble', cyl(0.23, 0.28, h - 0.5, 10), px, h / 2 + 0.05, pz, 0xf0e2c4);        // shaft
-    add('marble', cyl(0.3, 0.24, 0.26, 10), px, 0.34, pz, 0xe6d4ae);                    // base
+    add('marble', cyl(0.34, 0.4, 0.22, 7), px, 0.11, pz, 0xe8d6b0);                 // plinth
+    add('marble', cyl(0.23, 0.28, h - 0.5, 7), px, h / 2 + 0.05, pz, 0xf0e2c4);        // shaft
+    add('marble', cyl(0.3, 0.24, 0.26, 7), px, 0.34, pz, 0xe6d4ae);                    // base
     add('marble', box(0.66, 0.2, 0.66), px, h - 0.1, pz, 0xead7b2, a);                  // capital
     add('gold', box(0.72, 0.08, 0.72), px, h, pz, 0xd8b050, a);
     solid(px, pz, 0.55, 0.55, h);
     if (i < n) {
       const m = d + r;
-      add('marble', new THREE.TorusGeometry(r, 0.2, 6, 12, Math.PI), x + m * Math.cos(a), h + 0.12, z - m * Math.sin(a), 0xead7b2, a);
+      add('marble', new THREE.TorusGeometry(r, 0.2, 4, 8, Math.PI), x + m * Math.cos(a), h + 0.12, z - m * Math.sin(a), 0xead7b2, a);
       add('marble', box(0.36, 0.42, 0.7), x + m * Math.cos(a), h + 0.12 + r + 0.05, z - m * Math.sin(a), 0xe4d0a8, a);   // keystone
     }
   }
@@ -1006,11 +1006,11 @@ function stall(x, z, face, tint) {   // face is the direction toward the street
   add('cloth', awning, x, 2.6, z, cloth, a);
   const goods = [0xc8562a, 0xe0a82c, 0x8a3a20, 0x7a9a3a, 0xd8c090];
   for (let i = -1; i <= 1; i++) {
-    add('wood', cyl(0.3, 0.24, 0.3, 10), x, 1.05, z + i * 0.8, 0xb08a58);
-    add('plain', domeGeo(0.28, 10), x, 1.16, z + i * 0.8, goods[Math.floor(srand(0, 5))]);
+    add('wood', cyl(0.3, 0.24, 0.3, 8), x, 1.05, z + i * 0.8, 0xb08a58);
+    add('plain', domeGeo(0.28, 8), x, 1.16, z + i * 0.8, goods[Math.floor(srand(0, 5))]);
   }
   for (let i = 0; i < 2; i++) {
-    add('plain', ball(0.3, 10).scale(0.8, 1.2, 0.8), x - face * 0.6, 0.36, z + srand(-1.6, 1.6), 0xa85a34);
+    add('plain', ball(0.3, 7).scale(0.8, 1.2, 0.8), x - face * 0.6, 0.36, z + srand(-1.6, 1.6), 0xa85a34);
   }
   // the front beam of the awning, a hanging lantern and stacked jars on the ground
   add('wood', cyl(0.045, 0.045, 2.75, 6).rotateX(Math.PI / 2), x, 2.09, z, 0x6a4424, 0);
@@ -1018,77 +1018,76 @@ function stall(x, z, face, tint) {   // face is the direction toward the street
   add('gold', cyl(0.075, 0.06, 0.16, 8), x + face * 0.7, 1.9, z + 0.9, 0xb08a3c);
   add('lamp', ball(0.055, 8), x + face * 0.7, 1.88, z + 0.9, 0xffc060);
   for (const s of [-1, 1]) {
-    add('plain', sphereG(0.19, 10, 8).scale(1, 1.25, 1), x - face * 0.55, 0.32, z + s * 1.55, 0xb0643a);
-    add('plain', cyl(0.085, 0.08, 0.12, 9), x - face * 0.55, 0.65, z + s * 1.55, 0x9a5430);
+    add('plain', sphereG(0.19, 6, 4).scale(1, 1.25, 1), x - face * 0.55, 0.32, z + s * 1.55, 0xb0643a);
+    add('plain', cyl(0.085, 0.08, 0.12, 6), x - face * 0.55, 0.65, z + s * 1.55, 0x9a5430);
   }
   if (HD) {
     for (let i = -1; i <= 1; i++) {   // fruit and spice heaped in the baskets
       const fruit = goods[Math.floor(hr(0, 5))];
-      for (let n = 0; n < 6; n++) {
+      for (let n = 0; n < 3; n++) {
         const t = hr(0, 6.283), r = Math.sqrt(hr()) * 0.24;
         add('plain', pebble(0.07), x + Math.cos(t) * r, 1.24 + (0.24 - r) * 0.7, z + i * 0.8 + Math.sin(t) * r, fruit);
       }
-      add('wood', torusG(0.3, 0.025, 5, 16).rotateX(Math.PI / 2), x, 1.2, z + i * 0.8, 0x7a5a32);
-      add('wood', torusG(0.31, 0.018, 5, 16).rotateX(Math.PI / 2), x, 1.09, z + i * 0.8, 0x6a4a28);
+      add('wood', torusG(0.3, 0.025, 3, 6).rotateX(Math.PI / 2), x, 1.16, z + i * 0.8, 0x7a5a32);
     }
     // folded striped cloth on the counter and cones of spice
     add('cloth', box(1.4, 0.04, 0.72), x, 0.94, z, cloth, a);
-    for (let i = 0; i < 3; i++) add('plain', coneG(0.14, 0.24, 8), x + face * 0.22, 1.13, z - 1.06 + i * 0.22, [0xd8702a, 0xc8a030, 0x9a3a20][i]);
+    for (let i = 0; i < 3; i++) add('plain', coneG(0.14, 0.24, 6), x + face * 0.22, 1.13, z - 1.06 + i * 0.22, [0xd8702a, 0xc8a030, 0x9a3a20][i]);
     for (let k = -0.9; k <= 0.9; k += 0.45) add('cloth', coneG(0.09, 0.22, 4).rotateX(Math.PI), x + face * 0.88, 2.24, z + k * 1.0, k % 0.4 ? cloth : 0xe4d6b4);   // scalloped fringe
     for (let k = 0; k < 2; k++) add('plain', pebble(0.075).scale(1, 2.2, 1), x + face * 0.3, 2.3, z - 1 + k * 1.32, goods[Math.floor(hr(0, 5))]);   // hanging bunches
-    for (const s of [-1, 1]) add('wood', torusG(0.06, 0.012, 5, 12), x + face * 0.8, 1.72 - s * 0.25, z + s * 1.25, 0x6a4a2a);   // rope lashings on the rear post
+    for (const s of [-1, 1]) add('wood', torusG(0.06, 0.012, 3, 8), x + face * 0.8, 1.72 - s * 0.25, z + s * 1.25, 0x6a4a2a);   // rope lashings on the rear post
   }
 }
 
 // jars, rugs, vines and lanterns: nothing here is solid
 function houseDetail(x, z, w, d, h, kind, color, doors) {
   const rugs = [0x9b3224, 0x2f5573, 0xb08030, 0x5a7a4a, 0xe4d6b4];
-      for (let i = 0, n = Math.floor(hr(0, 2)); i < n; i++) {   // jars on the flat roof
+      for (let i = 0, n = hr() < 0.28 ? 1 : 0; i < n; i++) {   // a jar on the flat roof
     const jx = x + hr(-0.32, 0.32) * w, jz = z + hr(0.18, 0.34) * d, s = hr(0.7, 1.15);
-    add('plain', sphereG(0.24 * s, 10, 8).scale(1, 1.25, 1), jx, h + 0.3 * s, jz, 0xb0643a);
-    add('plain', torusG(0.1 * s, 0.025 * s, 6, 12).rotateX(Math.PI / 2), jx, h + 0.6 * s, jz, 0x9a5430);
+    add('plain', sphereG(0.24 * s, 8, 5).scale(1, 1.25, 1), jx, h + 0.3 * s, jz, 0xb0643a);
+    add('plain', torusG(0.1 * s, 0.025 * s, 3, 8).rotateX(Math.PI / 2), jx, h + 0.6 * s, jz, 0x9a5430);
   }
-  if (hr() < 0.32) {   // washing hung on a line across the roof
+  if (hr() < 0.25) {   // washing hung on a line across the roof
     const pz = z - d * 0.3, px = w * 0.25, py = h + 1.25;
     for (const s of [-1, 1]) add('wood', cyl(0.035, 0.045, 1.3, 6), x + s * px, h + 0.65, pz, 0x6a4424);
     add('plain', cyl(0.014, 0.014, px * 2, 5).rotateZ(Math.PI / 2), x, py, pz, 0xd8c8a8);
     for (let k = -2; k <= 2; k++) if (k !== 1) add('cloth', box(0.36, hr(0.38, 0.62), 0.03), x + k * px * 0.33 + hr(-0.05, 0.05), py - 0.34, pz + 0.02, [0xe4d6b4, 0x9b3224, 0x2f5573, 0xb08030][Math.floor(hr(0, 4))]);
   }
-  if (hr() < 0.35) {   // a rug hung over the parapet to air
+  if (hr() < 0.18) {   // a rug hung over the parapet to air
     const rx = x + hr(-0.2, 0.2) * w, c = rugs[Math.floor(hr(0, 5))];
     add('cloth', box(1.2, 1.1, 0.04), rx, h - 0.02, z + d / 2 + 0.05, c);
     add('cloth', box(1.2, 0.1, 0.05), rx, h - 0.35, z + d / 2 + 0.07, rugs[Math.floor(hr(0, 5))]);
-    for (let k = -0.55; k <= 0.56; k += 0.11) add('cloth', box(0.03, 0.14, 0.02), rx + k, h - 0.64, z + d / 2 + 0.05, 0xe4d6b4);
+    for (let k = -0.55; k <= 0.56; k += 0.22) add('cloth', box(0.03, 0.14, 0.02), rx + k, h - 0.64, z + d / 2 + 0.05, 0xe4d6b4);
   }
-  for (let i = 0; i < 2; i++) {   // odd stones standing a little proud of the wall
+  for (let i = 0; i < 1; i++) {   // an odd stone standing a little proud of the wall
     const front = hr() < 0.5, side = hr() < 0.5 ? -1 : 1, span = front ? w : d;
     const at = side * hr(0.36, 0.45) * span, y = hr(0.3, h - 0.5), face = hr() < 0.5 ? -1 : 1;
     add('stone', box(front ? hr(0.35, 0.7) : 0.06, hr(0.18, 0.3), front ? 0.06 : hr(0.35, 0.7)),
       x + (front ? at : face * w / 2), y, z + (front ? face * d / 2 : at), color);
   }
-  if (hr() < 0.22) {   // a vine climbing one corner
+  if (hr() < 0.15) {   // a vine climbing one corner
     const sx = hr() < 0.5 ? -1 : 1, top = hr(1.8, h);
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 4; i++) {
       const y = hr(0, top);
       add('plain', new THREE.IcosahedronGeometry(hr(0.06, 0.13), 0), x + sx * (w / 2 - hr(0, 0.25 + (1 - y / h) * 0.7)), y, z + d / 2 + 0.06, hr() < 0.5 ? 0x4f7a2c : 0x6a8a36);
     }
     add('wood', cyl(0.035, 0.06, top, 6), x + sx * (w / 2 - 0.25), top / 2, z + d / 2 + 0.04, 0x5a4228);
   }
   for (const [dx, dz, nx, nz] of doors) {
-    if (hr() > 0.22) {   // otherwise a clay pot of herbs may stand by the door
-      if (hr() < 0.3) {
+    if (hr() > 0.15) {   // otherwise a clay pot of herbs may stand by the door
+      if (hr() < 0.26) {
         const px = dx - nx * 0.3 - nz * 1.15, pz = dz - nz * 0.3 + nx * 1.15;
-        add('plain', sphereG(0.2, 9, 7).scale(1, 1.15, 1), px, 0.22, pz, 0xb0643a);
-        add('plain', cyl(0.1, 0.09, 0.1, 8), px, 0.46, pz, 0x9a5430);
-        for (let k = 0; k < 5; k++) add('plain', pebble(0.1).scale(1.2, 1.4, 1.2), px + hr(-0.13, 0.13), 0.58 + hr(0, 0.16), pz + hr(-0.13, 0.13), [0x557a36, 0x6a8a4a, 0x48682c][k % 3]);
+        add('plain', sphereG(0.2, 7, 5).scale(1, 1.15, 1), px, 0.22, pz, 0xb0643a);
+        add('plain', cyl(0.1, 0.09, 0.1, 6), px, 0.46, pz, 0x9a5430);
+        for (let k = 0; k < 2; k++) add('plain', pebble(0.1).scale(1.2, 1.4, 1.2), px + hr(-0.13, 0.13), 0.58 + hr(0, 0.16), pz + hr(-0.13, 0.13), [0x557a36, 0x6a8a4a, 0x48682c][k % 3]);
       }
       continue;
     }
     const lx = dx + nx * 0.22 - nz * 0.95, lz = dz + nz * 0.22 + nx * 0.95;
     add('wood', box(0.05, 0.05, 0.3), lx - nx * 0.1, 2.35, lz - nz * 0.1, 0x3a2414, Math.atan2(nx, nz));
-    add('gold', cyl(0.09, 0.07, 0.2, 8), lx, 2.17, lz, 0x9a7a38);
-    add('plain', coneG(0.12, 0.1, 8), lx, 2.34, lz, 0x3a2414);
-    add('lamp', ball(0.05, 7), lx, 2.17, lz, 0xffc060);
+    add('gold', cyl(0.09, 0.07, 0.2, 6), lx, 2.17, lz, 0x9a7a38);
+    add('plain', coneG(0.12, 0.1, 5), lx, 2.34, lz, 0x3a2414);
+    add('lamp', ball(0.05, 5), lx, 2.17, lz, 0xffc060);
   }
 }
 
@@ -1142,8 +1141,7 @@ function house(x, z, w, d, style) {
     const at = srand(-span * 0.25, span * 0.25);
     doors.push([x + nx * out + nz * at, z + nz * out - nx * at, nx, nz]);
     sides.push({ nx, nz, at, span, out, frame() {   // the stonework round the way in, on whichever side that is
-      put('stone', new THREE.TorusGeometry(0.66, 0.14, 5, 10, Math.PI), at, 2, 0.04, st.trim);
-      for (const k of [-1, 1]) put('stone', box(0.18, 2, 0.2), at + k * 0.66, 1, 0.05, st.trim);   // door posts
+      put('stone', new THREE.TorusGeometry(0.66, 0.14, 3, 4, Math.PI), at, 2, 0.04, st.trim);
       put('stone', box(1.5, 0.14, 0.45), at, 0.07, 0.2, st.trim);                                  // step
     } });
     const spotAt = (off, depth) => [x + nx * (out + depth) + nz * off, z + nz * (out + depth) - nx * off];
@@ -1152,7 +1150,7 @@ function house(x, z, w, d, style) {
       for (const k of [-1, 1]) { put('wood', cyl(0.04, 0.05, 2.3, 6), at + k * 0.88, 1.15, 1.05, 0x6a4424); const q = spotAt(at + k * 0.88, 1.05); solid(q[0], q[1], 0.18, 0.18, 2.3); }
     }
     if (srand() < 0.25) {   // a water jar or a bench by the door
-      if (srand() < 0.5) { put('plain', new THREE.SphereGeometry(0.24, 9, 7).scale(1, 1.3, 1), at + 1.15, 0.31, 0.3, 0xb0643a); put('plain', cyl(0.11, 0.09, 0.14, 9), at + 1.15, 0.66, 0.3, 0x9a5430); const q = spotAt(at + 1.15, 0.3); solid(q[0], q[1], 0.48, 0.48, 0.85); }
+      if (srand() < 0.5) { put('plain', new THREE.SphereGeometry(0.24, 6, 4).scale(1, 1.3, 1), at + 1.15, 0.31, 0.3, 0xb0643a); put('plain', cyl(0.11, 0.09, 0.14, 6), at + 1.15, 0.66, 0.3, 0x9a5430); const q = spotAt(at + 1.15, 0.3); solid(q[0], q[1], 0.48, 0.48, 0.85); }
       else { put('stone', box(1.3, 0.42, 0.42), at - 1.05, 0.21, 0.32, STONE); const q = spotAt(at - 1.05, 0.32); solid(q[0], q[1], nx ? 0.5 : 1.4, nx ? 1.4 : 0.5, 0.45); }
     }
     // a projecting wooden window on one side of some Egyptian and Levantine houses
@@ -1167,28 +1165,22 @@ function house(x, z, w, d, style) {
     }
     for (let k = -1; k <= 1; k += 2) {
       if (srand() < 0.25) continue;
+      const shade = srand() < 0.35; if (shade) srand(0, st.shutters.length);   // keep the random sequence
+      if (k < 0) continue;   // one window on each side is enough
       const wx = k * span * 0.3, y = h - 1.3;
-      put('plain', box(0.6, 0.85, 0.08), wx, y, 0.01, 0x2b1d14);
-      put('stone', box(0.9, 0.14, 0.24), wx, y - 0.5, 0.08, st.trim);
-      put('stone', box(0.82, 0.16, 0.14), wx, y + 0.5, 0.05, st.trim);                            // lintel
-      put('wood', box(0.05, 0.85, 0.05), wx, y, 0.06, st.lattice);                                 // lattice
-      put('wood', box(0.6, 0.05, 0.05), wx, y, 0.06, st.lattice);
-      if (srand() < 0.35) put('wood', box(0.3, 0.85, 0.07), wx + 0.47, y, 0.05, st.shutters[Math.floor(srand(0, st.shutters.length))]);
+      put('plain', box(0.62, 0.88, 0.08), wx, y, 0.01, 0x2b1d14);
+      put('stone', box(0.86, 0.16, 0.16), wx, y + 0.5, 0.05, st.trim);                            // lintel
     }
   }
   // corner stones, and the ends of the roof beams
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) add('stone', box(0.34, h, 0.34), x + sx * (w / 2 - 0.13), h / 2, z + sz * (d / 2 - 0.13), st.trim);
-  for (let k = -w / 2 + 0.8; k < w / 2 - 0.5; k += 1.3) add('wood', box(0.16, 0.16, 0.34), x + k, h - 0.35, z + d / 2 + 0.12, 0x6a4424);
-  // a stone plinth course at the foot of the walls and coping stones along the parapet
-  add('stone', box(w + 0.14, 0.46, 0.14), x, 0.23, z + d / 2 + 0.02, STONE2);
-  add('stone', box(w + 0.14, 0.46, 0.14), x, 0.23, z - d / 2 - 0.02, STONE2);
-  add('stone', box(0.14, 0.46, d + 0.14), x + w / 2 + 0.02, 0.23, z, STONE2);
-  add('stone', box(0.14, 0.46, d + 0.14), x - w / 2 - 0.02, 0.23, z, STONE2);
+  for (let k = -w / 2 + 0.8; k < w / 2 - 0.5; k += 3.8) add('wood', box(0.16, 0.16, 0.34), x + k, h - 0.35, z + d / 2 + 0.12, 0x6a4424);
+  // coping stones along the parapet
   add(kind, box(w + 0.16, 0.11, 0.46), x, h + 0.6, z + d / 2 - 0.15, st.trim);
   add(kind, box(w + 0.16, 0.11, 0.46), x, h + 0.6, z - d / 2 + 0.15, st.trim);
   add(kind, box(0.46, 0.11, d + 0.16), x + w / 2 - 0.15, h + 0.6, z, st.trim);
   add(kind, box(0.46, 0.11, d + 0.16), x - w / 2 + 0.15, h + 0.6, z, st.trim);
-  if (HD && roof === 'flat' && hr() < 0.3) {   // a vine-shaded pergola on the roof
+  if (HD && roof === 'flat' && hr() < 0.12) {   // a vine-shaded pergola on the roof
     const px = w * 0.25, pz = d * 0.18, py = h + 2.0;
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) add('wood', cyl(0.045, 0.055, 2.0, 6), x + sx * px, h + 1.0, z + sz * pz, 0x6a4424);
     for (const sz of [-1, 1]) add('wood', box(px * 2 + 0.4, 0.09, 0.09), x, py, z + sz * pz, 0x5a3a1e);
@@ -1242,7 +1234,7 @@ function buildShells() {
 function furnishShell(s, way) {
   add(s.kind, box(s.w, 0.2, s.d), s.x, s.h - 0.1, s.z, s.color);   // the roof
   add('wood', box(s.w - 0.6, 0.05, s.d - 0.6), s.x, 0.025, s.z, 0x9a7650);
-  for (let t = -s.d / 2 + 1; t < s.d / 2 - 0.6; t += 1.2) add('wood', box(s.w - 0.6, 0.16, 0.18), s.x, s.h - 0.28, s.z + t, 0x5a3a1c);
+  for (let t = -s.d / 2 + 1; t < s.d / 2 - 0.6; t += 2.2) add('wood', box(s.w - 0.6, 0.16, 0.18), s.x, s.h - 0.28, s.z + t, 0x5a3a1c);
   furnishing = true;
   // everything inside is placed looking in from the door: across to the right, deep away from it
   const { nx, nz } = way, wide = (nx ? s.d : s.w) / 2 - 0.35, deep = (nx ? s.w : s.d) / 2 - 0.35;
@@ -1253,27 +1245,20 @@ function furnishShell(s, way) {
   const block_ = (lx, lz, across, back, h) => { const [x, z] = at(across, back); solid(x, z, nx ? lz : lx, nx ? lx : lz, h); };
   const side = pick % 2 ? 1 : -1;
   thing('cloth', 2.2, 0.02, 1.6, 0, 0.1, 0.065, rugs[pick % 4]);
-  thing('cloth', 1.8, 0.022, 1.2, 0, 0.1, 0.067, rugs[(pick + 1) % 4]);
   // a bed in one far corner
   const bx = side * (wide - 0.55), bz = deep - 1;
   thing('wood', 1, 0.35, 1.9, bx, bz, 0.22, 0x6a4424);
   thing('cloth', 0.92, 0.14, 1.8, bx, bz, 0.46, 0xe4d6b4);
   thing('cloth', 0.96, 0.08, 1.1, bx, bz - 0.36, 0.56, rugs[(pick + 2) % 4]);
-  thing('cloth', 0.7, 0.14, 0.35, bx, bz + 0.62, 0.58, 0xf2ead8);
   block_(1, 1.9, bx, bz, 0.7);
   // a table and stools in the other
   const tx = -side * (wide - 0.8), tz = deep - 0.75;
   thing('wood', 1.2, 0.08, 0.8, tx, tz, 0.78, 0x7a5030);
-  for (const a of [-0.5, 0.5]) for (const b of [-0.3, 0.3]) thing('wood', 0.08, 0.74, 0.08, tx + a, tz + b, 0.38, 0x5a3a1c);
-  for (const a of [-0.85, 0.85]) round('wood', cyl(0.2, 0.16, 0.44, 10), tx + a * 0.9, tz - 0.3, 0.24, 0x7a5030);
-  round('plain', sphereG(0.13, 10, 8), tx - 0.3, tz, 0.92, 0xb0643a);
-  round('plain', cyl(0.16, 0.09, 0.07, 12), tx + 0.2, tz + 0.1, 0.86, 0x9a5430);
-  round('lamp', coneG(0.035, 0.12, 8), tx + 0.45, tz - 0.15, 0.93, 0xffffff);
+  for (const a of [-0.5, 0.5]) thing('wood', 0.08, 0.74, 0.68, tx + a, tz, 0.38, 0x5a3a1c);
+  round('lamp', coneG(0.035, 0.12, 4), tx + 0.35, tz - 0.15, 0.93, 0xffffff);
   block_(1.2, 0.8, tx, tz, 0.85);
   // a shelf of pots on the far wall, and jars by the door
   thing('wood', 1.3, 0.06, 0.26, 0, deep - 0.1, 1.55, 0x6a4424);
-  for (let i = 0; i < 4; i++) round('plain', cyl(0.09, 0.11, 0.2 + (i % 2) * 0.08, 10), -0.45 + i * 0.3, deep - 0.1, 1.7, i % 2 ? 0xb0643a : 0x6f8a8a);
-  for (let i = 0; i < 2; i++) { round('plain', sphereG(0.24 - i * 0.05, 10, 8).scale(1, 1.3, 1), side * (wide - 0.3), -deep + 0.35 + i * 0.5, 0.33 - i * 0.05, 0xb0643a); block_(0.5, 0.5, side * (wide - 0.3), -deep + 0.35 + i * 0.5, 0.7); }
   furnishing = false;
 }
 
@@ -1312,20 +1297,24 @@ function buildHouses() {
   buildShells();   // last, so that no door opens onto a stall
 }
 
-function palm(x, z) {
+function palm(x, z, lite) {
   const h = srand(4.5, 6.5), lean = srand(-0.02, 0.02);
-  // flared foot, then nine slightly offset trunk rings
-  add('wood', cyl(0.31, 0.4, 0.55, 8), x, 0.27, z, 0x7a5a36);
-  for (let i = 0; i < 9; i++) {
-    add('wood', cyl(0.16, 0.24, h / 9 + 0.03, 8), x + i * i * lean, h / 9 * (i + 0.5), z, i % 2 ? 0x9a7246 : 0x86603a);
-    if (HD) add('wood', torusG(0.19 + 0.03 * (1 - i / 9), 0.032, 5, 12).rotateX(Math.PI / 2), x + i * i * lean, h / 9 * i + 0.04, z, 0x6f5030);
-  }
+  // flared foot and a gently leaning trunk in four lengths
+  add('wood', cyl(0.31, 0.4, 0.55, 6), x, 0.27, z, 0x7a5a36);
   const tx = x + 81 * lean;
-  add('plain', sphereG(0.27, 10, 7), tx, h - 0.02, z, 0x5c6a32);   // crown boss
-  for (let i = 0; i < 9; i++) {
-    const a = i / 9 * Math.PI * 2;
-    for (let j = 0; j < 4; j++) {
-      const leaf = new THREE.ConeGeometry(0.36 - j * 0.07, 0.85, 4);
+  for (let i = 0; i < 4; i++) {
+    const t = i / 4;
+    add('wood', cyl(0.18 + 0.05 * (1 - t), 0.25, h / 4 + 0.04, 6), x + 81 * lean * t * t, h / 4 * (i + 0.5), z, i % 2 ? 0x9a7246 : 0x86603a);
+  }
+  if (HD && !lite) for (let i = 0; i < 3; i++) {   // a few ring scars up the trunk
+    const t = (i + 0.2) / 3;
+    add('wood', torusG(0.19 + 0.04 * (1 - t), 0.028, 3, 6).rotateX(Math.PI / 2), x + 81 * lean * t * t, h * t, z, 0x6f5030);
+  }
+  add('plain', new THREE.IcosahedronGeometry(0.27, 0).scale(1.05, 0.85, 1.05), tx, h - 0.02, z, 0x5c6a32);   // crown boss
+  for (let i = 0; i < 7; i++) {
+    const a = i / 7 * Math.PI * 2;
+    for (let j = 0; j < 3; j++) {
+      const leaf = new THREE.ConeGeometry(0.36 - j * 0.08, 0.9, 4, 1, true);
       leaf.scale(1, 1, 0.18);
       leaf.rotateX(Math.PI / 2 + j * 0.3);
       leaf.translate(0, 0.3 - j * j * 0.14, 0.35 + j * 0.62);
@@ -1333,15 +1322,15 @@ function palm(x, z) {
     }
   }
   solid(x, z, 0.5, 0.5, h);
-  if (HD) {
-    for (let i = 0; i < 3; i++) {   // bunches of dates under the crown
-      const t = i * 2.09 + 0.4;
-      for (let n = 0; n < 4; n++) add('plain', pebble(0.07).scale(1, 1.35, 1), tx + Math.cos(t) * 0.3 + hr(-0.1, 0.1), h - 0.3 - hr(0, 0.36), z + Math.sin(t) * 0.3 + hr(-0.1, 0.1), n % 3 ? 0xb8641c : 0xd89a2c);
+  if (HD && !lite) {
+    for (let i = 0; i < 2; i++) {   // bunches of dates under the crown
+      const t = i * 3.14 + 0.4;
+      for (let n = 0; n < 2; n++) add('plain', pebble(0.075).scale(1, 1.35, 1), tx + Math.cos(t) * 0.3 + hr(-0.1, 0.1), h - 0.3 - hr(0, 0.36), z + Math.sin(t) * 0.3 + hr(-0.1, 0.1), n % 3 ? 0xb8641c : 0xd89a2c);
     }
-    for (let i = 0; i < 9; i++) {
-      const a = i / 9 * Math.PI * 2;
-      for (let j = 1; j < 4; j++) for (const side of [-1, 1]) {   // leaflets along each frond, following its droop
-        const leaf = coneG(0.075, 0.8 - j * 0.05, 4);
+    for (let i = 0; i < 7; i++) {
+      const a = i / 7 * Math.PI * 2;
+      for (let j = 1; j < 2; j++) for (const side of [-1, 1]) {   // leaflets along each frond, following its droop
+        const leaf = coneG(0.075, 0.8 - j * 0.05, 4, 1, true);
         leaf.scale(1, 1, 0.15); leaf.rotateX(Math.PI / 2); leaf.translate(0, 0, 0.4);
         leaf.rotateX(j * 0.3 + 0.28); leaf.rotateY(side * 1.05);
         leaf.translate(side * 0.05, 0.3 - j * j * 0.14 - 0.03, 0.35 + j * 0.62);
@@ -1350,8 +1339,8 @@ function palm(x, z) {
     }
     for (let i = 0; i < 2; i++) {   // a pair of dry fronds hanging under the crown
       const a = hr(0, 6.283);
-      for (let j = 0; j < 3; j++) {
-        const leaf = coneG(0.16 - j * 0.03, 0.8, 4); leaf.scale(1, 1, 0.16);
+      for (let j = 0; j < 2; j++) {
+        const leaf = coneG(0.16 - j * 0.03, 0.8, 4, 1, true); leaf.scale(1, 1, 0.16);
         leaf.rotateX(Math.PI / 2 + 0.85 + j * 0.28);
         leaf.translate(0, 0.12 - j * 0.36 - j * j * 0.07, 0.25 + j * 0.52);
         add('plain', leaf, tx, h, z, j % 2 ? 0x9a7a3c : 0x8a6a32, a);
@@ -1374,8 +1363,8 @@ function olive(x, z, size) {
   for (let i = 0; i < 4; i++) {
     // (the seeded numbers are drawn in this order in both versions)
     const r = srand(0.7, 1.1) * s, cx = x + srand(-0.7, 0.7) * s, cy = y + srand(1.6, 2.3) * s, cz = z + srand(-0.7, 0.7) * s;
-    add('plain', new THREE.IcosahedronGeometry(HD ? r * 0.86 : r, 1).scale(1, 0.7, 1), cx, cy, cz, i % 2 ? 0x74835a : 0x5f7048);
-    if (HD) for (let n = 0; n < 4; n++) {   // leaves all over the clump
+    add('plain', new THREE.IcosahedronGeometry(HD ? r * 0.86 : r, 0).scale(1, 0.7, 1), cx, cy, cz, i % 2 ? 0x74835a : 0x5f7048);
+    if (HD) for (let n = 0; n < 2; n++) {   // leaves all over the clump
       const up = hr(-0.55, 1), round = Math.sqrt(1 - up * up), t = hr(0, 6.283), out = r * hr(0.9, 1.08);
       const leaf = new THREE.TetrahedronGeometry(0.15 * s);
       leaf.scale(1.5, 0.35, 0.8); leaf.rotateZ(hr(-0.9, 0.9)); leaf.rotateY(hr(0, 6.283));
@@ -1383,16 +1372,16 @@ function olive(x, z, size) {
     }
   }
   if (HD) {
-    for (let i = 0; i < 2; i++) {   // branches
+    for (let i = 0; i < 1; i++) {   // branch
       const limb = cylinderG(0.05 * s, 0.11 * s, 1.1 * s, 6);
       limb.translate(0, 0.55 * s, 0); limb.rotateZ(0.75); limb.rotateY(i * 2.1 + hr(0, 1));
       add('wood', limb, x, y + 1.2 * s, z, 0x6a5238);
     }
-    for (let i = 0; i < 4; i++) {   // sprigs that break up the outline
+    for (let i = 0; i < 2; i++) {   // sprigs that break up the outline
       const t = hr(0, 6.283), r = hr(0.6, 1.35) * s;
       add('plain', new THREE.IcosahedronGeometry(hr(0.16, 0.34) * s, 0).scale(1, 0.6, 1), x + Math.cos(t) * r, y + hr(1.45, 2.65) * s, z + Math.sin(t) * r, [0x74835a, 0x5f7048, 0x879468, 0x55663c][i % 4]);
     }
-    for (let i = 0; i < 6; i++) {   // dark olives hanging in the shade of the leaves
+    for (let i = 0; i < 3; i++) {   // dark olives hanging in the shade of the leaves
       const t = hr(0, 6.283), r = hr(0.5, 1.2) * s;
       add('plain', pebble(0.055 * s).scale(1, 1.25, 1), x + Math.cos(t) * r, y + hr(1.55, 2.5) * s, z + Math.sin(t) * r, i % 3 ? 0x3a3a22 : 0x5a4a28);
     }

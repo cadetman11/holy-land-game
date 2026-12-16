@@ -33,15 +33,15 @@ const Shipyard = (() => {
     const mid = from.clone().add(to).multiplyScalar(0.5);
     return g.translate(mid.x, mid.y, mid.z);
   };
-  const tube = (pts, r, n = 24) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n, r, 5, false);
+  const tube = (pts, r, n = 24, radial = 5) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n, r, radial, false);
   const boxAt = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
-  const ballAt = (r, x, y, z, sc = 1) => new THREE.SphereGeometry(r, 10, 8).scale(sc, sc, sc).translate(x, y, z);
+  const ballAt = (r, x, y, z, sc = 1) => new THREE.SphereGeometry(r, 7, 5).scale(sc, sc, sc).translate(x, y, z);
   const latheAt = (prof, x, y, z, seg = 10) => new THREE.LatheGeometry(prof.map(p => new THREE.Vector2(p[0], p[1])), seg).translate(x, y, z);
-  const ringAt = (r, tubeR, x, y, z) => new THREE.TorusGeometry(r, tubeR, 5, 16).rotateX(Math.PI / 2).translate(x, y, z);
+  const ringAt = (r, tubeR, x, y, z) => new THREE.TorusGeometry(r, tubeR, 4, 12).rotateX(Math.PI / 2).translate(x, y, z);
 
   /* ---------- the rig's geometry: yard, curved lateen sail, cloth points ---------- */
   function rigGeo(opts, lod) {
-    const R = lod ? 6 : 10, K = lod ? 8 : 14;
+    const R = lod ? 3 : 10, K = lod ? 4 : 14;
     const A0 = V(0, 4.05, 5.05), B0 = V(0, 11.25, -4.45), C0 = V(0, 3.35, -3.0);
     const yardAt = t => { const p = A0.clone().lerp(B0, t); p.y += 0.24 * Math.sin(Math.PI * t); p.z += 0.16 * Math.sin(Math.PI * t); return p; };
     const u0 = 0.035, u1 = 0.965;
@@ -91,7 +91,7 @@ const Shipyard = (() => {
     const { sail = 0xe8dcc0, stripe = null, planks = [0x7c5332, 0x6a4326], trim = 0x8a2f22,
       oars = false, shields = false, cargo = true, open = false, lod = false } = opts;
     const out = [], put = (geo, color, kind = 'wood', role = '') => out.push({ geo, color, kind, role });
-    const N = lod ? 24 : 32, T = lod ? 8 : 10, at = i => -1 + 2 * i / N;
+    const N = lod ? 11 : 32, T = lod ? 4 : 10, at = i => -1 + 2 * i / N;
     // the planks, strake by strake, with a dark wale below a painted top strake
     for (let k = 0; k < T; k++) {
       const tri = [];
@@ -112,29 +112,30 @@ const Shipyard = (() => {
       // the cap rail along the sheer, a little proud of the planking
       const pts = [];
       for (let i = 0; i <= 20; i++) { const s = -0.94 + 1.88 * i / 20, p = hull(s, 1, side); pts.push(V(p.x + side * 0.03, p.y + 0.07, p.z)); }
-      put(tube(pts, 0.085, 26), 0x5a3a1c);
+      put(tube(pts, 0.085, lod ? 8 : 26, lod ? 3 : 5), 0x5a3a1c);
       // rubbing strake below the sheer
       const low = [];
       for (let i = 0; i <= 18; i++) { const s = -0.86 + 1.72 * i / 18; const p = hull(s, 1 - 1.4 / T, side); low.push(V(p.x + side * 0.02, p.y, p.z)); }
-      put(tube(low, 0.055, 22), trim);
+      put(tube(low, 0.055, lod ? 7 : 22, lod ? 3 : 5), trim);
     }
     // deck boards, laid fore and aft, with dark seams between them
-    const boards = lod ? 6 : 9;
+    const boards = lod ? 2 : 9;
     for (let b = 0; b < boards; b++) {
       const tri = [], v0 = b / boards * 2 - 1, v1 = (b + 1) / boards * 2 - 1;
-      for (let i = 0; i < 20; i++) {
-        const a = -0.9 + i * 0.09, c = a + 0.09, wa = inside(a), wc = inside(c);
+      const dn = lod ? 4 : 20, step = 1.8 / dn;
+      for (let i = 0; i < dn; i++) {
+        const a = -0.9 + i * step, c = a + step, wa = inside(a), wc = inside(c);
         quad(tri, V(v0 * wa, DECK, a * HALF), V(v0 * wc, DECK, c * HALF), V(v1 * wc, DECK, c * HALF), V(v1 * wa, DECK, a * HALF));
       }
       put(shell(tri), [0xa27c50, 0x96734c, 0xab8558, 0x8f6c46][b % 4]);
     }
-    for (let b = 0; b <= boards; b++) {
+    if (!lod) for (let b = 0; b <= boards; b++) {
       const v = b / boards * 2 - 1, zs = [];
       for (let i = 0; i <= 16; i++) { const s = -0.9 + i * 1.8 / 16, w = inside(s); if (Math.abs(v) < 0.98) zs.push(V(v * (w - 0.02), DECK + 0.012, s * HALF)); }
-      if (zs.length > 2) put(tube(zs, 0.016, 18), 0x4a3018);
+      if (zs.length > 2) put(tube(zs, 0.016, 18, 4), 0x4a3018);
     }
     // deck beams showing their ends through the planking
-    for (let s = -0.62; s <= 0.63; s += 0.155) {
+    for (let s = -0.62; s <= 0.63; s += lod ? 0.31 : 0.155) {
       for (const side of [-1, 1]) put(rod(V(side * (inside(s) - 0.03), DECK - 0.06, s * HALF), hull(s, 1, side), 0.052), 0x5a3a1c);
       put(boxAt(inside(s) * 2 - 0.04, 0.11, 0.13, 0, DECK - 0.075, s * HALF), 0x5f3e20);
     }
@@ -149,14 +150,18 @@ const Shipyard = (() => {
     // stem and sternpost, carried high, with carved finials and a painted collar
     for (const e of [-1, 1]) {
       const top = e > 0 ? 4.55 : 4.15;
-      put(tube([V(0, -0.92, e * HALF * 0.55), V(0, -0.35, e * HALF * 0.86), V(0, 1.3, e * HALF), V(0, sheer(1) + 0.2, e * (HALF + 0.35)), V(0, top, e * (HALF + 0.05))], 0.16, 22), 0x3a2414);
+      put(tube([V(0, -0.92, e * HALF * 0.55), V(0, -0.35, e * HALF * 0.86), V(0, 1.3, e * HALF), V(0, sheer(1) + 0.2, e * (HALF + 0.35)), V(0, top, e * (HALF + 0.05))], 0.16, lod ? 6 : 22, lod ? 3 : 5), 0x3a2414);
       put(ballAt(0.2, 0, top + 0.04, e * (HALF + 0.05)), trim);
       put(ringAt(0.17, 0.055, 0, top - 0.38, e * (HALF + 0.1)), 0xc9a45c);
       if (e > 0) put(new THREE.ConeGeometry(0.22, 0.55, 8).rotateX(Math.PI / 2).translate(0, top + 0.2, HALF + 0.32), trim);
     }
     put(rod(V(0, -0.99, -4.2), V(0, -0.99, 4.2), 0.1), 0x2a1a0e);
     put(rod(V(0, -0.86, -5.2), V(0, -0.86, 5.2), 0.06), 0x8a6a3e);
-    if (!open) {
+    if (!open && lod) {   // far ships: simple raised decks in place of the carved castles
+      put(boxAt(2.2, 0.75, 2.4, 0, 2.0, -4.9), 0x8a6a42);
+      put(boxAt(1.7, 0.5, 1.5, 0, 1.95, 4.9), 0x8a6a42);
+      put(boxAt(2.3, 0.1, 2.5, 0, 2.4, -4.9), 0x5a3a1c);
+    } else if (!open) {
       // the helmsman's quarterdeck in the stern, railed with turned balusters
       for (let k = 0; k < 5; k++) put(boxAt(2.25, 0.09, 0.3, 0, 2.32, -4.72 - k * 0.32), k & 1 ? 0x96734c : 0x8a6a42);
       for (const x of [-1.02, 1.02]) put(boxAt(0.12, 1.5, 0.12, x, 2.3, -4.62), 0x4a2e18);
@@ -197,7 +202,7 @@ const Shipyard = (() => {
       put(latheAt([[0.11, 0], [0.15, 0.16], [0.13, 0.3], [0.15, 0.32]], -0.35, DECK + 0.02, -3.4, 8), 0x8a6a42);
     }
     // two steering oars over the quarters (one in an open boat)
-    const steerSides = open ? [1] : [-1, 1];
+    const steerSides = open || lod ? [1] : [-1, 1];
     for (const side of steerSides) {
       const head = V(side * 1.55, 3.15, -4.35), foot = V(side * 2.5, -0.7, -6.6);
       put(rod(head, foot, 0.075, 0.06, 7), 0x5a3a1c);
@@ -208,9 +213,9 @@ const Shipyard = (() => {
     }
     // mast, partners, wooldings and masthead
     put(boxAt(0.62, 0.16, 0.62, 0, DECK + 0.09, MAST), 0x4a2e18);
-    put(rod(V(0, 0.15, MAST), V(0, MAST_TOP, MAST), 0.2, 0.095, 10), 0x6a4a2c);
+    put(rod(V(0, 0.15, MAST), V(0, MAST_TOP, MAST), 0.2, 0.095, lod ? 6 : 10), 0x6a4a2c);
     put(boxAt(0.48, 0.22, 0.48, 0, DECK + 0.02, MAST), 0x33200f);
-    for (const y of [2.4, 3.1, 4.1, 11.25]) put(ringAt(0.12, 0.028, 0, y, MAST), 0x3a2a1c);
+    for (const y of lod ? [3.1, 11.25] : [2.4, 3.1, 4.1, 11.25]) put(ringAt(0.12, 0.028, 0, y, MAST), 0x3a2a1c);
     put(boxAt(0.34, 0.16, 0.34, 0, MAST_TOP - 0.12, MAST), 0x4a2e18);
     put(ballAt(0.15, 0, MAST_TOP + 0.04, MAST), 0xc9a45c);
     // a masthead pennant and its little staff
@@ -221,7 +226,7 @@ const Shipyard = (() => {
     put(rod(topPt, V(0, 4.1, HALF + 0.02), 0.026, 0.022, 5), rope);
     for (const side of [-1, 1]) {
       put(rod(topPt, V(side * 0.9, 3.2, -6.2), 0.024, 0.02, 5), rope);
-      const zs = [-0.4, -1.25, -2.1];
+      const zs = lod ? [-1.25] : [-0.4, -1.25, -2.1];
       for (const z of zs) put(rod(topPt, hull(z / HALF, 1, side), 0.022, 0.018, 5), rope);
       put(boxAt(0.18, 0.14, 0.6, side * (beam(-1.25 / HALF) + 0.02), 2.0, -1.25), 0x33200f);
       if (!lod) for (let k = 0; k < 5; k++) {
@@ -238,18 +243,18 @@ const Shipyard = (() => {
     put(boxAt(0.1, 0.1, 0.95, ax, 2.25, az), 0x2e2a28);
     put(new THREE.TorusGeometry(0.44, 0.06, 5, 12, Math.PI).rotateZ(Math.PI).rotateY(Math.PI / 2).translate(ax, 1.18, az), 0x2e2a28);
     put(new THREE.TorusGeometry(0.12, 0.03, 5, 10, Math.PI).rotateZ(Math.PI / 2).translate(ax, 2.62, az), 0x2e2a28);
-    put(tube([V(ax, 2.6, az), V(1.2, 3.1, 5.6), V(0.5, sheer(0.85) + 0.05, 0.85 * HALF)], 0.03, 14), 0x8a7650, 'cloth');
+    if (!lod) put(tube([V(ax, 2.6, az), V(1.2, 3.1, 5.6), V(0.5, sheer(0.85) + 0.05, 0.85 * HALF)], 0.03, 14, 4), 0x8a7650, 'cloth');
     // coils of rope and a belaying rail
-    for (let k = 0; k < 3; k++) put(ringAt(0.34 - k * 0.01, 0.07, -0.65, DECK + 0.09 + k * 0.09, 3.35 + (k === 2 ? 0.05 : 0)), k & 1 ? 0x8a7650 : 0x9a8660, 'cloth');
+    if (!lod) for (let k = 0; k < 3; k++) put(ringAt(0.34 - k * 0.01, 0.07, -0.65, DECK + 0.09 + k * 0.09, 3.35 + (k === 2 ? 0.05 : 0)), k & 1 ? 0x8a7650 : 0x9a8660, 'cloth');
     if (!lod) for (const side of [-1, 1]) {
       put(boxAt(0.07, 0.08, 1.1, side * 1.04, 2.24, -1.1), 0x4a2e18);
       for (let k = 0; k < 5; k++) put(rod(V(side * 1.04, 2.28, -1.56 + k * 0.23), V(side * 1.04, 2.48, -1.56 + k * 0.23), 0.022, 0.026, 5), 0x8a6a3e);
     }
     // cargo: jars in a rack, casks, crates and bales
     if (cargo) {
-      const jars = open ? [[-0.35, 4.9], [0.2, 4.55]] : [[-0.5, 4.25], [0.1, 4.6], [0.55, 4.15], [-0.2, 3.75]];
+      const jars = open ? [[-0.35, 4.9], [0.2, 4.55]] : lod ? [[-0.4, 4.2], [0.35, 3.6]] : [[-0.5, 4.25], [0.1, 4.6], [0.55, 4.15], [-0.2, 3.75]];
       for (const [x, z] of jars) {
-        put(latheAt([[0.045, 0], [0.17, 0.14], [0.26, 0.48], [0.2, 0.7], [0.085, 0.78], [0.115, 0.92], [0.13, 0.94]], x, DECK + 0.01, z, lod ? 7 : 10), [0xb0603a, 0xa8562f, 0xc17a4c][Math.abs(Math.round((x + z) * 10)) % 3]);
+        put(latheAt([[0.045, 0], [0.17, 0.14], [0.26, 0.48], [0.2, 0.7], [0.085, 0.78], [0.115, 0.92], [0.13, 0.94]], x, DECK + 0.01, z, lod ? 5 : 10), [0xb0603a, 0xa8562f, 0xc17a4c][Math.abs(Math.round((x + z) * 10)) % 3]);
         if (!lod) put(ringAt(0.105, 0.02, x, DECK + 0.95, z), 0x8a2f22);
       }
       if (!open) put(boxAt(1.15, 0.14, 0.45, 0.05, DECK + 0.05, 4.2), 0x6a4424);
@@ -257,7 +262,7 @@ const Shipyard = (() => {
         put(latheAt([[0.24, 0], [0.31, 0.22], [0.33, 0.45], [0.31, 0.68], [0.24, 0.9]].map(([r, y]) => [r, y * h / 0.9]), x, DECK + 0.01, z, 9), 0x7a5a30);
         for (const y of [0.2, 0.68]) put(ringAt(0.323, 0.025, x, DECK + y * h / 0.9, z), 0x33261a);
       }
-      if (!open) {
+      if (!open && !lod) {
         put(boxAt(0.72, 0.55, 0.72, -0.85, DECK + 0.3, -4.25), 0x93704a);
         put(boxAt(0.54, 0.42, 0.54, -0.82, DECK + 0.78, -4.2), 0x805c38);
         for (const s of [-0.25, 0.25]) put(boxAt(0.07, 0.58, 0.77, -0.85 + s, DECK + 0.3, -4.25), 0x3a2a1c);
@@ -291,9 +296,9 @@ const Shipyard = (() => {
     const g = rigGeo(opts, true), a = SWING_REST, c = Math.cos(a), s = Math.sin(a);
     const rot = p => V(p.x * c + p.z * s, p.y, MAST - p.x * s + p.z * c);
     // curved yard
-    for (let i = 0; i < 8; i++) {
-      const t0 = -0.05 + 1.1 * i / 8, t1 = -0.05 + 1.1 * (i + 1) / 8;
-      put(rod(rot(g.yardAt(t0)), rot(g.yardAt(t1)), 0.065 + 0.045 * Math.sin(Math.PI * (i + 0.5) / 8)), 0x6a4a2c);
+    for (let i = 0; i < 5; i++) {
+      const t0 = -0.05 + 1.1 * i / 5, t1 = -0.05 + 1.1 * (i + 1) / 5;
+      put(rod(rot(g.yardAt(t0)), rot(g.yardAt(t1)), 0.065 + 0.045 * Math.sin(Math.PI * (i + 0.5) / 5)), 0x6a4a2c);
     }
     for (const t of [-0.06, 1.06]) put(ballAt(0.085, rot(g.yardAt(t)).x, rot(g.yardAt(t)).y, rot(g.yardAt(t)).z), 0x4a2e18);
     // rails (parrel) around the mast at the yard
@@ -301,19 +306,20 @@ const Shipyard = (() => {
     // the set sail at rest, in colour bands
     const st = { hoist: 1, lee: -1, billow: 0.92, time: 0, force: 0 };
     const bands = new Map();
-    for (let r = 0; r < g.R; r++) for (let j = 0; j < g.K; j++) {
-      const u0 = j / g.K, u1 = (j + 1) / g.K, t0 = r / g.R, t1 = (r + 1) / g.R;
+    const SR = 4, SK = 5;
+    for (let r = 0; r < SR; r++) for (let j = 0; j < SK; j++) {
+      const u0 = j / SK, u1 = (j + 1) / SK, t0 = r / SR, t1 = (r + 1) / SR;
       const key = g.colorHexAt((u0 + u1) / 2, (t0 + t1) / 2);
       const list = bands.get(key) || []; bands.set(key, list);
       const p = (u, t) => rot(g.clothPoint(u, t, st));
       quad(list, p(u0, t0), p(u1, t0), p(u1, t1), p(u0, t1));
     }
     for (const [key, list] of bands) put(shell(list), key, 'cloth');
-    // a few dark seam lines as thin ribbons
-    for (const t of [0.28, 0.62]) {
+    // one dark seam across the sail
+    {
       const pts = [];
-      for (let j = 0; j <= 8; j++) { const p = rot(g.clothPoint(j / 8, t, st)); pts.push(V(p.x * 1.01, p.y, p.z)); }
-      put(tube(pts, 0.014, 12), 0x7a6444, 'cloth');
+      for (let j = 0; j <= 4; j++) { const p = rot(g.clothPoint(j / 4, 0.5, st)); pts.push(V(p.x * 1.01, p.y, p.z)); }
+      put(tube(pts, 0.03, 5, 3), 0x7a6444, 'cloth');
     }
     // sheets and lifting tackle
     const clew = rot(g.clothPoint(0.5, 1, st)), tack = rot(g.yardU(0)), peak = rot(g.yardU(1));
@@ -360,11 +366,11 @@ const Shipyard = (() => {
     meshList(wood, 'wood', rig);
     // furled roll along the yard (shown when the sail is lowered)
     const roll = new THREE.Group(), rollCloth = [], rollTies = [];
-    const nRoll = lod ? 6 : 9;
+    const nRoll = lod ? 4 : 9;
     for (let k = 0; k < nRoll; k++) {
       const t = 0.07 + k * 0.86 / (nRoll - 1), p = g.yardAt(t), r = lod ? 0.17 : 0.18;
-      rollCloth.push({ geo: new THREE.SphereGeometry(r, 7, 5).scale(1.15, 1, 1.5).translate(p.x, p.y - 0.15, p.z), color: shadeHex(g.sailColor, 0.92) });
-      if (k % 2 === 0 || lod) rollTies.push({ geo: ringAt(r * 1.02, 0.028, p.x, p.y - 0.15, p.z), color: 0x3a2a1c });
+      rollCloth.push({ geo: new THREE.SphereGeometry(r, 6, 4).scale(1.15, 1, 1.5).translate(p.x, p.y - 0.15, p.z), color: shadeHex(g.sailColor, 0.92) });
+      if (k % 2 === 0) rollTies.push({ geo: ringAt(r * 1.02, 0.028, p.x, p.y - 0.15, p.z), color: 0x3a2a1c });
     }
     meshList(rollCloth, 'cloth', roll); meshList(rollTies, 'wood', roll);
     rig.add(roll);

@@ -263,7 +263,7 @@ function buildFarCountry() {
   camp(438, -68, 0x6a3a2a, 4);
   village(405, 135, 3, 3);
   village(452, 125, 3, 3);
-  for (let i = 0; i < 60; i++) palm(srand(395, 462), srand(70, 180));
+  for (let i = 0; i < 60; i++) palm(srand(395, 462), srand(70, 180), true);
   // palms along the banks of the Jordan, clear of the fords and the roads
   for (let i = 0; i < 96; i++) {
     const t = 0.06 + 0.88 * (i / 95), [rx, rz, tx, tz] = Terrain.jordanPoint(t);
@@ -271,7 +271,7 @@ function buildFarCountry() {
     for (const side of [-1, 1]) {
       const off = srand(17, 26), px = rx - tz * off * side, pz = rz + tx * off * side;
       if (Terrain.wet(px, pz) || fromRoad(px, pz) < 7 || insideSolid(new THREE.Vector3(px, height(px, pz) + 1, pz), 2)) continue;
-      palm(px, pz);
+      palm(px, pz, true);
     }
   }
   // west

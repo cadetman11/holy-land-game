@@ -34,10 +34,10 @@ function part(list) {   // [geometry, colour, x, y, z] pieces joined into one me
   return m;
 }
 const pick = list => list[Math.floor(rand(0, list.length))];
-const limb = (a, b, h) => cyl(a, b, h, 8);
-const tube = (a, b, h) => cylinderG(a, b, h, 12, 1, true);
-const cap = r => sphereG(r, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2);
-const bent = (points, a, b) => taper(points, a, b, 6, 8);
+const limb = (a, b, h) => cyl(a, b, h, 6);
+const tube = (a, b, h) => cylinderG(a, b, h, 8, 1, true);
+const cap = r => sphereG(r, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2);
+const bent = (points, a, b) => taper(points, a, b, 4, 6);
 
 const FAITHS = ['christian', 'muslim', 'jewish'];
 let turn = 0;   // faiths take turns, so the streets hold a fair share of each
@@ -48,8 +48,8 @@ function civilianHead(head, faith) {   // nobody goes shopping in a helmet
   return head;
 }
 function headPieces(head, cloth, hair) {
-  const wrap = (y, h, from = 0.4, sweep = 1.2) => cylinderG(0.147, 0.23, h, 12, 1, true, Math.PI * from, Math.PI * sweep).translate(0, y, -0.01);
-  const ring = (r, tube) => torusG(r, tube, 8, 18).rotateX(Math.PI / 2);
+  const wrap = (y, h, from = 0.4, sweep = 1.2) => cylinderG(0.147, 0.23, h, 8, 1, true, Math.PI * from, Math.PI * sweep).translate(0, y, -0.01);
+  const ring = (r, tube) => torusG(r, tube, 4, 10).rotateX(Math.PI / 2);
   const locks = [cap(0.145), hair, 0, 1.73, -0.01];
   switch (head) {
     case 'turban': return [[cap(0.15), cloth, 0, 1.75, 0], [ring(0.135, 0.048), cloth, 0, 1.775, 0], [ring(0.1, 0.04), cloth, 0, 1.82, 0]];
@@ -76,7 +76,7 @@ function robeSkirt(length, wide, color, trim) {   // from the hem (0) up to the 
   const flare = y => (y < length * 0.33 ? 0.19 + length * (0.17 - 0.08 * y / (length * 0.33))
     : y < length * 0.7 ? 0.19 + length * 0.09 + (0.01 - length * 0.09) * (y - length * 0.33) / (length * 0.37) : 0.2 - 0.01 * (y - length * 0.7) / (length * 0.3));
   const rows = [0, 0.045, 0.047, length * 0.16, length * 0.33, length * 0.5, length * 0.7, length * 0.86, length];
-  const geo = lathe(rows.map(y => [flare(y), y]), 28, 7, 0.085).scale(wide, 1, 0.86);
+  const geo = lathe(rows.map(y => [flare(y), y]), 14, 5, 0.085).scale(wide, 1, 0.86);
   return painted(geo, y => (y < 0.046 ? trim : color));
 }
 function cultureWear(culture) {
@@ -114,41 +114,41 @@ function makePersonHD(role, faith, culture) {
 
   const hem = 0.98 - length, wide = role === 'woman' ? 0.9 : 1;
   const body = [   // chest, sloping shoulders, belt and neck
-    [lathe([[0.19, 0], [0.183, 0.1], [0.212, 0.26], [0.238, 0.36], [0.25, 0.43], [0.234, 0.48], [0.15, 0.52], [0.07, 0.535], [0.001, 0.53]], 24).scale(wide, 1, 0.78), robe, 0, 0.96, 0],
+    [lathe([[0.19, 0], [0.183, 0.1], [0.212, 0.26], [0.238, 0.36], [0.25, 0.43], [0.234, 0.48], [0.15, 0.52], [0.07, 0.535], [0.001, 0.53]], 14).scale(wide, 1, 0.78), robe, 0, 0.96, 0],
     [limb(0.2, 0.2, 0.08).scale(wide, 1, 0.84), 0x4a3018, 0, 0.99, 0],
     [box(0.07, 0.06, 0.02), 0xc9a45c, 0, 0.99, 0.172],
   ];
   const face = [
-    [taper([[0, 1.5, -0.008], [0, 1.57, 0.004], [0, 1.63, 0.01]], 0.064, 0.056, 4, 14), skin],
-    [ball(0.126, 24).scale(0.93, 1.1, 0.98), skin, 0, 1.695, 0],
-    [ball(0.09, 18).scale(0.94, 0.74, 0.98), skin, 0, 1.628, 0.028],
+    [taper([[0, 1.5, -0.008], [0, 1.57, 0.004], [0, 1.63, 0.01]], 0.064, 0.056, 4, 8), skin],
+    [ball(0.126, 12).scale(0.93, 1.1, 0.98), skin, 0, 1.695, 0],
+    [ball(0.09, 9).scale(0.94, 0.74, 0.98), skin, 0, 1.628, 0.028],
     [bent([[0, 1.718, 0.115], [0, 1.682, 0.14], [0, 1.664, 0.143]], 0.009, 0.018), skin],
-    [ball(0.018, 10).scale(1.4, 0.85, 1), skin, 0, 1.662, 0.132],
+    [ball(0.018, 6).scale(1.4, 0.85, 1), skin, 0, 1.662, 0.132],
     [bent([[-0.024, 1.63, 0.113], [0, 1.633, 0.125], [0.024, 1.63, 0.113]], 0.0055, 0.0055), 0x7a4236],
     [ball(0.016, 8).scale(1.4, 0.5, 0.7), 0x8a4a3e, 0, 1.619, 0.113],
   ];
   for (const s of [-1, 1]) face.push(
-    [taper([[s * 0.075, 1.733, 0.09], [s * 0.045, 1.738, 0.11], [s * 0.012, 1.73, 0.11]], 0.011, 0.011, 6, 8), skin],   // brow ridge
+    [taper([[s * 0.075, 1.733, 0.09], [s * 0.045, 1.738, 0.11], [s * 0.012, 1.73, 0.11]], 0.011, 0.011, 4, 6), skin],   // brow ridge
     [bent([[s * 0.064, 1.716, 0.106], [s * 0.043, 1.722, 0.119], [s * 0.022, 1.715, 0.112]], 0.0055, 0.0045), skin]);   // eyelids
   for (const s of [-1, 1]) face.push(
-    [ball(0.019, 12).scale(1.2, 0.66, 0.6), 0xf2ebe0, s * 0.043, 1.709, 0.108],
-    [ball(0.0095, 8), 0x2a180a, s * 0.043, 1.709, 0.119],
+    [ball(0.019, 6).scale(1.2, 0.66, 0.6), 0xf2ebe0, s * 0.043, 1.709, 0.108],
+    [ball(0.0095, 5), 0x2a180a, s * 0.043, 1.709, 0.119],
     [bent([[s * 0.078, 1.737, 0.104], [s * 0.046, 1.751, 0.124], [s * 0.015, 1.74, 0.119]], 0.006, 0.006), hair],
-    [ball(0.027, 10).scale(0.45, 1.15, 0.75), skin, s * 0.119, 1.69, -0.004]);
+    [ball(0.027, 6).scale(0.45, 1.15, 0.75), skin, s * 0.119, 1.69, -0.004]);
   if (role !== 'woman' && role !== 'child' && (beard !== 'none' || role === 'scholar')) {
     const size = role === 'scholar' || beard === 'long' ? 1.35 : beard === 'full' ? 1.1 : 0.8;
-    face.push([ball(0.082, 16).scale(1.12, 0.85 * size, 0.78), hair, 0, 1.6 - 0.025 * size, 0.056]);
+    face.push([ball(0.082, 8).scale(1.12, 0.85 * size, 0.78), hair, 0, 1.6 - 0.025 * size, 0.056]);
     for (const s of [-1, 1]) face.push(
       [bent([[s * 0.115, 1.71, 0.02], [s * 0.1, 1.64, 0.062], [s * 0.045, 1.6, 0.1]], 0.012, 0.028), hair],
       [bent([[0, 1.65, 0.137], [s * 0.03, 1.643, 0.132], [s * 0.052, 1.622, 0.116]], 0.01, 0.003), hair]);
   }
   if (guard) {
-    face.push([cap(0.152), 0x9aa0a8, 0, 1.73, 0], [cylinderG(0.145, 0.22, 0.24, 12, 1, true, Math.PI * 0.4, Math.PI * 1.2), 0x8a9098, 0, 1.6, 0]);
+    face.push([cap(0.152), 0x9aa0a8, 0, 1.73, 0], [cylinderG(0.145, 0.22, 0.24, 8, 1, true, Math.PI * 0.4, Math.PI * 1.2), 0x8a9098, 0, 1.6, 0]);
     body.push([box(0.06, 0.26, 0.02), 0xb02a20, 0, 1.24, 0.205], [box(0.18, 0.06, 0.022), 0xb02a20, 0, 1.29, 0.205]);
     body.push([box(0.04, 0.55, 0.07), 0x3a2414, 0.24, 0.72, -0.02]);
   } else if (head === 'monk') {
     face.push([cap(0.15), hair, 0, 1.72, -0.012]);
-    body.push([cylinderG(0.15, 0.24, 0.26, 12, 1, true, Math.PI * 0.45, Math.PI * 1.1), robe, 0, 1.55, -0.02]);
+    body.push([cylinderG(0.15, 0.24, 0.26, 8, 1, true, Math.PI * 0.45, Math.PI * 1.1), robe, 0, 1.55, -0.02]);
     body.push([box(0.035, 0.15, 0.02), 0x8a6a40, 0, 1.3, 0.205], [box(0.1, 0.035, 0.02), 0x8a6a40, 0, 1.33, 0.205]);
   } else {
     face.push(...headPieces(head, cloth, hair));
@@ -164,9 +164,9 @@ function makePersonHD(role, faith, culture) {
     for (const s of [-1, 1]) face.push(
       [ball(0.003, 6), 0xffffff, s * 0.043 + 0.0035, 1.7125, 0.128],
       [ball(0.0045, 6), 0x3a2016, s * 0.009, 1.657, 0.144],
-      [torusG(0.015, 0.004, 6, 12).rotateY(Math.PI / 2), skin, s * 0.124, 1.69, -0.002],
+      [torusG(0.015, 0.004, 4, 8).rotateY(Math.PI / 2), skin, s * 0.124, 1.69, -0.002],
       [bent([[s * 0.022, 1.716, 0.117], [s * 0.044, 1.724, 0.126], [s * 0.066, 1.715, 0.111]], 0.0025, 0.0025), 0x1a0f08]);
-    body.push([torusG(0.07, 0.007, 8, 20).rotateX(Math.PI / 2), trim, 0, 1.503, 0]);                                      // collar
+    body.push([torusG(0.07, 0.007, 4, 10).rotateX(Math.PI / 2), trim, 0, 1.503, 0]);                                      // collar
     body.push([box(0.1, 0.11, 0.06), 0x5a3a20, -0.15 * wide, 0.9, 0.15], [box(0.11, 0.04, 0.066), 0x3a2414, -0.15 * wide, 0.945, 0.15], [ball(0.011, 6), 0xc9a45c, -0.15 * wide, 0.93, 0.186]);
   }
   const root = new THREE.Group(), frame = new THREE.Group();
@@ -182,14 +182,12 @@ function makePersonHD(role, faith, culture) {
   const upper = new THREE.Group();
   upper.position.y = WAIST;
   frame.add(upper);
-  const trunk = part(body);
+  // head and trunk are one mesh (fewer draw calls); neck stays as an empty pivot
+  const trunk = part([...body, ...face]);
   trunk.position.y = -WAIST;
   upper.add(trunk);
   const neck = new THREE.Group();
   neck.position.y = 1.52 - WAIST;
-  const headMesh = part(face);
-  headMesh.position.y = -1.52;
-  neck.add(headMesh);
   upper.add(neck);
 
   const robes = [];
@@ -199,42 +197,51 @@ function makePersonHD(role, faith, culture) {
   frame.add(skirt);
   robes.push(garment(skirt, 0.94 - hem, 0.94 - hem, legRig));
   if (coat !== null) {   // a merchant's long open coat
-    const geo = new THREE.CylinderGeometry(0.222, 0.34, 0.8, seg(20), 7, true, Math.PI * 0.3, Math.PI * 1.4);
+    const geo = new THREE.CylinderGeometry(0.222, 0.34, 0.8, 12, 4, true, Math.PI * 0.3, Math.PI * 1.4);
     const cloak = painted(geo, () => coat);
     cloak.position.set(0, 0.94, -0.012);
     frame.add(cloak);
     robes.push(garment(cloak, 0.02, 0.42, legRig));
   }
 
+  // thigh+shin and upper arm+forearm are each one mesh (fewer draw calls);
+  // the knee and elbow pivots stay as empty groups so the animation code still runs
   const hose = pick([0x4b3a2a, 0x3c3630, 0x6a5238]), shins = [];
+  const shift = (list, dx, dy, dz) => list.map(([geo, col, x = 0, y = 0, z = 0]) => [geo, col, x + dx, y + dy, z + dz]);
+  const shinPieces = [
+    [taper([[0, 0, 0.006], [0, -0.12, -0.014], [0, -0.3, 0]], 0.064, 0.043, 4, 6), hose],                     // calf
+    [bent([[0, -0.22, 0], [0, -0.42, 0]], 0.058, 0.055), 0x3a2414],                                            // boot
+    [torusG(0.06, 0.008, 3, 8).rotateX(Math.PI / 2), 0x6a4a2a, 0, -0.23, 0],
+    [ball(0.058, 6), 0x3a2414, 0, -0.43, -0.01],
+    [bent([[0, -0.43, -0.02], [0, -0.442, 0.07], [0, -0.45, 0.15]], 0.058, 0.04), 0x3a2414],
+    [ball(0.04, 6), 0x3a2414, 0, -0.45, 0.15],
+    [box(0.092, 0.018, 0.23), 0x1c1008, 0, -0.482, 0.062]];
   const legs = [-1, 1].map(s => {
     const leg = jointed(frame, 0.1 * s, 0.92, [
       [bent([[0, 0.02, 0], [0, -0.22, 0.012], [0, -0.44, 0.008]], 0.09, 0.062), hose],
-      [ball(0.062, 12), hose, 0, -0.44, 0.008]]);
-    shins.push(jointed(leg, 0, -0.44, [
-      [taper([[0, 0, 0.006], [0, -0.12, -0.014], [0, -0.3, 0]], 0.064, 0.043, 8, 12), hose],                     // calf
-      [bent([[0, -0.22, 0], [0, -0.42, 0]], 0.058, 0.055), 0x3a2414],                                            // boot
-      [torusG(0.06, 0.008, 6, 16).rotateX(Math.PI / 2), 0x6a4a2a, 0, -0.23, 0],
-      [ball(0.058, 12), 0x3a2414, 0, -0.43, -0.01],
-      [bent([[0, -0.43, -0.02], [0, -0.442, 0.07], [0, -0.45, 0.15]], 0.058, 0.04), 0x3a2414],
-      [ball(0.04, 10), 0x3a2414, 0, -0.45, 0.15],
-      [box(0.092, 0.018, 0.23), 0x1c1008, 0, -0.482, 0.062]]));
+      [ball(0.062, 6), hose, 0, -0.44, 0.008],
+      ...shift(shinPieces, 0, -0.44, 0)]);
+    const sg = new THREE.Group(); leg.add(sg); shins.push(sg);
+    leg.traverse(o => { if (o.isMesh) o.castShadow = false; });
     return leg;
   });
   const sleeve = guard ? 0x8a9098 : robe, fores = [];
   const arms = [-1, 1].map(s => {
-    const arm = jointed(upper, 0.248 * s * wide, 1.42 - WAIST, [
-      [ball(0.076, 16).scale(1, 0.9, 1), sleeve, -0.008 * s, -0.012, -0.003],
-      [taper([[0, 0, 0], [0.016 * s, -0.14, -0.012], [0.015 * s, -0.28, -0.012]], 0.072, 0.054, 8, 14), sleeve],
-      [ball(0.054, 12), sleeve, 0.015 * s, -0.28, -0.012]]);
-    fores.push(jointed(arm, 0.015 * s, -0.28, [
-      [taper([[0, 0, -0.012], [-0.001 * s, -0.11, 0.008], [-0.003 * s, -0.22, 0.04]], 0.055, 0.04, 8, 14), sleeve],
-      [torusG(0.04, 0.004, 6, 16).rotateX(Math.PI / 2 - 0.25), trim, -0.003 * s, -0.215, 0.038],                  // cuff
+    const forePieces = [
+      [taper([[0, 0, -0.012], [-0.001 * s, -0.11, 0.008], [-0.003 * s, -0.22, 0.04]], 0.055, 0.04, 4, 6), sleeve],
+      [torusG(0.04, 0.004, 3, 8).rotateX(Math.PI / 2 - 0.25), trim, -0.003 * s, -0.215, 0.038],                  // cuff
       [taper([[-0.003 * s, -0.215, 0.038], [-0.003 * s, -0.255, 0.043]], 0.026, 0.022, 3, 10), skin],              // wrist
-      [ball(0.033, 12).scale(0.7, 1.15, 1), skin, -0.003 * s, -0.278, 0.044],                                     // palm
+      [ball(0.033, 6).scale(0.7, 1.15, 1), skin, -0.003 * s, -0.278, 0.044],                                     // palm
       [bent([[-0.022 * s, -0.262, 0.058], [-0.03 * s, -0.29, 0.072], [-0.026 * s, -0.308, 0.07]], 0.012, 0.008), skin],   // thumb
       ...(HD ? [-1.5, -0.5, 0.5, 1.5].map(i => [bent([[-0.003 * s, -0.29, 0.044 + i * 0.015], [-0.009 * s, -0.33, 0.046 + i * 0.016], [-0.02 * s, -0.343, 0.044 + i * 0.015]], 0.0082, 0.0058), skin])
-        : [[ball(0.028, 8).scale(0.6, 1.2, 1), skin, -0.006 * s, -0.312, 0.044]])]));
+        : [[ball(0.028, 8).scale(0.6, 1.2, 1), skin, -0.006 * s, -0.312, 0.044]])];
+    const arm = jointed(upper, 0.248 * s * wide, 1.42 - WAIST, [
+      [ball(0.076, 8).scale(1, 0.9, 1), sleeve, -0.008 * s, -0.012, -0.003],
+      [taper([[0, 0, 0], [0.016 * s, -0.14, -0.012], [0.015 * s, -0.28, -0.012]], 0.072, 0.054, 4, 6), sleeve],
+      [ball(0.054, 6), sleeve, 0.015 * s, -0.28, -0.012],
+      ...shift(forePieces, 0.015 * s, -0.28, 0)]);
+    const fg = new THREE.Group(); arm.add(fg); fores.push(fg);
+    arm.traverse(o => { if (o.isMesh) o.castShadow = false; });
     return arm;
   });
 
@@ -247,16 +254,16 @@ function makePersonHD(role, faith, culture) {
     arms[0].rotation.x = -0.6;
   } else if (role === 'woman' && Math.random() < 0.45) {
     carry = 'jar';
-    const jar = part([[ball(0.16, 16).scale(1, 1.15, 1), 0xb0643a, 0, 2.03, 0], [limb(0.07, 0.09, 0.1), 0xb0643a, 0, 2.24, 0]]);
+    const jar = part([[ball(0.16, 8).scale(1, 1.15, 1), 0xb0643a, 0, 2.03, 0], [limb(0.07, 0.09, 0.1), 0xb0643a, 0, 2.24, 0]]);
     jar.position.y = -1.52;
     neck.add(jar);
   } else if (role === 'townsman' && Math.random() < 0.4) {
     carry = 'sack';   // cradled at the right hip, under the bent arm
     const sack = part([
-      [ball(0.205, 14).scale(1, 0.84, 1.0), 0xbfa678, 0.275, 1.19, 0.15],
-      [ball(0.075, 10), 0xae9466, 0.275, 1.345, 0.145],
-      [torusG(0.07, 0.014, 6, 14), 0x8a7248, 0.275, 1.305, 0.145],
-      [ball(0.09, 10).scale(0.9, 0.7, 0.9), 0xb09668, 0.31, 1.09, 0.19],
+      [ball(0.205, 8).scale(1, 0.84, 1.0), 0xbfa678, 0.275, 1.19, 0.15],
+      [ball(0.075, 6), 0xae9466, 0.275, 1.345, 0.145],
+      [torusG(0.07, 0.014, 3, 8), 0x8a7248, 0.275, 1.305, 0.145],
+      [ball(0.09, 6).scale(0.9, 0.7, 0.9), 0xb09668, 0.31, 1.09, 0.19],
     ]);
     sack.position.y = -WAIST;
     upper.add(sack);
@@ -299,33 +306,33 @@ function makePersonPlain(role, faith, culture) {
 
   const hem = 0.98 - length, wide = role === 'woman' ? 0.9 : 1;
   const body = [
-    [lathe([[0.19, 0], [0.185, 0.1], [0.22, 0.28], [0.235, 0.38], [0.2, 0.46], [0.09, 0.52], [0.001, 0.53]], 16).scale(wide, 1, 0.8), robe, 0, 0.96, 0],
+    [lathe([[0.19, 0], [0.185, 0.1], [0.22, 0.28], [0.235, 0.38], [0.2, 0.46], [0.09, 0.52], [0.001, 0.53]], 8).scale(wide, 1, 0.8), robe, 0, 0.96, 0],
     [limb(0.2, 0.2, 0.08).scale(wide, 1, 0.84), 0x4a3018, 0, 0.99, 0],
     [box(0.07, 0.06, 0.02), 0xc9a45c, 0, 0.99, 0.172],
     [limb(0.058, 0.072, 0.11), skin, 0, 1.55, 0],
-    [ball(0.132, 16).scale(0.95, 1.08, 0.98), skin, 0, 1.69, 0],
-    [ball(0.085, 10).scale(1, 0.72, 0.98), skin, 0, 1.63, 0.035],
+    [ball(0.132, 8).scale(0.95, 1.08, 0.98), skin, 0, 1.69, 0],
+    [ball(0.085, 6).scale(1, 0.72, 0.98), skin, 0, 1.63, 0.035],
     [bent([[0, 1.715, 0.122], [0, 1.68, 0.148], [0, 1.662, 0.15]], 0.011, 0.02), skin],
     [bent([[-0.026, 1.63, 0.121], [0, 1.633, 0.133], [0.026, 1.63, 0.121]], 0.006, 0.006), 0x7a4236],
   ];
   for (const s of [-1, 1]) body.push(
-    [ball(0.022, 8).scale(1.2, 0.68, 0.6), 0xf2ebe0, s * 0.045, 1.71, 0.113],
-    [ball(0.012, 6), 0x2a180a, s * 0.045, 1.71, 0.127],
+    [ball(0.022, 5).scale(1.2, 0.68, 0.6), 0xf2ebe0, s * 0.045, 1.71, 0.113],
+    [ball(0.012, 4), 0x2a180a, s * 0.045, 1.71, 0.127],
     [bent([[s * 0.078, 1.737, 0.108], [s * 0.046, 1.75, 0.125], [s * 0.015, 1.74, 0.122]], 0.006, 0.006), hair],
     [ball(0.027, 8).scale(0.45, 1.15, 0.75), skin, s * 0.127, 1.69, 0]);
   if (role !== 'woman' && role !== 'child' && (beard !== 'none' || role === 'scholar')) {
     const size = role === 'scholar' || beard === 'long' ? 1.35 : beard === 'full' ? 1.1 : 0.8;
-    body.push([ball(0.085, 12).scale(1.15, 0.85 * size, 0.78), hair, 0, 1.612 - 0.025 * size, 0.06]);
+    body.push([ball(0.085, 7).scale(1.15, 0.85 * size, 0.78), hair, 0, 1.612 - 0.025 * size, 0.06]);
     for (const s of [-1, 1]) body.push(
       [bent([[s * 0.115, 1.71, 0.02], [s * 0.1, 1.64, 0.062], [s * 0.045, 1.6, 0.1]], 0.012, 0.028), hair],
       [bent([[0, 1.65, 0.137], [s * 0.03, 1.643, 0.132], [s * 0.052, 1.622, 0.116]], 0.01, 0.003), hair]);
   }
   if (guard) {
-    body.push([cap(0.152), 0x9aa0a8, 0, 1.73, 0], [cylinderG(0.145, 0.22, 0.24, 12, 1, true, Math.PI * 0.4, Math.PI * 1.2), 0x8a9098, 0, 1.6, 0]);
+    body.push([cap(0.152), 0x9aa0a8, 0, 1.73, 0], [cylinderG(0.145, 0.22, 0.24, 7, 1, true, Math.PI * 0.4, Math.PI * 1.2), 0x8a9098, 0, 1.6, 0]);
     body.push([box(0.06, 0.26, 0.02), 0xb02a20, 0, 1.24, 0.205], [box(0.18, 0.06, 0.022), 0xb02a20, 0, 1.29, 0.205]);
     body.push([box(0.04, 0.55, 0.07), 0x3a2414, 0.24, 0.72, -0.02]);
   } else if (head === 'monk') {
-    body.push([cap(0.15), hair, 0, 1.72, -0.012], [cylinderG(0.15, 0.24, 0.26, 12, 1, true, Math.PI * 0.45, Math.PI * 1.1), robe, 0, 1.55, -0.02]);
+    body.push([cap(0.15), hair, 0, 1.72, -0.012], [cylinderG(0.15, 0.24, 0.26, 7, 1, true, Math.PI * 0.45, Math.PI * 1.1), robe, 0, 1.55, -0.02]);
     body.push([box(0.035, 0.15, 0.02), 0x8a6a40, 0, 1.3, 0.205], [box(0.1, 0.035, 0.02), 0x8a6a40, 0, 1.33, 0.205]);
   } else {
     body.push(...headPieces(head, cloth, hair));
@@ -341,15 +348,15 @@ function makePersonPlain(role, faith, culture) {
       [ball(0.0035, 6), 0xffffff, s * 0.045 + 0.004, 1.714, 0.1385],
       [ball(0.005, 6), 0x3a2016, s * 0.01, 1.657, 0.152],
       [bent([[s * 0.024, 1.718, 0.124], [s * 0.046, 1.727, 0.132], [s * 0.068, 1.717, 0.12]], 0.003, 0.003), 0x1a0f08]);
-    body.push([torusG(0.098, 0.014, 8, 20).rotateX(Math.PI / 2), trim, 0, 1.485, 0]);                                     // collar
-    body.push([torusG(0.19 + length * 0.17, 0.012, 6, 32).rotateX(Math.PI / 2).scale(wide, 1, 0.86), trim, 0, hem + 0.015, 0]);   // hem band
+    body.push([torusG(0.098, 0.014, 3, 8).rotateX(Math.PI / 2), trim, 0, 1.485, 0]);                                     // collar
+    body.push([torusG(0.19 + length * 0.17, 0.012, 3, 10).rotateX(Math.PI / 2).scale(wide, 1, 0.86), trim, 0, hem + 0.015, 0]);   // hem band
     body.push([box(0.1, 0.11, 0.06), 0x5a3a20, -0.15 * wide, 0.9, 0.15], [box(0.11, 0.04, 0.066), 0x3a2414, -0.15 * wide, 0.945, 0.15], [ball(0.011, 6), 0xc9a45c, -0.15 * wide, 0.93, 0.186]);
   }
   const root = new THREE.Group(), frame = new THREE.Group();
   root.add(frame);
   frame.add(part(body));
   const legRig = { legX: 0.1, thighLen: 0.44, shinLen: 0.44, thighR: 0.09, shinR: 0.064, margin: 0.02 };
-  const skirt = part([[lathe([[0.19 + length * 0.17, 0], [0.19 + length * 0.09, length * 0.33], [0.2, length * 0.7], [0.19, length]], 20, 7, 0.08).scale(wide, 1, 0.86), robe, 0, hem, 0]]);
+  const skirt = part([[lathe([[0.19 + length * 0.17, 0], [0.19 + length * 0.09, length * 0.33], [0.2, length * 0.7], [0.19, length]], 8, 4, 0.08).scale(wide, 1, 0.86), robe, 0, hem, 0]]);
   frame.add(skirt);
   const robes = [garment(skirt, 0.94 - hem, 0.94 - hem, legRig)];
   const jointed = (x, y, pieces) => {
@@ -364,13 +371,13 @@ function makePersonPlain(role, faith, culture) {
     [bent([[0, 0, 0], [0, -0.4, 0.015], [0, -0.82, 0]], 0.085, 0.048), hose],
     [bent([[0, -0.66, 0], [0, -0.86, 0]], 0.062, 0.062), 0x3a2414],
     [bent([[0, -0.868, -0.02], [0, -0.878, 0.07], [0, -0.884, 0.15]], 0.06, 0.042), 0x3a2414],
-    [ball(0.06, 8), 0x3a2414, 0, -0.868, -0.02], [ball(0.042, 8), 0x3a2414, 0, -0.884, 0.15],
+    [ball(0.06, 5), 0x3a2414, 0, -0.868, -0.02], [ball(0.042, 5), 0x3a2414, 0, -0.884, 0.15],
     ...(HD && segFine ? [-0.7, -0.76].map(y => [torusG(0.064, 0.007, 6, 16).rotateX(Math.PI / 2), 0x6a4a2a, 0, y, 0]) : [])]));
   const sleeve = guard ? 0x8a9098 : robe;
   const arms = [-1, 1].map(s => jointed(0.245 * s * wide, 1.42, [
-    [ball(0.082, 10), sleeve, -0.01 * s, -0.01, 0],
+    [ball(0.082, 6), sleeve, -0.01 * s, -0.01, 0],
     [bent([[0, 0, 0], [0.018 * s, -0.28, -0.02], [0.012 * s, -0.5, 0.03]], 0.078, 0.052), sleeve],
-    [ball(0.04, 8).scale(0.8, 1.2, 1), skin, 0.012 * s, -0.56, 0.042],
+    [ball(0.04, 5).scale(0.8, 1.2, 1), skin, 0.012 * s, -0.56, 0.042],
     [bent([[-0.008 * s, -0.535, 0.055], [-0.022 * s, -0.575, 0.075]], 0.016, 0.01), skin],
     ...(HD && segFine ? [-1, 0, 1].map(i => [bent([[0.012 * s + i * 0.018, -0.575, 0.045], [0.012 * s + i * 0.018, -0.615, 0.062], [0.012 * s + i * 0.018, -0.628, 0.042]], 0.0095, 0.006), skin]) : []),
     ...(HD && segFine ? [[torusG(0.055, 0.008, 6, 16).rotateX(Math.PI / 2), 0x3a2414, 0.014 * s, -0.49, 0.028]] : [])]));
@@ -384,10 +391,10 @@ function makePersonPlain(role, faith, culture) {
     arms[0].rotation.x = -0.6;
   } else if (role === 'woman' && Math.random() < 0.45) {
     carry = 'jar';
-    frame.add(part([[ball(0.16, 12).scale(1, 1.15, 1), 0xb0643a, 0, 2.03, 0], [limb(0.07, 0.09, 0.1), 0xb0643a, 0, 2.24, 0]]));
+    frame.add(part([[ball(0.16, 7).scale(1, 1.15, 1), 0xb0643a, 0, 2.03, 0], [limb(0.07, 0.09, 0.1), 0xb0643a, 0, 2.24, 0]]));
   } else if (role === 'townsman' && Math.random() < 0.4) {
     carry = 'sack';   // cradled at the right hip, under the arm
-    frame.add(part([[ball(0.2, 10).scale(1, 0.84, 1.0), 0xbfa678, 0.272, 1.18, 0.15], [ball(0.07, 8), 0xae9466, 0.272, 1.325, 0.145], [torusG(0.065, 0.013, 5, 12), 0x8a7248, 0.272, 1.285, 0.145]]));
+    frame.add(part([[ball(0.2, 7).scale(1, 0.84, 1.0), 0xbfa678, 0.272, 1.18, 0.15], [ball(0.07, 5), 0xae9466, 0.272, 1.325, 0.145], [torusG(0.065, 0.013, 3, 8), 0x8a7248, 0.272, 1.285, 0.145]]));
   }
   if (role === 'child') root.scale.setScalar(0.64);
   else if (role === 'elder') root.scale.setScalar(0.92);
@@ -403,8 +410,46 @@ function makePerson(role, faith, culture, lite) {
 }
 
 /* ---------- where people go ---------- */
+/* People far from the player wait as empty shells: their shapes are built when you come near and
+   freed again when you leave, so a whole world of townsfolk costs almost nothing in memory. */
+function shellPerson(role, faith, culture, lite) {
+  faith = faith || FAITHS[turn++ % 3];
+  const root = new THREE.Group(), frame = new THREE.Group();
+  root.add(frame);
+  const grp = () => new THREE.Group();
+  return { root, frame, legs: [grp(), grp()], shins: [grp(), grp()], arms: [grp(), grp()], robes: [], carry: null, staff: null, step: rand(0, 6), pace: 0, role, faith, culture, lite, plain: HD ? !!lite : true, lazy: true, built: false };
+}
+function disposeTree(root, keep) {
+  const dead = new Set();
+  root.traverse(o => { if (o.isMesh && o.geometry && !(keep && keep.includes(o))) dead.add(o.geometry); });
+  for (const g of dead) g.dispose();
+}
+function materializePerson(p) {
+  if (p.built) return;
+  const x = p.root.position.x, y = p.root.position.y, z = p.root.position.z, ry = p.root.rotation.y, vis = p.root.visible, oldFrame = p.frame;
+  const extras = p.root.children.filter(c => c !== oldFrame);
+  const real = makePerson(p.role, p.faith, p.culture, p.lite);
+  for (const c of extras) real.root.add(c);
+  p.extra = extras;
+  real.root.position.set(x, y, z); real.root.rotation.y = ry; real.root.visible = vis;
+  for (const k of ['root', 'frame', 'upper', 'neck', 'legs', 'shins', 'arms', 'fores', 'robes', 'carry', 'staff', 'land']) if (k in real) p[k] = real[k];
+  p.plain = HD ? !!(p.lite || real.plain) : true;
+  p.built = true;
+}
+function releasePerson(p) {
+  if (!p.built) return;
+  const x = p.root.position.x, y = p.root.position.y, z = p.root.position.z, ry = p.root.rotation.y, extras = p.extra || [];
+  for (const c of extras) if (c.parent) c.parent.remove(c);
+  disposeTree(p.root, extras);
+  if (p.root.parent) p.root.parent.remove(p.root);
+  const root = new THREE.Group(), frame = new THREE.Group(); root.add(frame);
+  for (const c of extras) root.add(c);
+  const grp = () => new THREE.Group();
+  Object.assign(p, { root, frame, legs: [grp(), grp()], shins: [grp(), grp()], arms: [grp(), grp()], robes: [], staff: null, built: false });
+  p.root.position.set(x, y, z); p.root.rotation.y = ry; p.root.visible = false;
+}
 function addWalker(route, width, type, speed, faith, culture, lite) {
-  const p = makePerson(type, type === 'templar' ? 'christian' : faith, culture, lite);
+  const p = shellPerson(type, type === 'templar' ? 'christian' : faith, culture, lite);
   Object.assign(p, { route, width, speed: speed || rand(1.1, 1.8), lane: rand(-width, width), dir: Math.random() < 0.5 ? 1 : -1, pause: 0, stuck: 0, kind: 'walk', culture });
   const i = Math.floor(rand(0, route.length - 1)), t = Math.random();
   p.next = p.dir > 0 ? i + 1 : i;
@@ -413,7 +458,7 @@ function addWalker(route, width, type, speed, faith, culture, lite) {
   return p;
 }
 function addStander(x, z, face, type, faith, culture, lite) {
-  const p = makePerson(type, faith, culture, lite);
+  const p = shellPerson(type, faith, culture, lite);
   Object.assign(p, { kind: 'stand', home: [x, z], face, speed: 1.6, culture });
   p.root.position.set(x, 0, z);
   p.root.rotation.y = face;
@@ -593,8 +638,32 @@ function addCaravan(route, speed, lite) {
   c.root.position.set(route[0][0], 0, route[0][1]);
   camels.push(c);
 }
+function lazyCamel(resting, lite) {
+  const root = new THREE.Group(), frame = new THREE.Group(); root.add(frame);
+  const legs = [0, 1, 2, 3].map(() => { const g = new THREE.Group(); frame.add(g); return g; });
+  const neck = new THREE.Group(); frame.add(neck);
+  return { root, frame, neck, legs, load: null, step: rand(0, 6), pace: 0, resting, lite, lazy: true, built: false };
+}
+function materializeCamel(c) {
+  const x = c.root.position.x, y = c.root.position.y, z = c.root.position.z, ry = c.root.rotation.y, vis = c.root.visible;
+  const real = makeCamel(c.resting, null, c.lite);
+  real.root.position.set(x, y, z); real.root.rotation.y = ry; real.root.visible = vis;
+  real.step = c.step; real.walked = c.walked;
+  for (const k of ['root', 'frame', 'neck', 'legs', 'load']) c[k] = real[k];
+  c.built = true;
+}
+function releaseCamel(c) {
+  if (!c.built) return;
+  const x = c.root.position.x, y = c.root.position.y, z = c.root.position.z, ry = c.root.rotation.y;
+  disposeTree(c.root, []);
+  if (c.root.parent) c.root.parent.remove(c.root);
+  const s = lazyCamel(c.resting, c.lite);
+  s.root.position.set(x, y, z); s.root.rotation.y = ry; s.root.visible = false; s.step = c.step; s.pace = c.pace; s.walked = c.walked;
+  for (const k of ['root', 'frame', 'neck', 'legs', 'load']) c[k] = s[k];
+  c.built = false;
+}
 function addRestingCamel(x, z, face, lite) {
-  const c = makeCamel(true, null, lite);
+  const c = lazyCamel(true, lite);
   c.root.position.set(x, 0, z);
   c.root.rotation.y = face;
   camels.push(c);
@@ -683,7 +752,7 @@ function swingPlain(p, dt, speed) {
     for (const robe of p.robes) flutter(robe, legs, p.pace, p.step, p.pace * 0.55, 0, { hipY: 0.92, yaw: 0 });
   }
 }
-function swing(p, dt, speed) { (HD && !p.plain ? swingHD : swingPlain)(p, dt, speed); }
+function swing(p, dt, speed) { if (p.lazy && !p.built) return; (HD && !p.plain ? swingHD : swingPlain)(p, dt, speed); }
 
 const want = new THREE.Vector3();
 // fight: the middle of a duel, or null. hero: where the player stands.
@@ -692,9 +761,13 @@ function updateCrowd(dt, hero, fight) {
   const praying = typeof Prayer !== 'undefined' && Prayer.active;
   for (const p of folk) {
     const at = p.root.position, off = Math.hypot(at.x - hero.x, at.z - hero.z);
-    p.root.visible = off < (HD ? 65 : 95);   // the finer people cost more to draw
-    // those a long way off are taken out of the scene altogether, so they cost nothing
-    if (off > 220) { if (p.root.parent) scene.remove(p.root); continue; }
+    const nearR = HD ? 28 : 95;
+    p.root.visible = off < nearR;   // the finer people cost more to draw
+    // lazy people are built only while they can be seen, then freed; the rest leave the scene far out
+    if (p.lazy) {
+      if (off > nearR + 6) { if (p.built) releasePerson(p); else if (p.root.parent) scene.remove(p.root); continue; }
+      if (!p.built) materializePerson(p);
+    } else if (off > 220) { if (p.root.parent) scene.remove(p.root); continue; }
     if (!p.root.parent) scene.add(p.root);
     if (p.dead) {   // fallen: lie still while the town goes on around them
       p.deadT = (p.deadT || 0) + dt;
@@ -766,7 +839,8 @@ function updateCrowd(dt, hero, fight) {
     const at = c.root.position;
     const off = Math.hypot(at.x - hero.x, at.z - hero.z);
     c.root.visible = off < 120;
-    if (off > 260) { if (c.root.parent) { scene.remove(c.root); if (c.lead) scene.remove(c.lead.root); } continue; }
+    if (off > 260) { if (c.built) releaseCamel(c); else if (c.root.parent) scene.remove(c.root); if (c.lead && c.lead.root.parent) scene.remove(c.lead.root); continue; }
+    if (c.lazy && !c.built) materializeCamel(c);
     if (!c.root.parent) { scene.add(c.root); if (c.lead) scene.add(c.lead.root); }
     c.step += dt;
     // camels cannot be walked through

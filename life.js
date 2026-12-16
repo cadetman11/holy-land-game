@@ -28,7 +28,7 @@ const Life = (() => {
     out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     return out;
   }
-  const oval = (rx, ry, rz) => new THREE.SphereGeometry(1, 10, 8).scale(rx, ry, rz);
+  const oval = (rx, ry, rz) => (Math.max(rx, ry, rz) < 0.06 ? new THREE.IcosahedronGeometry(1, 0) : new THREE.SphereGeometry(1, 6, 4)).scale(rx, ry, rz);
   const rod = (r1, r2, h, n = 6) => new THREE.CylinderGeometry(r1, r2, h, n);
   const cube = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 
@@ -237,7 +237,7 @@ const Life = (() => {
       const a = i / 40 * Math.PI * 2;
       if (!Sea.deep(x + Math.sin(a) * rx, z + Math.cos(a) * rz)) return false;
     }
-    const ship = Shipyard.make({ sail, cargo: size > 0.5, lod: size < 0.45 });
+    const ship = Shipyard.make({ sail, cargo: size > 0.5, lod: true });
     ship.scale.setScalar(size);
     ship.rotation.order = 'YXZ';
     scene.add(ship);
@@ -272,12 +272,11 @@ const Life = (() => {
     },
     jars(x, y, z) {
       for (let i = 0; i < 3; i++) {
-        const g = new THREE.LatheGeometry([[0, 0], [0.12, 0.02], [0.2, 0.25], [0.14, 0.5], [0.07, 0.58], [0.1, 0.65], [0.11, 0.67]].map(p => new THREE.Vector2(...p)), 9);
+        const g = new THREE.LatheGeometry([[0, 0], [0.12, 0.02], [0.2, 0.25], [0.14, 0.5], [0.07, 0.58], [0.1, 0.65], [0.11, 0.67]].map(p => new THREE.Vector2(...p)), 6);
         const jx = x + rnd(-0.4, 0.4), jz = z + rnd(-0.4, 0.4), col = choose([0xb0643a, 0x9a5430, 0xc08050]);
         add('plain', g, jx, y, jz, col);
-        add('cloth', rod(0.115, 0.1, 0.05, 9), jx, y + 0.67, jz, 0xd8c8a0);   // cloth cover tied over the mouth
-        add('plain', torusG(0.105, 0.016, 5, 10).rotateX(Math.PI / 2), jx, y + 0.64, jz, 0x8a7248);
-        add('plain', rod(0.14, 0.14, 0.025, 9), jx, y + 0.36, jz, 0x5a3a24);   // painted band
+        add('cloth', rod(0.115, 0.1, 0.05, 6), jx, y + 0.67, jz, 0xd8c8a0);   // cloth cover tied over the mouth
+        add('plain', rod(0.14, 0.14, 0.025, 6), jx, y + 0.36, jz, 0x5a3a24);   // painted band
       }
       solid(x, z, 0.95, 0.95, y + 0.55);
     },
@@ -286,17 +285,15 @@ const Life = (() => {
       for (const [dx, dy, dz, turn, ci] of [[0, 0.22, 0, 0.2, 0], [0.55, 0.22, 0.1, -0.3, 1], [0.25, 0.55, 0.05, 0.1, 2]]) {
         add('cloth', oval(0.34, 0.24, 0.3), x + dx, y + dy, z + dz, cols[ci], turn);
         add('cloth', oval(0.09, 0.07, 0.08), x + dx + 0.26, y + dy + 0.1, z + dz, cols[(ci + 1) % 3], turn);   // tied neck
-        add('cloth', oval(0.07, 0.05, 0.05), x + dx - 0.18, y + dy + 0.03, z + dz + 0.22, cols[(ci + 2) % 3], turn);
       }
       solid(x + 0.25, z + 0.05, 1.15, 0.9, y + 0.75);
     },
     basket(x, y, z, fruit) {
-      add('wood', rod(0.36, 0.26, 0.3, 10), x, y + 0.15, z, 0x9a7436);
-      add('wood', torusG(0.276, 0.03, 5, 14).rotateX(Math.PI / 2), x, y + 0.3, z, 0xb08a48);
-      for (const s of [-1, 1]) { const band = torusG(0.27, 0.018, 5, 14, Math.PI).rotateX(Math.PI / 2); band.rotateY(s * Math.PI / 2); add('wood', band, x, y + 0.29, z, 0x8a6830); }   // woven bands
-      for (let i = 0; i < 11; i++) {
+      add('wood', rod(0.36, 0.26, 0.3, 7), x, y + 0.15, z, 0x9a7436);
+      add('wood', torusG(0.276, 0.03, 3, 6).rotateX(Math.PI / 2), x, y + 0.3, z, 0xb08a48);
+      for (let i = 0; i < 4; i++) {
         const a = i * 2.4, r = i ? 0.17 : 0;
-        add('plain', new THREE.SphereGeometry(0.09, 7, 5), x + Math.cos(a) * r, y + 0.33 + (i % 3) * 0.035, z + Math.sin(a) * r, i % 4 === 3 ? 0x6a9a30 : fruit);
+        add('plain', pebble(0.08).scale(1, 1.1, 1), x + Math.cos(a) * r, y + 0.35 + (i % 3) * 0.035, z + Math.sin(a) * r, i % 4 === 3 ? 0x6a9a30 : fruit);
       }
       solid(x, z, 0.62, 0.62, y + 0.42);
     },

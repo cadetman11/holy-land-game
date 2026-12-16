@@ -549,6 +549,65 @@ function makeFighter(look) {
     mesh(torusG(0.07, 0.014, 8, 18), look.paint, torso, 0.25 * wide, 0.6, 0, CLOTH).rotation.z = 0.2;
     mesh(box(0.34, 0.04, 0.02), look.paint, hips, 0, 0.07, 0.2 * wide + 0.012, CLOTH).rotation.z = 0.02;
   }
+  // many small pieces share a parent joint and a material. Merge them so one fighter costs
+  // a few dozen draw calls rather than three hundred, while joint groups and the
+  // separately-moving shield, weapon tip/mid and robes keep their own meshes.
+  {
+    const protect = new Set();
+    const protectTree = o => o && o.traverse(x => { if (x.isMesh) protect.add(x); });
+    protectTree(shield);
+    for (const r of robes) if (r && r.mesh) protect.add(r.mesh);
+    protect.add(tip); protect.add(mid);
+    const nodes = [];
+    root.traverse(o => nodes.push(o));
+    for (const parent of nodes) {
+      const buckets = new Map();
+      for (const ch of parent.children) {
+        if (!ch.isMesh || ch.children.length || protect.has(ch) || Array.isArray(ch.material)) continue;
+        if (!buckets.has(ch.material)) buckets.set(ch.material, []);
+        buckets.get(ch.material).push(ch);
+      }
+      for (const [material, list] of buckets) {
+        if (list.length < 2) continue;
+        let vCount = 0, iCount = 0;
+        const parts = [];
+        for (const ch of list) {
+          ch.updateMatrix();
+          const g = ch.geometry, pos = g.attributes.position, nor = g.attributes.normal, uv = g.attributes.uv;
+          const n = pos.count, idx = g.index;
+          const m = idx ? idx.count : n;
+          const nmat = new THREE.Matrix3().getNormalMatrix(ch.matrix);
+          parts.push({ ch, g, pos, nor, uv, n, idx, m, nmat });
+          vCount += n; iCount += m;
+        }
+        const P = new Float32Array(vCount * 3), N = new Float32Array(vCount * 3), U = new Float32Array(vCount * 2), I = new Uint32Array(iCount);
+        const v = new THREE.Vector3(), nn = new THREE.Vector3();
+        let vo = 0, io = 0;
+        for (const pt of parts) {
+          const mat4 = pt.ch.matrix;
+          for (let k = 0; k < pt.n; k++) {
+            v.fromBufferAttribute(pt.pos, k).applyMatrix4(mat4);
+            P[(vo + k) * 3] = v.x; P[(vo + k) * 3 + 1] = v.y; P[(vo + k) * 3 + 2] = v.z;
+            if (pt.nor) { nn.fromBufferAttribute(pt.nor, k).applyMatrix3(pt.nmat).normalize(); N[(vo + k) * 3] = nn.x; N[(vo + k) * 3 + 1] = nn.y; N[(vo + k) * 3 + 2] = nn.z; }
+            if (pt.uv) { U[(vo + k) * 2] = pt.uv.getX(k); U[(vo + k) * 2 + 1] = pt.uv.getY(k); }
+          }
+          if (pt.idx) for (let k = 0; k < pt.m; k++) I[io + k] = pt.idx.getX(k) + vo;
+          else for (let k = 0; k < pt.m; k++) I[io + k] = vo + k;
+          vo += pt.n; io += pt.m;
+        }
+        const merged = new THREE.BufferGeometry();
+        merged.setAttribute('position', new THREE.BufferAttribute(P, 3));
+        merged.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+        merged.setAttribute('uv', new THREE.BufferAttribute(U, 2));
+        merged.setIndex(new THREE.BufferAttribute(I, 1));
+        merged.computeBoundingSphere();
+        const mm = new THREE.Mesh(merged, material);
+        mm.castShadow = mm.receiveShadow = true;
+        parent.add(mm);
+        for (const ch of list) { parent.remove(ch); ch.geometry.dispose(); }
+      }
+    }
+  }
   return { root, body, hips, torso, right, left, shield, tip, mid, legs, knees, robes };
 }
 function removeFighter(model) {

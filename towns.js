@@ -172,7 +172,7 @@ function townWall(x, z, r, color = STONE2, crenel = STONE) {
 // a ship lying at anchor, or with `small` below one, a fishing boat
 function ship(x, z, turn, small = 1) {
   const tints = [[0xe8dcc0, 0x9a3b2c], [0xd9cdae, null], [0xcfc0a0, 0x2f4a7a]][Math.abs(Math.round(x + z)) % 3];
-  for (const p of Shipyard.parts({ sail: tints[0], stripe: tints[1], cargo: small === 1 })) {
+  for (const p of Shipyard.parts({ sail: tints[0], stripe: tints[1], cargo: small === 1, lod: true })) {
     if (small < 1 && p.role === 'sail') continue;
     if (small < 1) p.geo.scale(small, small, small);
     add(p.kind, p.geo, x, SEA.level, z, p.color, turn);
