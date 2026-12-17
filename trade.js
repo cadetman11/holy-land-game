@@ -119,6 +119,22 @@ const Trade = (() => {
     'Mosul':      { makes: ['silk', 'cotton', 'pottery', 'soap'], wants: ['wheat', 'spices', 'linen', 'glass', 'sugar', 'copper', 'dates', 'coffee', 'bitumen', 'pearls'] },
     'Tikrit':     { makes: ['wheat', 'dates', 'pottery'], wants: ['silk', 'spices', 'linen', 'glass', 'soap', 'copper', 'coffee', 'oil', 'fish'] },
     'Wasit':      { makes: ['dates', 'wheat', 'pottery'], wants: ['silk', 'spices', 'linen', 'glass', 'soap', 'copper', 'coffee', 'sugar', 'oil', 'fish'] },
+    'Ana':        { makes: ['dates', 'wheat', 'pottery'], wants: ['silk', 'spices', 'linen', 'glass', 'soap', 'copper', 'coffee', 'sugar', 'oil', 'fish'] },
+    'Nisibis':    { makes: ['wheat', 'oil', 'rugs'], wants: ['silk', 'spices', 'linen', 'glass', 'soap', 'copper', 'dates', 'coffee', 'pottery'] },
+    'Amida':      { makes: ['wheat', 'dates', 'pottery'], wants: ['silk', 'spices', 'linen', 'glass', 'soap', 'copper', 'coffee', 'sugar', 'oil', 'fish'] },
+    'Tabriz':     { makes: ['silk', 'rugs', 'sugar', 'glass'], wants: ['wheat', 'spices', 'linen', 'coffee', 'soap', 'dates', 'copper', 'pearls', 'pistachios', 'porcelain'] },
+    'Ganja':      { makes: ['silk', 'wine', 'rugs'], wants: ['wheat', 'spices', 'glass', 'soap', 'linen', 'coffee', 'sugar', 'copper', 'oil', 'dates'] },
+    'Tbilisi':    { makes: ['silk', 'wine', 'copper'], wants: ['wheat', 'spices', 'glass', 'soap', 'linen', 'coffee', 'sugar', 'oil', 'dates', 'rugs'] },
+    'Dvin':       { makes: ['wheat', 'wine', 'copper', 'rugs'], wants: ['silk', 'spices', 'glass', 'soap', 'linen', 'coffee', 'sugar', 'oil', 'dates', 'pistachios'] },
+    'Hamadan':    { makes: ['wheat', 'rugs', 'pottery'], wants: ['silk', 'spices', 'glass', 'soap', 'linen', 'coffee', 'sugar', 'dates', 'copper', 'pistachios'] },
+    'Isfahan':    { makes: ['silk', 'rugs', 'copper', 'pottery', 'glass'], wants: ['wheat', 'spices', 'linen', 'coffee', 'dates', 'soap', 'sugar', 'pearls', 'porcelain', 'pistachios'] },
+    'Rayy':       { makes: ['silk', 'pottery', 'glass', 'rugs'], wants: ['wheat', 'spices', 'linen', 'coffee', 'dates', 'soap', 'sugar', 'copper', 'pistachios', 'oil'] },
+    'Shiraz':     { makes: ['rosewater', 'wine', 'rugs', 'glass'], wants: ['wheat', 'spices', 'linen', 'coffee', 'soap', 'sugar', 'dates', 'copper', 'pearls', 'silk'] },
+    'Yazd':       { makes: ['silk', 'pottery', 'rugs'], wants: ['wheat', 'spices', 'glass', 'linen', 'coffee', 'soap', 'sugar', 'dates', 'copper', 'pistachios'] },
+    'Kerman':     { makes: ['pistachios', 'copper', 'pottery'], wants: ['silk', 'spices', 'glass', 'linen', 'coffee', 'soap', 'sugar', 'wheat', 'dates', 'oil'] },
+    'Ahvaz':      { makes: ['sugar', 'wheat', 'dates'], wants: ['silk', 'spices', 'glass', 'linen', 'coffee', 'soap', 'copper', 'pottery', 'oil', 'pearls'] },
+    'Nishapur':   { makes: ['silk', 'pottery', 'glass', 'pistachios'], wants: ['wheat', 'spices', 'linen', 'coffee', 'soap', 'sugar', 'dates', 'copper', 'pearls', 'porcelain'] },
+    'Ankara':     { makes: ['wheat', 'rugs', 'pistachios', 'copper'], wants: ['silk', 'spices', 'glass', 'soap', 'linen', 'coffee', 'sugar', 'dates', 'oil', 'pearls'] },
     // Upper Egypt along the Nile
     'Beni Suef':  { makes: ['cotton', 'wheat', 'pottery'], wants: ['coffee', 'spices', 'soap', 'glass', 'oil', 'dates'] },
     'Minya':      { makes: ['cotton', 'sugar', 'wheat'], wants: ['coffee', 'spices', 'soap', 'glass', 'linen', 'fish'] },
@@ -724,9 +740,9 @@ const Trade = (() => {
     mesh(box(1.3, 0.09, 0.09), 0x5a3a1c, g, 0, 2.25, 0, wood);
     for (const side of [-0.58, 0.58]) {
       mesh(box(0.015, 0.55, 0.015), 0x3a2a1a, g, side, 1.95, 0);
-      mesh(cyl(0.24, 0.16, 0.08, 14), 0xc9a45c, g, side, 1.65, 0, STEEL);
+      mesh(cyl(0.24, 0.16, 0.08, 10), 0xc9a45c, g, side, 1.65, 0, STEEL);
     }
-    for (const [dx, c] of [[-0.5, 0xb59a6a], [0.1, 0x8a6a42], [0.55, 0xa8432f]]) mesh(ball(0.3, 8).scale(1, 0.75, 1), c, g, dx, 0.2, 0.45, { map: 'cloth' });
+    for (const [dx, c] of [[-0.5, 0xb59a6a], [0.1, 0x8a6a42], [0.55, 0xa8432f]]) mesh(ball(0.3, 6).scale(1, 0.75, 1), c, g, dx, 0.2, 0.45, { map: 'cloth' });
     scene.add(g);
     s.mark = g;
     solid(x, z, 0.3, 0.3, height(x, z) + 2.3);

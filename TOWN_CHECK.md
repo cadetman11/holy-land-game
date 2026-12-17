@@ -230,9 +230,42 @@ Rules and fixes in round 6:
 | 15 | Tikrit | Mesopotamian | yes (added) | round 6 | Dry town; great mosque, khan, town pool and pigeon towers on ground (khan mark restored); pool water now above ground; market scales and board added 8.8 m apart. |
 | 16 | Wasit | Iraqi | yes (added) | round 6 | Dry town; great mosque, khan, town pool and pigeon towers on ground (mosque and khan marks restored); pool water now above ground; market scales and board added 8.8 m apart. |
 
+## Round 7 — inland, Persia, Anatolia and the Caucasus (done)
+
+Round 7 checked the next 16 places in list order. Each was loaded fresh in HD, screenshotted by day, and probed for wet or low feet, floating structures, blocked roads, board spacing and water conflicts. All 16 centres are dry; all structure footprints have 0 wet corners and 0 base-to-ground gaps. Close views were taken of the key buildings: the Great Mosque, citadel, khan and pool of Tabriz; the Jameh Mosque, great bazaar khan and city pool of Isfahan; the Great Mosque, poet's tomb and garden pool of Shiraz; the Great Mosque, scholar's tomb and caravanserai pool of Nishapur; the Great Mosque, khan and pool of Amida; the mosques of Rayy, Hamadan, Yazd, Kerman and Ankara; and the town pool of every round 7 town that has one.
+
+Rules and fixes in round 7:
+
+- Ana, Nisibis, Amida, Tabriz, Ganja, Tbilisi, Dvin, Hamadan, Isfahan, Rayy, Shiraz, Yazd, Kerman, Ahvaz, Nishapur and Ankara had no market. Each now has a market, market scales and a jobs board. The board is 8.8 m from the scales, on dry ground clear of roads, buildings and stalls, and faces the scales. There are now 138 markets, 138 market scales and 138 jobs boards.
+- Mark placement in the 16 round 7 towns now uses the same ring search, true building footprint and a dense fallback ring scan for a mark that cannot fit on the first rings. This restored 8 landmark marks that were skipped before: the mosque and khan of Ana, the khan of Nisibis, the mosque of Tbilisi, the mosque of Dvin, the mosque of Shiraz, the mosque of Yazd and the mosque of Ahvaz. Other towns keep the old placement rules.
+- To keep the HD budget under its limits after the new landmarks, dome finial knobs use 6 segments instead of 14, and market scale bags and pans use 6 and 10 sides. The change is hard to see and removed about 370k static triangles.
+- Garden flowerbeds now keep clear of pools and large landmarks. A flowerbed with small shrubs in the Shiraz garden pool was removed, and the same rule keeps beds and shrubs out of the other round 7 pools.
+- The 16 towns that already had markets were checked in earlier rounds; the new markets and boards in round 7 are all 8.8 m apart, dry, clear of roads and buildings, and face the scales. All pools show full water, and no trees or palms stand in a pool.
+
+### Round 7 checklist
+
+| # | Town | Culture | Market + jobs board | Visited | Notes |
+|--:|------|---------|--------------------|---------|-------|
+| 1 | Ana | Mesopotamian | yes (added) | round 7 | Dry town; great mosque, khan, pool and pigeon towers on ground (mosque and khan marks restored); market scales and board added 8.8 m apart; pool water full, no trees in water. |
+| 2 | Nisibis | Syrian | yes (added) | round 7 | Dry town; great mosque, khan and pool on ground (khan mark restored); market scales and board added 8.8 m apart; pool water full, no trees in water. |
+| 3 | Amida | Mesopotamian | yes (added) | round 7 | Dry walled city; great mosque, khan, pool and pigeon towers on ground; market scales and board added 8.8 m apart; pool water full; close views clean. |
+| 4 | Tabriz | Abbasid | yes (added) | round 7 | Dry walled great city; Great Mosque, citadel, khan, baths and pool on ground; market scales and board added 8.8 m apart; pool water full; close views clean. |
+| 5 | Ganja | Abbasid | yes (added) | round 7 | Dry town; great mosque, khan, pool and pigeon towers on ground; market scales and board added 8.8 m apart; pool water full. |
+| 6 | Tbilisi | Abbasid | yes (added) | round 7 | Dry hill town; great mosque, khan, pool and pigeon towers on ground (mosque mark restored); market scales and board added 8.8 m apart; pool water full. |
+| 7 | Dvin | Abbasid | yes (added) | round 7 | Dry town; great mosque, khan, pool and pigeon towers on ground (mosque mark restored); market scales and board added 8.8 m apart; pool water full. |
+| 8 | Hamadan | Abbasid | yes (added) | round 7 | Dry town; great mosque, khan, pool and pigeon towers on ground; market scales and board added 8.8 m apart; pool water full. |
+| 9 | Isfahan | Abbasid | yes (added) | round 7 | Dry walled great city; Jameh Mosque, great bazaar khan, city pool and pigeon towers on ground; market scales and board added 8.8 m apart; pool water full; close views clean. |
+| 10 | Rayy | Abbasid | yes (added) | round 7 | Dry town; great mosque, khan, pool and pigeon towers on ground; market scales and board added 8.8 m apart; pool water full. |
+| 11 | Shiraz | Abbasid | yes (added) | round 7 | Dry great city; Great Mosque, Khan of the roses, poet's tomb and garden pool on ground (mosque mark restored); market scales and board added 8.8 m apart; pool water full, trees out of pool. |
+| 12 | Yazd | Abbasid | yes (added) | round 7 | Dry town; great mosque, khan, pool and pigeon towers on ground (mosque mark restored); market scales and board added 8.8 m apart; pool water full. |
+| 13 | Kerman | Abbasid | yes (added) | round 7 | Dry town; great mosque, khan, pool and pigeon towers on ground; market scales and board added 8.8 m apart; pool water full. |
+| 14 | Ahvaz | Abbasid | yes (added) | round 7 | Dry town; great mosque, khan, pool and pigeon towers on ground (mosque mark restored); market scales and board added 8.8 m apart; pool water full. |
+| 15 | Nishapur | Abbasid | yes (added) | round 7 | Dry great city; Great Mosque, Khan of Khorasan, scholar's tomb and caravanserai pool on ground; market scales and board added 8.8 m apart; pool water full, trees out of pool. |
+| 16 | Ankara | Anatolian | yes (added) | round 7 | Dry highland town; town mosque, khan and town baths on ground; market scales and board added 8.8 m apart; no pool; no trees in water. |
+
 ## Every town in the game
 
-Status: **done (round 1)** = coastal town checked in round 1. **done (round 2)** = inland town checked and fixed in round 2. **done (round 3)** = shrine, Judea, Egypt or Jordan place checked and fixed in round 3. **done (round 4)** = Jordan, Syria or Iraq town checked and fixed in round 4. **done (round 5)** = Hejaz, Iraq, Anatolia, Cyprus or Arabia town checked and fixed in round 5. **done (round 6)** = inland, Hejaz, Syria or Iraq town checked and fixed in round 6. **queued** = next rounds.
+Status: **done (round 1)** = coastal town checked in round 1. **done (round 2)** = inland town checked and fixed in round 2. **done (round 3)** = shrine, Judea, Egypt or Jordan place checked and fixed in round 3. **done (round 4)** = Jordan, Syria or Iraq town checked and fixed in round 4. **done (round 5)** = Hejaz, Iraq, Anatolia, Cyprus or Arabia town checked and fixed in round 5. **done (round 6)** = inland, Hejaz, Syria or Iraq town checked and fixed in round 6. **done (round 7)** = inland, Persia, Anatolia or Caucasus town checked and fixed in round 7. **queued** = next rounds.
 
 | # | Town | Culture | Type | x | z | r | Status |
 |--:|------|---------|------|---|---|---|--------|
@@ -355,23 +388,23 @@ Status: **done (round 1)** = coastal town checked in round 1. **done (round 2)**
 | 117 | Mosul | Abbasid | inland, market | 34206 | -22855 | 86 | done (round 6) |
 | 118 | Tikrit | Mesopotamian | inland, market | 36588 | -14155 | 54 | done (round 6) |
 | 119 | Wasit | Iraqi | inland, market | 45873 | -3633 | 58 | done (round 6) |
-| 120 | Ana | Mesopotamian | inland | 29313 | -13505 | 54 | queued |
-| 121 | Nisibis | Syrian | inland | 25936 | -26505 | 62 | queued |
-| 122 | Amida | Mesopotamian | inland | 21649 | -30705 | 74 | queued |
-| 123 | Tabriz | Abbasid | inland | 47890 | -31555 | 84 | queued |
-| 124 | Ganja | Abbasid | inland | 48193 | -44555 | 64 | queued |
-| 125 | Tbilisi | Abbasid | inland | 41394 | -49755 | 66 | queued |
-| 126 | Dvin | Abbasid | inland | 40485 | -41155 | 66 | queued |
-| 127 | Hamadan | Abbasid | inland | 57502 | -15155 | 68 | queued |
-| 128 | Isfahan | Abbasid | inland | 71186 | -4405 | 94 | queued |
-| 129 | Rayy | Abbasid | inland | 70146 | -19105 | 76 | queued |
-| 130 | Shiraz | Abbasid | inland | 74910 | 10795 | 84 | queued |
-| 131 | Yazd | Abbasid | inland | 82877 | -655 | 62 | queued |
-| 132 | Kerman | Abbasid | inland | 94612 | 7445 | 68 | queued |
+| 120 | Ana | Mesopotamian | inland, market | 29313 | -13505 | 54 | done (round 7) |
+| 121 | Nisibis | Syrian | inland, market | 25936 | -26505 | 62 | done (round 7) |
+| 122 | Amida | Mesopotamian | inland, market | 21649 | -30705 | 74 | done (round 7) |
+| 123 | Tabriz | Abbasid | inland, market | 47890 | -31555 | 84 | done (round 7) |
+| 124 | Ganja | Abbasid | inland, market | 48193 | -44555 | 64 | done (round 7) |
+| 125 | Tbilisi | Abbasid | inland, market | 41394 | -49755 | 66 | done (round 7) |
+| 126 | Dvin | Abbasid | inland, market | 40485 | -41155 | 66 | done (round 7) |
+| 127 | Hamadan | Abbasid | inland, market | 57502 | -15155 | 68 | done (round 7) |
+| 128 | Isfahan | Abbasid | inland, market | 71186 | -4405 | 94 | done (round 7) |
+| 129 | Rayy | Abbasid | inland, market | 70146 | -19105 | 76 | done (round 7) |
+| 130 | Shiraz | Abbasid | inland, market | 74910 | 10795 | 84 | done (round 7) |
+| 131 | Yazd | Abbasid | inland, market | 82877 | -655 | 62 | done (round 7) |
+| 132 | Kerman | Abbasid | inland, market | 94612 | 7445 | 68 | done (round 7) |
 | 133 | Siraf | Gulfi | quay, market | 73403 | 20212 | 54 | done (round 1) |
-| 134 | Ahvaz | Abbasid | inland | 58195 | 2245 | 66 | queued |
-| 135 | Nishapur | Abbasid | inland | 102059 | -22205 | 84 | queued |
-| 136 | Ankara | Anatolian | inland | -10307 | -40805 | 70 | queued |
+| 134 | Ahvaz | Abbasid | inland, market | 58195 | 2245 | 66 | done (round 7) |
+| 135 | Nishapur | Abbasid | inland, market | 102059 | -22205 | 84 | done (round 7) |
+| 136 | Ankara | Anatolian | inland, market | -10307 | -40805 | 70 | done (round 7) |
 | 137 | Samsun | Anatolian | quay, market | 4761 | -47605 | 54 | done (round 1) |
 | 138 | Trabzon | Anatolian | quay, market | 19441 | -46155 | 62 | done (round 1) |
 | 139 | Erzurum | Anatolian | inland | 26152 | -40705 | 70 | queued |
@@ -389,18 +422,18 @@ Status: **done (round 1)** = coastal town checked in round 1. **done (round 2)**
 | 151 | Aksum | Upper Egyptian | inland | 15110 | 88195 | 54 | queued |
 | 152 | Zeila | Desert | quay, market | 35637 | 102137 | 54 | done (round 1) |
 
-## Next up (round 7 — inland)
+## Next up (round 8 — inland)
 
-Done so far: 45 coastal towns (round 1), 19 inland towns (round 2), 16 shrines, Judea, Egypt and Jordan places (round 3), 16 Jordan, Syria and Iraq towns (round 4), 16 Hejaz, Iraq, Anatolia, Cyprus and Arabia places (round 5) and 16 inland, Hejaz, Syria and Iraq places (round 6). Remaining: 24 towns. Next batch (in town list order): Ana, Nisibis, Amida, Tabriz, Ganja, Tbilisi, Dvin, Hamadan, Isfahan, Rayy, Shiraz, Yazd, Kerman, Ahvaz, Nishapur, Ankara.
+Done so far: 45 coastal towns (round 1), 19 inland towns (round 2), 16 shrines, Judea, Egypt and Jordan places (round 3), 16 Jordan, Syria and Iraq towns (round 4), 16 Hejaz, Iraq, Anatolia, Cyprus and Arabia places (round 5), 16 inland, Hejaz, Syria and Iraq places (round 6) and 16 inland, Persia, Anatolia and Caucasus towns (round 7). Remaining: 8 towns. Next batch (in town list order): Erzurum, Malatya, Adana, Fayyum, Dongola, Soba, Barqa, Aksum.
 
 All remaining towns, in list order:
 
-Ana, Nisibis, Amida, Tabriz, Ganja, Tbilisi, Dvin, Hamadan, Isfahan, Rayy, Shiraz, Yazd, Kerman, Ahvaz, Nishapur, Ankara, Erzurum, Malatya, Adana, Fayyum, Dongola, Soba, Barqa, Aksum.
+Erzurum, Malatya, Adana, Fayyum, Dongola, Soba, Barqa, Aksum.
 
 Open issues from the probes:
 
-- None from round 6. Towns still to visit will be probed in the next rounds.
+- None from round 7. Towns still to visit will be probed in the next round.
 
-## Budget note (HD, fresh load, end of round 6)
+## Budget note (HD, fresh load, end of round 7)
 
-Jerusalem: 14,977,922 scene triangles, 748 draw calls, 1571 MB heap after GC. Damascus: 14,647,247 triangles, 867 calls, 1595 MB after GC. Cairo: 14,669,633 triangles, 797 calls, 1594 MB after GC. All three are under 15M triangles and under 1600 MB after GC. Markets, market scales and jobs boards: 122 each.
+Jerusalem: 14,699,050 scene triangles, 760 draw calls, 1565 MB heap after GC. Damascus: 14,356,695 triangles, 869 calls, 1587 MB after GC. Cairo: 14,360,385 triangles, 806 calls, 1586 MB after GC. All three are under 15M triangles and under 1600 MB after GC. Markets, market scales and jobs boards: 138 each.

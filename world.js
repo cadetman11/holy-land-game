@@ -857,7 +857,7 @@ function buildWalls() {
 
 function dome(kind, x, y, z, r, color, squash = 1) {
   add(kind, domeGeo(r).scale(1, squash, 1), x, y, z, color);
-  add(kind, ball(r * 0.08), x, y + r * squash + r * 0.05, z, color);
+  add(kind, ball(r * 0.08, 6), x, y + r * squash + r * 0.05, z, color);
 }
 function ring(n, r, x, z, fn) {
   for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; fn(x + Math.sin(a) * r, z + Math.cos(a) * r, a); }

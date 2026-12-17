@@ -332,7 +332,8 @@ function dressTownGround(x, z, r, cName) {
   const beds = r >= 70 ? 2 : 1;
   for (let i = 0; i < beds; i++) {
     const a = hr(0, 6.283), rad = r * hr(0.5, 0.76), px = x + Math.sin(a) * rad, pz = z + Math.cos(a) * rad;
-    if (fromRoad(px, pz) < 8 || Terrain.wet(px, pz) || inHouse(px, pz, 1.5) || insideSolid(new THREE.Vector3(px, height(px, pz) + 0.5, pz), 2.4)) continue;
+    const nearBig = mapShapes.big.some(b => Math.hypot(px - b.x, pz - b.z) < Math.hypot(b.w, b.d) / 2 + 3);
+    if (fromRoad(px, pz) < 8 || Terrain.wet(px, pz) || inHouse(px, pz, 1.5) || insideSolid(new THREE.Vector3(px, height(px, pz) + 0.5, pz), 2.4) || nearBig) continue;
     const turn = hr(0, 1.57), cs = Math.cos(turn), sn = Math.sin(turn), old = lift; lift = height(px, pz);
     add('earth', box(4.4, 0.12, 2.9), px, 0.08, pz, 0x8a6a44, turn, DECOR_TILE);
     for (const [u, v, w, d] of [[0, 1.5, 4.8, 0.26], [0, -1.5, 4.8, 0.26], [2.27, 0, 0.26, 3.26], [-2.27, 0, 0.26, 3.26]]) {
@@ -579,7 +580,7 @@ function fort(x, z) {   // a castle: curtain walls, towers, a gate to the south 
 }
 
 /* A town: a square where the road runs through, its house of prayer, stalls, houses round about and perhaps a wall. */
-const ROUND6_MARKS = new Set(['Hajr', 'Hofuf', 'Sanaa', 'Saada', 'Najran', 'Zabid', 'Marib', 'Shibam', 'Nizwa', 'Antioch', 'Edessa', 'Harran', 'Qaryatayn', 'Mosul', 'Tikrit', 'Wasit']);
+const MORE_MARK_TOWNS = new Set(['Hajr', 'Hofuf', 'Sanaa', 'Saada', 'Najran', 'Zabid', 'Marib', 'Shibam', 'Nizwa', 'Antioch', 'Edessa', 'Harran', 'Qaryatayn', 'Mosul', 'Tikrit', 'Wasit', 'Ana', 'Nisibis', 'Amida', 'Tabriz', 'Ganja', 'Tbilisi', 'Dvin', 'Hamadan', 'Isfahan', 'Rayy', 'Shiraz', 'Yazd', 'Kerman', 'Ahvaz', 'Nishapur', 'Ankara']);
 function town(spec) {
   const [x, z, r] = SITES[spec.site];
   const cName = spec.culture || 'levantine', culture = cultureOf(cName);
@@ -634,7 +635,7 @@ function town(spec) {
   // the town's own landmarks: try the place asked for, then turn them about the town until each one fits
   for (const m of spec.marks || []) {
     const hw = m.hw || 10, hd = m.hd || 10, fw = hw * 2, fd = hd * 2;
-    const r6 = ROUND6_MARKS.has(spec.name);
+    const r6 = MORE_MARK_TOWNS.has(spec.name);
     const tries = [[m.dx, m.dz], [-m.dz, m.dx], [-m.dx, -m.dz], [m.dz, -m.dx], [-m.dx, m.dz], [m.dx, -m.dz],
       [0, r * 0.58], [0, -r * 0.58], [r * 0.56, 0], [-r * 0.56, 0], [r * 0.4, r * 0.4], [-r * 0.4, r * 0.4], [r * 0.4, -r * 0.4], [-r * 0.4, -r * 0.4]];
     if (r6) {
@@ -660,6 +661,14 @@ function town(spec) {
     };
     let ok = null;
     for (const [dx, dz] of tries) { const p = fits(dx, dz); if (p) { ok = p; break; } }
+    if (!ok && r6) {
+      const outer = Math.max(18, r + 4 - Math.hypot(hw, hd));
+      outer: for (let out = Math.max(16, r * 0.3); out <= outer; out += 3) for (let j = 0; j < 72; j++) {
+        const a = j * Math.PI / 36 + out * 0.07;
+        const p = fits(Math.round(Math.sin(a) * out), Math.round(Math.cos(a) * out));
+        if (p) { ok = p; break outer; }
+      }
+    }
     if (!ok) continue;
     const [px, pz] = ok, was = lift;
     lift = footBase(px, pz, box, box, 0, 0.24);
