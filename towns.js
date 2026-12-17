@@ -806,6 +806,9 @@ function buildEgypt() {
       M.wellhouse('Fresh water', 'Brackish water from the wells, and rain caught in stone pools.', -20, -16, { color: 0xd8bc8c }),
     ],
     note: 'Palms and wells on the long sand road to Egypt, where the Bedouin tribes water their camels.' });
+  // the north Sinai quay at El Arish: the Mediterranean end of the ship portage across Sinai
+  quay('El Arish', -6200, 3060, [0, -1], false, { size: 1, town: 'El Arish',
+    note: 'The north Sinai quay at El Arish, where ships are taken apart and rebuilt on the Red Sea at Ayla.' });
   town({ site: 'pelusium', culture: 'egyptian', shops: ['provisions'], name: 'Pelusium', pray: ['church'], houses: 12, stalls: 3, palms: true, camels: 2,
     marks: [
       M.ruins('Old Pelusium', 'Broken columns and walls of the city that once guarded the eastern mouth of the Nile.', 22, 16, 12),

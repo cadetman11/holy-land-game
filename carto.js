@@ -502,9 +502,10 @@ const Carto = (() => {
     horse: 'M7 21c0-6 3-7 4-9l-4 1-2-3 7-6 1-2 2 3c4 2 4 9 3 16z',
     pirate: 'M3 17h18l-3 4H6zM12 4v10M12 5l7 8h-7zM12 5l-6 8h6',
     errand: 'M12 4v10M12 19v.5',
+    portage: 'M4 8h16l-3 5H7zM12 3v5M2 18h20M5 15l-3 3 3 3M19 15l3 3-3 3',
   };
   const COLOURS = { smith: '#56636a', armourer: '#56636a', stable: '#8a6238', food: '#6f7d3c', clothes: '#7b506b', home: '#3b7748', house: '#a87818',
-    harbour: '#3d7188', shipyard: '#8a6238', church: '#6f6188', mosque: '#397a6c', synagogue: '#43639b', camp: '#a03a2e', boat: '#3d7188', horse: '#8a6238', pirate: '#a12b20', errand: '#c8962a' };
+    harbour: '#3d7188', shipyard: '#8a6238', church: '#6f6188', mosque: '#397a6c', synagogue: '#43639b', camp: '#a03a2e', boat: '#3d7188', horse: '#8a6238', pirate: '#a12b20', errand: '#c8962a', portage: '#b05828' };
   const glyphs = {};
   function icon(g, kind, x, y, r) {
     g.save();
@@ -534,6 +535,7 @@ const Carto = (() => {
     for (const [id, who] of Object.entries(PEOPLE)) if (TRADES[id]) list.push({ kind: TRADES[id], x: who.at[0], z: who.at[1], name: who.name });
     for (const s of SHOPS) list.push({ kind: SELLS[s.kind] || 'food', x: s.x, z: s.z, name: s.town });
     for (const q of QUAYS) list.push({ kind: 'harbour', x: q.end[0], z: q.end[1], name: q.name + ' harbour' });
+    if (typeof Portage !== 'undefined') for (const s of Portage.stations) list.push({ kind: 'portage', x: s.markX, z: s.markZ, name: s.title });
     if (typeof SHIPYARDS !== 'undefined') for (const y of SHIPYARDS) list.push({ kind: 'shipyard', x: y.x, z: y.z, name: y.town + ' shipyard' });
     for (const p of mapShapes.pray || []) list.push({ kind: p.kind === 'mosque' || p.kind === 'synagogue' ? p.kind : 'church', x: p.x, z: p.z, name: p.kind });
     list.push({ kind: 'church', x: -38, z: -12, name: 'Church of the Holy Sepulchre' }, { kind: 'mosque', x: 50, z: 37, name: 'Al-Aqsa Mosque' });

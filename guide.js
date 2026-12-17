@@ -23,6 +23,7 @@ const Guide = (() => {
   ['Riding', 'Buy a horse or a camel from the dealer on David Street, then press H to mount it or call it to you. Horses are best on roads and hills; a camel is slow there and very fast on sand. Sell either from your pack at any merchant, for half its price.'],
     ['Swimming', 'Walk or jump into deep water. W A S D to swim, Shift to swim hard. Your arms are put away until your feet find the bottom. Walk up the shore to come out.'],
     ['Sailing', 'Walk to the end of a harbour pier and press F to board your ship. W and S raise and lower the sail, A and D steer, F goes ashore. Your crew bring the ship round whenever you walk to a quay: Jaffa, Acre, Alexandria, Damietta, Cairo, Aswan, Luxor, Yanbu, Jeddah, Basra, Hormuz, Antalya, Famagusta and Limassol, among others.'],
+    ['Ship portage across Sinai', 'El Arish on the Mediterranean coast and Ayla on the Gulf of Aqaba have timber ship portages, marked on the map and in Places. Stand by the cradle beside the quay and press F: your ship is taken apart and rebuilt afloat at the other station, with you, your horse, your pack and everything in her hold. Walk to the quay end and press F to board her as usual.'],
     ['Ships and shipyards', 'You start with a fishing skiff with a hold of six loads. Ports with a shipyard include Jaffa, Acre, Damietta, Cairo, Alexandria, Aswan, Luxor, Yanbu, Jeddah, Basra, Hormuz, Antalya, Famagusta and Limassol. The yard stands on the shore near the quay; walk there and press F. Buy a felucca, coastal qarib, Frankish cog, pilgrim galley or great dhow from the shipwright, who takes your old ship in part exchange for half its price. Bigger ships carry more (up to 54 loads) and some are faster. At the yard you can also send your ship overland to a quay on another sea for a fee and a wait; she is away while she travels.'],
     ['The wind', 'It comes mostly out of the north-west and shifts through the day. No ship sails straight into it: hold her half across the wind, then come about and take the other side, zigzag, until you are there. Q hauls the sheet in and E lets it out, best when the yard lies over the green mark. A gust with all sail set will lay her over, so reef with S. Shift puts out the oars.'],
     ['Pirates', 'They hunt the open sea. Press Z for your bow, or lay alongside and press F to board them for their silver.'],
@@ -89,14 +90,22 @@ const Guide = (() => {
       out.push('Harbours and shipyards');
       for (const q of QUAYS) add(`${q.name} harbour`, [['span', q.note || (q.great ? 'A great port: long moles, lantern towers and ships riding at anchor. Your ship waits here.' : q.size === 2 ? 'A busy port with a stone mole and a lantern tower. Your ship waits here.' : 'A pier, and your ship waiting at it.')], ['em', far(q.end)]], [q.end, `${q.name} harbour`]);
       if (typeof SHIPYARDS !== 'undefined') for (const y of SHIPYARDS) add(`${y.town} shipyard`, [['span', 'Slipways, timber and a pitch cauldron. Press F here to buy a ship or trade in the one you sail.'], ['em', far([y.x, y.z])]], [[y.x, y.z], `${y.town} shipyard`]);
+      if (typeof Portage !== 'undefined') {
+        out.push('Ship portage across Sinai');
+        for (const s of Portage.stations) add(s.title, [['span', s.note], ['em', far([s.x, s.z])]], [[s.x, s.z], s.title]);
+      }
       for (const name of ['In Jerusalem', 'Around Jerusalem', 'North: Acre and Galilee', 'South: Hebron and the desert', 'Jordan and the east', 'Syria and the north', 'Iraq and Baghdad', 'Egypt and Sinai']) {
         out.push(name);
-        for (const l of LANDMARKS.filter(l => region(l.at) === name).sort((a, b) => dist(a.at) - dist(b.at))) add(l.name, [['span', l.note], ['em', far(l.at)]], [l.at, l.name]);
+        for (const l of LANDMARKS.filter(l => !l.portage && region(l.at) === name).sort((a, b) => dist(a.at) - dist(b.at))) add(l.name, [['span', l.note], ['em', far(l.at)]], [l.at, l.name]);
       }
       return out;
     }
     if (id === 'ships') {
       add(`Your ship: ${Boats.shipName()}`, [['span', `Her hold takes ${Boats.capacity()} loads. Board her at the end of any harbour pier; buy another at a shipyard.`], ['em', 'F at a harbour boards her. F at a yard opens the shipwright\'s list.']]);
+      if (typeof Portage !== 'undefined') {
+        add('Sinai ship portage', [['span', 'Two shore stations carry your ship across Sinai in a moment, with you, your horse, your pack and her whole hold.'], ['span', 'Stand by the timber cradle beside the quay and press F to take her apart and rebuild her afloat at the other station. Then walk to the quay end and press F to board as usual.']]);
+        for (const s of Portage.stations) add(s.title, [['span', s.note], ['em', far([s.x, s.z])]], [[s.x, s.z], s.title]);
+      }
       for (const [key, d] of Object.entries(Boats.ships)) add(d.name, [['span', d.about], ['span', `${d.price ? `${d.price} silver at a shipyard` : 'You begin with her'}  ·  hold ${d.cap} loads  ·  speed ${Math.round((d.top || 0.82) * 100)}%${d.oars ? '  ·  rowed with oars' : ''}`], ['em', key === Boats.shipId ? 'This is your ship' : '']]);
       for (const y of SHIPYARDS) add(`${y.town} shipyard`, [['span', 'The shipwright builds and sells ships here, and takes your old one in part exchange.'], ['em', far([y.x, y.z])]], [[y.x, y.z], `${y.town} shipyard`]);
       return out;

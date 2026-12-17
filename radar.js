@@ -108,7 +108,8 @@ const Radar = (() => {
 
   // everything that moves or changes, for either map; `put(x, z, keep, draw)` places it
   function marks(put, size, close) {
-    if (close) for (const p of Carto.places()) put(p.x, p.z, false, (g, x, y) => Carto.icon(g, p.kind, x, y, size));
+    if (typeof Portage !== 'undefined') for (const s of Portage.stations) put(s.markX, s.markZ, true, (g, x, y) => Carto.icon(g, 'portage', x, y, size * 1.05));
+    if (close) for (const p of Carto.places()) if (p.kind !== 'portage') put(p.x, p.z, false, (g, x, y) => Carto.icon(g, p.kind, x, y, size));
     if (close) {
       const marked = [];
       for (const h of [...Homes.houses].sort((a, b) => !!Homes.mine(b.id) - !!Homes.mine(a.id))) {
@@ -547,10 +548,10 @@ const Radar = (() => {
   const SPOTS = [['The Middle East'], ['You'], ['Jerusalem', -45, -55, 0.32], ['Around the city', 0, 0, 0.11], ['The Levant', 300, -3500, 0.045],
     ['Jaffa', -2071, -1420, 0.25], ['Acre', -638, -5795, 0.25], ['Galilee', 700, -4700, 0.08], ['Dead Sea', 1180, 1645, 0.07], ['Cairo', -17174, 8740, 0.22], ['Alexandria', -22995, 2845, 0.24], ['Sinai', -5436, 16145, 0.08],
     ['Jordan', 2000, 1000, 0.03], ['Syria', 6000, -6000, 0.03], ['Iraq', 42000, -4000, 0.03], ['Amman', 3029, -905, 0.24], ['Petra', 908, 7195, 0.24], ['Damascus', 4588, -8705, 0.24], ['Aleppo', 8355, -22155, 0.24], ['Palmyra', 13162, -13905, 0.24], ['Baghdad', 39532, -7705, 0.24], ['Babylon', 39792, -3855, 0.25],
-    ['Nile and Upper Egypt', -15000, 25000, 0.025], ['Aswan', -10009, 38269, 0.24], ['Luxor', -11118, 30448, 0.24], ['The Red Sea', 9000, 36000, 0.03], ['Yanbu', 12209, 38395, 0.24], ['Jeddah', 17059, 51395, 0.24], ['Mecca', 19917, 51745, 0.24], ['Taif', 22472, 52445, 0.24],
+    ['Nile and Upper Egypt', -15000, 25000, 0.025], ['Aswan', -10009, 38269, 0.24], ['Luxor', -11118, 30448, 0.24], ['The Red Sea', 9000, 36000, 0.03], ['Yanbu', 12209, 38395, 0.24], ['Jeddah', 17059, 51395, 0.24], ['Mecca', 19917, 51745, 0.24], ['Taif', 22472, 52445, 0.24], ['El Arish portage', -6200, 3078, 0.3], ['Ayla portage', -1124, 11195, 0.3],
     ['The Persian Gulf', 72000, 16000, 0.03], ['Basra', 54471, 6295, 0.24], ['Anatolia', -6000, -29000, 0.025], ['Antalya', -19574, -25655, 0.24], ['Konya', -11910, -30505, 0.24], ['Alanya', -14013, -23984, 0.24], ['Tarsus', -1431, -25755, 0.24], ['Kayseri', 1081, -34805, 0.24], ['Cyprus', -9000, -16000, 0.07], ['Nicosia', -8099, -17005, 0.24], ['Famagusta', -5588, -16755, 0.24],
     ['The Black Sea', 10000, -48000, 0.025], ['The Caspian Sea', 72000, -45000, 0.025], ['Crete', -22000, -35000, 0.03], ['Arabia', 35000, 45000, 0.02], ['Yemen and Aden', 35000, 75000, 0.02], ['Oman and Hormuz', 85000, 45000, 0.02], ['Persia', 70000, -5000, 0.02], ['Nubia', -12000, 60000, 0.025], ['Aegean and Greece', -45000, -35000, 0.025], ['The Caucasus', 50000, -55000, 0.03]];
-  const KINDS = [['smith', 'Swordsmith'], ['armourer', 'Armourer'], ['stable', 'Horses'], ['food', 'Food'], ['clothes', 'Cloth and boots'], ['harbour', 'Harbour'], ['church', 'Church'], ['mosque', 'Mosque'], ['synagogue', 'Synagogue'], ['home', 'Your home'], ['camp', 'Bandit camp']];
+  const KINDS = [['smith', 'Swordsmith'], ['armourer', 'Armourer'], ['stable', 'Horses'], ['food', 'Food'], ['clothes', 'Cloth and boots'], ['harbour', 'Harbour'], ['portage', 'Ship portage'], ['church', 'Church'], ['mosque', 'Mosque'], ['synagogue', 'Synagogue'], ['home', 'Your home'], ['camp', 'Bandit camp']];
   const seen = {};
   function find(kind) {   // the nearest of a kind, and the next nearest each time you press again
     const p = player.model.root.position;
