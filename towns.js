@@ -201,6 +201,14 @@ function gateAt(px, pz, turn, color, crenel, tileAt = null) {
   put('stone', new THREE.TorusGeometry(2.55, 0.3, 5, 12, Math.PI), 0, 0, 3.25, crenel);
   lift = was;
 }
+const dryFoot = (cx, cz, w, d, ry = 0) => {
+  const c = Math.cos(ry), s = Math.sin(ry);
+  for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    const ox = a * w / 2, oz = b * d / 2;
+    if (Terrain.wet(cx + ox * c + oz * s, cz - ox * s + oz * c)) return false;
+  }
+  return true;
+};
 function townWall(x, z, r, color = STONE2, crenel = STONE) {
   const n = 18, gaps = [];
   // a water gate wherever a harbour's pier comes in from the west, or at Alexandria from the north
@@ -211,7 +219,7 @@ function townWall(x, z, r, color = STONE2, crenel = STONE) {
     const len = Math.hypot(bx - ax, bz - az), turn = Math.atan2(az - bz, bx - ax), parts = 5;
     for (let k = 0; k < parts; k++) {   // left open wherever a road comes through
       const t = (k + 0.5) / parts, px = ax + (bx - ax) * t, pz = az + (bz - az) * t, was = lift;
-      if (fromRoad(px, pz) < 7 || Terrain.wet(px, pz) || wet(px, pz, 7) || !clearOfRoads(px, pz, len / parts + 0.34, 2.12, turn, 1.0)) {
+      if (fromRoad(px, pz) < 7 || Terrain.wet(px, pz) || !dryFoot(px, pz, len / parts + 0.3, 1.8, turn) || wet(px, pz, 7) || !clearOfRoads(px, pz, len / parts + 0.34, 2.12, turn, 1.0)) {
         if (fromRoad(px, pz) < 7 && !Terrain.wet(px, pz) && !wet(px, pz, 7)) gaps.push([px, pz, turn]);
         continue;
       }
@@ -223,7 +231,7 @@ function townWall(x, z, r, color = STONE2, crenel = STONE) {
       merlons(px, pz, len / parts, turn, 5.5, 1.8, crenel);
       lift = was;
     }
-    if (i % 2 === 0 && fromRoad(ax, az) > 9 && !wet(ax, az, 9) && clearOfRoads(ax, az, 4.9, 4.9, 0, 1.0)) tower(ax, az, 4, 8, a, color);
+    if (i % 2 === 0 && fromRoad(ax, az) > 9 && !Terrain.wet(ax, az) && dryFoot(ax, az, 4.9, 4.9) && !wet(ax, az, 9) && clearOfRoads(ax, az, 4.9, 4.9, 0, 1.0)) tower(ax, az, 4, 8, a, color);
   }
   const used = [];
   for (const [gx, gz, gt] of gaps) {
@@ -281,8 +289,8 @@ function dressTownGround(x, z, r, cName) {
     g.setIndex(idx);
     add(kind, g, x, 0, z, color, 0, DECOR_TILE);
   };
-  disc('earth', r * 1.02, 0.02, t.earth, 28, 7);
-  disc('paving', r * 0.64, 0.03, t.pave, 24, 4);
+  disc('earth', r * 1.02, 0.02, t.earth, 24, 4);
+  disc('paving', r * 0.64, 0.03, t.pave, 20, 3);
   const pr = Math.min(17, r * 0.34);
   disc('paving', pr + 1.5, 0.04, t.dirt, 20, 2);
   disc('paving', pr, 0.05, t.plaza, 20, 2);
@@ -339,32 +347,52 @@ function dressTownGround(x, z, r, cName) {
   lift = was;
 }
 // a ship lying at anchor, or with `small` below one, a fishing boat
-function ship(x, z, turn, small = 1) {
+function ship(x, z, turn, small = 1, y0 = SEA.level) {
   const tints = [[0xe8dcc0, 0x9a3b2c], [0xd9cdae, null], [0xcfc0a0, 0x2f4a7a]][Math.abs(Math.round(x + z)) % 3];
   for (const p of Shipyard.parts({ sail: tints[0], stripe: tints[1], cargo: small === 1, lod: true })) {
     if (small < 1 && p.role === 'sail') continue;
     if (small < 1) p.geo.scale(small, small, small);
-    add(p.kind, p.geo, x, SEA.level, z, p.color, turn);
+    add(p.kind, p.geo, x, y0, z, p.color, turn);
   }
-  solid(x, z, 4.2 * small, 15 * small, SEA.level + 6 * small, turn);
+  solid(x, z, 4.2 * small, 15 * small, y0 + 6 * small, turn);
 }
 /* Every harbour has a pier you can walk out along, ships lying off, and a berth where your own boat waits.
    (x, z) is the shore, `way` the direction out over the water. `opts.size` 1, 2 or 3: a creek landing, a port or
    a great port, with a stone mole and a lantern tower at its head (size 3 gets two great breakwaters). */
 const QUAYS = [];
 function quay(name, x, z, way, river = false, opts = {}) {
-  const [ux, uz] = way, at = (u, v) => [x + ux * u - uz * v, z + uz * u + ux * v], was = lift;
-  const turn = Math.atan2(ux, uz), y = SEA.level + 1.35, size = opts.size || 1;
+  const [ux, uz] = way, was = lift, turn = Math.atan2(ux, uz), size = opts.size || 1;
   const n = size >= 3 ? 22 : size === 2 ? 17 : 13, width = size >= 3 ? 4.4 : size === 2 ? 3.4 : 3, half = width / 2 + 0.15;
+  // the Nile runs at sea level; the Euphrates and Tigris lie in their carved beds at RIVER_Y
+  const nile = river && Terrain.nileDist(x, z) < 90, riverWater = river && !nile;
+  const waterY = riverWater ? RIVER_Y + 0.55 : SEA.level, y = waterY + 1.35;
+  // meet the real shore at deck height: a submerged landing gets a longer walkway back to dry land,
+  // and a landing on a high shore slides out along its axis until it sits at the water's edge
+  const hAt = du => Terrain.sample(x + ux * (-10 + du), z + uz * (-10 + du));
+  let shift = 0, extra = 0;
+  if (riverWater) {
+    for (let du = 0; du >= -300; du--) { const px = x + ux * (-10 + du), pz = z + uz * (-10 + du); if (hAt(du) >= y - 0.8 && Terrain.sample(px - ux * 2, pz - uz * 2) >= y - 0.9) { extra = -du; break; } }
+  } else if (hAt(0) < y - 0.9) {
+    for (let du = -1; du >= -260; du--) { const px = x + ux * (-10 + du), pz = z + uz * (-10 + du); if (hAt(du) >= y - 0.85 && hAt(du - 1.5) >= y - 1.15 && !Terrain.wet(px, pz)) { extra = -du; break; } }
+  } else if (hAt(0) > y + 0.5) {
+    for (let du = 1; du <= 70; du++) { if (hAt(du) <= y - 0.05 && hAt(du + 2.5) <= y - 0.2) { shift = du; break; } }
+  }
+  if (shift) { x += ux * shift; z += uz * shift; }
+  const at = (u, v) => [x + ux * u - uz * v, z + uz * u + ux * v];
+  const nExt = Math.ceil(extra / 2.2), uFirst = -10 - nExt * 2.2;
   lift = 0;
   // the planked walkway and its piles
-  for (let k = 0; k < n; k++) {
-    const [px, pz] = at(-10 + k * 2.2, 0), yy = y - 0.15 + Math.sin(k * 1.3) * 0.035;
+  for (let k = 0; k < n + nExt; k++) {
+    const [px, pz] = at(uFirst + k * 2.2, 0), yy = y - 0.15 + Math.sin(k * 1.3) * 0.035;
     add('wood', box(width, 0.3, 2.2), px, yy, pz, k % 3 === 0 ? 0x7a5c38 : 0x8a6a42, turn);
   }
   for (let k = 0; k < Math.ceil(n / 3); k++) for (const s of [-half, half]) {
     const [px, pz] = at(-8.6 + k * 6.6, s);
-    if (px !== undefined) { add('wood', cyl(0.18, 0.18, 3.4, 6), px, SEA.level + 0.25, pz, 0x5a3a1c); solid(px, pz, 0.38, 0.38, y - 0.5); }
+    if (px !== undefined) { add('wood', cyl(0.18, 0.18, 3.4, 6), px, waterY + 0.25, pz, 0x5a3a1c); solid(px, pz, 0.38, 0.38, y - 0.5); }
+  }
+  for (let k = 0; k < Math.ceil(nExt * 2.2 / 6.6); k++) for (const s of [-half, half]) {
+    const [px, pz] = at(uFirst + 3.3 + k * 6.6, s);
+    add('wood', cyl(0.18, 0.18, 3.4, 6), px, waterY + 0.25, pz, 0x5a3a1c); solid(px, pz, 0.38, 0.38, y - 0.5);
   }
   // mooring posts and rope coils along the edges
   const endU = -10 + n * 2.2 - 2.9, midU = (-10 + endU) / 2;
@@ -436,14 +464,28 @@ function quay(name, x, z, way, river = false, opts = {}) {
     add('lamp', ball(0.13, 8), px, y + 2.5, pz, 0xffc060);
     solid(px, pz, 0.22, 0.22, y + 2.4);
   }
-  const [mx, mz] = at(midU, 0);
-  PLATFORMS.push({ x: mx, z: mz, a: turn, hx: width / 2, hz: (endU + 10) / 2 + 1.1, y });
+  const [mx, mz] = at((uFirst - 1.1 + endU + 1.1) / 2, 0);
+  PLATFORMS.push({ x: mx, z: mz, a: turn, hx: width / 2, hz: (endU - uFirst + 2.2) / 2, y });
+  // a river dock may stand above a low bank: wooden steps take you down to the wharf
+  if (riverWater) {
+    const [rx0, rz0] = at(uFirst, 0), gh = Terrain.sample(rx0, rz0);
+    if (y - gh > 1.2) {
+      const steps = 8, run = 10, uBase = uFirst - 1.1, depth = run / steps + 0.08;
+      for (let k = 0; k < steps; k++) {
+        const t = (k + 0.5) / steps, u = uBase - t * run, yy = y + (gh - y) * t, [px, pz] = at(u, 0);
+        PLATFORMS.push({ x: px, z: pz, a: turn, hx: width / 2 + 0.35, hz: depth / 2, y: yy });
+        add('wood', box(width + 0.7, 0.2, depth), px, yy - 0.1, pz, k % 2 ? 0x8a6a42 : 0x7a5c38, turn);
+        for (const s of [-1, 1]) { const [qx, qz] = at(u, s * (width / 2 + 0.3)); add('wood', cyl(0.1, 0.1, 1.5, 6), qx, yy + 0.55, qz, 0x5a3a1c); }
+      }
+      for (const s of [-1, 1]) { const [px, pz] = at(uBase - run - 0.2, s * (width / 2 + 0.3)); add('wood', cyl(0.11, 0.13, 2.2, 6), px, gh + 0.9, pz, 0x4a3018); }
+    }
+  }
   // ships lying off, and fishing boats by the pier
   const fleet = river ? [[14, -34, 0.1], [28, 24, -0.4], [40, -20, 0.3]]
     : size >= 3 ? [[36, 28, 0.4], [46, -24, -0.9], [18, -48, 0.15], [64, 6, 0.7], [72, -70, -0.3], [88, -34, 0.2], [56, 74, -0.5]]
     : size === 2 ? [[36, 28, 0.4], [46, -24, -0.9], [18, -48, 0.15], [62, -8, 0.5]]
     : [[36, 28, 0.4], [46, -24, -0.9], [18, -48, 0.15]];
-  const shipIfWet = (u, v, ang, sz) => { const [px, pz] = at(u, v); if (Terrain.wet(px, pz)) ship(px, pz, ang, sz); };
+  const shipIfWet = (u, v, ang, sz) => { const [px, pz] = at(u, v); if (Terrain.wet(px, pz)) ship(px, pz, ang, sz, waterY); };
   for (const [u, v, spin] of fleet) shipIfWet(u, v, turn + Math.PI / 2 + spin);
   if (!river) {
     shipIfWet(8, half + 4.4, turn + 0.2, 0.36);
@@ -462,23 +504,23 @@ function quay(name, x, z, way, river = false, opts = {}) {
       for (let k = 0; k < blocks; k++) {
         const t = (k + 0.5) / blocks, px = m0x + (m1x - m0x) * t, pz = m0z + (m1z - m0z) * t;
         if (!Terrain.wet(px, pz)) continue;
-        add('stone', box(3.6, 2.4 + (k % 3 === 0 ? 0.4 : 0), 3.2), px, SEA.level + 0.7, pz, k & 1 ? 0xb8a88a : 0xc4b494, ang);
-        solid(px, pz, 3.6, 3.2, SEA.level + 2.6, ang);
-        if (k % 2 === 0) add('stone', box(1.4, 0.7, 2.2), px, SEA.level + 2.1, pz, 0xa89878, ang);
+        add('stone', box(3.6, 2.4 + (k % 3 === 0 ? 0.4 : 0), 3.2), px, waterY + 0.7, pz, k & 1 ? 0xb8a88a : 0xc4b494, ang);
+        solid(px, pz, 3.6, 3.2, waterY + 2.6, ang);
+        if (k % 2 === 0) add('stone', box(1.4, 0.7, 2.2), px, waterY + 2.1, pz, 0xa89878, ang);
       }
       if (Terrain.wet(m1x, m1z)) {
-        add('stone', cyl(2.2, 2.7, 6.5, 12), m1x, SEA.level + 3.0, m1z, 0xd8c49a);
-        add('stone', cyl(2.8, 2.8, 0.5, 12), m1x, SEA.level + 6.5, m1z, STONE2);
-        for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; add('stone', box(0.28, 1.7, 0.28), m1x + Math.sin(a) * 1.8, SEA.level + 7.6, m1z + Math.cos(a) * 1.8, STONE); }
-        dome('lead', m1x, SEA.level + 8.5, m1z, 1.9, 0x6f9a90, 1.1);
-        solid(m1x, m1z, 4.8, 4.8, SEA.level + 8.2);
-        add('lamp', ball(0.6, 10), m1x, SEA.level + 7.5, m1z, 0xffc060);
-        add('wood', cyl(0.06, 0.06, 2.4, 6), m1x, SEA.level + 10.4, m1z, 0x5a3a1c);
-        add('cloth', box(1.6, 1.0, 0.05), m1x + 0.85, SEA.level + 10.9, m1z, size >= 3 ? 0xb02a20 : 0x2f4a7a);
+        add('stone', cyl(2.2, 2.7, 6.5, 12), m1x, waterY + 3.0, m1z, 0xd8c49a);
+        add('stone', cyl(2.8, 2.8, 0.5, 12), m1x, waterY + 6.5, m1z, STONE2);
+        for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; add('stone', box(0.28, 1.7, 0.28), m1x + Math.sin(a) * 1.8, waterY + 7.6, m1z + Math.cos(a) * 1.8, STONE); }
+        dome('lead', m1x, waterY + 8.5, m1z, 1.9, 0x6f9a90, 1.1);
+        solid(m1x, m1z, 4.8, 4.8, waterY + 8.2);
+        add('lamp', ball(0.6, 10), m1x, waterY + 7.5, m1z, 0xffc060);
+        add('wood', cyl(0.06, 0.06, 2.4, 6), m1x, waterY + 10.4, m1z, 0x5a3a1c);
+        add('cloth', box(1.6, 1.0, 0.05), m1x + 0.85, waterY + 10.9, m1z, size >= 3 ? 0xb02a20 : 0x2f4a7a);
       }
     }
   }
-  const q = { name, end: at(endU, 0), berth: at(endU + 4.5, river ? 3 : 4.5), turn: turn + Math.PI / 2, root: at(-10, 0), size, great: size >= 3, river, town: opts.town || name };
+  const q = { name, end: at(endU, 0), berth: at(endU + 4.5, river ? 3 : 4.5), turn: turn + Math.PI / 2, root: at(uFirst, 0), size, great: size >= 3, river, town: opts.town || name, water: waterY, deck: y };
   QUAYS.push(q);
   if (opts.note) LANDMARKS.push({ name: `${name} harbour`, at: at(midU, 0), r: 28, note: opts.note, town: true });
   lift = was;
@@ -660,7 +702,7 @@ function town(spec) {
   for (const [px, pz] of spots) {
     if (built >= spec.houses) break;
     const out = Math.hypot(px - x, pz - z), w = srand(5.2, 7.2), dp = srand(5.2, 7.2);
-    if (out < 17 || out > r - 8 || fromRoad(px, pz) < 9 || !clearOfRoads(px, pz, w, dp, 0, 1.5) || !clearOf(px, pz, 4.5) || Terrain.wet(px, pz) || srand() < 0.12) continue;
+    if (out < 17 || out > r - 8 || fromRoad(px, pz) < 9 || !clearOfRoads(px, pz, w, dp, 0, 1.5) || !clearOf(px, pz, 4.5) || Terrain.wet(px, pz) || !dryFoot(px, pz, w, dp) || srand() < 0.12) continue;
     house(px, pz, w, dp, culture.house);
     built++;
   }

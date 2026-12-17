@@ -1008,10 +1008,13 @@ function shipyardYard(town, q, side = 1) {
   const yardA = Math.atan2(ux, uz);
   let site = null;
   const vOffsets = [15, 21, 27, 33, 39, 45, 51, 57, 63, -15, -21, -27, -33, -39, -45, -51, -57, -63];
+  const yardDry = (px, pz) => !Terrain.wet(px, pz) && Terrain.sample(px, pz) > SEA.level + 0.35;
   for (const u of [-12, -16, -20, -24, -28, -32, -36, -40, -44, -48, -54, -60]) {
     for (const v of vOffsets) {
       const [px, pz] = at(u, v);
-      if (Terrain.wet(px, pz) || Terrain.wet(px + 8, pz) || Terrain.wet(px - 8, pz) || Terrain.wet(px, pz + 8) || Terrain.wet(px, pz - 8)) continue;
+      let wetSite = false;
+      for (const du of [-15, -7, 0, 7, 15]) for (const dv of [-12, -6, 0, 6, 12]) { const [qx, qz] = at(u + du, v + dv); if (!yardDry(qx, qz)) wetSite = true; }
+      if (wetSite) continue;
       if (fromRoad(px, pz) < 9 || inHouse(px, pz, 4) || platformAt(px, pz)) continue;
       if (!clearOfRoads(px, pz, 34, 28, 0, 2.0)) continue;
       if (insideSolid(new THREE.Vector3(px, height(px, pz) + 0.8, pz), 4)) continue;
@@ -1027,7 +1030,7 @@ function shipyardYard(town, q, side = 1) {
   // two timber slipways running down toward the water; a hull lies on the stocks of the second
   for (const s of [0, 1]) {
     const v0 = s ? 5.4 : -5.4, [bx, bz] = L(2.5, v0);
-    if (Terrain.wet(bx, bz) || fromRoad(bx, bz) < 3) continue;
+    if (!yardDry(bx, bz) || fromRoad(bx, bz) < 3) continue;
     for (const w of [-1.55, 1.55]) { const [lx, lz] = L(2.5, v0 + w); add('wood', box(0.55, 0.32, 10.5).rotateX(-0.13), lx, 0.75, lz, 0x6a4a2c, a); }
     for (const w of [-1.55, 1.55]) { const [lx, lz] = L(2.5, v0 + w); add('wood', box(0.2, 0.22, 10.8), lx, 1.35, lz, 0x5a3a1c, a); }
     if (s) {

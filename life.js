@@ -426,7 +426,7 @@ const Life = (() => {
     const at = (u, v) => [rx + ux * u - uz * v, rz + uz * u + ux * v];
     const free = (x, z, w = 4, d = w) => openAt(x, z) && fromRoad(x, z) > Math.max(w, d) / 2 + 1.5 && !platformAt(x, z) && !doorway(x, z, 1)
       && (typeof clearOfRoads !== 'function' || clearOfRoads(x, z, w + 1.4, d + 1.4, 0, 0.9));
-    const along = Math.atan2(ux, uz);
+    const along = Math.atan2(ux, uz), qy = q.deck != null ? q.deck : SEA.level + 1.35;
     // a paved wharf from the town to the pier, and lamps down the middle of it
     for (let u = -25; u <= -10.4; u += 2.4) for (let v = -15.6; v <= 15.6; v += 2.4) {
       const [x, z] = at(u, v);
@@ -493,9 +493,9 @@ const Life = (() => {
     for (let u = -6; u <= 14; u += 5) for (const v of [-1.45, 1.45]) {
       const [x, z] = at(u, v);
       if (typeof clearOfRoads === 'function' && !clearOfRoads(x, z, 0.8, 0.8, 0, 0.6)) continue;
-      add('wood', rod(0.13, 0.16, 0.6, 8), x, SEA.level + 1.6, z, 0x4a3018); solid(x, z, 0.3, 0.3, SEA.level + 1.9);
+      add('wood', rod(0.13, 0.16, 0.6, 8), x, qy + 0.25, z, 0x4a3018); solid(x, z, 0.3, 0.3, qy + 0.55);
     }
-    for (const [u, v] of [[2, 1], [9, -1]]) { const [x, z] = at(u, v); add('cloth', new THREE.TorusGeometry(0.28, 0.08, 6, 14).rotateX(Math.PI / 2), x, SEA.level + 1.43, z, 0x9a8050); }
+    for (const [u, v] of [[2, 1], [9, -1]]) { const [x, z] = at(u, v); add('cloth', new THREE.TorusGeometry(0.28, 0.08, 6, 14).rotateX(Math.PI / 2), x, qy + 0.08, z, 0x9a8050); }
     // fishers, porters, and the master with his tally
     for (const [u, v, face] of [[13.5, 1, Math.PI / 2], [6, -1.1, -Math.PI / 2]]) {
       const [x, z] = at(u, v), p = stander(x, z, Math.atan2(ux, uz) + face, 'townsman', choose(['muslim', 'christian', 'jewish']), cKey, remote);

@@ -427,6 +427,7 @@ const Jobs = (() => {
   }
   function syncInfo() { const a = jd().active; return a ? { type: a.type, title: a.title, dest: a.dest.name, risk: a.risk, pay: a.pay } : null; }
 
+  const boardSpots = [];
   addEventListener('game-loaded', () => {
     // a market scale may stand on the edge of a street: move its post and foot clear of the roadway
     for (const s of Trade.spots) {
@@ -448,22 +449,22 @@ const Jobs = (() => {
       mark.position.set(x, height(x, z), z);
       solid(x, z, 0.3, 0.3, height(x, z) + 2.3);
     }
-    // notice boards beside each market, always off the roadway
-    const boardSpots = [];
-    const boardOk = (x, z) => !Terrain.wet(x, z) && !inHouse(x, z, 0.5) && clearOfRoads(x, z, 1.4, 0.4, 0.5, 0.5)
-      && !insideSolid(new THREE.Vector3(x, height(x, z) + 0.9, z), 0.5);
+    // notice boards set well apart from each market's scales, with clear walking space between
+    boardSpots.length = 0;
     for (const s of Trade.spots) {
+      const mx = s.mark ? s.mark.position.x : s.x, mz = s.mark ? s.mark.position.z : s.z;
+      const boardOk = (x, z) => Math.hypot(x - mx, z - mz) >= 8.8 && !Terrain.wet(x, z) && !inHouse(x, z, 0.5)
+        && clearOfRoads(x, z, 1.6, 0.8, 0.5, 0.5)
+        && !insideSolid(new THREE.Vector3(x, height(x, z) + 0.9, z), 0.7)
+        && !insideSolid(new THREE.Vector3((x + mx) / 2, height((x + mx) / 2, (z + mz) / 2) + 0.9, (z + mz) / 2), 0.7);
       let at = null;
-      for (const [dx, dz] of [[4.2, 2.2], [-4.2, 2.2], [4.2, -2.2], [-4.2, -2.2], [0, 4.6], [4.8, 0], [-4.8, 0], [0, -4.6]]) {
-        const x = s.x + dx, z = s.z + dz;
+      for (let r = 8.8; r <= 14 && !at; r += 0.45) for (let k = 0; k < 24; k++) {
+        const a = k * Math.PI / 12 + 0.15, x = mx + Math.sin(a) * r, z = mz + Math.cos(a) * r;
         if (boardOk(x, z)) { at = [x, z]; break; }
       }
-      for (let r = 5.2; r <= 12 && !at; r += 0.5) for (let k = 0; k < 24; k++) {
-        const a = k * Math.PI / 12, x = s.x + Math.sin(a) * r, z = s.z + Math.cos(a) * r;
-        if (boardOk(x, z)) { at = [x, z]; break; }
-      }
-      if (!at) at = [s.x + 3.6, s.z];
-      const [x, z] = at, g = new THREE.Group(); g.position.set(x, height(x, z), z); g.rotation.y = 0.5;
+      if (!at) at = [mx + 9.2, mz];
+      const [x, z] = at, g = new THREE.Group(); g.position.set(x, height(x, z), z);
+      g.rotation.y = Math.atan2(mx - x, mz - z);   // the board faces the market scales
       mesh(box(0.1, 2.4, 0.1), 0x4a3018, g, -1.05, 1.2, 0, { map: 'wood' });
       mesh(box(0.1, 2.4, 0.1), 0x4a3018, g, 1.05, 1.2, 0, { map: 'wood' });
       mesh(box(2.5, 1.5, 0.1), 0x8a5c34, g, 0, 1.75, 0, { map: 'wood' });
@@ -485,5 +486,5 @@ const Jobs = (() => {
   });
 
   return { open, draw: drawWorld, drawUI: draw, update, goal, firstJob, starter, accept, abandon, restore, makeOffers, riskPay, timeFor, syncInfo, RISK,
-    get active() { return jd().active; }, get done() { return jd().done || 0; }, get best() { return jd().best || {}; }, get beacon() { return beacon; }, get follower() { return follower; } };
+    get active() { return jd().active; }, get done() { return jd().done || 0; }, get best() { return jd().best || {}; }, get beacon() { return beacon; }, get follower() { return follower; }, get boards() { return boardSpots; } };
 })();

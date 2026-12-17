@@ -533,7 +533,8 @@ const Terrain = (() => {
     // level ground for the towns, each at the height the country has there
     const PAD = [];
     for (const [x, z, r] of Object.values(SITES)) {
-      const y = sample(x, z), padR = r + 64, reach = padR + 80;
+      let y = sample(x, z); const padR = r + 64, reach = padR + 80, sd = SEA.inland(x, z);
+      if (sd > 0 && sd < 220 && y < SEA.level + 1.25) y = SEA.level + 1.25;
       PAD.push([x, z, r, padR, reach, y]);
       along([x, z], [x, z], reach, (c, d) => {
         const ci = c % NX, cj = (c - ci) / NX;
@@ -659,10 +660,10 @@ const Terrain = (() => {
   function wet(x, z) {
     if (platformAt(x, z)) return false;
     // the sea, the gulfs, the Red Sea, the Persian Gulf and the Nile
-    if ((SEA.inland(x, z) < 0 || nileDist(x, z) < 48) && sample(x, z) < SEA.level - 0.6) return true;
+    if (((SEA.inland(x, z) < 120) || nileDist(x, z) < 48) && sample(x, z) < SEA.level + 0.05) return true;
     // the Tigris, the Euphrates and the Shatt al-Arab
-    if (sample(x, z) < RIVER_Y - 0.7 && riverDist(x, z) < 36) return true;
-    return LAKES.some(l => inLake(l, x, z) && sample(x, z) < l.level - 0.6);
+    if (sample(x, z) < RIVER_Y + 0.60 && riverDist(x, z) < 38) return true;
+    return LAKES.some(l => inLake(l, x, z) && sample(x, z) < l.level + 0.05);
   }
   build();
   return { sample, ground: (x, z) => ground(x, z, SEA.inland(x, z)), wet, inLake, noise: value, hash, smooth, mix, nileDist, riverDist, RIVER_Y, jordanDist, jordanLevel, jordanPoint };

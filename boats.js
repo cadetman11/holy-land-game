@@ -23,10 +23,12 @@ const Boats = (() => {
   }
   // set a hull on the water, pitching and rolling with the waves under its ends and sides
   function ride(ship, px, pz, pa, rolling) {
-    const fx = Math.sin(pa), fz = Math.cos(pa), at = (f, s) => (Sea.height(px + fx * f + fz * s, pz + fz * f - fx * s) ?? SEA.level) - SEA.level;
+    const quay = QUAYS.find(q => q.water != null && Math.hypot(q.berth[0] - px, q.berth[1] - pz) < 45);
+    const base = quay ? quay.water : SEA.level;
+    const fx = Math.sin(pa), fz = Math.cos(pa), at = (f, s) => (Sea.height(px + fx * f + fz * s, pz + fz * f - fx * s) ?? base) - base;
     const bow = rolling ? at(5.5, 0) : 0, aft = rolling ? at(-5.5, 0) : 0, port = rolling ? at(0, 2) : 0, star = rolling ? at(0, -2) : 0;
     ship.rotation.order = 'YXZ';
-    ship.position.set(px, SEA.level + (bow + aft + port + star) / 4, pz);
+    ship.position.set(px, base + (bow + aft + port + star) / 4, pz);
     ship.rotation.set((aft - bow) / 11 * 0.8, pa, (port - star) / 4 * 0.35);
   }
   // your own ship: the kind you bought at a shipyard, with her own hold and speed
@@ -559,6 +561,18 @@ const Boats = (() => {
     el('span', { textContent: 'The price is the new ship less the trade-in for the one you have. Your hold is ready at the markets of this port at once.' }, body);
     $('talkText').textContent = '';
     $('talkBody').replaceChildren(body);
+  }
+
+  function block(p) {   // a swimmer cannot pass through your ship
+    if (aboard || boarding || !mine.visible) return;
+    const dx = p.x - x, dz = p.z - z, fx = Math.sin(a), fz = Math.cos(a);
+    let along = dx * fx + dz * fz, across = dx * fz - dz * fx;
+    const hz = 8.2 * shipScale + 0.4, hx = 2.4 * shipScale + 0.4;
+    if (Math.abs(along) >= hz || Math.abs(across) >= hx) return;
+    if (hz - Math.abs(along) < hx - Math.abs(across)) along = (along < 0 ? -1 : 1) * hz;
+    else across = (across < 0 ? -1 : 1) * hx;
+    p.x = x + along * fx + across * fz;
+    p.z = z + along * fz - across * fx;
   }
 
   function reset() {   // a new start: off any deck, and the pirates gone

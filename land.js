@@ -175,6 +175,12 @@ const Land = (() => {
         const y = height(x, z);
         if (odds > chance(x, z, y) || Terrain.wet(x, z)) continue;
         if (Object.values(SITES).some(([sx, sz, r]) => Math.hypot(x - sx, z - sz) < r)) continue;
+        if (typeof platformAt === 'function' && platformAt(x, z)) continue;
+        if (typeof QUAYS !== 'undefined' && QUAYS.some(q => {
+          const dx = q.end[0] - q.root[0], dz = q.end[1] - q.root[1], L2 = dx * dx + dz * dz || 1;
+          const t = Math.max(0, Math.min(1, ((x - q.root[0]) * dx + (z - q.root[1]) * dz) / L2));
+          return Math.hypot(x - (q.root[0] + dx * t), z - (q.root[1] + dz * t)) < 9 || Math.hypot(x - q.berth[0], z - q.berth[1]) < 12;
+        })) continue;
         if (HIGHWAYS.some(way => way.some((b, m) => m && near(x, z, way[m - 1], b) < 8))) continue;
         const trunk = GROWS[name].trunk ? GROWS[name].trunk * (0.7 + size * 0.7) : 0;
         if (trunk && typeof clearOfRoads === 'function' && !clearOfRoads(x, z, trunk * 1.3, trunk * 1.3, 0, 1.0)) continue;

@@ -1,0 +1,247 @@
+# Town check — all towns
+
+Road to Jerusalem town audit. One line per town. `TOWNS` has 152 entries: 44 quay towns, plus Ascalon on the coast with no quay, plus shrines, castles and inland towns.
+
+## Round 1 — coastal towns (done)
+
+Round 1 checked the coast first: all 44 harbour and quay towns (including the Nile quay towns and Basra/Ubulla on the river), and Ascalon. Each was loaded fresh in HD, screenshotted by day (harbour and town view; night check at Jaffa), and probed for wet or low buildings, wall and tower feet, quay landing height, water at the berth, flooded centres and board spacing.
+
+Rules fixed for all towns:
+
+- Water detection (`Terrain.wet`) now treats shallow sea, lake, Nile and river water as wet, so no new building, wall, tree or prop is set in water.
+- Coastal town pads are raised to stay above sea level.
+- Houses, wall blocks and wall towers must have all four footprint corners dry.
+- The jobs board is placed 8.8–14 m from the market scales, on dry ground clear of roads, buildings and the line between board and scales, and faces the scales.
+- Quays meet the real shore: submerged landings get a longer walkway back to dry land; landings on high shores move seaward to the water edge. Nile and sea quays use sea level; Basra and Ubulla use the river level and get wooden steps.
+- Ambient and town trees stay clear of piers, berths and platforms.
+- Missing coastal markets and jobs boards were added for 19 quay towns: Tyre, Beirut, Tripoli, Latakia, Al-Wajh, Al-Luhayya, Mocha, Aden, Zafar, Sohar, Muscat, Siraf, Samsun, Trabzon, Qulzum, El-Tur, Qusayr, Aydhab, Zeila.
+- Ship collision (`Boats.block`, missing since a refactor) restored; ships at river quays float at the river level.
+
+### Coastal checklist
+
+| # | Town | Culture | Quay | Market + jobs board | Visited | Notes |
+|--:|------|---------|-----|---------------------|---------|-------|
+| 1 | Jaffa | Coastal | sea | yes | round 1 | Removed houses and wall blocks that stood in shallow water; jobs board moved 8.8 m from scales; shipyard resited on dry sand; quay landing shortened back to dry shore. |
+| 2 | Acre | Frankish | sea | yes | round 1 | Town pad raised above sea level (was flooding at centre); wall blocks, tower and houses clear of wet ground; layouts, quay and boards checked. |
+| 3 | Ascalon | Coastal | none | yes | round 1 | Coastal town checked (no harbour quay in game); market board 8.8 m from scales; ground, walls and gates checked. |
+| 4 | El Arish | Desert | sea | yes | round 1 | Quay landing moved back to dry shore; boards separated; ground and walls checked. |
+| 5 | Damietta | Egyptian | river | yes | round 1 | Nile quay checked; boards separated; ground and walls checked. |
+| 6 | Cairo | Fatimid | river | yes | round 1 | Nile quay checked; boards separated; ground and walls checked. |
+| 7 | Alexandria | Alexandrian | sea | yes | round 1 | Quay landing moved back to dry shore; boards separated; ground and walls checked. |
+| 8 | Ayla | Jordanian | sea | yes | round 1 | Quay landing moved back to dry shore; boards separated; ground and walls checked. |
+| 9 | Beni Suef | Upper Egyptian | river | yes | round 1 | Nile quay checked; boards separated; ground and walls checked. |
+| 10 | Minya | Upper Egyptian | river | yes | round 1 | Nile quay landing extended back to dry shore; boards separated; ground and walls checked. |
+| 11 | Asyut | Upper Egyptian | river | yes | round 1 | Nile quay checked; boards separated; ground and walls checked. |
+| 12 | Qus | Upper Egyptian | river | yes | round 1 | Nile quay checked; boards separated; ground and walls checked. |
+| 13 | Luxor | Upper Egyptian | river | yes | round 1 | Nile quay checked; boards separated; ground and walls checked. |
+| 14 | Aswan | Upper Egyptian | river | yes | round 1 | Nile quay checked; boards separated; ground and walls checked. |
+| 15 | Yanbu | Hejazi | sea | yes | round 1 | Quay landing moved back to dry shore; boards separated; ground and walls checked. |
+| 16 | Jeddah | Hejazi | sea | yes | round 1 | Quay landing moved back to dry shore; boards separated; ground and walls checked. |
+| 17 | Basra | Gulfi | river | yes | round 1 | River quay rebuilt at river level (was buried below ground); wooden steps added from bank to deck; fleet and player boat float on the river; market board 8.8 m from scales. |
+| 18 | Ubulla | Gulfi | river | yes | round 1 | River quay rebuilt at river level; wooden steps added; fleet and player boat float on the river; market board 8.8 m from scales. |
+| 19 | Qatif | Gulfi | sea | yes | round 1 | Quay landing moved back to dry shore; boards separated; ground and walls checked. |
+| 20 | Hormuz | Gulfi | sea | yes | round 1 | Quay landing moved back to the real shore (was about 160 m offshore); boards separated; ground and walls checked. |
+| 21 | Tarsus | Anatolian | sea | yes | round 1 | Quay landing moved back to the real shore (was offshore in shallow water); boards separated; ground and walls checked. |
+| 22 | Antalya | Anatolian | sea | yes | round 1 | Quay landing moved back to the real shore (was about 180 m out in the bay); boards separated; ground and walls checked. |
+| 23 | Alanya | Anatolian | sea | yes | round 1 | Quay moved seaward from the hillside to the water edge; boards separated; ground and walls checked. |
+| 24 | Famagusta | Cypriot | sea | yes | round 1 | Wet corner houses, wall block and tower removed near shore; quay and boards checked. |
+| 25 | Limassol | Cypriot | sea | yes | round 1 | Quay landing moved back to dry shore; boards separated; ground and walls checked. |
+| 26 | Paphos | Cypriot | sea | yes | round 1 | Quay landing moved back to dry shore; boards separated; ground and walls checked. |
+| 27 | Al-Wajh | Hejazi | sea | yes | round 1 | Market scales and jobs board added; quay and ground checked. |
+| 28 | Al-Luhayya | Hejazi | sea | yes | round 1 | Market scales and jobs board added; quay landing extended back to the real shore (long pier); checked. |
+| 29 | Mocha | Hejazi | sea | yes | round 1 | Market scales and jobs board added; quay, ground, walls and boards checked. |
+| 30 | Aden | Hejazi | sea | yes | round 1 | Market scales and jobs board added; quay, ground, walls and boards checked. |
+| 31 | Zafar | Gulfi | sea | yes | round 1 | Market scales and jobs board added; quay moved seaward to the real water edge; checked. |
+| 32 | Sohar | Gulfi | sea | yes | round 1 | Market scales and jobs board added; wet wall-corner blocks removed; quay and ground checked. |
+| 33 | Muscat | Gulfi | sea | yes | round 1 | Market scales and jobs board added; quay, ground, walls and boards checked. |
+| 34 | Tyre | Frankish | sea | yes | round 1 | Market scales and jobs board added; quay, ground, stalls and walls checked. |
+| 35 | Beirut | Coastal | sea | yes | round 1 | Market scales and jobs board added; quay, ground, stalls and walls checked. |
+| 36 | Tripoli | Frankish | sea | yes | round 1 | Market scales and jobs board added; quay landing moved back to dry shore; boards clear of stalls and walls. |
+| 37 | Latakia | Coastal | sea | yes | round 1 | Market scales and jobs board added; quay, ground, stalls and walls checked. |
+| 38 | Siraf | Gulfi | sea | yes | round 1 | Market scales and jobs board added; quay moved seaward to the real water edge; checked. |
+| 39 | Samsun | Anatolian | sea | yes | round 1 | Market scales and jobs board added; quay, ground, walls and boards checked. |
+| 40 | Trabzon | Anatolian | sea | yes | round 1 | Market scales and jobs board added; quay, ground, walls and boards checked. |
+| 41 | Qulzum | Egyptian | sea | yes | round 1 | Market scales and jobs board added; quay and ground checked. |
+| 42 | El-Tur | Desert | sea | yes | round 1 | Market scales and jobs board added; quay moved to the water edge; checked. |
+| 43 | Qusayr | Egyptian | sea | yes | round 1 | Market scales and jobs board added; quay landing moved to dry shore; checked. |
+| 44 | Aydhab | Upper Egyptian | sea | yes | round 1 | Market scales and jobs board added; quay landing moved to dry shore; town raised off the shore line; checked. |
+| 45 | Zeila | Desert | sea | yes | round 1 | Market scales and jobs board added; quay landing moved to dry shore; checked. |
+
+## Every town in the game
+
+Status: **done (round 1)** = coastal town visited and checked this round. **queued** = inland town, next rounds.
+
+| # | Town | Culture | Type | x | z | r | Status |
+|--:|------|---------|------|---|---|---|--------|
+| 1 | Jaffa | Coastal | quay, market | -2071 | -1420 | 75 | done (round 1) |
+| 2 | Acre | Frankish | quay, market | -638 | -5795 | 80 | done (round 1) |
+| 3 | Lydda | Levantine | inland, market | -1483 | -910 | 65 | queued |
+| 4 | Ramla | Levantine | inland, market | -1561 | -805 | 58 | queued |
+| 5 | Bayt Jibrin | Levantine | inland, market | -1431 | 795 | 46 | queued |
+| 6 | Ascalon | Coastal | coast, no quay, market | -2946 | 495 | 70 | done (round 1) |
+| 7 | Gaza | Desert | inland, market | -3306 | 1325 | 70 | queued |
+| 8 | Hebron | Levantine | inland, market | -565 | 1185 | 90 | queued |
+| 9 | Nablus | Samaritan | inland, market | 128 | -2260 | 75 | queued |
+| 10 | Nazareth | Galilean | inland, market | 301 | -4655 | 60 | queued |
+| 11 | Tiberias | Basalt | inland, market | 1297 | -5130 | 60 | queued |
+| 12 | Capernaum | Galilean | inland, market | 1492 | -5560 | 40 | queued |
+| 13 | Nain | Galilean | inland, market | 518 | -4305 | 36 | queued |
+| 14 | Toron des Chevaliers | — | small/shrine, inland | -1084 | -345 | 40 | queued |
+| 15 | Kerak | — | small/shrine, inland | 2033 | 2945 | 40 | queued |
+| 16 | Beersheba | — | small/shrine, inland | -1907 | 2585 | 40 | queued |
+| 17 | En Gedi | — | small/shrine, inland | 665 | 1585 | 30 | queued |
+| 18 | Qumran | — | small/shrine, inland | 994 | 145 | 24 | queued |
+| 19 | Rachel's Tomb | — | small/shrine, inland | -132 | 245 | 16 | queued |
+| 20 | Jacob's Well | — | small/shrine, inland | 201 | -2205 | 16 | queued |
+| 21 | Mount Tabor | — | small/shrine, inland | 793 | -4589 | 20 | queued |
+| 22 | Mount Gerizim | — | small/shrine, inland | 215 | -2155 | 30 | queued |
+| 23 | Mount Carmel | — | small/shrine, inland | -1100 | -4820 | 40 | queued |
+| 24 | Mount Nebo | — | small/shrine, inland | 2120 | -5 | 30 | queued |
+| 25 | Herodium | — | small/shrine, inland | 46 | 515 | 24 | queued |
+| 26 | Masada | — | small/shrine, inland | 535 | 2270 | 55 | queued |
+| 27 | El Arish | Desert | quay, market | -6194 | 3195 | 55 | done (round 1) |
+| 28 | Pelusium | Egyptian | inland, market | -11606 | 3645 | 55 | queued |
+| 29 | Damietta | Egyptian | quay, market | -14701 | 1761 | 55 | done (round 1) |
+| 30 | Bilbeis | Egyptian | inland, market | -15850 | 6745 | 60 | queued |
+| 31 | Cairo | Fatimid | quay, market | -17174 | 8740 | 112 | done (round 1) |
+| 32 | Fustat | Egyptian | inland, market | -17203 | 8820 | 75 | queued |
+| 33 | Giza | Fellahin | inland, market | -17492 | 8785 | 45 | queued |
+| 34 | Alexandria | Alexandrian | quay, market | -22995 | 2845 | 100 | done (round 1) |
+| 35 | The Pyramids | — | small/shrine, inland | -17738 | 8950 | 130 | queued |
+| 36 | The Sphinx | — | small/shrine, inland | -17608 | 8980 | 26 | queued |
+| 37 | Mount Sinai | — | small/shrine, inland | -5436 | 16145 | 45 | queued |
+| 38 | Gadara | Jordanian | inland, market | 1947 | -4405 | 52 | queued |
+| 39 | Jerash | Jordanian | inland, market | 2856 | -2555 | 68 | queued |
+| 40 | Amman | Jordanian | inland, market | 3029 | -905 | 72 | queued |
+| 41 | Madaba | Jordanian | inland, market | 2423 | 245 | 58 | queued |
+| 42 | Petra | Nabataean | inland, market | 908 | 7195 | 62 | queued |
+| 43 | Ayla | Jordanian | quay, market | -998 | 11195 | 50 | done (round 1) |
+| 44 | Shobak | — | small/shrine, inland | 1297 | 6195 | 40 | queued |
+| 45 | Machaerus | — | small/shrine, inland | 2120 | 1045 | 34 | queued |
+| 46 | Bosra | Hawrani | inland, market | 5411 | -3755 | 64 | queued |
+| 47 | Damascus | Syrian | inland, market | 4588 | -8705 | 118 | queued |
+| 48 | Homs | Syrian | inland, market | 6450 | -14805 | 64 | queued |
+| 49 | Hama | Syrian | inland, market | 6580 | -16805 | 60 | queued |
+| 50 | Aleppo | Syrian | inland, market | 8355 | -22155 | 92 | queued |
+| 51 | Palmyra | Palmyrene | inland, market | 13162 | -13905 | 70 | queued |
+| 52 | Raqqa | Mesopotamian | inland, market | 16280 | -20905 | 64 | queued |
+| 53 | Qasr al-Hayr | — | small/shrine, inland | 16669 | -16505 | 34 | queued |
+| 54 | Hit | Mesopotamian | inland, market | 32864 | -9355 | 66 | queued |
+| 55 | Anbar | Mesopotamian | inland, market | 37021 | -8255 | 60 | queued |
+| 56 | Baghdad | Abbasid | inland, market | 39532 | -7705 | 112 | queued |
+| 57 | Samarra | Abbasid | inland, market | 37454 | -12155 | 76 | queued |
+| 58 | Ctesiphon | — | small/shrine, inland | 40493 | -6608 | 46 | queued |
+| 59 | Karbala | Iraqi | inland, market | 38103 | -4255 | 62 | queued |
+| 60 | Kufa | Iraqi | inland, market | 39706 | -1305 | 66 | queued |
+| 61 | Najaf | Iraqi | inland, market | 39359 | -1105 | 60 | queued |
+| 62 | Babylon | — | small/shrine, inland | 39792 | -3855 | 44 | queued |
+| 63 | Beni Suef | Upper Egyptian | quay, market | -17924 | 13395 | 58 | done (round 1) |
+| 64 | Minya | Upper Egyptian | quay, market | -19497 | 18342 | 62 | done (round 1) |
+| 65 | Asyut | Upper Egyptian | quay, market | -17617 | 22982 | 66 | done (round 1) |
+| 66 | Qus | Upper Egyptian | quay, market | -10636 | 29285 | 54 | done (round 1) |
+| 67 | Luxor | Upper Egyptian | quay, market | -11118 | 30448 | 76 | done (round 1) |
+| 68 | Aswan | Upper Egyptian | quay, market | -10009 | 38269 | 72 | done (round 1) |
+| 69 | Tabuk | Hejazi | inland, market | 5801 | 16945 | 68 | queued |
+| 70 | Yanbu | Hejazi | quay, market | 12209 | 38395 | 74 | done (round 1) |
+| 71 | Jeddah | Hejazi | quay, market | 17059 | 51395 | 82 | done (round 1) |
+| 72 | Mecca | Hejazi | inland, market | 19917 | 51745 | 92 | queued |
+| 73 | Taif | Hejazi | inland, market | 22472 | 52445 | 72 | queued |
+| 74 | Basra | Gulfi | quay, market | 54471 | 6295 | 88 | done (round 1) |
+| 75 | Ubulla | Gulfi | quay, market | 54861 | 5745 | 72 | done (round 1) |
+| 76 | Qatif | Gulfi | quay, market | 63954 | 26245 | 74 | done (round 1) |
+| 77 | Hormuz | Gulfi | quay, market | 92039 | 22766 | 80 | done (round 1) |
+| 78 | Tarsus | Anatolian | quay, market | -1431 | -25755 | 78 | done (round 1) |
+| 79 | Antalya | Anatolian | quay, market | -19574 | -25655 | 82 | done (round 1) |
+| 80 | Alanya | Anatolian | quay, market | -14013 | -23984 | 68 | done (round 1) |
+| 81 | Konya | Anatolian | inland, market | -11910 | -30505 | 82 | queued |
+| 82 | Kayseri | Anatolian | inland, market | 1081 | -34805 | 78 | queued |
+| 83 | Sivas | Anatolian | inland, market | 7749 | -39905 | 76 | queued |
+| 84 | Nicosia | Cypriot | inland, market | -8099 | -17005 | 82 | queued |
+| 85 | Famagusta | Cypriot | quay, market | -5588 | -16755 | 72 | done (round 1) |
+| 86 | Limassol | Cypriot | quay, market | -9485 | -14555 | 72 | done (round 1) |
+| 87 | Paphos | Cypriot | quay, market | -12169 | -15005 | 68 | done (round 1) |
+| 88 | Medina | Hejazi | inland | 18964 | 36495 | 88 | queued |
+| 89 | Khaybar | Hejazi | inland | 18531 | 30345 | 54 | queued |
+| 90 | Tayma | Hejazi | inland | 14331 | 20695 | 56 | queued |
+| 91 | Dumat al-Jandal | Desert | inland | 20090 | 9795 | 54 | queued |
+| 92 | Buraydah | Desert | inland | 37844 | 27045 | 54 | queued |
+| 93 | Hajr | Desert | inland | 49751 | 35695 | 76 | queued |
+| 94 | Hofuf | Gulfi | inland | 62222 | 31945 | 70 | queued |
+| 95 | Al-Wajh | Hejazi | quay, market | 5281 | 27645 | 54 | done (round 1) |
+| 96 | Al-Luhayya | Hejazi | quay, market | 33297 | 80345 | 54 | done (round 1) |
+| 97 | Sanaa | Hejazi | inland | 38883 | 82095 | 90 | queued |
+| 98 | Saada | Hejazi | inland | 36934 | 74145 | 54 | queued |
+| 99 | Najran | Hejazi | inland | 38536 | 70995 | 54 | queued |
+| 100 | Zabid | Hejazi | inland | 35029 | 87845 | 60 | queued |
+| 101 | Mocha | Hejazi | quay, market | 35029 | 92245 | 54 | done (round 1) |
+| 102 | Aden | Hejazi | quay, market | 42405 | 94876 | 84 | done (round 1) |
+| 103 | Marib | Hejazi | inland | 43733 | 81495 | 54 | queued |
+| 104 | Shibam | Desert | inland | 58109 | 79195 | 54 | queued |
+| 105 | Zafar | Gulfi | quay, market | 81665 | 73685 | 56 | done (round 1) |
+| 106 | Sohar | Gulfi | quay, market | 93140 | 37107 | 66 | done (round 1) |
+| 107 | Muscat | Gulfi | quay, market | 100934 | 40795 | 88 | done (round 1) |
+| 108 | Nizwa | Gulfi | inland | 96560 | 44195 | 58 | queued |
+| 109 | Tyre | Frankish | quay, market | -89 | -7493 | 76 | done (round 1) |
+| 110 | Beirut | Coastal | quay, market | 1167 | -10605 | 56 | done (round 1) |
+| 111 | Tripoli | Frankish | quay, market | 2640 | -13355 | 72 | done (round 1) |
+| 112 | Latakia | Coastal | quay, market | 2394 | -18751 | 54 | done (round 1) |
+| 113 | Antioch | Syrian | inland | 4025 | -22155 | 86 | queued |
+| 114 | Edessa | Syrian | inland | 15414 | -26955 | 76 | queued |
+| 115 | Harran | Syrian | inland | 16453 | -25455 | 54 | queued |
+| 116 | Qaryatayn | Desert | inland | 8442 | -12305 | 54 | queued |
+| 117 | Mosul | Abbasid | inland | 34206 | -22855 | 86 | queued |
+| 118 | Tikrit | Mesopotamian | inland | 36588 | -14155 | 54 | queued |
+| 119 | Wasit | Iraqi | inland | 45873 | -3633 | 58 | queued |
+| 120 | Ana | Mesopotamian | inland | 29313 | -13505 | 54 | queued |
+| 121 | Nisibis | Syrian | inland | 25936 | -26505 | 62 | queued |
+| 122 | Amida | Mesopotamian | inland | 21649 | -30705 | 74 | queued |
+| 123 | Tabriz | Abbasid | inland | 47890 | -31555 | 84 | queued |
+| 124 | Ganja | Abbasid | inland | 48193 | -44555 | 64 | queued |
+| 125 | Tbilisi | Abbasid | inland | 41394 | -49755 | 66 | queued |
+| 126 | Dvin | Abbasid | inland | 40485 | -41155 | 66 | queued |
+| 127 | Hamadan | Abbasid | inland | 57502 | -15155 | 68 | queued |
+| 128 | Isfahan | Abbasid | inland | 71186 | -4405 | 94 | queued |
+| 129 | Rayy | Abbasid | inland | 70146 | -19105 | 76 | queued |
+| 130 | Shiraz | Abbasid | inland | 74910 | 10795 | 84 | queued |
+| 131 | Yazd | Abbasid | inland | 82877 | -655 | 62 | queued |
+| 132 | Kerman | Abbasid | inland | 94612 | 7445 | 68 | queued |
+| 133 | Siraf | Gulfi | quay, market | 73403 | 20212 | 54 | done (round 1) |
+| 134 | Ahvaz | Abbasid | inland | 58195 | 2245 | 66 | queued |
+| 135 | Nishapur | Abbasid | inland | 102059 | -22205 | 84 | queued |
+| 136 | Ankara | Anatolian | inland | -10307 | -40805 | 70 | queued |
+| 137 | Samsun | Anatolian | quay, market | 4761 | -47605 | 54 | done (round 1) |
+| 138 | Trabzon | Anatolian | quay, market | 19441 | -46155 | 62 | done (round 1) |
+| 139 | Erzurum | Anatolian | inland | 26152 | -40705 | 70 | queued |
+| 140 | Malatya | Anatolian | inland | 13335 | -32905 | 66 | queued |
+| 141 | Adana | Anatolian | inland | 388 | -26155 | 62 | queued |
+| 142 | Tanta | Egyptian | inland | -18347 | 4899 | 54 | queued |
+| 143 | Fayyum | Egyptian | inland | -19011 | 12295 | 56 | queued |
+| 144 | Qulzum | Egyptian | quay, market | -11606 | 8995 | 54 | done (round 1) |
+| 145 | El-Tur | Desert | quay, market | -6973 | 17645 | 54 | done (round 1) |
+| 146 | Qusayr | Egyptian | quay, market | -4130 | 28372 | 54 | done (round 1) |
+| 147 | Aydhab | Upper Egyptian | quay, market | 5557 | 47296 | 54 | done (round 1) |
+| 148 | Dongola | Upper Egyptian | inland | -20570 | 67745 | 56 | queued |
+| 149 | Soba | Upper Egyptian | inland | -10957 | 80845 | 54 | queued |
+| 150 | Barqa | Desert | inland | -62356 | -3655 | 56 | queued |
+| 151 | Aksum | Upper Egyptian | inland | 15110 | 88195 | 54 | queued |
+| 152 | Zeila | Desert | quay, market | 35637 | 102137 | 54 | done (round 1) |
+
+## Next up (round 2 — inland)
+
+Remaining: 107 towns. Next batch (in town list order): Lydda, Ramla, Bayt Jibrin, Gaza, Hebron, Nablus, Nazareth, Tiberias, Capernaum, Nain, Toron des Chevaliers, Kerak, Beersheba, En Gedi, Qumran, Rachel's Tomb.
+
+All remaining towns, in list order:
+
+Lydda, Ramla, Bayt Jibrin, Gaza, Hebron, Nablus, Nazareth, Tiberias, Capernaum, Nain, Toron des Chevaliers, Kerak, Beersheba, En Gedi, Qumran, Rachel's Tomb, Jacob's Well, Mount Tabor, Mount Gerizim, Mount Carmel, Mount Nebo, Herodium, Masada, Pelusium, Bilbeis, Fustat, Giza, The Pyramids, The Sphinx, Mount Sinai, Gadara, Jerash, Amman, Madaba, Petra, Shobak, Machaerus, Bosra, Damascus, Homs, Hama, Aleppo, Palmyra, Raqqa, Qasr al-Hayr, Hit, Anbar, Baghdad, Samarra, Ctesiphon, Karbala, Kufa, Najaf, Babylon, Tabuk, Mecca, Taif, Konya, Kayseri, Sivas, Nicosia, Medina, Khaybar, Tayma, Dumat al-Jandal, Buraydah, Hajr, Hofuf, Sanaa, Saada, Najran, Zabid, Marib, Shibam, Nizwa, Antioch, Edessa, Harran, Qaryatayn, Mosul, Tikrit, Wasit, Ana, Nisibis, Amida, Tabriz, Ganja, Tbilisi, Dvin, Hamadan, Isfahan, Rayy, Shiraz, Yazd, Kerman, Ahvaz, Nishapur, Ankara, Erzurum, Malatya, Adana, Tanta, Fayyum, Dongola, Soba, Barqa, Aksum.
+
+Known inland issues seen while probing, to fix in the inland rounds:
+
+- Ctesiphon: one wall block has a wet corner at 40481,-6567.
+- Kufa: Great Mosque mark sits on the new wet river edge; re-site when Iraq is checked.
+- Tiberias, Capernaum: houses/tower feet low near the lake shore (138 and 16 low corners).
+- Qumran: low feet above the Dead Sea; no market or jobs board.
+- Tanta: one house corner low near the Nile.
+
+## Budget note (HD, fresh load)
+
+Jerusalem: 14,987,994 scene triangles, 724 draw calls, 1573 MB heap after GC. Damascus: 14,647,688 triangles, 841 calls, 1596 MB after GC. Cairo: 14,677,050 triangles, 824 calls, 1594 MB after GC.

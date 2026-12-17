@@ -113,6 +113,27 @@ const Trade = (() => {
     'Famagusta':  { makes: ['wine', 'carob', 'cotton'], wants: ['coffee', 'spices', 'silk', 'glass', 'sugar', 'incense', 'soap', 'pearls', 'myrrh', 'pistachios'] },
     'Limassol':   { makes: ['wine', 'carob', 'dates'], wants: ['coffee', 'spices', 'silk', 'glass', 'sugar', 'soap', 'linen', 'incense', 'copper', 'pearls'] },
     'Paphos':     { makes: ['wine', 'carob', 'copper'], wants: ['coffee', 'spices', 'silk', 'glass', 'sugar', 'soap', 'linen', 'incense', 'pearls', 'pottery'] },
+    // The Levant and Cilicia coast
+    'Tyre':       { makes: ['glass', 'oil', 'wine'], wants: ['wheat', 'spices', 'linen', 'silk', 'coffee', 'incense', 'copper', 'sugar'] },
+    'Beirut':     { makes: ['silk', 'soap', 'oil'], wants: ['spices', 'wheat', 'linen', 'glass', 'coffee', 'sugar', 'incense', 'copper'] },
+    'Tripoli':    { makes: ['sugar', 'oil', 'soap'], wants: ['spices', 'linen', 'silk', 'coffee', 'glass', 'incense', 'wheat', 'copper'] },
+    'Latakia':    { makes: ['silk', 'wine', 'oil'], wants: ['wheat', 'spices', 'linen', 'coffee', 'glass', 'sugar', 'incense', 'copper'] },
+    'Samsun':     { makes: ['wheat', 'nuts', 'fish'], wants: ['coffee', 'spices', 'silk', 'glass', 'sugar', 'soap', 'linen', 'oil'] },
+    'Trabzon':    { makes: ['silk', 'wine', 'nuts'], wants: ['wheat', 'coffee', 'spices', 'glass', 'sugar', 'soap', 'linen', 'incense'] },
+    // The Red Sea, the Horn and the gulf
+    'Al-Wajh':    { makes: ['fish', 'dates'], wants: ['wheat', 'oil', 'linen', 'soap', 'coffee', 'spices', 'glass', 'cotton'] },
+    'Al-Luhayya': { makes: ['coffee', 'dates', 'fish'], wants: ['wheat', 'linen', 'soap', 'glass', 'spices', 'silk', 'pottery', 'oil'] },
+    'Mocha':      { makes: ['coffee', 'dates', 'pottery'], wants: ['wheat', 'linen', 'soap', 'glass', 'spices', 'silk', 'sugar', 'oil'] },
+    'Aden':       { makes: ['incense', 'coffee', 'fish', 'spices'], wants: ['wheat', 'linen', 'soap', 'glass', 'silk', 'sugar', 'oil', 'pottery', 'pearls'] },
+    'Zafar':      { makes: ['incense', 'myrrh', 'dates'], wants: ['wheat', 'linen', 'soap', 'glass', 'spices', 'silk', 'copper', 'oil'] },
+    'Sohar':      { makes: ['copper', 'dates', 'fish'], wants: ['wheat', 'linen', 'coffee', 'spices', 'soap', 'glass', 'silk', 'sugar'] },
+    'Muscat':     { makes: ['pearls', 'incense', 'fish'], wants: ['wheat', 'dates', 'linen', 'coffee', 'spices', 'soap', 'glass', 'silk', 'pottery'] },
+    'Siraf':      { makes: ['pearls', 'spices', 'silk'], wants: ['wheat', 'dates', 'linen', 'copper', 'glass', 'soap', 'coffee', 'cotton'] },
+    'Qulzum':     { makes: ['fish', 'salt', 'dates'], wants: ['wheat', 'oil', 'pottery', 'soap', 'linen', 'spices', 'coffee'] },
+    'El-Tur':     { makes: ['fish', 'dates', 'salt'], wants: ['wheat', 'oil', 'pottery', 'soap', 'linen', 'coffee', 'spices'] },
+    'Qusayr':     { makes: ['fish', 'pottery', 'dates'], wants: ['wheat', 'oil', 'linen', 'soap', 'glass', 'coffee', 'spices'] },
+    'Aydhab':     { makes: ['fish', 'salt', 'incense'], wants: ['wheat', 'oil', 'linen', 'soap', 'pottery', 'coffee', 'spices'] },
+    'Zeila':      { makes: ['incense', 'myrrh', 'fish', 'salt'], wants: ['wheat', 'oil', 'linen', 'soap', 'glass', 'coffee', 'spices', 'sugar'] },
   };
   const LOADS = { camel: 10, dromedary: 8 };
   const PACK_NAMES = ['Sandy', 'Rusty', 'Pearl', 'Dune', 'Amber', 'Lotus', 'Onyx', 'Saffron', 'Breeze', 'Juniper'];
