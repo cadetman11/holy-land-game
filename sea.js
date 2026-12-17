@@ -14,7 +14,10 @@ const Sea = (() => {
   function depths([x0, z0, x1, z1], level, texel) {
     const w = Math.ceil((x1 - x0) / texel), h = Math.ceil((z1 - z0) / texel), data = new Uint8Array(w * h * 4);
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-      const d = level - Terrain.sample(x0 + (i + 0.5) * (x1 - x0) / w, z0 + (j + 0.5) * (z1 - z0) / h);
+      const x = x0 + (i + 0.5) * (x1 - x0) / w, z = z0 + (j + 0.5) * (z1 - z0) / h;
+      let d = level - Terrain.sample(x, z);
+      // the great sea only covers the sea and the Nile; inland hollows below sea level (Galilee, the Dead Sea, low fields) stay dry
+      if (level === SEA.level && !(SEA.inland(x, z) < 120 || Terrain.nileDist(x, z) < 48)) d = 0;
       data[(j * w + i) * 4] = Math.round(clamp(d / DEEP, 0, 1) * 255);
     }
     const t = new THREE.DataTexture(data, w, h, THREE.RGBAFormat);

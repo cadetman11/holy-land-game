@@ -170,12 +170,12 @@ function ruins(x, z, r, n, columns = 0) {   // what is left of older work
     const a = i / n * Math.PI * 2 + srand(-0.1, 0.1), len = srand(3, 7), h = srand(0.6, 3.6);
     if (srand() < 0.2) continue;
     const px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r;
-    if (fromRoad(px, pz) < 8 || Terrain.wet(px, pz) || !clearOfRoads(px, pz, len, 1.2, a, 1.0)) continue;
+    if (fromRoad(px, pz) < 8 || Terrain.wet(px, pz) || !dryFoot(px, pz, len, 1.2, a) || !clearOfRoads(px, pz, len, 1.2, a, 1.0)) continue;
     block('stone', px, pz, len, h, 1.2, DUSK, a);
   }
   for (let i = 0; i < columns; i++) {
     const px = x + srand(-r, r) * 0.6, pz = z + srand(-r, r) * 0.6, tall = srand(1.2, 4.5), was = lift;
-    if (Terrain.wet(px, pz) || fromRoad(px, pz) < 6 || !clearOfRoads(px, pz, 1.4, 1.4, 0, 1.0)) continue;
+    if (Terrain.wet(px, pz) || !dryFoot(px, pz, 1.2, 1.2, 0) || fromRoad(px, pz) < 6 || !clearOfRoads(px, pz, 1.4, 1.4, 0, 1.0)) continue;
     if (insideSolid(new THREE.Vector3(px, height(px, pz) + 0.6, pz), 1)) continue;
     lift = footBase(px, pz, 0.9, 0.9, 0, 0.16);
     add('marble', cyl(0.4, 0.45, tall, 10), px, tall / 2, pz, 0xe0d4b8);
@@ -635,22 +635,24 @@ function town(spec) {
     const hw = m.hw || 10, hd = m.hd || 10;
     const tries = [[m.dx, m.dz], [-m.dz, m.dx], [-m.dx, -m.dz], [m.dz, -m.dx], [-m.dx, m.dz], [m.dx, -m.dz],
       [0, r * 0.58], [0, -r * 0.58], [r * 0.56, 0], [-r * 0.56, 0], [r * 0.4, r * 0.4], [-r * 0.4, r * 0.4], [r * 0.4, -r * 0.4], [-r * 0.4, -r * 0.4]];
-    let ok = null;
-    for (const [dx, dz] of tries) {
+    const box = Math.max(hw, hd) * 2;
+    const fits = (dx, dz) => {
       const px = Math.round(x + dx), pz = Math.round(z + dz);
-      if (Math.hypot(dx, dz) + Math.hypot(hw, hd) > r + 4) continue;
+      if (Math.hypot(dx, dz) + Math.hypot(hw, hd) > r + 4) return null;
       let bad = fromRoad(px, pz) < 4;
       for (let i = -1; i <= 1 && !bad; i++) for (let k = -1; k <= 1 && !bad; k++) {
         const qx = px + i * hw * 0.8, qz = pz + k * hd * 0.8;
         if (Terrain.wet(qx, qz) || fromRoad(qx, qz) < 3) bad = true;
       }
-      const box = Math.max(hw, hd) * 2;
+      if (!bad && !dryFoot(px, pz, box, box, 0)) bad = true;
       if (!bad && !clearOfRoads(px, pz, box, box, 0, 1.3)) bad = true;
       if (!bad && taken.some(([tx, tz, tw, td]) => Math.abs(px - tx) < hw + tw + 1 && Math.abs(pz - tz) < hd + td + 1)) bad = true;
-      if (!bad) { ok = [px, pz]; break; }
-    }
+      return bad ? null : [px, pz];
+    };
+    let ok = null;
+    for (const [dx, dz] of tries) { const p = fits(dx, dz); if (p) { ok = p; break; } }
     if (!ok) continue;
-    const [px, pz] = ok, was = lift, box = Math.max(hw, hd) * 2;
+    const [px, pz] = ok, was = lift;
     lift = footBase(px, pz, box, box, 0, 0.24);
     noteStruct('mark: ' + m.name, px, pz, box, box, 0, lift);
     m.build(px, pz, { x, z, r, culture });
@@ -880,9 +882,10 @@ function buildTowns() {
   shrine('En Gedi', ...SITES.engedi.slice(0, 2), 30, 'A spring of fresh water and palms beside the Salt Sea.', () => {
     const [x, z] = SITES.engedi;
     pool(x, z, 14, 10);
+    const poolS = STRUCTS[STRUCTS.length - 1];
     for (let i = 0; i < 26; i++) {
       const a = srand(0, 6.3), d = srand(10, 32), px = x + Math.sin(a) * d, pz = z + Math.cos(a) * d;
-      if (Terrain.wet(px, pz) || !clearOfRoads(px, pz, 1.2, 1.2, 0, 1.2) || insideSolid(new THREE.Vector3(px, height(px, pz) + 0.8, pz), 1)) continue;
+      if ((poolS.kind === 'pool' && Math.abs(px - poolS.x) < poolS.w / 2 + 1.5 && Math.abs(pz - poolS.z) < poolS.d / 2 + 1.5) || Terrain.wet(px, pz) || !clearOfRoads(px, pz, 1.2, 1.2, 0, 1.2) || insideSolid(new THREE.Vector3(px, height(px, pz) + 0.8, pz), 1)) continue;
       palm(px, pz);
     }
   }, 3);
@@ -1308,8 +1311,22 @@ function buildEast() {
     note: 'The old capital of the caliphs on the Tigris, with the Great Mosque and the spiral minaret that rises above the plain.' });
   { const [x, z] = SITES.ctesiphon.slice(0, 2);
     shrine('Ctesiphon', x, z, 46, 'The great arch of Taq Kasra, the palace of the Persian kings, still standing over the plain of the Tigris.', () => {
-      const spot = roadFreeSpot(x, z, 46, 46, 2.0, 60) || [x, z], [ax, az] = spot;
-      PLACED.ctesiphon = spot;
+      const spot = roadFreeSpot(x, z, 46, 46, 2.0, 60) || [x, z];
+      const [nx, nz] = [0.68, 0.74], face = Math.atan2(nx, nz);
+      const archDry = (cx, cz) => {
+        for (const s of [-1, 1]) {
+          const px = cx + nz * s * 16.2, pz = cz - nx * s * 16.2;
+          if (Terrain.wet(px, pz) || !dryFoot(px, pz, 9.5, 12, face)) return false;
+        }
+        return dryFoot(cx, cz, 42, 12, face);
+      };
+      let ax = spot[0], az = spot[1];
+      if (!archDry(ax, az)) outer: for (let rr = 6; rr <= 72; rr += 6) for (let k = 0; k < 16; k++) {
+        const a = k * Math.PI / 8, cx = Math.round(spot[0] + Math.sin(a) * rr), cz = Math.round(spot[1] + Math.cos(a) * rr);
+        if (Math.hypot(cx - x, cz - z) > 66) continue;
+        if (archDry(cx, cz)) { ax = cx; az = cz; break outer; }
+      }
+      PLACED.ctesiphon = [ax, az];
       taqArch(ax, az, [0.68, 0.74], { span: 11 });
       ruins(ax + 34, az - 24, 12, 10, 4);
       ruins(ax - 30, az + 30, 10, 8, 3);
@@ -1329,7 +1346,7 @@ function buildEast() {
     note: 'A holy city of the Muslims, where Husayn, grandson of the Prophet, is buried under a golden dome that shines across the plain.' });
   town({ site: 'kufa', culture: 'iraqi', shops: ['provisions', 'clothier'], name: 'Kufa', pray: ['mosque'], houses: 22, stalls: 5, people: 11, palms: true, camels: 2,
     marks: [
-      M.mosque('Great Mosque of Kufa', 'One of the first mosques of Islam, built beside the palace of the governor, its court wide and its minarets high.', -22, 20, [0, -1], { w: 16, d: 20, h: 8.5, court: 8, minaret: 17, dome: 0x2f6a6a }),
+      M.mosque('Great Mosque of Kufa', 'One of the first mosques of Islam, built beside the palace of the governor, its court wide and its minarets high.', -30, -30, [0, -1], { w: 16, d: 20, h: 8.5, court: 8, minaret: 17, dome: 0x2f6a6a }),
       M.keep('Kufa fort', 'A brick keep beside the mosque, from which the governors of Iraq watched the desert road.', 22, -20, 9, 18, 0xd4ae80, 0x2f6a6a),
       M.serai('Khan of the pilgrims', 'A khan where the pilgrims and merchants of the Euphrates rest.', 46, 6, [-1, 0], 0xd8b888, 0x2f6a6a),
       M.tomb('Shrine of Muslim ibn Aqil', 'A domed shrine over the grave of Muslim ibn Aqil, a martyr of the house of the Prophet.', -22, -20, 3.0, 0x7fa898, 0x2f6a6a),

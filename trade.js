@@ -69,6 +69,7 @@ const Trade = (() => {
     'Madaba':     { makes: ['wheat', 'oil', 'pottery'], wants: ['silk', 'spices', 'linen', 'fish', 'glass', 'sugar', 'honey', 'coffee'] },
     'Petra':      { makes: ['incense', 'dates', 'rugs', 'musk'], wants: ['wheat', 'oil', 'silk', 'glass', 'linen', 'soap', 'copper', 'sugar', 'porcelain', 'amber', 'coffee', 'pearls', 'rosewater'] },
     'Ayla':       { makes: ['dates', 'fish', 'incense'], wants: ['wheat', 'oil', 'linen', 'glass', 'silk', 'soap', 'copper', 'sugar', 'bitumen', 'coffee', 'pearls', 'wine', 'cotton'] },
+    'Qumran':     { makes: ['pottery', 'bitumen', 'salt'], wants: ['wheat', 'oil', 'fish', 'linen', 'glass', 'soap', 'coffee'] },
     'Bosra':      { makes: ['wheat', 'oil', 'rugs'], wants: ['silk', 'spices', 'linen', 'glass', 'soap', 'copper', 'bitumen', 'sugar', 'coffee'] },
     'Damascus':   { makes: ['silk', 'sugar', 'soap', 'glass', 'nuts'], wants: ['spices', 'incense', 'linen', 'copper', 'bitumen', 'wheat', 'dates', 'fish', 'coffee', 'pearls', 'wine', 'rosewater'] },
     'Homs':       { makes: ['wheat', 'sugar', 'oil'], wants: ['silk', 'spices', 'linen', 'glass', 'bitumen', 'copper', 'dates', 'soap', 'coffee'] },
@@ -663,7 +664,7 @@ const Trade = (() => {
   }
 
   /* ---------- where the markets are ---------- */
-  const spots = TOWNS.filter(t => !t.small && MARKETS[t.name]).map(t => ({ town: t.name, x: t.x, z: t.z }));
+  const spots = TOWNS.filter(t => MARKETS[t.name] && (!t.small || t.name === 'Qumran')).map(t => ({ town: t.name, x: t.x, z: t.z }));
   // on David Street, a short walk before the Road Bandit, so the first market trip is not a fight
   spots.push({ town: 'Jerusalem', x: -64, z: 12.5 });
   // a pair of scales on a post marks each one

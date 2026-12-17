@@ -67,31 +67,67 @@ Rules fixed for all towns:
 | 44 | Aydhab | Upper Egyptian | sea | yes | round 1 | Market scales and jobs board added; quay landing moved to dry shore; town raised off the shore line; checked. |
 | 45 | Zeila | Desert | sea | yes | round 1 | Market scales and jobs board added; quay landing moved to dry shore; checked. |
 
+## Round 2 — inland towns (done)
+
+Round 2 checked the first inland batch (16 towns) and fixed the known issues at Ctesiphon, Kufa and Tanta. Each town was loaded fresh in HD, screenshotted by day (town view and wider view), and probed for wet or low feet, floating structures, board spacing and water at the lakes and Dead Sea.
+
+Rules fixed in round 2:
+
+- The great sea water mesh now draws water only on the sea and the Nile. Inland hollows below sea level (Sea of Galilee, Dead Sea, low delta fields) stay dry. This flooded Tiberias, Capernaum, Qumran and the low edge at Tanta; all are dry now.
+- Town landmark marks must now have all four footprint corners dry. This moved the Great Mosque of Kufa off the wet river edge.
+- Ruin blocks and columns must have dry corners. This and a dry-ground search moved the Ctesiphon arch off the river: both piers are dry and clear of the road.
+- Qumran now has a market, market scales and a jobs board. The board is 8.8 m from the scales, clear of roads, stalls and ruins, and faces the scales. There are now 87 market scales and 87 jobs boards.
+- En Gedi palms stay clear of the pool.
+
+### Inland checklist
+
+| # | Town | Culture | Market + jobs board | Visited | Notes |
+|--:|------|---------|---------------------|---------|-------|
+| 1 | Lydda | Levantine | yes | round 2 | Checked: dry, feet on ground, jobs board 8.8 m from scales, landmarks and roads clear. |
+| 2 | Ramla | Levantine | yes | round 2 | Checked: dry walled town, feet on ground, board 8.8 m from scales, landmarks and roads clear. |
+| 3 | Bayt Jibrin | Levantine | yes | round 2 | Checked: dry, feet on ground, board 8.8 m from scales, ruins and press clear of roads. |
+| 4 | Gaza | Desert | yes | round 2 | Checked: dry walled town, feet on ground, board 8.8 m from scales, mosque, shrine and khan clear. |
+| 5 | Hebron | Levantine | yes | round 2 | Checked: dry walled town, feet on ground, board 8.8 m from scales, Haram and workshops clear. |
+| 6 | Nablus | Samaritan | yes | round 2 | Checked: dry, feet on ground, board 8.8 m from scales, landmarks and roads clear. |
+| 7 | Nazareth | Galilean | yes | round 2 | Checked: dry, feet on ground, board 8.8 m from scales, churches and well clear. |
+| 8 | Tiberias | Basalt | yes | round 2 | Sea water mesh no longer floods the town; dry walled town, all feet on ground, board 8.8 m from scales; lake shore below the walls. |
+| 9 | Capernaum | Galilean | yes | round 2 | Sea water mesh no longer floods the town; dry shore, feet on ground, board 8.8 m from scales; synagogue, church and fish market clear. |
+| 10 | Nain | Galilean | yes | round 2 | Checked: dry, feet on ground, board 8.8 m from scales, landmarks and roads clear. |
+| 11 | Toron des Chevaliers | — | no | round 2 | Checked: dry, castle walls and gate on ground, nothing floating or on the road. |
+| 12 | Kerak | — | no | round 2 | Checked: dry, castle walls on ground, nothing floating or on the road. |
+| 13 | Beersheba | — | no | round 2 | Checked: dry, wells and tents on ground, nothing floating or on the road. |
+| 14 | En Gedi | — | no | round 2 | Palm removed from the pool; dry, pool rim on ground, palms stay clear of the water. |
+| 15 | Qumran | — | yes | round 2 | Sea water mesh no longer floods the ruins; market scales and jobs board added 8.8 m apart, clear of roads and ruins and facing the scales; ruins dry and on ground. |
+| 16 | Rachel's Tomb | — | no | round 2 | Checked: dry, tomb and dome on ground, nothing floating or on the road. |
+| 17 | Ctesiphon | — | no | round 2 | Arch moved off the river to dry ground; both piers dry and 31–34 m from the road; ruin blocks and columns now need dry corners. |
+| 18 | Kufa | Iraqi | yes | round 2 | Great Mosque mark moved to a dry plot (was on the wet river edge); town dry, feet on ground, board 8.8 m from scales. |
+| 19 | Tanta | Egyptian | no | round 2 | Low edge no longer flooded by the sea mesh; town dry, feet on ground, nothing floating. |
+
 ## Every town in the game
 
-Status: **done (round 1)** = coastal town visited and checked this round. **queued** = inland town, next rounds.
+Status: **done (round 1)** = coastal town checked in round 1. **done (round 2)** = inland town checked and fixed in round 2. **queued** = next rounds.
 
 | # | Town | Culture | Type | x | z | r | Status |
 |--:|------|---------|------|---|---|---|--------|
 | 1 | Jaffa | Coastal | quay, market | -2071 | -1420 | 75 | done (round 1) |
 | 2 | Acre | Frankish | quay, market | -638 | -5795 | 80 | done (round 1) |
-| 3 | Lydda | Levantine | inland, market | -1483 | -910 | 65 | queued |
-| 4 | Ramla | Levantine | inland, market | -1561 | -805 | 58 | queued |
-| 5 | Bayt Jibrin | Levantine | inland, market | -1431 | 795 | 46 | queued |
+| 3 | Lydda | Levantine | inland, market | -1483 | -910 | 65 | done (round 2) |
+| 4 | Ramla | Levantine | inland, market | -1561 | -805 | 58 | done (round 2) |
+| 5 | Bayt Jibrin | Levantine | inland, market | -1431 | 795 | 46 | done (round 2) |
 | 6 | Ascalon | Coastal | coast, no quay, market | -2946 | 495 | 70 | done (round 1) |
-| 7 | Gaza | Desert | inland, market | -3306 | 1325 | 70 | queued |
-| 8 | Hebron | Levantine | inland, market | -565 | 1185 | 90 | queued |
-| 9 | Nablus | Samaritan | inland, market | 128 | -2260 | 75 | queued |
-| 10 | Nazareth | Galilean | inland, market | 301 | -4655 | 60 | queued |
-| 11 | Tiberias | Basalt | inland, market | 1297 | -5130 | 60 | queued |
-| 12 | Capernaum | Galilean | inland, market | 1492 | -5560 | 40 | queued |
-| 13 | Nain | Galilean | inland, market | 518 | -4305 | 36 | queued |
-| 14 | Toron des Chevaliers | — | small/shrine, inland | -1084 | -345 | 40 | queued |
-| 15 | Kerak | — | small/shrine, inland | 2033 | 2945 | 40 | queued |
-| 16 | Beersheba | — | small/shrine, inland | -1907 | 2585 | 40 | queued |
-| 17 | En Gedi | — | small/shrine, inland | 665 | 1585 | 30 | queued |
-| 18 | Qumran | — | small/shrine, inland | 994 | 145 | 24 | queued |
-| 19 | Rachel's Tomb | — | small/shrine, inland | -132 | 245 | 16 | queued |
+| 7 | Gaza | Desert | inland, market | -3306 | 1325 | 70 | done (round 2) |
+| 8 | Hebron | Levantine | inland, market | -565 | 1185 | 90 | done (round 2) |
+| 9 | Nablus | Samaritan | inland, market | 128 | -2260 | 75 | done (round 2) |
+| 10 | Nazareth | Galilean | inland, market | 301 | -4655 | 60 | done (round 2) |
+| 11 | Tiberias | Basalt | inland, market | 1297 | -5130 | 60 | done (round 2) |
+| 12 | Capernaum | Galilean | inland, market | 1492 | -5560 | 40 | done (round 2) |
+| 13 | Nain | Galilean | inland, market | 518 | -4305 | 36 | done (round 2) |
+| 14 | Toron des Chevaliers | — | small/shrine, inland | -1084 | -345 | 40 | done (round 2) |
+| 15 | Kerak | — | small/shrine, inland | 2033 | 2945 | 40 | done (round 2) |
+| 16 | Beersheba | — | small/shrine, inland | -1907 | 2585 | 40 | done (round 2) |
+| 17 | En Gedi | — | small/shrine, inland | 665 | 1585 | 30 | done (round 2) |
+| 18 | Qumran | — | small/shrine, inland, market | 994 | 145 | 24 | done (round 2) |
+| 19 | Rachel's Tomb | — | small/shrine, inland | -132 | 245 | 16 | done (round 2) |
 | 20 | Jacob's Well | — | small/shrine, inland | 201 | -2205 | 16 | queued |
 | 21 | Mount Tabor | — | small/shrine, inland | 793 | -4589 | 20 | queued |
 | 22 | Mount Gerizim | — | small/shrine, inland | 215 | -2155 | 30 | queued |
@@ -130,9 +166,9 @@ Status: **done (round 1)** = coastal town visited and checked this round. **queu
 | 55 | Anbar | Mesopotamian | inland, market | 37021 | -8255 | 60 | queued |
 | 56 | Baghdad | Abbasid | inland, market | 39532 | -7705 | 112 | queued |
 | 57 | Samarra | Abbasid | inland, market | 37454 | -12155 | 76 | queued |
-| 58 | Ctesiphon | — | small/shrine, inland | 40493 | -6608 | 46 | queued |
+| 58 | Ctesiphon | — | small/shrine, inland | 40493 | -6608 | 46 | done (round 2) |
 | 59 | Karbala | Iraqi | inland, market | 38103 | -4255 | 62 | queued |
-| 60 | Kufa | Iraqi | inland, market | 39706 | -1305 | 66 | queued |
+| 60 | Kufa | Iraqi | inland, market | 39706 | -1305 | 66 | done (round 2) |
 | 61 | Najaf | Iraqi | inland, market | 39359 | -1105 | 60 | queued |
 | 62 | Babylon | — | small/shrine, inland | 39792 | -3855 | 44 | queued |
 | 63 | Beni Suef | Upper Egyptian | quay, market | -17924 | 13395 | 58 | done (round 1) |
@@ -214,7 +250,7 @@ Status: **done (round 1)** = coastal town visited and checked this round. **queu
 | 139 | Erzurum | Anatolian | inland | 26152 | -40705 | 70 | queued |
 | 140 | Malatya | Anatolian | inland | 13335 | -32905 | 66 | queued |
 | 141 | Adana | Anatolian | inland | 388 | -26155 | 62 | queued |
-| 142 | Tanta | Egyptian | inland | -18347 | 4899 | 54 | queued |
+| 142 | Tanta | Egyptian | inland | -18347 | 4899 | 54 | done (round 2) |
 | 143 | Fayyum | Egyptian | inland | -19011 | 12295 | 56 | queued |
 | 144 | Qulzum | Egyptian | quay, market | -11606 | 8995 | 54 | done (round 1) |
 | 145 | El-Tur | Desert | quay, market | -6973 | 17645 | 54 | done (round 1) |
@@ -226,22 +262,18 @@ Status: **done (round 1)** = coastal town visited and checked this round. **queu
 | 151 | Aksum | Upper Egyptian | inland | 15110 | 88195 | 54 | queued |
 | 152 | Zeila | Desert | quay, market | 35637 | 102137 | 54 | done (round 1) |
 
-## Next up (round 2 — inland)
+## Next up (round 3 — inland)
 
-Remaining: 107 towns. Next batch (in town list order): Lydda, Ramla, Bayt Jibrin, Gaza, Hebron, Nablus, Nazareth, Tiberias, Capernaum, Nain, Toron des Chevaliers, Kerak, Beersheba, En Gedi, Qumran, Rachel's Tomb.
+Done so far: 45 coastal towns (round 1) and 19 inland towns (round 2). Remaining: 88 towns. Next batch (in town list order): Jacob's Well, Mount Tabor, Mount Gerizim, Mount Carmel, Mount Nebo, Herodium, Masada, Pelusium, Bilbeis, Fustat, Giza, The Pyramids, The Sphinx, Mount Sinai, Gadara, Jerash.
 
 All remaining towns, in list order:
 
-Lydda, Ramla, Bayt Jibrin, Gaza, Hebron, Nablus, Nazareth, Tiberias, Capernaum, Nain, Toron des Chevaliers, Kerak, Beersheba, En Gedi, Qumran, Rachel's Tomb, Jacob's Well, Mount Tabor, Mount Gerizim, Mount Carmel, Mount Nebo, Herodium, Masada, Pelusium, Bilbeis, Fustat, Giza, The Pyramids, The Sphinx, Mount Sinai, Gadara, Jerash, Amman, Madaba, Petra, Shobak, Machaerus, Bosra, Damascus, Homs, Hama, Aleppo, Palmyra, Raqqa, Qasr al-Hayr, Hit, Anbar, Baghdad, Samarra, Ctesiphon, Karbala, Kufa, Najaf, Babylon, Tabuk, Mecca, Taif, Konya, Kayseri, Sivas, Nicosia, Medina, Khaybar, Tayma, Dumat al-Jandal, Buraydah, Hajr, Hofuf, Sanaa, Saada, Najran, Zabid, Marib, Shibam, Nizwa, Antioch, Edessa, Harran, Qaryatayn, Mosul, Tikrit, Wasit, Ana, Nisibis, Amida, Tabriz, Ganja, Tbilisi, Dvin, Hamadan, Isfahan, Rayy, Shiraz, Yazd, Kerman, Ahvaz, Nishapur, Ankara, Erzurum, Malatya, Adana, Tanta, Fayyum, Dongola, Soba, Barqa, Aksum.
+Jacob's Well, Mount Tabor, Mount Gerizim, Mount Carmel, Mount Nebo, Herodium, Masada, Pelusium, Bilbeis, Fustat, Giza, The Pyramids, The Sphinx, Mount Sinai, Gadara, Jerash, Amman, Madaba, Petra, Shobak, Machaerus, Bosra, Damascus, Homs, Hama, Aleppo, Palmyra, Raqqa, Qasr al-Hayr, Hit, Anbar, Baghdad, Samarra, Karbala, Najaf, Babylon, Tabuk, Mecca, Taif, Konya, Kayseri, Sivas, Nicosia, Medina, Khaybar, Tayma, Dumat al-Jandal, Buraydah, Hajr, Hofuf, Sanaa, Saada, Najran, Zabid, Marib, Shibam, Nizwa, Antioch, Edessa, Harran, Qaryatayn, Mosul, Tikrit, Wasit, Ana, Nisibis, Amida, Tabriz, Ganja, Tbilisi, Dvin, Hamadan, Isfahan, Rayy, Shiraz, Yazd, Kerman, Ahvaz, Nishapur, Ankara, Erzurum, Malatya, Adana, Fayyum, Dongola, Soba, Barqa, Aksum.
 
-Known inland issues seen while probing, to fix in the inland rounds:
+Open issues from the probes:
 
-- Ctesiphon: one wall block has a wet corner at 40481,-6567.
-- Kufa: Great Mosque mark sits on the new wet river edge; re-site when Iraq is checked.
-- Tiberias, Capernaum: houses/tower feet low near the lake shore (138 and 16 low corners).
-- Qumran: low feet above the Dead Sea; no market or jobs board.
-- Tanta: one house corner low near the Nile.
+- None from round 2. Towns still to visit will be probed in the next rounds.
 
-## Budget note (HD, fresh load)
+## Budget note (HD, fresh load, end of round 2)
 
-Jerusalem: 14,987,994 scene triangles, 724 draw calls, 1573 MB heap after GC. Damascus: 14,647,688 triangles, 841 calls, 1596 MB after GC. Cairo: 14,677,050 triangles, 824 calls, 1594 MB after GC.
+Jerusalem: 14,942,316 scene triangles, 725 draw calls, 1568 MB heap after GC. Damascus: 14,635,421 triangles, 843 calls, 1597 MB after GC. Cairo: 14,656,123 triangles, 830 calls, 1592 MB after GC. All three are under 15M triangles and about 1600 MB after GC.
