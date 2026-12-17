@@ -1,5 +1,5 @@
 {
-  "version": "10372e932336a49a",
+  "version": "40ecec84707a58dc",
   "files": {
     "account.js": "1d46660a48cf6c915a32f9f9a2fa33beccf57ecc30e4db67942fc537059b14f5",
     "arms.js": "a0ec116ff2e01cebb1a149bf5f74defe8acbf2a9706f29b19fb266c6573d674f",
@@ -16,7 +16,7 @@
     "country.js": "f6f640e863de7cbe4cc7be08e3bd7f0eb9ca99bbfaa28faf75bc77df4b3ae9b1",
     "creator.js": "6f330c644da067036f85625ca38a2104b6156f9332bf7d0b55ce08c83179050e",
     "crowd.js": "2d5333ae8f929c00802952cb6da17838ef99b454bc6d32e3552b71bde41d6113",
-    "daylight.js": "ee97734f3f1e48ec8ed19e5fe1899d02ea2547909a27c54c9702a71eee02912d",
+    "daylight.js": "eba9053833b9f35fde9c70f3d939cb885d7ac6afaab895f2f30812d8791cd670",
     "doors.js": "67575b880e08b287b8ecfc37806a21b411c472bc1e671c62778926371ffa79a7",
     "egypt.js": "5bf36f8d986800d73ba13efefce22c88d81ca01399b3e741d92dbf074ef5d3ef",
     "elevation.js": "cb77eba2c4dc12295ec03a0e4975d707aaa8001b92149ddffcb99cca76b5e2b1",
@@ -170,11 +170,11 @@
     "swim.js": "e0df377f2e0fdf9b9c89e03f376f33e4cc6f88d7ac9b81a89abed3a1ccd5c72d",
     "terrain.js": "b736b9e30e59505c3572dd30f7660519f70f6015f9f9321592d4a978f28054ba",
     "tomb.js": "0ef1842db9228f24d885b3d70b6ffcdd932fbbe92553fb403ee2b916f6fe308f",
-    "towns.js": "d057516249043aae324fc20d285a4473596b6b9b0353b30745a60e07412604b6",
+    "towns.js": "b0a8d36187604bda8ce3a96ef0e88d9cefa2e59d8d1cbb784854f1dd01b037e3",
     "trade.js": "b86c8852e2bdd60618d8a389951d0fcdee90322109e76e078e2dc81f32bf096a",
     "tutorial.js": "3fd5d238459b13997c6ad29420de0da72e5e102e73465eef6a745a51d21e9eac",
     "ui.css": "575ba160196bc27ea5dd6d0cf795ced763ae649f5e2cac762cefc3c5f84dca5f",
     "wind.js": "54feff81e99c6d0e479fa6d686dab313f26d0ea8569a65332dee002f12e6e7fe",
-    "world.js": "e0c9b5271c171d9889d9a5fba3ca68a6f802fc295e93e790b79708dc68ac603f"
+    "world.js": "1ba894c02a639ed972eb602fd49c330bda606d8c2e186afff5f04c4ae2b7500f"
   }
 }

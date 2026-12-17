@@ -1373,6 +1373,7 @@ function apartmentBlock(x, z, way, town) {
   put('stone', box(15.1, 0.18, 6.1), 0, 0, 3.32, STONE2);                  // a stone course marking the upper floor
   for (const a of [-5, 0, 5]) {   // shuttered windows, flush with the wall
     put('plain', box(0.9, 1.2, 0.1), a, -3.02, 4.7, 0x2b1d14);
+    if (hr() < 0.6) put('lamp', box(0.78, 1.06, 0.03), a, -3.09, 4.7, 0xffc060, DECOR_TILE);
     put('stone', box(1.3, 0.14, 0.2), a, -3.08, 4.03, STONE2);
     put('stone', box(1.2, 0.16, 0.12), a, -3.05, 5.38, STONE2);
     for (const s of [-1, 1]) put('wood', box(0.45, 1.2, 0.08), a + s * 0.72, -3.05, 4.7, [0x3f6a6a, 0x8a4a2a, 0x5a7a3a][(a + 5) / 5]);

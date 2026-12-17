@@ -373,6 +373,7 @@ class GrowI {
   }
 }
 const DECOR_TILE = [1e6, 1e6];   // shared far bin for small town dressing, so it adds no draw calls per town
+const LAMP_SPOTS = [];            // where the lamps and lit windows stand, for warm pools of light at night
 function add(kind, geo, x, y, z, color = 0xffffff, ry = 0, tileAt = null) {
   const p = geo.attributes.position, n = geo.attributes.normal, pa = p.array, na = n.array, count = p.count;
   const cos = ry ? Math.cos(ry) : 1, sin = ry ? Math.sin(ry) : 0;
@@ -390,6 +391,7 @@ function add(kind, geo, x, y, z, color = 0xffffff, ry = 0, tileAt = null) {
   const b = bins[key] || (bins[key] = { kind, indoor: furnishing, pos: new GrowF(), nor: new GrowF(), uv: new GrowF(), col: new GrowF(), idx: new GrowI(), count: 0 });
   const base = b.count; b.count += count;
   const s = KINDS[kind].scale || 1, c = linear(color), liftY = y + lift;
+  if (kind === 'lamp') LAMP_SPOTS.push([x, liftY, z]);
   const v3 = count * 3, v2 = count * 2;
   const P = b.pos.ensure(v3), N = b.nor.ensure(v3), U = b.uv.ensure(v2), C = b.col.ensure(v3);
   let pi = b.pos.at, ni = b.nor.at, ui = b.uv.at, ci = b.col.at;
@@ -1344,6 +1346,7 @@ function house(x, z, w, d, style) {
       for (const s of [-0.55, 0.55]) put('wood', box(0.14, 0.5, 0.5).rotateX(0.35), s, h - 2.72, 0.42, 0x5a3a1c);
       for (const s of [-0.28, 0.28]) {
         put('plain', box(0.46, 1.0, 0.06), s, h - 1.55, 0.61, 0x2b1d14);
+        if (hr() < 0.55) add('lamp', box(0.4, 0.9, 0.03), x + nx * (out + 0.655) + nz * s, h - 1.55, z + nz * (out + 0.655) - nx * s, 0xffc060, a, DECOR_TILE);
         put('wood', box(0.05, 1.05, 0.07), s + 0.23, h - 1.55, 0.62, 0x8a6a42);
       }
       for (let k = -1; k <= 1; k += 2) put('wood', box(1.46, 0.045, 0.06), 0, h - 1.55 + k * 0.4, 0.64, 0x8a6a42);
@@ -1367,6 +1370,7 @@ function house(x, z, w, d, style) {
     }
     const winAt = (wx, wy, wide = 1) => {
       put('plain', box(0.62 * wide, 0.88, 0.08), wx, wy, 0.01, 0x2b1d14);
+      if (hr() < 0.5) add('lamp', box(0.52 * wide, 0.78, 0.03), x + nx * (out + 0.06) + nz * wx, wy, z + nz * (out + 0.06) - nx * wx, 0xffc060, a, DECOR_TILE);
       put('stone', box(0.86 * wide, 0.16, 0.16), wx, wy + 0.5, 0.05, st.trim);                    // lintel
       put('stone', box(0.9 * wide, 0.12, 0.2), wx, wy - 0.5, 0.06, st.trim);                      // sill
       const sc = shutters[Math.floor(hr(0, shutters.length))];

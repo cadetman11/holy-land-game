@@ -8,7 +8,7 @@ const Daylight = (() => {
   // hour, sun or moon [colour, strength], sky light [above, below, strength], then horizon, middle, top and cloud of the sky, stars
   const key = (hour, light, power, up, down, fill, horizon, middle, top, cloud, stars) =>
     ({ hour, light: lin(light), power, up: lin(up), down: lin(down), fill, horizon: plain(...horizon), middle: plain(...middle), top: plain(...top), cloud: plain(...cloud), stars });
-  const NIGHT = [0x94b0f2, 0.6, 0x5f76b2, 0x2e2c3a, 0.44, [0.12, 0.17, 0.3], [0.055, 0.085, 0.21], [0.012, 0.022, 0.1], [0.14, 0.18, 0.3], 1];
+  const NIGHT = [0x9ab8ff, 0.74, 0x647cc0, 0x343240, 0.5, [0.14, 0.19, 0.33], [0.065, 0.10, 0.235], [0.015, 0.028, 0.115], [0.15, 0.19, 0.32], 1];
   const EDGE = [0xff9a58, 0.3, 0x9a93b8, 0x5a4438, 0.42, [0.9, 0.42, 0.24], [0.38, 0.29, 0.46], [0.07, 0.1, 0.28], [0.95, 0.55, 0.4], 0.35];
   const LOW = [0xffa860, 1.85, 0xc6cee8, 0x8e6040, 0.5, [0.95, 0.58, 0.32], [0.38, 0.45, 0.66], [0.085, 0.16, 0.4], [1.0, 0.74, 0.54], 0];
   const HIGH = [0xffe4bc, 2.35, 0xc2d4ee, 0x8f6a44, 0.52, [0.86, 0.66, 0.44], [0.35, 0.53, 0.78], [0.095, 0.22, 0.5], [0.98, 0.9, 0.78], 0];
@@ -52,6 +52,29 @@ const Daylight = (() => {
   // a little light goes with you in the dark
   const torch = new THREE.PointLight(0xffb060, 0, 14, 1.8);
   scene.add(torch);
+  // warm pools from the nearest lamps and lit windows
+  const pool = [];
+  for (let i = 0; i < 4; i++) { const l = new THREE.PointLight(0xffb45c, 0, 19, 1.75); scene.add(l); pool.push(l); }
+  const CELL = 20;
+  let lampGrid = null;
+  function nearLamps(px, pz) {
+    if (!lampGrid) {
+      lampGrid = new Map();
+      for (const s of LAMP_SPOTS) {
+        const k = Math.floor(s[0] / CELL) + ',' + Math.floor(s[2] / CELL);
+        let a = lampGrid.get(k); if (!a) lampGrid.set(k, a = []);
+        a.push(s);
+      }
+    }
+    const cx = Math.floor(px / CELL), cz = Math.floor(pz / CELL), out = [];
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      const a = lampGrid.get((cx + i) + ',' + (cz + j));
+      if (!a) continue;
+      for (const s of a) { const d = Math.hypot(s[0] - px, s[2] - pz); if (d < 28) out.push([d, s]); }
+    }
+    out.sort((a, b) => a[0] - b[0]);
+    return out;
+  }
 
   let held = null, dark = null;
   const clock = () => {
@@ -75,8 +98,21 @@ const Daylight = (() => {
     for (const r of ridges) r.material.color.copy(r.userData.day).multiply(now).multiplyScalar(1 / 0.62);
     scene.environment = reflect[Math.round(hour / 2) % 12];
     const night = lerp(a.stars, b.stars, k);
-    torch.intensity = creating || inHouse(player.model.root.position.x, player.model.root.position.z) ? 0 : night * 0.9;
+    const inside = inHouse(player.model.root.position.x, player.model.root.position.z);
+    torch.intensity = creating || inside ? 0 : night * 0.9;
     torch.position.copy(player.model.root.position).y += 2.6;
+    // lamps and windows glow at dusk and night; daylight leaves them dark
+    const glow = clamp((night - 0.12) / 0.7, 0, 1);
+    KINDS.lamp.material.emissiveIntensity = 0.12 + glow * 2.7;
+    const hero = player.model.root.position, spots = (!creating && !inside && glow > 0.01) ? nearLamps(hero.x, hero.z) : [];
+    const now2 = performance.now() / 1000;
+    for (let i = 0; i < pool.length; i++) {
+      const l = pool[i], s = spots[i];
+      if (!s) { l.intensity = 0; continue; }
+      const [d, p] = s;
+      l.position.set(p[0], p[1] + 0.12, p[2]);
+      l.intensity = glow * 2.35 * (1 - 0.45 * clamp(d / 28, 0, 1)) * (0.94 + 0.06 * Math.sin(now2 * 5.3 + i * 2.1));
+    }
     RayCity.uniforms.sunPower.value = sun.intensity / 2.1;
     if (!creating && dark !== night > 0.5) {
       if (dark !== null && running) say(night > 0.5 ? 'Night falls over the city' : 'The sun rises', 2.5);
