@@ -543,6 +543,7 @@ function step(dt) {
     if (typeof Rep !== 'undefined') Rep.update(dt);
     Story.update(dt);
     Boats.update(dt);
+    if (typeof Trade !== 'undefined' && Trade.update) Trade.update(dt);
     Arms.update(dt);
     wantAttack = wantDodge = false;
   }

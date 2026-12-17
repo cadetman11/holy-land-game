@@ -411,9 +411,9 @@ const Shop = (() => {
   }
 
   return { open, pack, update, toggle, reset, has, dress: look => Gear.dress(look), get horse() { return horse; }, get hasMount() { return !!mount(); },
-    get pace() {   // a camel comes into its own on sand
+    get pace() {   // a camel comes into its own on sand; the wider world is crossed at a faster pace
       const g = mount(), p = player.model.root.position;
-      return g?.camel && Sound.ground(p.x, p.z) === 'sand' ? g.sand : g?.speed || 1;
+      return ((g?.camel && Sound.ground(p.x, p.z) === 'sand' ? g.sand : g?.speed || 1)) * 1.65;
     },
     get camel() { return !!mount()?.camel; },
     reseat: () => { if (mounted) seat(true); }, get mounted() { return mounted; } };

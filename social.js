@@ -428,17 +428,16 @@ const Social = (() => {
     const cargo = Trade.cargo();
     if (toStash) {
       if (!cargo[k] || cargo[k].n <= 0) return;
-      const take = Math.min(n, cargo[k].n);
-      const unit = (cargo[k].paid || 0) / cargo[k].n;
-      cargo[k].n -= take; cargo[k].paid = Math.max(0, (cargo[k].paid || 0) - unit * take);
-      if (cargo[k].n <= 0) delete cargo[k];
+      const take = Trade.takeFromHolds ? Trade.takeFromHolds(k, Math.min(n, cargo[k].n)) : 0;
+      if (!take) return;
       c.stash[k] = (c.stash[k] || 0) + take;
       floatText?.(`Stored ${w.name} × ${take}`, '#ffe2a0');
     } else {
       if ((c.stash[k] || 0) <= 0) return;
-      const take = Math.min(n, c.stash[k]);
+      const want = Math.min(n, c.stash[k]);
+      const take = Trade.putIntoCargo ? Trade.putIntoCargo(k, want) : 0;
+      if (!take) { say('No room in your pack camels', 1.6); return; }
       c.stash[k] -= take; if (c.stash[k] <= 0) delete c.stash[k];
-      cargo[k] ||= { n: 0, paid: 0 }; cargo[k].n += take;
       floatText?.(`Took ${w.name} × ${take}`, '#ffe2a0');
     }
     Quests.save();

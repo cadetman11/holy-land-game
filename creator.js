@@ -28,6 +28,11 @@ const HOMELANDS = {
     ['Ethiopia', 4, 0, 'headcloth', 0, 'robe', 0, 'round', 8, 'cross', 'sabre', 'short'],
     ['Egypt (Coptic)', 2, 0, 'turban', 2, 'robe', 2, 'round', 8, 'cross', 'straight', 'full'],
     ['Jerusalem and Syria', 2, 0, 'hood', 8, 'robe', 8, 'round', 0, 'jerusalem', 'straight', 'full'],
+    ['Hejaz (Mecca)', 2, 0, 'headcloth', 0, 'robe', 0, 'round', 8, 'cross', 'straight', 'short'],
+    ['Nile Valley (Egypt)', 2, 0, 'turban', 7, 'robe', 7, 'round', 8, 'cross', 'straight', 'short'],
+    ['Persian Gulf', 2, 0, 'headcloth', 4, 'robe', 4, 'round', 8, 'rings', 'sabre', 'short'],
+    ['Anatolia', 1, 0, 'felt', 6, 'robe', 1, 'round', 2, 'cross', 'sabre', 'short'],
+    ['Cyprus', 1, 0, 'cap', 4, 'robe', 0, 'round', 0, 'jerusalem', 'straight', 'short'],
   ] },
   muslim: { label: 'Muslim', lands: [
     ['Syria', 1, 0, 'turbanhelm', 0, 'lamellar', 3, 'round', 3, 'star', 'straight', 'full'],
@@ -40,6 +45,11 @@ const HOMELANDS = {
     ['Morocco', 2, 0, 'headcloth', 2, 'robe', 2, 'round', 8, 'star', 'straight', 'short'],
     ['Al-Andalus (Spain)', 1, 1, 'turban', 3, 'surcoat', 3, 'heater', 3, 'stripes', 'straight', 'short'],
     ['Mali and the Sahel', 5, 0, 'turban', 2, 'robe', 6, 'round', 8, 'rings', 'broad', 'short'],
+    ['Hejaz (Mecca)', 2, 0, 'headcloth', 0, 'robe', 0, 'round', 8, 'star', 'straight', 'short'],
+    ['Nile Valley (Egypt)', 2, 0, 'turban', 7, 'robe', 7, 'round', 7, 'star', 'straight', 'short'],
+    ['Persian Gulf', 2, 0, 'headcloth', 4, 'robe', 4, 'round', 8, 'rings', 'sabre', 'short'],
+    ['Anatolia', 1, 0, 'felt', 6, 'robe', 1, 'round', 2, 'star', 'sabre', 'short'],
+    ['Cyprus', 2, 0, 'cap', 4, 'robe', 0, 'round', 0, 'star', 'straight', 'short'],
   ] },
   jewish: { label: 'Jewish', lands: [
     ['Jerusalem and Galilee', 2, 0, 'headcloth', 0, 'robe', 2, 'round', 2, 'menorah', 'straight', 'full'],
@@ -52,16 +62,27 @@ const HOMELANDS = {
     ['France', 0, 2, 'cap', 2, 'surcoat', 2, 'kite', 2, 'menorah', 'straight', 'full'],
     ['German lands', 0, 3, 'hood', 1, 'surcoat', 6, 'kite', 6, 'menorah', 'broad', 'full'],
     ['Byzantine Empire', 1, 1, 'cap', 4, 'lamellar', 4, 'kite', 4, 'menorah', 'straight', 'full'],
+    ['Hejaz (Mecca)', 2, 0, 'headcloth', 0, 'robe', 0, 'round', 8, 'menorah', 'straight', 'short'],
+    ['Nile Valley (Egypt)', 2, 0, 'turban', 7, 'robe', 7, 'round', 7, 'menorah', 'straight', 'full'],
+    ['Persian Gulf', 2, 0, 'headcloth', 4, 'robe', 4, 'round', 4, 'menorah', 'straight', 'short'],
+    ['Anatolia', 1, 0, 'felt', 4, 'robe', 2, 'round', 2, 'menorah', 'sabre', 'short'],
+    ['Cyprus', 2, 0, 'cap', 4, 'robe', 0, 'round', 0, 'menorah', 'straight', 'short'],
   ] },
 };
 
 const SAVE_KEY = 'holy-land-character';
-const ORIGIN_KEYS = ['jerusalem', 'damascus', 'petra', 'baghdad', 'cairo', 'acre'];
-const ORIGIN_NAMES = { jerusalem: 'Jerusalem', damascus: 'Damascus', petra: 'Petra', baghdad: 'Baghdad', cairo: 'Cairo', acre: 'Acre' };
-const ORIGIN_BLURB = { jerusalem: 'Linen, white and gold, and the head cloth of the hill country.', damascus: 'Emerald brocade, gold thread and the Damascus blade.', petra: 'Rose-red cloth, curved blades and rings of gold.', baghdad: 'Ink blue, court gold and the great blade.', cairo: 'Pale Nile linen, teal and striped turbans.', acre: 'Sea-blue wool and merchant coats.' };
+const ORIGIN_KEYS = ['jerusalem', 'damascus', 'petra', 'baghdad', 'cairo', 'acre', 'mecca', 'nile', 'gulf', 'anatolia', 'cyprus'];
+const ORIGIN_NAMES = { jerusalem: 'Jerusalem', damascus: 'Damascus', petra: 'Petra', baghdad: 'Baghdad', cairo: 'Cairo', acre: 'Acre', mecca: 'Hejaz (Mecca)', nile: 'Nile Valley (Egypt)', gulf: 'Persian Gulf', anatolia: 'Anatolia', cyprus: 'Cyprus' };
+const ORIGIN_BLURB = { jerusalem: 'Linen, white and gold, and the head cloth of the hill country.', damascus: 'Emerald brocade, gold thread and the Damascus blade.', petra: 'Rose-red cloth, curved blades and rings of gold.', baghdad: 'Ink blue, court gold and the great blade.', cairo: 'Pale Nile linen, teal and striped turbans.', acre: 'Sea-blue wool and merchant coats.',
+  mecca: 'Cream-white robes, a rose-red sash and the head cloth of the Red Sea road.', nile: 'Pale Nile linen, indigo and saffron, with turbans and tall felt caps.', gulf: 'Pearl-white cloth, deep teal and black, and the head cloths of the gulf ports.', anatolia: 'Warm rust and teal wool kaftans and tall felt caps of the plateau.', cyprus: 'Pale island linen, teal and wine-red cloth, and light caps and head cloths.' };
 const ORIGIN_LANDS = { jerusalem: { christian: 10, muslim: 0, jewish: 0 }, damascus: { christian: 10, muslim: 0, jewish: 0 }, petra: { christian: 10, muslim: 2, jewish: 0 },
-  baghdad: { christian: 10, muslim: 3, jewish: 3 }, cairo: { christian: 9, muslim: 1, jewish: 1 }, acre: { christian: 10, muslim: 0, jewish: 0 } };
+  baghdad: { christian: 10, muslim: 3, jewish: 3 }, cairo: { christian: 9, muslim: 1, jewish: 1 }, acre: { christian: 10, muslim: 0, jewish: 0 },
+  mecca: { christian: 11, muslim: 10, jewish: 10 }, nile: { christian: 12, muslim: 11, jewish: 11 }, gulf: { christian: 13, muslim: 12, jewish: 12 },
+  anatolia: { christian: 14, muslim: 13, jewish: 13 }, cyprus: { christian: 15, muslim: 14, jewish: 14 } };
 function inferOrigin(faith, land) {
+  const newer = ['mecca', 'nile', 'gulf', 'anatolia', 'cyprus'];
+  const base = faith === 'christian' ? 11 : 10;
+  if (land >= base) return newer[Math.min(4, land - base)];
   if (faith === 'muslim') return ({ 1: 'cairo', 2: 'petra', 3: 'baghdad' })[land] || 'jerusalem';
   if (faith === 'christian' && land === 9) return 'cairo';
   if (faith === 'jewish' && land === 3) return 'baghdad';

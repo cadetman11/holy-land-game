@@ -1,96 +1,213 @@
 'use strict';
-/* The caravan and sea trade. Load goods where they are made, carry them by camel and by ship to where they are
-   wanted, and sell. Each town has its own makers and wants, prices drift a little every day, and buying or
-   selling moves the price until the market settles. Your camel and your ship both add room in the hold. */
+/* The caravan and sea trade. Goods are bought by you and carried in the individual holds of your pack camels
+   and your ship. Each carrier has its own room and its own load. Sell where goods are wanted, hire more pack
+   camels up to six, or pay a caravan to carry goods to another market for you. Your pack camels and ship cost a
+   little upkeep each day. */
 const Trade = (() => {
   // what travels, what it is worth in an ordinary market, and the picture that goes with it
   const WARES = {
     wheat:   { name: 'Wheat', base: 5, kind: 'wheat', about: 'The bread of every table. The Nile, the Hauran and the river plains grow it.' },
     salt:    { name: 'Salt', base: 6, kind: 'salt', about: 'Cut from the Salt Sea and raked from the pans of the coast.' },
-    dates:   { name: 'Dates', base: 7, kind: 'dates', about: 'Sweet fruit of the oases, the Jordan valley and the palms of Iraq.' },
-    fish:    { name: 'Dried fish', base: 9, kind: 'fish', about: 'Salted and dried for the road: Galilee, the Nile and the Red Sea.' },
+    dates:   { name: 'Dates', base: 7, kind: 'dates', about: 'Sweet fruit of the oases, the Jordan valley and the palms of Arabia and Iraq.' },
+    fish:    { name: 'Dried fish', base: 9, kind: 'fish', about: 'Salted and dried for the road: Galilee, the Nile, the Red Sea and the gulf.' },
+    carob:   { name: 'Carob', base: 10, kind: 'sack', about: 'Sweet pods of the Cypriot and Anatolian hills, dried and ground for cakes.' },
     oil:     { name: 'Olive oil', base: 11, kind: 'oil', about: 'Pressed in the hill towns for lamps, cooking and soap.' },
-    pottery: { name: 'Pottery', base: 12, kind: 'pottery', about: 'Jars and bowls of Gaza, Egypt and the workshops of Iraq.' },
+    pottery: { name: 'Pottery', base: 12, kind: 'pottery', about: 'Jars and bowls of Gaza, Upper Egypt and the workshops of Iraq.' },
     bitumen: { name: 'Bitumen', base: 13, kind: 'bitumen', about: 'Black pitch from the pits of Hit, used to caulk boats and seal jars.' },
-    honey:   { name: 'Honey', base: 14, kind: 'honey', about: 'Wild honey of the Galilee hills and the gardens of Nablus.' },
-    nuts:    { name: 'Nuts', base: 14, kind: 'nuts', about: 'Pistachios of Aleppo and walnuts of the Damascus orchards.' },
+    honey:   { name: 'Honey', base: 14, kind: 'honey', about: 'Wild honey of the Galilee hills, the gardens of Nablus and the hills of Taif.' },
+    nuts:    { name: 'Nuts', base: 14, kind: 'nuts', about: 'Pistachios of Aleppo, Anatolia and the Damascus orchards.' },
+    cotton:  { name: 'Cotton', base: 16, kind: 'linen', about: 'Soft white fibre of the Upper Nile and the Cilician plain.' },
     soap:    { name: 'Olive soap', base: 15, kind: 'soap', about: 'Olive oil and lye, cut in bars and stamped in Nablus, Damascus and Aleppo.' },
     sugar:   { name: 'Sugar', base: 17, kind: 'sugar', about: 'Cane sugar from the mills of the Euphrates, the Syrian gardens and the Nile.' },
+    pistachios: { name: 'Pistachios', base: 18, kind: 'nuts', about: 'Green nuts of the Anatolian plateau, roasted and salted for the caravans.' },
+    wine:    { name: 'Cypriot wine', base: 19, kind: 'drink', about: 'Sweet wine of the island hills and the southern Anatolian coast, shipped in jars.' },
     glass:   { name: 'Glass', base: 20, kind: 'glass', about: 'Blown from sand and ash at Hebron, Damascus and Baghdad.' },
     linen:   { name: 'Fine linen', base: 22, kind: 'linen', about: 'Flax of the Nile, spun and woven in Damietta and the Egyptian towns.' },
-    rugs:    { name: 'Woven rugs', base: 26, kind: 'rugs', about: 'Carpets from the desert looms and the Syrian towns.' },
-    copper:  { name: 'Copper', base: 30, kind: 'copper', about: 'Ingots from the mines of the hills beyond the Jordan.' },
-    spices:  { name: 'Spices', base: 34, kind: 'spices', about: 'Pepper and cinnamon, carried up the Red Sea to Alexandria and sold on from there.' },
-    silk:    { name: 'Syrian silk', base: 38, kind: 'silk', about: 'Silk and brocade of Damascus, Aleppo and Baghdad, woven and dyed by hand.' },
-    incense: { name: 'Frankincense', base: 40, kind: 'incense', about: 'From Arabia, through Gaza, Petra and the oasis of Palmyra.' },
-    porcelain: { name: 'Chinese porcelain', base: 85, kind: 'pottery', about: 'Blue-and-white vases carried from the far east to Baghdad. A rare good that shows your reach.' },
+    rosewater: { name: 'Rose water', base: 24, kind: 'drink', about: 'Fragrant water distilled from the roses of Taif and the gardens of the Hejaz.' },
+    rugs:    { name: 'Woven rugs', base: 26, kind: 'rugs', about: 'Carpets from the desert looms, the Anatolian plateau and the Syrian towns.' },
+    coffee:  { name: 'Coffee', base: 27, kind: 'drink', about: 'Roasted beans of the Yemen hills, landed at Jeddah and drunk in every port.' },
+    copper:  { name: 'Copper', base: 30, kind: 'copper', about: 'Ingots from the mines of the hills beyond the Jordan and the Anatolian mountains.' },
+    spices:  { name: 'Spices', base: 34, kind: 'spices', about: 'Pepper, cloves and cinnamon, carried up the Red Sea and the gulf and sold on.' },
+    silk:    { name: 'Syrian silk', base: 38, kind: 'silk', about: 'Silk and brocade of Damascus, Aleppo, Baghdad and the gulf ports.' },
+    myrrh:   { name: 'Myrrh', base: 39, kind: 'incense', about: 'Fragrant resin of Arabia, burned in temples and rich houses.' },
+    incense: { name: 'Frankincense', base: 40, kind: 'incense', about: 'From Arabia and the Horn, through Gaza, Petra, Mecca and the oasis of Palmyra.' },
+    pearls:  { name: 'Pearls', base: 56, kind: 'ring', about: 'Dived from the warm shallows of the gulf and the Red Sea, prized from Cairo to Baghdad.' },
+    porcelain: { name: 'Chinese porcelain', base: 85, kind: 'pottery', about: 'Blue-and-white vases carried from the far east to Baghdad and Basra. A rare good that shows your reach.' },
     amber:   { name: 'Baltic amber', base: 70, kind: 'glass', about: 'Warm golden amber from the northern seas, sold in Alexandria. A rare good and a status item.' },
-    musk:    { name: 'Arabian musk', base: 90, kind: 'incense', about: 'A tiny flask of rare perfume from Arabia, sold in Petra. A rare good and a status item.' },
+    musk:    { name: 'Arabian musk', base: 90, kind: 'incense', about: 'A tiny flask of rare perfume from Arabia, sold in Petra and Mecca. A rare good and a status item.' },
   };
   const RARE = ['porcelain', 'amber', 'musk'];
   // for each town: what is made there (exports: cheap and plentiful) and what it lacks (imports: dear)
   const MARKETS = {
-    'Jerusalem':  { makes: ['soap', 'pottery'], wants: ['wheat', 'spices', 'linen', 'glass', 'incense', 'silk', 'sugar', 'nuts'] },
-    'Jaffa':      { makes: ['oil', 'wheat'], wants: ['spices', 'linen', 'glass', 'incense', 'copper', 'silk', 'sugar', 'honey'] },
-    'Acre':       { makes: ['sugar', 'oil', 'soap'], wants: ['spices', 'incense', 'linen', 'copper', 'dates', 'salt', 'silk', 'nuts', 'honey'] },
-    'Lydda':      { makes: ['oil', 'wheat'], wants: ['glass', 'salt', 'linen', 'soap', 'copper', 'spices'] },
-    'Ramla':      { makes: ['oil', 'wheat', 'soap'], wants: ['linen', 'glass', 'spices', 'salt', 'silk', 'copper'] },
-    'Bayt Jibrin': { makes: ['oil', 'wheat'], wants: ['glass', 'salt', 'soap', 'fish', 'linen'] },
-    'Ascalon':    { makes: ['dates', 'wheat', 'pottery'], wants: ['oil', 'linen', 'copper', 'spices', 'silk', 'glass'] },
-    'Gaza':       { makes: ['incense', 'dates', 'pottery'], wants: ['soap', 'glass', 'wheat', 'linen', 'copper', 'silk', 'oil'] },
-    'Hebron':     { makes: ['glass', 'oil', 'dates'], wants: ['wheat', 'spices', 'linen', 'salt', 'soap', 'copper', 'silk'] },
-    'Nablus':     { makes: ['soap', 'oil', 'honey'], wants: ['wheat', 'dates', 'salt', 'fish', 'glass', 'spices', 'pottery', 'nuts'] },
-    'Nazareth':   { makes: ['oil', 'wheat', 'honey'], wants: ['soap', 'glass', 'fish', 'linen', 'pottery', 'salt'] },
-    'Capernaum':  { makes: ['fish', 'wheat'], wants: ['oil', 'soap', 'glass', 'salt', 'pottery'] },
-    'Nain':       { makes: ['oil', 'wheat'], wants: ['fish', 'soap', 'salt', 'glass', 'pottery'] },
-    'Tiberias':   { makes: ['fish', 'wheat'], wants: ['spices', 'linen', 'soap', 'copper', 'oil', 'glass'] },
-    'El Arish':   { makes: ['dates', 'salt'], wants: ['wheat', 'oil', 'pottery', 'soap', 'fish'] },
-    'Pelusium':   { makes: ['salt', 'fish'], wants: ['oil', 'soap', 'glass', 'wheat', 'linen', 'pottery', 'spices'] },
-    'Damietta':   { makes: ['linen', 'fish', 'wheat'], wants: ['spices', 'incense', 'glass', 'soap', 'silk', 'copper'] },
-    'Bilbeis':    { makes: ['wheat', 'dates'], wants: ['glass', 'soap', 'linen', 'spices', 'copper', 'silk', 'sugar'] },
-    'Cairo':      { makes: ['linen', 'pottery', 'sugar'], wants: ['soap', 'oil', 'incense', 'spices', 'copper', 'glass', 'silk', 'bitumen', 'musk', 'porcelain'] },
-    'Fustat':     { makes: ['glass', 'pottery', 'linen'], wants: ['oil', 'incense', 'soap', 'copper', 'spices', 'silk', 'sugar', 'nuts'] },
-    'Giza':       { makes: ['wheat', 'dates'], wants: ['soap', 'salt', 'fish', 'oil', 'pottery', 'linen', 'honey'] },
-    'Alexandria': { makes: ['spices', 'linen', 'amber'], wants: ['soap', 'oil', 'dates', 'wheat', 'copper', 'rugs', 'glass', 'silk', 'sugar', 'honey', 'porcelain', 'musk'] },
-    'Kerak':      { makes: ['salt', 'copper', 'rugs'], wants: ['spices', 'linen', 'wheat', 'oil', 'glass', 'fish', 'silk', 'sugar'] },
-    'Beersheba':  { makes: ['incense', 'dates', 'rugs'], wants: ['wheat', 'oil', 'pottery', 'soap', 'fish', 'glass', 'linen'] },
-    'Gadara':     { makes: ['oil', 'wheat'], wants: ['spices', 'linen', 'glass', 'soap', 'silk', 'fish', 'sugar'] },
-    'Jerash':     { makes: ['oil', 'pottery'], wants: ['spices', 'silk', 'glass', 'incense', 'copper', 'sugar', 'linen', 'bitumen'] },
-    'Amman':      { makes: ['wheat', 'oil', 'rugs'], wants: ['silk', 'spices', 'linen', 'glass', 'copper', 'sugar', 'bitumen'] },
-    'Madaba':     { makes: ['wheat', 'oil', 'pottery'], wants: ['silk', 'spices', 'linen', 'fish', 'glass', 'sugar', 'honey'] },
-    'Petra':      { makes: ['incense', 'dates', 'rugs', 'musk'], wants: ['wheat', 'oil', 'silk', 'glass', 'linen', 'soap', 'copper', 'sugar', 'porcelain', 'amber'] },
-    'Ayla':       { makes: ['dates', 'fish', 'incense'], wants: ['wheat', 'oil', 'linen', 'glass', 'silk', 'soap', 'copper', 'sugar', 'bitumen'] },
-    'Bosra':      { makes: ['wheat', 'oil', 'rugs'], wants: ['silk', 'spices', 'linen', 'glass', 'soap', 'copper', 'bitumen', 'sugar'] },
-    'Damascus':   { makes: ['silk', 'sugar', 'soap', 'glass', 'nuts'], wants: ['spices', 'incense', 'linen', 'copper', 'bitumen', 'wheat', 'dates', 'fish'] },
-    'Homs':       { makes: ['wheat', 'sugar', 'oil'], wants: ['silk', 'spices', 'linen', 'glass', 'bitumen', 'copper', 'dates', 'soap'] },
-    'Hama':       { makes: ['wheat', 'sugar', 'pottery'], wants: ['silk', 'spices', 'linen', 'oil', 'glass', 'bitumen', 'dates', 'copper'] },
-    'Aleppo':     { makes: ['silk', 'soap', 'rugs', 'nuts'], wants: ['spices', 'linen', 'glass', 'incense', 'sugar', 'bitumen', 'copper', 'wheat', 'dates'] },
-    'Palmyra':    { makes: ['incense', 'dates', 'rugs'], wants: ['silk', 'spices', 'wheat', 'oil', 'glass', 'linen', 'copper', 'sugar'] },
-    'Raqqa':      { makes: ['sugar', 'wheat'], wants: ['silk', 'spices', 'linen', 'glass', 'soap', 'copper', 'bitumen', 'dates', 'pottery'] },
-    'Hit':        { makes: ['bitumen'], wants: ['wheat', 'oil', 'dates', 'linen', 'silk', 'soap', 'fish', 'sugar', 'pottery'] },
-    'Anbar':      { makes: ['wheat', 'dates'], wants: ['silk', 'spices', 'linen', 'glass', 'sugar', 'soap', 'copper', 'pottery', 'bitumen'] },
-    'Baghdad':    { makes: ['silk', 'glass', 'sugar', 'pottery', 'porcelain'], wants: ['spices', 'linen', 'incense', 'copper', 'bitumen', 'soap', 'dates', 'wheat', 'rugs', 'nuts', 'honey', 'amber', 'musk'] },
-    'Samarra':    { makes: ['pottery', 'wheat'], wants: ['silk', 'spices', 'linen', 'bitumen', 'oil', 'dates', 'glass', 'sugar', 'copper'] },
-    'Karbala':    { makes: ['dates', 'rugs'], wants: ['silk', 'spices', 'bitumen', 'linen', 'sugar', 'glass', 'wheat', 'honey'] },
-    'Kufa':       { makes: ['wheat', 'dates', 'pottery'], wants: ['silk', 'spices', 'linen', 'bitumen', 'sugar', 'soap', 'copper', 'glass'] },
-    'Najaf':      { makes: ['dates', 'rugs'], wants: ['silk', 'spices', 'bitumen', 'linen', 'sugar', 'glass', 'wheat', 'honey'] },
+    'Jerusalem':  { makes: ['soap', 'pottery'], wants: ['wheat', 'spices', 'linen', 'glass', 'incense', 'silk', 'sugar', 'nuts', 'coffee', 'rosewater'] },
+    'Jaffa':      { makes: ['oil', 'wheat'], wants: ['spices', 'linen', 'glass', 'incense', 'copper', 'silk', 'sugar', 'honey', 'coffee', 'pearls'] },
+    'Acre':       { makes: ['sugar', 'oil', 'soap'], wants: ['spices', 'incense', 'linen', 'copper', 'dates', 'salt', 'silk', 'nuts', 'honey', 'coffee', 'pearls', 'wine'] },
+    'Lydda':      { makes: ['oil', 'wheat'], wants: ['glass', 'salt', 'linen', 'soap', 'copper', 'spices', 'coffee'] },
+    'Ramla':      { makes: ['oil', 'wheat', 'soap'], wants: ['linen', 'glass', 'spices', 'salt', 'silk', 'copper', 'coffee'] },
+    'Bayt Jibrin': { makes: ['oil', 'wheat'], wants: ['glass', 'salt', 'soap', 'fish', 'linen', 'coffee'] },
+    'Ascalon':    { makes: ['dates', 'wheat', 'pottery'], wants: ['oil', 'linen', 'copper', 'spices', 'silk', 'glass', 'wine', 'coffee'] },
+    'Gaza':       { makes: ['incense', 'dates', 'pottery'], wants: ['soap', 'glass', 'wheat', 'linen', 'copper', 'silk', 'oil', 'wine', 'coffee'] },
+    'Hebron':     { makes: ['glass', 'oil', 'dates'], wants: ['wheat', 'spices', 'linen', 'salt', 'soap', 'copper', 'silk', 'coffee'] },
+    'Nablus':     { makes: ['soap', 'oil', 'honey'], wants: ['wheat', 'dates', 'salt', 'fish', 'glass', 'spices', 'pottery', 'nuts', 'coffee'] },
+    'Nazareth':   { makes: ['oil', 'wheat', 'honey'], wants: ['soap', 'glass', 'fish', 'linen', 'pottery', 'salt', 'coffee'] },
+    'Capernaum':  { makes: ['fish', 'wheat'], wants: ['oil', 'soap', 'glass', 'salt', 'pottery', 'coffee'] },
+    'Nain':       { makes: ['oil', 'wheat'], wants: ['fish', 'soap', 'salt', 'glass', 'pottery', 'coffee'] },
+    'Tiberias':   { makes: ['fish', 'wheat'], wants: ['spices', 'linen', 'soap', 'copper', 'oil', 'glass', 'coffee'] },
+    'El Arish':   { makes: ['dates', 'salt'], wants: ['wheat', 'oil', 'pottery', 'soap', 'fish', 'coffee'] },
+    'Pelusium':   { makes: ['salt', 'fish'], wants: ['oil', 'soap', 'glass', 'wheat', 'linen', 'pottery', 'spices', 'coffee'] },
+    'Damietta':   { makes: ['linen', 'fish', 'wheat'], wants: ['spices', 'incense', 'glass', 'soap', 'silk', 'copper', 'coffee', 'wine'] },
+    'Bilbeis':    { makes: ['wheat', 'dates'], wants: ['glass', 'soap', 'linen', 'spices', 'copper', 'silk', 'sugar', 'coffee'] },
+    'Cairo':      { makes: ['linen', 'pottery', 'sugar'], wants: ['soap', 'oil', 'incense', 'spices', 'copper', 'glass', 'silk', 'bitumen', 'musk', 'porcelain', 'coffee', 'pearls', 'wine', 'rosewater'] },
+    'Fustat':     { makes: ['glass', 'pottery', 'linen'], wants: ['oil', 'incense', 'soap', 'copper', 'spices', 'silk', 'sugar', 'nuts', 'coffee', 'pearls'] },
+    'Giza':       { makes: ['wheat', 'dates'], wants: ['soap', 'salt', 'fish', 'oil', 'pottery', 'linen', 'honey', 'coffee'] },
+    'Alexandria': { makes: ['spices', 'linen', 'amber'], wants: ['soap', 'oil', 'dates', 'wheat', 'copper', 'rugs', 'glass', 'silk', 'sugar', 'honey', 'porcelain', 'musk', 'coffee', 'pearls', 'wine', 'rosewater'] },
+    'Kerak':      { makes: ['salt', 'copper', 'rugs'], wants: ['spices', 'linen', 'wheat', 'oil', 'glass', 'fish', 'silk', 'sugar', 'coffee'] },
+    'Beersheba':  { makes: ['incense', 'dates', 'rugs'], wants: ['wheat', 'oil', 'pottery', 'soap', 'fish', 'glass', 'linen', 'coffee'] },
+    'Gadara':     { makes: ['oil', 'wheat'], wants: ['spices', 'linen', 'glass', 'soap', 'silk', 'fish', 'sugar', 'coffee'] },
+    'Jerash':     { makes: ['oil', 'pottery'], wants: ['spices', 'silk', 'glass', 'incense', 'copper', 'sugar', 'linen', 'bitumen', 'coffee'] },
+    'Amman':      { makes: ['wheat', 'oil', 'rugs'], wants: ['silk', 'spices', 'linen', 'glass', 'copper', 'sugar', 'bitumen', 'coffee'] },
+    'Madaba':     { makes: ['wheat', 'oil', 'pottery'], wants: ['silk', 'spices', 'linen', 'fish', 'glass', 'sugar', 'honey', 'coffee'] },
+    'Petra':      { makes: ['incense', 'dates', 'rugs', 'musk'], wants: ['wheat', 'oil', 'silk', 'glass', 'linen', 'soap', 'copper', 'sugar', 'porcelain', 'amber', 'coffee', 'pearls', 'rosewater'] },
+    'Ayla':       { makes: ['dates', 'fish', 'incense'], wants: ['wheat', 'oil', 'linen', 'glass', 'silk', 'soap', 'copper', 'sugar', 'bitumen', 'coffee', 'pearls', 'wine', 'cotton'] },
+    'Bosra':      { makes: ['wheat', 'oil', 'rugs'], wants: ['silk', 'spices', 'linen', 'glass', 'soap', 'copper', 'bitumen', 'sugar', 'coffee'] },
+    'Damascus':   { makes: ['silk', 'sugar', 'soap', 'glass', 'nuts'], wants: ['spices', 'incense', 'linen', 'copper', 'bitumen', 'wheat', 'dates', 'fish', 'coffee', 'pearls', 'wine', 'rosewater'] },
+    'Homs':       { makes: ['wheat', 'sugar', 'oil'], wants: ['silk', 'spices', 'linen', 'glass', 'bitumen', 'copper', 'dates', 'soap', 'coffee'] },
+    'Hama':       { makes: ['wheat', 'sugar', 'pottery'], wants: ['silk', 'spices', 'linen', 'oil', 'glass', 'bitumen', 'dates', 'copper', 'coffee'] },
+    'Aleppo':     { makes: ['silk', 'soap', 'rugs', 'nuts'], wants: ['spices', 'linen', 'glass', 'incense', 'sugar', 'bitumen', 'copper', 'wheat', 'dates', 'coffee', 'pearls', 'pistachios'] },
+    'Palmyra':    { makes: ['incense', 'dates', 'rugs'], wants: ['silk', 'spices', 'wheat', 'oil', 'glass', 'linen', 'copper', 'sugar', 'coffee', 'pearls'] },
+    'Raqqa':      { makes: ['sugar', 'wheat'], wants: ['silk', 'spices', 'linen', 'glass', 'soap', 'copper', 'bitumen', 'dates', 'pottery', 'coffee'] },
+    'Hit':        { makes: ['bitumen'], wants: ['wheat', 'oil', 'dates', 'linen', 'silk', 'soap', 'fish', 'sugar', 'pottery', 'coffee'] },
+    'Anbar':      { makes: ['wheat', 'dates'], wants: ['silk', 'spices', 'linen', 'glass', 'sugar', 'soap', 'copper', 'pottery', 'bitumen', 'coffee'] },
+    'Baghdad':    { makes: ['silk', 'glass', 'sugar', 'pottery', 'porcelain'], wants: ['spices', 'linen', 'incense', 'copper', 'bitumen', 'soap', 'dates', 'wheat', 'rugs', 'nuts', 'honey', 'amber', 'musk', 'coffee', 'pearls', 'wine', 'rosewater', 'myrrh'] },
+    'Samarra':    { makes: ['pottery', 'wheat'], wants: ['silk', 'spices', 'linen', 'bitumen', 'oil', 'dates', 'glass', 'sugar', 'copper', 'coffee'] },
+    'Karbala':    { makes: ['dates', 'rugs'], wants: ['silk', 'spices', 'bitumen', 'linen', 'sugar', 'glass', 'wheat', 'honey', 'coffee'] },
+    'Kufa':       { makes: ['wheat', 'dates', 'pottery'], wants: ['silk', 'spices', 'linen', 'bitumen', 'sugar', 'soap', 'copper', 'glass', 'coffee'] },
+    'Najaf':      { makes: ['dates', 'rugs'], wants: ['silk', 'spices', 'bitumen', 'linen', 'sugar', 'glass', 'wheat', 'honey', 'coffee'] },
+    // Upper Egypt along the Nile
+    'Beni Suef':  { makes: ['cotton', 'wheat', 'pottery'], wants: ['coffee', 'spices', 'soap', 'glass', 'oil', 'dates'] },
+    'Minya':      { makes: ['cotton', 'sugar', 'wheat'], wants: ['coffee', 'spices', 'soap', 'glass', 'linen', 'fish'] },
+    'Asyut':      { makes: ['wheat', 'cotton', 'pottery', 'linen'], wants: ['coffee', 'incense', 'spices', 'soap', 'glass', 'copper', 'silk'] },
+    'Qus':        { makes: ['pottery', 'wheat', 'dates'], wants: ['fish', 'oil', 'soap', 'coffee', 'salt', 'spices'] },
+    'Luxor':      { makes: ['wheat', 'cotton', 'pottery', 'linen'], wants: ['coffee', 'spices', 'incense', 'glass', 'silk', 'soap', 'copper', 'rosewater', 'pearls'] },
+    'Aswan':      { makes: ['dates', 'cotton', 'pottery', 'incense'], wants: ['wheat', 'oil', 'linen', 'glass', 'silk', 'soap', 'coffee', 'spices', 'pearls'] },
+    // The Hijaz, the Red Sea and Mecca
+    'Tabuk':      { makes: ['dates', 'wheat'], wants: ['coffee', 'spices', 'linen', 'soap', 'oil', 'glass', 'fish', 'cotton', 'pistachios'] },
+    'Yanbu':      { makes: ['fish', 'dates', 'pearls'], wants: ['wheat', 'linen', 'cotton', 'coffee', 'spices', 'glass', 'soap', 'silk', 'pottery', 'myrrh'] },
+    'Jeddah':     { makes: ['pearls', 'coffee', 'myrrh', 'dates'], wants: ['wheat', 'linen', 'cotton', 'spices', 'glass', 'soap', 'silk', 'sugar', 'porcelain', 'amber', 'rosewater', 'incense'] },
+    'Mecca':      { makes: ['incense', 'myrrh', 'rosewater', 'dates'], wants: ['wheat', 'linen', 'coffee', 'spices', 'soap', 'glass', 'silk', 'sugar', 'pearls', 'porcelain', 'amber', 'musk', 'cotton'] },
+    'Taif':       { makes: ['rosewater', 'honey', 'dates'], wants: ['wheat', 'coffee', 'spices', 'linen', 'soap', 'glass', 'pottery', 'cotton', 'myrrh'] },
+    // The Persian Gulf
+    'Basra':      { makes: ['dates', 'silk', 'pearls', 'spices'], wants: ['wheat', 'linen', 'cotton', 'copper', 'glass', 'soap', 'coffee', 'pistachios', 'porcelain', 'amber', 'musk', 'wine', 'myrrh'] },
+    'Ubulla':     { makes: ['fish', 'dates', 'pottery'], wants: ['wheat', 'oil', 'linen', 'soap', 'coffee', 'silk', 'glass', 'cotton', 'pearls'] },
+    'Qatif':      { makes: ['pearls', 'dates', 'fish'], wants: ['wheat', 'linen', 'coffee', 'spices', 'soap', 'glass', 'copper', 'silk', 'pottery', 'oil'] },
+    'Hormuz':     { makes: ['pearls', 'spices', 'silk'], wants: ['wheat', 'dates', 'linen', 'copper', 'glass', 'soap', 'coffee', 'wine', 'cotton', 'pistachios', 'porcelain', 'amber', 'myrrh'] },
+    // Anatolia
+    'Tarsus':     { makes: ['wheat', 'wine', 'linen', 'oil', 'cotton'], wants: ['coffee', 'spices', 'silk', 'glass', 'sugar', 'incense', 'soap', 'copper', 'pearls', 'myrrh'] },
+    'Antalya':    { makes: ['wine', 'oil', 'carob'], wants: ['coffee', 'spices', 'silk', 'glass', 'sugar', 'incense', 'soap', 'linen', 'cotton', 'pearls', 'myrrh'] },
+    'Alanya':     { makes: ['wine', 'carob', 'fish'], wants: ['wheat', 'coffee', 'spices', 'linen', 'soap', 'glass', 'oil', 'sugar', 'cotton', 'incense'] },
+    'Konya':      { makes: ['wheat', 'pistachios', 'rugs', 'linen'], wants: ['coffee', 'spices', 'silk', 'glass', 'sugar', 'incense', 'soap', 'pearls', 'porcelain', 'wine'] },
+    'Kayseri':    { makes: ['wheat', 'pistachios', 'copper', 'rugs'], wants: ['coffee', 'spices', 'silk', 'glass', 'soap', 'linen', 'incense', 'pearls', 'wine', 'sugar'] },
+    'Sivas':      { makes: ['wheat', 'copper', 'rugs'], wants: ['coffee', 'spices', 'silk', 'glass', 'soap', 'wine', 'sugar', 'pistachios', 'cotton'] },
+    // Cyprus
+    'Nicosia':    { makes: ['wine', 'carob', 'linen', 'copper'], wants: ['coffee', 'spices', 'silk', 'glass', 'sugar', 'incense', 'soap', 'pearls', 'myrrh', 'porcelain'] },
+    'Famagusta':  { makes: ['wine', 'carob', 'cotton'], wants: ['coffee', 'spices', 'silk', 'glass', 'sugar', 'incense', 'soap', 'pearls', 'myrrh', 'pistachios'] },
+    'Limassol':   { makes: ['wine', 'carob', 'dates'], wants: ['coffee', 'spices', 'silk', 'glass', 'sugar', 'soap', 'linen', 'incense', 'copper', 'pearls'] },
+    'Paphos':     { makes: ['wine', 'carob', 'copper'], wants: ['coffee', 'spices', 'silk', 'glass', 'sugar', 'soap', 'linen', 'incense', 'pearls', 'pottery'] },
   };
-  const LOADS = { camel: 10, dromedary: 7 };
+  const LOADS = { camel: 10, dromedary: 8 };
+  const PACK_NAMES = ['Sandy', 'Rusty', 'Pearl', 'Dune', 'Amber', 'Lotus', 'Onyx', 'Saffron', 'Breeze', 'Juniper'];
 
-  const data = () => { const s = Quests.store; s.cargo ||= {}; return s.cargo; };
-  const carried = () => Object.values(data()).reduce((n, c) => n + c.n, 0);
-  const camel = () => { const g = Gear.worn('mount'); return g?.camel ? g : null; };
-  const camelNear = () => !!camel() && (Shop.mounted || (Shop.horse && Shop.horse.root.position.distanceTo(player.model.root.position) < 30));
+  const day = () => Math.floor(Date.now() / 86400000);
+  const holdUsed = h => Object.values(h || {}).reduce((n, c) => n + (c?.n || 0), 0);
+  const packPrice = id => id === 'dromedary' ? 140 : 85;
+
+  function resetTrade() {
+    const s = Quests.store, t = s.trade = {};
+    t.team = [{ id: 'camel', name: 'Sandy' }]; t.packs = [{}]; t.shipHold = {}; t.dispatches = []; t.news = [];
+    t.migrated = true; t.lastDay = day(); t.upkeepDue = 0;
+    s.cargo = {};
+    Quests.save();
+  }
+  function ensureStarter() {
+    const t = data();
+    if (!t.team.length) { t.team.push({ id: 'camel', name: 'Sandy' }); t.packs.push({}); Quests.save(); }
+  }
+  function data() {
+    const s = Quests.store;
+    let t = s.trade;
+    if (!t || typeof t !== 'object') t = s.trade = {};
+    if (!Array.isArray(t.team)) t.team = [];
+    if (!Array.isArray(t.packs)) t.packs = [];
+    if (!t.migrated) {
+      if (!t.team.length) t.team.push({ id: 'camel', name: 'Sandy' });
+      while (t.packs.length < t.team.length) t.packs.push({});
+      // old saves kept one shared cargo bag: move its goods into the first pack camel, then the ship
+      if (s.cargo && Object.keys(s.cargo).length) {
+        t.packs[0] ||= {}; t.shipHold ||= {};
+        let room0 = Math.max(0, (LOADS[t.team[0].id] || 10) - holdUsed(t.packs[0]));
+        for (const [k, v] of Object.entries(s.cargo)) {
+          if (!v || !v.n || !WARES[k]) continue;
+          let n = v.n, unit = (v.paid || 0) / n;
+          if (room0 > 0) { const take = Math.min(n, room0); t.packs[0][k] = { n: take, paid: unit * take }; n -= take; room0 -= take; }
+          if (n > 0) { t.shipHold[k] ||= { n: 0, paid: 0 }; t.shipHold[k].n += n; t.shipHold[k].paid += unit * n; }
+        }
+        s.cargo = {};
+        t.migratedCargo = true;
+      }
+      t.migrated = true;
+    }
+    t.shipHold ||= {};
+    if (!Array.isArray(t.dispatches)) t.dispatches = [];
+    if (!Array.isArray(t.news)) t.news = [];
+    while (t.packs.length < t.team.length) t.packs.push({});
+    if (t.packs.length > t.team.length) t.packs.length = t.team.length;
+    t.lastDay ||= day();
+    t.upkeepDue ||= 0;
+    return t;
+  }
+  // what the player carries, across all carriers (a plain merged view for other systems)
+  function cargo() {
+    const t = data(), out = {};
+    for (const h of [...t.packs, t.shipHold]) for (const [k, v] of Object.entries(h || {})) {
+      if (!v || !v.n) continue;
+      out[k] ||= { n: 0, paid: 0 }; out[k].n += v.n; out[k].paid += v.paid || 0;
+    }
+    return out;
+  }
+  const carried = () => { const t = data(); return [...t.packs, t.shipHold].reduce((n, h) => n + holdUsed(h), 0); };
+
   const hasQuay = town => typeof QUAYS !== 'undefined' && QUAYS.some(q => q.name === town);
   const shipHere = town => hasQuay(town) && typeof Boats !== 'undefined' && Boats.atPort && Boats.atPort(town);
-  function capacity(town) {
-    const m = camelNear() ? LOADS[camel().id] : 0, s = shipHere(town) ? (Boats.capacity() || 0) : 0;
-    return { camel: m, ship: s, total: m + s };
+  const shipCap = () => (typeof Boats !== 'undefined' && Boats.capacity) ? (Boats.capacity() || 0) : 0;
+  const shipLabel = () => (typeof Boats !== 'undefined' && Boats.shipName) ? Boats.shipName() : 'Ship';
+  function holders(town) {
+    const t = data(), list = [];
+    t.team.forEach((c, i) => list.push({
+      key: 'p' + i, kind: 'pack', index: i, camel: c, label: `${c.name} (${c.id === 'dromedary' ? 'dromedary' : 'pack camel'})`,
+      cap: LOADS[c.id] || 10, cargo: t.packs[i] || (t.packs[i] = {}), here: true,
+    }));
+    const cap = shipCap(), here = shipHere(town);
+    list.push({ key: 'ship', kind: 'ship', label: `${shipLabel()} (ship hold)`, cap, cargo: t.shipHold, here, elsewhere: cap > 0 && !here });
+    return list;
   }
-  const room = town => Math.max(0, capacity(town).total - carried());
+  const accessible = town => holders(town).filter(h => h.kind === 'pack' || h.here);
+  function capacity(town) {
+    const hs = holders(town), acc = hs.filter(h => h.kind === 'pack' || h.here);
+    const camel = hs.filter(h => h.kind === 'pack').reduce((n, h) => n + h.cap, 0);
+    const sh = hs.find(h => h.kind === 'ship');
+    return { camel, ship: sh && sh.here ? sh.cap : 0, total: acc.reduce((n, h) => n + h.cap, 0), holders: hs, accessible: acc,
+      used: hs.reduce((n, h) => n + holdUsed(h.cargo), 0), room: acc.reduce((n, h) => n + Math.max(0, h.cap - holdUsed(h.cargo)), 0), packs: hs.filter(h => h.kind === 'pack').length };
+  }
+  const heldOf = hs => {
+    const out = {};
+    for (const h of hs) for (const [k, v] of Object.entries(h.cargo || {})) {
+      if (!v || !v.n) continue;
+      out[k] ||= { n: 0, paid: 0 }; out[k].n += v.n; out[k].paid += v.paid || 0;
+    }
+    return out;
+  };
 
   // the market moves a little each day, and each ware has its own drift in each town
-  const day = () => Math.floor(Date.now() / 86400000);
   const record = () => { const s = Quests.store; s.market ||= {}; return s.market; };
   const shiftOf = (town, k) => { const r = record()[town + '|' + k]; return r && r.d === day() ? r.n : 0; };
   function shift(town, k, add) {
@@ -113,25 +230,32 @@ const Trade = (() => {
     const base = Math.max(1, Math.floor(basePrice(town, k) * 0.86 * ev));
     return typeof Rep !== 'undefined' ? Rep.marketSell(base) : base;   // and what a merchant pays
   }
-  // only towns that exist on the map (guards against stray keys)
-  const TOWN_NAMES = new Set(TOWNS.map(t => t.name));
-  // the best markets to carry a ware to, apart from the town you stand in
+  const TOWN_NAMES = new Set(TOWNS.filter(t => !t.small).map(t => t.name));
   const bestDests = (k, from, n = 2) => Object.keys(MARKETS).filter(t => t !== from && TOWN_NAMES.has(t))
     .map(t => [t, fetches(t, k)]).sort((a, b) => b[1] - a[1]).slice(0, n);
   const best = (k, from, n = 2) => bestDests(k, from, n).map(([t]) => t).join(', ');
 
-  function maxBuy(town, k) {
-    const p = price(town, k);
-    return Math.max(0, Math.min(room(town), Math.floor(Quests.state.silver / p)));
+  // target carrier for buying: 'auto' fills pack camels first, then the ship, or pick one carrier
+  let target = 'auto';
+  const targetHolder = (town) => accessible(town).find(h => h.key === target);
+  function maxBuy(town, k, holder = target) {
+    const p = price(town, k), acc = accessible(town), fit = Math.floor(Quests.state.silver / p);
+    if (holder === 'auto') return Math.max(0, Math.min(fit, acc.reduce((n, h) => n + Math.max(0, h.cap - holdUsed(h.cargo)), 0)));
+    const h = acc.find(h => h.key === holder);
+    return h ? Math.max(0, Math.min(fit, h.cap - holdUsed(h.cargo))) : 0;
   }
-  function buy(town, k, n = 1) {
+  function buy(town, k, n = 1, holder = target) {
     if (typeof Prayer !== 'undefined' && Prayer.closed) { say('The market is closed for prayer', 1.8); return 0; }
-    const p = price(town, k), c = data();
+    const p = price(town, k), acc = accessible(town);
+    const pool = holder === 'auto' ? acc : acc.filter(h => h.key === holder);
     let got = 0;
     for (let i = 0; i < n; i++) {
-      if (room(town) <= 0 || Quests.state.silver < p || !Quests.spend(p)) break;
-      const h = c[k] ||= { n: 0, paid: 0 };
-      h.n++; h.paid += p; got++;
+      if (Quests.state.silver < p) break;
+      const h = pool.find(h => holdUsed(h.cargo) < h.cap);
+      if (!h) break;
+      if (!Quests.spend(p)) break;
+      const e = h.cargo[k] ||= { n: 0, paid: 0 };
+      e.n++; e.paid += p; got++;
     }
     if (got) {
       shift(town, k, got * 0.014);
@@ -145,11 +269,14 @@ const Trade = (() => {
   }
   function sell(town, k, n = 1) {
     if (typeof Prayer !== 'undefined' && Prayer.closed) { say('The market is closed for prayer', 1.8); return 0; }
-    const c = data(), p = fetches(town, k);
+    const acc = accessible(town), p = fetches(town, k);
     let sold = 0;
-    while (sold < n && c[k] && c[k].n > 0) {
-      c[k].paid -= c[k].paid / c[k].n;
-      if (--c[k].n <= 0) delete c[k];
+    while (sold < n) {
+      const h = acc.find(h => h.cargo[k] && h.cargo[k].n > 0);
+      if (!h) break;
+      const e = h.cargo[k];
+      e.paid -= e.paid / e.n;
+      if (--e.n <= 0) delete h.cargo[k];
       Quests.earn(p); sold++;
     }
     if (sold) {
@@ -164,30 +291,166 @@ const Trade = (() => {
     return sold;
   }
 
+  // carriers: hire and dismiss pack camels
+  function hirePack(town, id = 'camel') {
+    const t = data();
+    if (t.team.length >= 6) { say('Six pack camels are all one caravan can manage', 1.8); return false; }
+    if (id !== 'camel' && id !== 'dromedary') return false;
+    const cost = packPrice(id);
+    if (!Quests.spend(cost)) { say(`You need ${cost} silver to buy a pack ${id === 'dromedary' ? 'dromedary' : 'camel'}`, 1.8); return false; }
+    let name = PACK_NAMES.find(n => !t.team.some(c => c.name === n)) || `Camel ${t.team.length + 1}`;
+    t.team.push({ id, name }); t.packs.push({});
+    t.lastDay = day(); Quests.save(); Sound.buy();
+    say(`${name} the pack ${id === 'dromedary' ? 'dromedary' : 'camel'} joins your caravan (${t.team.length} of 6)`, 2.2);
+    if (typeof floatText === 'function') floatText(`${name} joins the caravan  -${cost} silver`, '#ffd76a');
+    return true;
+  }
+  function dismissPack(town, index) {
+    const t = data(), c = t.team[index];
+    if (!c) return false;
+    if (t.team.length <= 1) { say('You need at least one pack camel', 1.6); return false; }
+    if (holdUsed(t.packs[index]) > 0) { say(`${c.name} is still carrying goods. Unload them first.`, 1.8); return false; }
+    const back = Math.round(packPrice(c.id) * 0.45);
+    t.team.splice(index, 1); t.packs.splice(index, 1);
+    Quests.earn(back); Quests.save(); Sound.coin();
+    say(`${c.name} is sold for ${back} silver`, 2);
+    return true;
+  }
+
+  // moving goods to and from the shared camp chest
+  function takeFromHolds(k, n) {
+    const t = data(); let moved = 0;
+    for (const h of [...t.packs, t.shipHold]) {
+      const e = h[k];
+      while (moved < n && e && e.n > 0) { e.paid -= e.paid / e.n; if (--e.n <= 0) delete h[k]; moved++; }
+      if (moved >= n) break;
+    }
+    if (moved) Quests.save();
+    return moved;
+  }
+  function putIntoCargo(k, n) {
+    const t = data(), town = null; let moved = 0;
+    const hs = holders(town).filter(h => h.kind === 'pack');
+    for (let i = 0; i < n; i++) {
+      const h = hs.find(h => holdUsed(h.cargo) < h.cap);
+      if (!h) break;
+      const e = h.cargo[k] ||= { n: 0, paid: 0 };
+      e.n++; e.paid += WARES[k] ? WARES[k].base : 5; moved++;
+    }
+    if (moved) Quests.save();
+    return moved;
+  }
+
+  /* ---------- paid caravans to other markets ---------- */
+  const guardCount = () => { const o = Quests.store.cos?.owned || []; return (o.includes('st_guard') ? 1 : 0) + (o.includes('st_guard2') ? 1 : 0); };
+  const townAt = name => TOWNS.find(t => t.name === name);
+  function townDist(a, b) { const p = townAt(a), q = townAt(b); return p && q ? Math.hypot(p.x - q.x, p.z - q.z) : 1500; }
+  const dispatchFee = (town, dest) => Math.max(10, Math.round(8 + townDist(town, dest) * 0.004));
+  const dispatchTime = (town, dest) => clamp(Math.round(townDist(town, dest) / 90), 10, 120);
+  const dispatchRisk = () => Math.max(0.04, 0.12 - guardCount() * 0.04);
+  function dispatch(town, k, n, dest) {
+    if (!WARES[k] || !MARKETS[dest] || dest === town || n <= 0) return false;
+    const acc = accessible(town), have = heldOf(acc)[k]?.n || 0;
+    n = Math.min(n, have);
+    if (n <= 0) return false;
+    const fee = dispatchFee(town, dest);
+    if (!Quests.spend(fee)) { say(`The caravan asks ${fee} silver`, 1.8); return false; }
+    const items = {}, t = data();
+    let left = n;
+    for (const h of acc) {
+      const e = h.cargo[k]; if (!e || e.n <= 0 || left <= 0) continue;
+      const take = Math.min(left, e.n), unit = (e.paid || 0) / e.n;
+      items[k] ||= { n: 0, paid: 0 }; items[k].n += take; items[k].paid += unit * take;
+      e.n -= take; e.paid -= unit * take; if (e.n <= 0) delete h.cargo[k];
+      left -= take;
+    }
+    const secs = dispatchTime(town, dest), risk = dispatchRisk();
+    t.dispatches.push({ town, dest, items, fee, risk, due: Date.now() + secs * 1000, guards: guardCount() });
+    Quests.save(); Sound.accept();
+    say(`A hired caravan leaves ${town} for ${dest} with ${n} loads (${secs}s, fee ${fee} silver)`, 2.6);
+    if (typeof floatText === 'function') floatText(`Caravan to ${dest} departs  -${fee} silver`, '#ffe2a0');
+    return true;
+  }
+  function finishDispatch(d) {
+    const t = data(), robbed = Math.random() < d.risk;
+    let silver = 0, kept = 0, lost = 0;
+    for (const [k, it] of Object.entries(d.items || {})) {
+      let n = it.n;
+      if (robbed) { const keep = Math.floor(n / 2); lost += n - keep; n = keep; }
+      if (n > 0) {
+        kept += n; silver += n * fetches(d.dest, k); shift(d.dest, k, -n * 0.01);
+      }
+    }
+    const fee = Math.round(silver * 0.06); silver = Math.max(0, silver - fee);
+    if (silver > 0) Quests.earn(silver);
+    if (kept > 0) {
+      const st = typeof Cosmetics !== 'undefined' ? Cosmetics.stats() : (Quests.store.stats ||= {});
+      st.sold = (st.sold || 0) + kept; st.soldValue = (st.soldValue || 0) + silver;
+    }
+    const msg = robbed
+      ? `Caravan to ${d.dest} was robbed on the road: ${lost} loads lost${kept ? `, ${kept} sold for ${silver} silver` : ', nothing was left'}.`
+      : `Caravan reached ${d.dest}: ${kept} loads sold for ${silver} silver (agent's fee ${fee}).`;
+    t.news.push(msg);
+    void msg;
+  }
+  function upkeep(t) {
+    const today = day();
+    if (today <= t.lastDay) return;
+    t.lastDay = today;
+    const shipId = typeof Boats !== 'undefined' ? Boats.shipId : 'skiff';
+    const fee = (t.team.length * 2 + (shipId && shipId !== 'skiff' ? 4 : 0)) + (t.upkeepDue || 0);
+    if (!fee) return;
+    if (Quests.state.silver >= fee) { Quests.spend(fee); t.upkeepDue = 0; t.lastPaid = fee; t.news.push(`Carrier upkeep paid: ${fee} silver.`); }
+    else { t.upkeepDue = fee; t.news.push(`Carrier upkeep of ${fee} silver is due; your crews wait for pay.`); }
+    Quests.save();
+  }
+  let tickClock = 0;
+  function update(dt) {
+    tickClock += dt || 0;
+    if (tickClock < 0.5) return;
+    tickClock = 0;
+    const t = data();
+    upkeep(t);
+    let changed = false;
+    for (let i = t.dispatches.length - 1; i >= 0; i--) {
+      if (Date.now() >= t.dispatches[i].due) { finishDispatch(t.dispatches[i]); t.dispatches.splice(i, 1); changed = true; }
+    }
+    if (t.news.length) {
+      const msg = t.news.shift(); changed = true;
+      if (typeof say === 'function') say(msg, 3);
+      if (typeof floatText === 'function') floatText(msg, '#ffe2a0');
+    }
+    if (changed) Quests.save();
+  }
+
+  /* ---------- the market screen ---------- */
   function el(tag, props, parent) {
     const node = Object.assign(document.createElement(tag), props);
     parent?.append(node);
     return node;
   }
-  let filt = 'all', amt = '1', order = 'useful';
+  let filt = 'all', amt = '1', order = 'useful', dWare = null, dDest = null;
   function whyNot(town) {
-    if (!camel()) return hasQuay(town)
-      ? 'You have no pack animal yet. A camel carries goods overland; your ship carries them by sea. Shimon the horse dealer on David Street sells camels.'
-      : 'You need a camel to carry goods. Shimon the horse dealer on David Street sells them.';
-    return 'Your camel is not here. Close this, press H to call it, and wait for it to come.';
+    const cap = capacity(town);
+    if (!cap.camel && !cap.ship) return hasQuay(town)
+      ? 'You have no pack camel here yet and your ship is at another port. Buy a pack camel below; your ship’s hold is ready at the ports it visits.'
+      : 'You need a pack camel to carry goods. Hire one below at the market.';
+    return '';
   }
-  const tabsList = [['all', 'All wares'], ['exports', 'Exports'], ['imports', 'Imports'], ['cargo', 'My cargo']];
+  const tabsList = [['all', 'All wares'], ['exports', 'Exports'], ['imports', 'Imports'], ['cargo', 'My carriers']];
   const orders = [['useful', 'Best for trading'], ['cheap', 'Cheapest to buy'], ['dear', 'Best to sell here'], ['az', 'Name A–Z']];
   const amounts = [['1', '1'], ['5', '5'], ['10', '10'], ['all', 'All']];
 
   function draw(town) {
-    const held = data(), m = MARKETS[town], cap = capacity(town), used = carried(), roomNow = Math.max(0, cap.total - used);
+    const t = data(), m = MARKETS[town], cap = capacity(town), used = carried(), roomNow = cap.room;
+    if (target !== 'auto' && !cap.accessible.some(h => h.key === target)) target = 'auto';
+    const acc = cap.accessible, accHeld = heldOf(acc), allHeld = heldOf(cap.holders);
     const oldList = $('talkBody').querySelector('ul.wareList'), keepScroll = oldList ? oldList.scrollTop : 0;
     const body = document.createDocumentFragment();
     // who and what this market is
     const head = el('div', { className: 'tradeHead' }, body);
     head.append(Images.el('market', 'pic'));
-    const info = el('div', {}, head), t = TOWNS.find(t => t.name === town);
+    const info = el('div', {}, head);
     el('b', { textContent: `${town} market` }, info);
     const chips = el('div', { className: 'chips' }, info);
     el('span', { className: 'chipLabel', textContent: 'Exports:' }, chips);
@@ -196,26 +459,57 @@ const Trade = (() => {
     el('span', { className: 'chipLabel', textContent: 'Imports:' }, chips);
     if (m.wants.length) for (const k of m.wants) el('span', { className: 'chip imp', textContent: WARES[k].name, title: `Wanted here: ${WARES[k].name} sells high here` }, chips);
     else el('span', { className: 'chip none', textContent: 'Nothing in demand' }, chips);
-    // purse, cargo and pack animals
+    // purse, cargo and carriers
     const bar = el('div', { className: 'tradeBar' }, body);
     const purse = el('span', {}, bar);
     purse.append('Purse: ');
     el('b', { className: 'purseNow', textContent: `${Quests.state.silver} silver` }, purse);
     const cw = el('div', { className: 'cargoWrap' }, bar);
-    el('span', { textContent: cap.total ? `Cargo ${used} / ${cap.total}` : `Cargo ${used}` }, cw);
+    el('span', { textContent: `Cargo ${used}${cap.room + (cap.used - holdUsed(accHeld)) ? ` · room here ${roomNow}` : ''}` }, cw);
     const meter = el('div', { className: 'cargoBar', title: 'Room in your packs and holds' }, cw);
-    el('i', { style: `width:${cap.total ? Math.round(100 * Math.min(1, used / cap.total)) : 0}%` }, meter);
-    const how = [];
-    if (cap.camel) how.push(`Camel: ${cap.camel} loads`);
-    if (cap.ship) how.push(`Ship: ${cap.ship} loads`);
-    if (how.length) el('span', { className: 'muted', textContent: `(${how.join(' + ')})` }, bar);
-    if (!cap.total) el('div', { className: 'tradeNote', textContent: whyNot(town) }, body);
+    el('i', { style: `width:${cap.total ? Math.round(100 * Math.min(1, (cap.total - roomNow) / cap.total)) : 0}%` }, meter);
+    el('span', { className: 'muted', textContent: `· pack team ${cap.packs} / 6${cap.ship ? ` · ship hold ${cap.ship} loads here` : ''}` }, bar);
+    const carrierLine = el('div', { className: 'tradeNote' }, body);
+    for (const h of cap.holders) {
+      el('span', { textContent: `${h.label}: ${holdUsed(h.cargo)} / ${h.cap}${h.elsewhere ? ' (your ship is at another port)' : ''}` }, carrierLine);
+      if (h.kind === 'pack') {
+        const x = el('button', { type: 'button', className: 'mini', textContent: 'Dismiss', title: 'Sell this pack camel back (only when its packs are empty)', style: 'margin-left:6px' }, carrierLine);
+        x.onclick = () => { dismissPack(town, h.index); draw(town); };
+      }
+      carrierLine.append(document.createElement('br'));
+    }
+    // hire pack camels
+    const hire = el('div', { className: 'tradeNote' }, body);
+    el('span', { textContent: `Pack camels carry goods for you and travel with you overland. Each camel adds ${LOADS.camel} loads; a dromedary adds ${LOADS.dromedary}. Upkeep: 2 silver per pack camel each day. ` }, hire);
+    if (t.team.length < 6) {
+      for (const [id, label] of [['camel', `Hire pack camel — ${packPrice('camel')} silver`], ['dromedary', `Hire dromedary — ${packPrice('dromedary')} silver`]]) {
+        const b = el('button', { type: 'button', textContent: label, disabled: Quests.state.silver < packPrice(id), style: 'margin:4px 4px 0 0' }, hire);
+        b.onclick = () => { hirePack(town, id); draw(town); };
+      }
+    } else el('span', { textContent: 'Your caravan is at its full team of six pack camels.' }, hire);
+    const notHere = cap.holders.find(h => h.elsewhere);
+    if (notHere && holdUsed(notHere.cargo) > 0) el('div', { className: 'tradeNote', textContent: `Your ship holds ${holdUsed(notHere.cargo)} loads, but the ${shipLabel()} is at another port. Bring her here or send a caravan from a port where she waits.` }, body);
+    if (whyNot(town) && !cap.ship) el('div', { className: 'tradeNote', textContent: whyNot(town) }, body);
+    if (cap.total) {
+      const tgtBox = el('div', { className: 'tradeNote' }, body);
+      tgtBox.append('Buy into: ');
+      const tsel = el('select', { 'aria-label': 'Choose which carrier receives goods you buy' }, tgtBox);
+      const auto = el('option', { value: 'auto', textContent: 'Auto (fill pack camels first, then ship)' }, tsel);
+      if (target === 'auto') auto.selected = true;
+      for (const h of acc) {
+        const o = el('option', { value: h.key, textContent: `${h.label} — ${h.cap - holdUsed(h.cargo)} free` }, tsel);
+        if (target === h.key) o.selected = true;
+      }
+      tsel.onchange = () => { target = tsel.value; draw(town); };
+      el('span', { className: 'muted', textContent: target === 'auto' ? ' Goods are spread across carriers with room; each carrier keeps its own hold.' : ' All new goods go into this carrier while it has room.' }, tgtBox);
+    }
     if (used) {
       let worth = 0, cost = 0;
-      for (const [k, h] of Object.entries(held)) { worth += fetches(town, k) * h.n; cost += h.paid; }
+      for (const [k, h] of Object.entries(accHeld)) { worth += fetches(town, k) * h.n; cost += h.paid; }
       const diff = worth - cost;
-      el('div', { className: 'tradeNote good', textContent: `Your cargo: you paid ${Math.round(cost)} silver; here it sells for ${worth} silver (${diff >= 0 ? '+' : ''}${diff}).` }, body);
+      if (Object.keys(accHeld).length) el('div', { className: 'tradeNote good', textContent: `Your cargo here: you paid ${Math.round(cost)} silver; it sells for ${worth} silver here (${diff >= 0 ? '+' : ''}${diff}).` }, body);
     }
+    if (t.upkeepDue) el('div', { className: 'tradeNote', textContent: `Carrier upkeep of ${t.upkeepDue} silver is due. Your crews still work, but pay them when you can.` }, body);
     if (typeof Events !== 'undefined' && Events.marketTown === town) el('div', { className: 'tradeNote good', textContent: 'Market day! Buyers crowd the square and pay a fifth more today.' }, body);
     // ways to sort and filter
     const tools = el('div', { className: 'tradeTools' }, body);
@@ -230,18 +524,31 @@ const Trade = (() => {
     amtBox.append('Each press:');
     for (const [id, label] of amounts) el('button', { type: 'button', textContent: label, 'aria-pressed': String(amt === id), title: id === 'all' ? 'Buy or sell as many as you can' : `Trade ${label} at a time`, onclick: () => { amt = id; draw(town); } }, amtBox);
 
+    // each carrier's own load on the carriers tab
+    if (filt === 'cargo') {
+      const box = el('div', { className: 'tradeNote' }, body);
+      for (const h of cap.holders) {
+        const entries = Object.entries(h.cargo || {}).filter(([, v]) => v && v.n > 0);
+        const line = el('div', {}, box);
+        el('b', { textContent: `${h.label}: ${holdUsed(h.cargo)} / ${h.cap} loads${h.elsewhere ? ' — at another port' : ''}` }, line);
+        if (!entries.length) el('span', { textContent: ' — empty' }, line);
+        else for (const [k, v] of entries) el('span', { textContent: ` · ${WARES[k]?.name || k} × ${v.n}` }, line);
+      }
+    }
+
     // the wares
     const list = el('ul', { className: 'wareList' }, body);
-    const keys = Object.keys(WARES).filter(k => filt === 'all' || (filt === 'exports' && m.makes.includes(k)) || (filt === 'imports' && m.wants.includes(k)) || (filt === 'cargo' && held[k]));
+    const keys = Object.keys(WARES).filter(k => filt === 'all' || (filt === 'exports' && m.makes.includes(k)) || (filt === 'imports' && m.wants.includes(k)) || (filt === 'cargo' && allHeld[k]));
     const buyP = k => price(town, k), sellP = k => fetches(town, k);
-    const group = k => held[k] ? 0 : m.makes.includes(k) ? 1 : m.wants.includes(k) ? 2 : 3;
+    const group = k => anyHeld(k) ? 0 : m.makes.includes(k) ? 1 : m.wants.includes(k) ? 2 : 3;
+    const anyHeld = k => allHeld[k]?.n > 0;
     if (order === 'useful') keys.sort((a, b) => group(a) - group(b) || WARES[a].name.localeCompare(WARES[b].name));
     else if (order === 'cheap') keys.sort((a, b) => buyP(a) - buyP(b));
     else if (order === 'dear') keys.sort((a, b) => sellP(b) - sellP(a));
     else keys.sort((a, b) => WARES[a].name.localeCompare(WARES[b].name));
     if (!keys.length) el('li', { className: 'wareEmpty', textContent: filt === 'cargo' ? 'Your packs and holds are empty. Buy goods at their home towns and carry them to places that want them.' : 'Nothing of that sort here today.' }, list);
     for (const k of keys) {
-      const w = WARES[k], bp = buyP(k), sp = sellP(k), have = held[k], made = m.makes.includes(k), wanted = m.wants.includes(k);
+      const w = WARES[k], bp = buyP(k), sp = sellP(k), have = accHeld[k], anywhere = allHeld[k], made = m.makes.includes(k), wanted = m.wants.includes(k);
       const li = el('li', { className: 'ware' + (have ? ' carrying' : '') }, list);
       li.append(Images.el(w.kind, 'pic'));
       const words = el('div', { className: 'wareInfo' }, li);
@@ -250,7 +557,8 @@ const Trade = (() => {
       if (made) el('span', { className: 'chip exp', textContent: 'Export', title: 'Made here — cheap and plentiful' }, title);
       if (wanted) el('span', { className: 'chip imp', textContent: 'Import', title: 'Wanted here — sells high' }, title);
       if (RARE.includes(k)) el('span', { className: 'chip imp', textContent: 'Rare', title: 'Rare good from a far town: it becomes a status item in your collection' }, title);
-      if (have) el('span', { className: 'had', textContent: `×${have.n} in cargo` }, title);
+      if (have) el('span', { className: 'had', textContent: `×${have.n} in your carriers` }, title);
+      else if (anywhere) el('span', { className: 'had', textContent: `×${anywhere.n} aboard your ship elsewhere` }, title);
       el('span', { className: 'about', textContent: w.about }, words);
       const avg = have ? Math.round(have.paid / have.n) : 0, gain = have ? sp - avg : 0;
       const line = el('em', { className: 'neutral' }, words);
@@ -269,8 +577,8 @@ const Trade = (() => {
       const buyLabel = amt === 'all' ? (maxB ? `Buy all (${maxB})` : 'Buy all') : (maxB > 0 ? `Buy ${want}` : `Buy ${amt}`);
       const bb = el('button', { type: 'button', textContent: buyLabel, disabled: maxB < 1 }, acts);
       bb.title = maxB < 1
-        ? (!roomNow ? 'No room in your packs or hold' : Quests.state.silver < bp ? 'Not enough silver' : 'You cannot buy this here')
-        : `Costs ${want * bp} silver${want < +amt && amt !== 'all' ? ` — you can only buy ${want} now` : ''}`;
+        ? (!cap.total ? 'No accessible carrier at this market' : !roomNow ? 'No room in your carriers here' : !cap.room && target !== 'auto' ? 'That carrier is full' : Quests.state.silver < bp ? 'Not enough silver' : 'You cannot buy this here')
+        : `Costs ${want * bp} silver · goes into ${target === 'auto' ? 'auto carriers' : (acc.find(h => h.key === target)?.label || 'carrier')}${want < +amt && amt !== 'all' ? ` — you can only buy ${want} now` : ''}`;
       bb.onclick = () => { buy(town, k, want); draw(town); };
       if (have) {
         const sq = amt === 'all' ? have.n : Math.min(+amt, have.n);
@@ -279,6 +587,46 @@ const Trade = (() => {
         sb.onclick = () => { sell(town, k, sq); draw(town); };
       }
     }
+
+    // paid caravans: send goods ahead to another market
+    const sendable = Object.keys(accHeld).filter(k => accHeld[k].n > 0);
+    const dbox = el('div', { className: 'tradeNote', style: 'margin-top:10px' }, body);
+    el('b', { textContent: 'Hire a caravan to sell for you' }, dbox);
+    if (!sendable.length) el('div', { textContent: 'Buy goods here first, then you can pay a caravan to carry them to another town and sell them on arrival.' }, dbox);
+    else {
+      if (!sendable.includes(dWare)) dWare = sendable[0];
+      const row1 = el('div', { style: 'margin:5px 0' }, dbox);
+      row1.append('Ware: ');
+      const sw = el('select', {}, row1);
+      for (const k of sendable) { const o = el('option', { value: k, textContent: `${WARES[k].name} × ${accHeld[k].n}` }, sw); if (k === dWare) o.selected = true; }
+      sw.onchange = () => { dWare = sw.value; draw(town); };
+      row1.append(' To: ');
+      const dests = Object.keys(MARKETS).filter(n => n !== town && TOWN_NAMES.has(n)).sort((a, b) => fetches(b, dWare) - fetches(a, dWare));
+      if (!dests.includes(dDest)) dDest = dests[0];
+      const sd = el('select', {}, row1);
+      for (const n of dests) { const o = el('option', { value: n, textContent: `${n} (${fetches(n, dWare)} silver each)` }, sd); if (n === dDest) o.selected = true; }
+      sd.onchange = () => { dDest = sd.value; draw(town); };
+      const sendN = amt === 'all' ? accHeld[dWare].n : Math.min(+amt, accHeld[dWare].n);
+      const fee = dispatchFee(town, dDest || dests[0]), secs = dispatchTime(town, dDest || dests[0]), risk = dispatchRisk();
+      const line2 = el('div', {}, dbox);
+      el('span', { textContent: `Fee ${fee} silver · about ${secs}s on the road · ${Math.round(risk * 100)}% risk of robbers${guardCount() ? ` (reduced by ${guardCount()} hired guard${guardCount() > 1 ? 's' : ''})` : ' (hired guards reduce this risk)'}. On arrival the goods are sold at ${dDest} prices less a 6% agent's fee. Robbers take half the load.` }, line2);
+      const sb = el('button', { type: 'button', textContent: `Send ${sendN} × ${WARES[dWare].name} to ${dDest} — ${fee} silver`, disabled: sendN < 1 || Quests.state.silver < fee, style: 'margin-top:5px' }, dbox);
+      sb.onclick = () => { if (dispatch(town, dWare, sendN, dDest)) draw(town); };
+    }
+    if (t.dispatches.length) {
+      const tr = el('div', { className: 'tradeNote' }, body);
+      el('b', { textContent: 'Caravans on the road' }, tr);
+      for (const d of t.dispatches) {
+        const loads = Object.values(d.items || {}).reduce((n, v) => n + v.n, 0), left = Math.max(0, Math.round((d.due - Date.now()) / 1000));
+        el('div', { textContent: `${loads} loads to ${d.dest} · arrives in ${left}s · fee ${d.fee} silver · risk ${Math.round(d.risk * 100)}%` }, tr);
+      }
+    }
+    // optional reset for older saves or a fresh trading career
+    const rb = el('button', { type: 'button', className: 'mini', textContent: 'Reset trade & carriers', title: 'Clear cargo, pack camels and caravans; keep your silver, story and clothes', style: 'margin-top:8px' }, body);
+    rb.onclick = () => {
+      Quests.show('Reset your trade?', 'This clears your pack camels, their cargo, your ship hold and any caravans on the road, and gives you one fresh pack camel. Your silver, story, gear, clothes and houses are kept.', [['Reset my trade', () => { resetTrade(); open(town); }], ['Keep my trade', () => open(town)]]);
+      $('talk').classList.add('pack', 'trade');
+    };
     $('talkText').textContent = '';
     $('talkBody').replaceChildren(body);
     const fresh = $('talkBody').querySelector('ul.wareList');
@@ -287,14 +635,14 @@ const Trade = (() => {
   function open(town) {
     if (typeof Prayer !== 'undefined' && Prayer.closed) { say(`The market of ${town} is closed for prayer`, 2); return; }
     if (!MARKETS[town]) return;
-    filt = 'all'; amt = '1'; order = 'useful';
+    filt = 'all'; amt = '1'; order = 'useful'; target = 'auto'; dWare = null; dDest = null;
     Quests.show(`The market of ${town}`, '', [['Close']]);
     $('talk').classList.add('pack', 'trade');
     draw(town);
   }
 
   /* ---------- where the markets are ---------- */
-  const spots = TOWNS.filter(t => MARKETS[t.name]).map(t => ({ town: t.name, x: t.x, z: t.z }));
+  const spots = TOWNS.filter(t => !t.small && MARKETS[t.name]).map(t => ({ town: t.name, x: t.x, z: t.z }));
   // on David Street, a short walk before the Road Bandit, so the first market trip is not a fight
   spots.push({ town: 'Jerusalem', x: -64, z: 12.5 });
   // a pair of scales on a post marks each one
@@ -325,5 +673,7 @@ const Trade = (() => {
       act: () => open(s.town) }));
   });
 
-  return { open, carried, price, fetches, WARES, MARKETS, spots, capacity, buy, sell, best, maxBuy, cargo: () => data(), RARE };
+  return { open, carried, price, fetches, WARES, MARKETS, spots, capacity, buy, sell, best, maxBuy, cargo, RARE,
+    update, holders, hirePack, dismissPack, dispatch, dispatchFee, dispatchTime, dispatchRisk, resetTrade, ensureStarter,
+    takeFromHolds, putIntoCargo, get target() { return target; }, setTarget: v => { target = v; } };
 })();
