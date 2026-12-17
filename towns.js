@@ -44,8 +44,24 @@ function hall(x, z, w, d, h, way, kind, color = PALE) {
   const put = (k, geo, across, back, y, c, turn = face) => { const [px, pz] = at(across, back); add(k, geo, px, y, pz, c, turn); };
   put('stone', new THREE.TorusGeometry(0.75, 0.18, 6, 12, Math.PI), 0, -out - 0.04, 2.14, STONE2);
   for (const s of [-1, 1]) put('stone', box(0.24, 2.14, 0.24), s * 0.8, -out - 0.04, 1.07, STONE2);
-  // windows high in the walls
-  for (const s of [-1, 1]) for (const k of [-0.28, 0.28]) add('plain', box(0.7, 1.2, 0.1), x + k * w, h - 1.5, z + s * (d / 2 + 0.02), 0x2a1d12);
+  // windows high in the walls, with stone arches and buttresses on the finer setting
+  for (const s of [-1, 1]) for (const k of [-0.28, 0.28]) {
+    const wx = x + k * w, wz = z + s * (d / 2 + 0.02);
+    add('plain', box(0.7, 1.2, 0.1), wx, h - 1.5, wz, 0x2a1d12);
+    if (HD) {
+      add('stone', box(0.16, 1.2, 0.2), wx - 0.42, h - 1.5, wz + s * 0.04, STONE2);
+      add('stone', box(0.16, 1.2, 0.2), wx + 0.42, h - 1.5, wz + s * 0.04, STONE2);
+      add('stone', box(0.96, 0.14, 0.24), wx, h - 2.16, wz + s * 0.04, STONE2);
+    }
+  }
+  if (HD) {
+    add('stone', box(w + 0.7, 0.26, d + 0.7), x, h - 0.18, z, STONE2);
+    for (const s of [-1, 1]) for (const k of [-0.3, 0.3]) add('stone', box(0.55, h * 0.78, 0.4), x + s * (w / 2 + 0.12), h * 0.39, z + k * d, STONE2);
+    for (let k = -w / 2 + 0.8; k < w / 2 - 0.5; k += 2.4) {
+      add('stone', box(0.72, 0.34, 0.34), x + k, h + 0.42, z + d / 2 - 0.15, STONE2);
+      add('stone', box(0.72, 0.34, 0.34), x + k, h + 0.42, z - d / 2 + 0.15, STONE2);
+    }
+  }
   const wide = (nx ? d : w) / 2 - T, deep = out - T;
   furnishing = true;
   for (const s of [-1, 1]) for (const k of [-0.35, 0.35]) {   // columns
@@ -88,6 +104,7 @@ function minaret(x, z, h) {
   add('stone', cyl(1.55, 1.7, 1.0, 12), x, 0.5, z, SAND);
   add('stone', cyl(1.2, 1.5, h, 12), x, h / 2, z, PALE);
   add('stone', cyl(1.34, 1.36, 0.2, 12), x, h * 0.45, z, SAND);
+  add('stone', cyl(1.27, 1.29, 0.16, 12), x, h * 0.72, z, SAND);
   add('stone', cyl(1.9, 1.3, 0.6, 12), x, h, z, SAND);
   for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; add('stone', box(0.13, 0.55, 0.13), x + Math.sin(a) * 1.75, h + 0.55, z + Math.cos(a) * 1.75, PALE, a); }
   add('stone', torusG(1.75, 0.06, 5, 14).rotateX(Math.PI / 2), x, h + 0.85, z, SAND);
@@ -116,7 +133,8 @@ function well(x, z) {
   const was = lift;
   lift = footBase(x, z, 4.6, 4.2, 0, 0.2);
   noteStruct('well', x, z, 4.6, 4.2, 0, lift);
-  // a ring of dressed stone with a timber frame, windlass, little roof, bucket and trough
+  // a paved apron, a ring of dressed stone with a timber frame, windlass, little roof, bucket and trough
+  add('paving', cyl(3.1, 3.1, 0.08, 12), x, 0.04, z, 0xc9b48a);
   block('stone', x, z, 2.4, 0.9, 2.4, STONE);
   add('stone', box(2.7, 0.22, 2.7), x, 0.11, z, STONE2);                                   // low step
   add('stone', box(2.56, 0.16, 2.56), x, 0.92, z, STONE2);                                 // coping
@@ -1211,7 +1229,7 @@ function apartmentBlock(x, z, way, town) {
     furnishing = true;
     c.put('cloth', box(1.1, 0.3, 2), 1.5, 1.4, 0.2, 0x7a2a2a);      // a bed
     c.put('cloth', box(1.8, 0.02, 1.4), -0.4, 0.4, 0.07, 0x243a63);   // a rug
-    c.put('plain', new THREE.SphereGeometry(0.28, 9, 7).scale(1, 1.3, 1), -1.8, 2.2, 0.38, 0xb0643a);
+    c.put('plain', new THREE.SphereGeometry(0.28, 6, 4).scale(1, 1.3, 1), -1.8, 2.2, 0.38, 0xb0643a);
     furnishing = false;
     APARTMENTS.push({ town, x: c.door[0], z: c.door[1], nx, nz });
   }
@@ -1225,6 +1243,25 @@ function apartmentBlock(x, z, way, town) {
     put('stone', box(1.2, 0.16, 0.12), a, -3.05, 5.38, STONE2);
     for (const s of [-1, 1]) put('wood', box(0.45, 1.2, 0.08), a + s * 0.72, -3.05, 4.7, [0x3f6a6a, 0x8a4a2a, 0x5a7a3a][(a + 5) / 5]);
   }
+  // a shaded arcade over the shop doors, with hanging lamps
+  for (let k = -1; k <= 1; k++) {
+    const a = k * 4.8;
+    put('cloth', box(4.8, 0.07, 2.1).rotateX(0.18), a, -4.1, 3.05, k % 2 ? 0xe8dcc0 : [0x9b3224, 0x2f5573, 0x2f6a46][Math.floor(hr(0, 3))]);
+  }
+  for (const a of [-7.1, -2.4, 2.4, 7.1]) {
+    put('wood', cyl(0.07, 0.08, 3.0, 6), a, -5.1, 1.5, 0x5a3a1c);
+    const qx = x + nz * a - nx * -5.1, qz = z - nx * a - nz * -5.1;
+    solid(qx, qz, 0.22, 0.22, 3.0);
+  }
+  put('wood', box(0.05, 0.35, 0.05), 0, -4.0, 2.75, 0x3a2414); put('lamp', ball(0.09, 8), 0, -4.0, 2.55, 0xffc060);
+  // a timber balcony on the upper floor
+  put('wood', box(9.5, 0.12, 0.85), 0, -3.55, 4.0, 0x7a5030);
+  for (const a of [-4.5, -1.5, 1.5, 4.5]) put('wood', box(0.1, 1.0, 0.1), a, -3.95, 4.35, 0x6a4424);
+  put('wood', box(9.5, 0.09, 0.09), 0, -3.55, 4.35, 0x6a4424);
+  for (let a = -4.4; a <= 4.4; a += 1.1) put('wood', box(0.06, 0.85, 0.06), a, -3.95, 4.35, 0x8a6a42);
+  put('cloth', box(9.8, 0.06, 1.2).rotateX(0.18), 0, -2.65, 3.95, [0x9b3224, 0x2f5573, 0x2f6a46][Math.floor(hr(0, 3))]);
+  // roof parapet
+  for (let a = -6.8; a <= 6.8; a += 3.0) put('stone', box(0.8, 0.34, 0.34), a, -3.0, 6.75, STONE2);
   noteStruct('apartment', x, z, bw, bd, 0, lift);
   lift = was;
 }
@@ -1237,9 +1274,20 @@ function shopRoom(x, z, way, kind, town) {
   const tint = { provisions: 0x5a7a3a, smith: 0x55555c, armourer: 0x2f4a7a, clothier: 0x8a2a24, spice: 0xc8761e, linen: 0xe4d6b4, stable: 0x7a5a2c }[kind];
   const awning = [x + way[0] * 3.7, z + way[1] * 3.7];
   add('cloth', box(way[0] ? 1.4 : 5, 0.1, way[0] ? 5 : 1.4), awning[0], 2.75, awning[1], tint);
+  for (let k = -1; k <= 1; k++) {
+    const off = k * 1.6;
+    add('cloth', box(way[0] ? 1.44 : 1.6, 0.07, way[0] ? 1.6 : 1.44), awning[0] + (way[0] ? 0 : off), 2.78, awning[1] + (way[0] ? off : 0), k % 2 ? 0xe8dcc0 : tint);
+  }
   for (const s of [-2.35, 2.35]) { c.put('wood', cyl(0.07, 0.08, 2.75, 8), s, -4.28, 1.375, 0x6a4424); const [qx, qz] = c.at(s, -4.28); solid(qx, qz, 0.2, 0.2, 2.75); }   // posts to hold it up
-  c.put('wood', box(1.9, 0.6, 0.1), 0, -3.12, 3.2, 0x8a5c34);
-  c.put('cloth', box(1.5, 0.3, 0.12), 0, -3.14, 3.2, tint);
+  c.put('wood', box(1.3, 0.44, 0.1), 0, -3.12, 3.05, 0x8a5c34);
+  c.put('cloth', box(0.95, 0.22, 0.12), 0, -3.14, 3.05, tint);
+  c.put('gold', box(0.24, 0.24, 0.14), 0, -3.16, 3.05, 0xd8b050);
+  // a hanging lantern and a jar set out by the door
+  c.put('wood', box(0.05, 0.35, 0.05), 1.9, -4.0, 2.55, 0x3a2414);
+  c.put('lamp', ball(0.09, 8), 1.9, -4.0, 2.35, 0xffc060);
+  const [gx, gz] = c.at(-2.1, -4.1);
+  add('plain', sphereG(0.18, 6, 4).scale(1, 1.25, 1), gx, 0.3, gz, 0xb0643a);
+  add('plain', cyl(0.09, 0.08, 0.1, 6), gx, 0.56, gz, 0x9a5430);
   furnishing = true;
   const [bx, bz] = c.at(0, 0.6), flat = way[0] === 0;
   add('wood', box(flat ? 3.6 : 0.7, 1, flat ? 0.7 : 3.6), bx, 0.5, bz, 0x7a5030);
@@ -1250,7 +1298,7 @@ function shopRoom(x, z, way, kind, town) {
     if (kind === 'smith') c.put('plain', box(0.07, 1, 0.04), a, 2.6, 2.2, 0xb8bcc4);
     else if (kind === 'armourer') c.put('plain', cyl(0.3, 0.3, 0.07, 12).rotateX(Math.PI / 2), a, 2.6, 2.2, i % 2 ? 0x8a2a24 : 0x9aa0a8);
     else if (kind === 'clothier' || kind === 'linen') c.put('cloth', box(0.5, 1.1, 0.08), a, 2.6, 2.1, [0x8a2a24, 0x243a63, 0x4a5a2c, 0xd9d0bc][i % 4]);
-    else c.put('plain', new THREE.SphereGeometry(0.2, 9, 7).scale(1, 1.3, 1), a, 2.5, 1.85, [0xb0643a, 0x9a5430, 0xc07a48][i % 3]);
+    else c.put('plain', new THREE.SphereGeometry(0.2, 6, 4).scale(1, 1.3, 1), a, 2.5, 1.85, [0xb0643a, 0x9a5430, 0xc07a48][i % 3]);
   }
   furnishing = false;
   const [px, pz] = c.at(0, 1.7);
@@ -1318,6 +1366,7 @@ function bazaar(x, z, way, town) {
   noteStruct('bazaar', x, z, bw, bd, 0, lift);
   const at = (a, b) => [x + nz * a - nx * b, z - nx * a - nz * b];
   const put = (kind, geo, a, b, y, c) => { const [px, pz] = at(a, b); add(kind, geo, px, y, pz, c, face); };
+  put('paving', box(bw + 1.4, 0.06, bd + 1.4), 0, 0, 0.04, 0xc9b48a);
   const cloths = [0xb8432f, 0x2f6f8f, 0xd8a43a, 0x6f8a3a, 0x7a3f6a], heaps = [0xc8562a, 0xe0a82c, 0x8a3a20, 0x7a9a3a, 0xd8c090];
   const sellers = [];
   for (let i = 0; i < 4; i++) {
@@ -1330,8 +1379,14 @@ function bazaar(x, z, way, town) {
       put('plain', domeGeo(0.27, 10), a + k * 0.8, -0.6, 1.1, heaps[(i + k + 6) % 5]);
     }
     for (const s of [-1.45, 1.45]) for (const b of [-1.7, 1.7]) { put('wood', cyl(0.06, 0.07, 2.7, 6), a + s, b, 1.35, 0x6a4424); const [qx, qz] = at(a + s, b); solid(qx, qz, 0.22, 0.22, 2.6); }
-    put('cloth', box(3.1, 0.07, 3.7), a, 0, 2.73 + (i % 2) * 0.04, cloths[(i + SHOPS.length) % 5]);
+    const cc = cloths[(i + SHOPS.length) % 5];
+    put('cloth', box(3.1, 0.07, 3.7), a, 0, 2.73 + (i % 2) * 0.04, cc);
+    for (let k = -1; k <= 1; k++) put('cloth', box(0.98, 0.055, 3.74), a + k * 0.98, 0, 2.76 + (i % 2) * 0.04, k % 2 ? 0xe8dcc0 : cc);
     put('lamp', ball(0.11, 8), a, -1.5, 2.45, 0xffd080);
+    // a small painted sign at the end of the stall
+    put('wood', box(0.72, 0.42, 0.08), a + 1.45, -1.55, 1.9, 0x6a4424);
+    put('cloth', box(0.48, 0.22, 0.05), a + 1.45, -1.6, 1.9, cc);
+    put('gold', box(0.12, 0.12, 0.06), a + 1.45, -1.64, 1.9, 0xd8b050);
     sellers.push([...at(a, 0.7), face]);
   }
   BAZAARS.push({ town, x, z, way, sellers, front: at(0, -3.4) });

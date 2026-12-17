@@ -181,80 +181,105 @@ function courses(g, s, rows, cols, gap, lo, hi, mortar, chip = 0.16) {
 }
 const TEX = {
   ashlar: paint((g, s) => {
-    courses(g, s, 6, 3, 3.4, 190, 246, 126, 0.2);
-    for (let i = 0; i < 16; i++) { g.fillStyle = `rgba(70,52,28,${srand(0.02, 0.07)})`; g.beginPath(); g.arc(srand(0, s), srand(0, s), srand(8, 32), 0, 7); g.fill(); }
-    speckle(g, s, 3200, 0.15);
+    courses(g, s, 7, 4, 2.6, 178, 240, 112, 0.24);
+    // warm and cool weathering over the stone, and rain streaks from above
+    for (let i = 0; i < 22; i++) {
+      g.fillStyle = `rgba(${srand() < 0.5 ? '120,86,48' : '250,240,220'},${srand(0.025, 0.075)})`;
+      g.beginPath(); g.arc(srand(0, s), srand(0, s), srand(10, 38), 0, 7); g.fill();
+    }
+    for (let i = 0; i < 14; i++) {
+      const x = srand(0, s), y = srand(0, s * 0.5), len = srand(18, 70);
+      g.fillStyle = `rgba(70,50,28,${srand(0.03, 0.09)})`; g.fillRect(x, y, srand(1, 3.5), len);
+    }
+    // chisel marks and small pits
+    g.strokeStyle = 'rgba(255,248,230,.10)'; g.lineWidth = 0.7;
+    for (let i = 0; i < 90; i++) { const x = srand(0, s), y = srand(0, s); g.beginPath(); g.moveTo(x, y); g.lineTo(x + srand(-5, 5), y + srand(-4, 4)); g.stroke(); }
+    speckle(g, s, 4200, 0.16);
   }),
   plaster: paint((g, s) => {
     g.fillStyle = grey(230); g.fillRect(0, 0, s, s);
-    for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(${srand() < 0.5 ? '126,98,60' : '246,236,214'},${srand(0.03, 0.11)})`; g.beginPath(); g.arc(srand(0, s), srand(0, s), srand(8, 44), 0, 7); g.fill(); }
+    for (let i = 0; i < 110; i++) { g.fillStyle = `rgba(${srand() < 0.5 ? '128,100,62' : '248,238,216'},${srand(0.025, 0.09)})`; g.beginPath(); g.arc(srand(0, s), srand(0, s), srand(6, 38), 0, 7); g.fill(); }
     // trowel sweeps
-    g.strokeStyle = 'rgba(255,250,238,.13)'; g.lineWidth = 5;
-    for (let i = 0; i < 11; i++) { const x = srand(0, s), y = srand(0, s); g.beginPath(); g.arc(x, y, srand(22, 70), srand(0, 2), srand(2.4, 3.8)); g.stroke(); }
-    // hairline cracks and rain streaks
-    g.strokeStyle = 'rgba(70,52,30,.28)'; g.lineWidth = 0.9;
-    for (let i = 0; i < 7; i++) { let x = srand(0, s), y = srand(0, s * 0.7); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 5; k++) { x += srand(-11, 11); y += srand(5, 16); g.lineTo(x, y); } g.stroke(); }
-    for (let i = 0; i < 9; i++) { g.fillStyle = `rgba(92,70,42,${srand(0.025, 0.06)})`; g.fillRect(srand(0, s), srand(0, s * 0.4), srand(1.2, 4), srand(24, 100)); }
-    speckle(g, s, 3400, 0.12);
+    g.strokeStyle = 'rgba(255,250,238,.12)'; g.lineWidth = 4;
+    for (let i = 0; i < 16; i++) { const x = srand(0, s), y = srand(0, s); g.beginPath(); g.arc(x, y, srand(18, 58), srand(0, 2), srand(2.4, 3.8)); g.stroke(); }
+    // hairline cracks, small chips and rain streaks
+    g.strokeStyle = 'rgba(70,52,30,.24)'; g.lineWidth = 0.8;
+    for (let i = 0; i < 10; i++) { let x = srand(0, s), y = srand(0, s * 0.7); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 4; k++) { x += srand(-7, 7); y += srand(4, 11); g.lineTo(x, y); } g.stroke(); }
+    for (let i = 0; i < 12; i++) { g.fillStyle = `rgba(92,70,42,${srand(0.02, 0.055)})`; g.fillRect(srand(0, s), srand(0, s * 0.4), srand(1, 3.4), srand(20, 80)); }
+    for (let i = 0; i < 7; i++) { g.fillStyle = `rgba(150,120,82,${srand(0.12, 0.24)})`; g.beginPath(); g.ellipse(srand(0, s), srand(0, s), srand(2, 7), srand(1.5, 4), srand(0, 3), 0, 7); g.fill(); }
+    speckle(g, s, 5200, 0.12);
   }),
   cobble: paint((g, s) => {
-    g.fillStyle = grey(148); g.fillRect(0, 0, s, s);
-    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
-      const cx = x * 32 + 16 + (y % 2) * 12 + srand(-3.5, 3.5), cy = y * 32 + 16 + srand(-3.5, 3.5), rx = srand(11, 15.5), ry = srand(10, 13.5), rot = srand(0, 3);
-      g.fillStyle = 'rgba(35,24,12,.35)'; g.beginPath(); g.ellipse(cx + 1.3, cy + 2, rx, ry, rot, 0, 7); g.fill();
-      g.fillStyle = grey(Math.round(srand(182, 232))); g.beginPath(); g.ellipse(cx, cy, rx, ry, rot, 0, 7); g.fill();
-      g.fillStyle = 'rgba(255,248,232,.22)'; g.beginPath(); g.ellipse(cx - rx * 0.22, cy - ry * 0.3, rx * 0.5, ry * 0.38, rot, 0, 7); g.fill();
-    }
-    speckle(g, s, 2400, 0.16);
-  }),
-  flag: paint((g, s) => {
-    courses(g, s, 4, 2, 2.8, 200, 246, 164, 0.08);
-    // pale veining in the marble slabs
-    g.strokeStyle = 'rgba(110,96,74,.14)'; g.lineWidth = 0.8;
-    for (let i = 0; i < 16; i++) { let x = srand(0, s), y = srand(0, s); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 4; k++) { x += srand(8, 26); y += srand(-12, 12); g.lineTo(x, y); } g.stroke(); }
-    speckle(g, s, 1900, 0.1);
-  }),
-  earth: paint((g, s) => {
-    g.fillStyle = grey(214); g.fillRect(0, 0, s, s);
-    for (let i = 0; i < 130; i++) { g.fillStyle = `rgba(${srand() < 0.55 ? '92,66,32' : '242,228,198'},${srand(0.02, 0.1)})`; g.beginPath(); g.arc(srand(0, s), srand(0, s), srand(4, 28), 0, 7); g.fill(); }
-    g.strokeStyle = 'rgba(80,56,26,.14)'; g.lineWidth = 0.9;
-    for (let i = 0; i < 12; i++) { let x = srand(0, s), y = srand(0, s); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 4; k++) { x += srand(-14, 14); y += srand(-14, 14); g.lineTo(x, y); } g.stroke(); }
-    for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(${srand() < 0.5 ? '248,238,214' : '90,70,40'},${srand(0.2, 0.45)})`; g.beginPath(); g.ellipse(srand(0, s), srand(0, s), srand(0.8, 2.4), srand(0.6, 1.6), 0, 0, 7); g.fill(); }
-    speckle(g, s, 5400, 0.2);
-  }),
-  wood: paint((g, s) => {
-    for (let x = 0; x < s; x += 32) {
-      const base = Math.round(srand(158, 222));
-      g.fillStyle = grey(base); g.fillRect(x, 0, 30, s);
-      g.fillStyle = grey(64); g.fillRect(x + 30, 0, 2, s);
-      g.fillStyle = 'rgba(255,240,210,.12)'; g.fillRect(x + 1.5, 0, 2, s);
-      // wavy grain lines and a knot or two in each board
-      for (let k = 0; k < 5; k++) {
-        const gx = x + srand(4, 27); g.strokeStyle = `rgba(52,32,14,${srand(0.08, 0.22)})`; g.lineWidth = srand(0.5, 1.3); g.beginPath(); g.moveTo(gx, 0);
-        for (let y = 8; y <= s; y += 8) g.lineTo(gx + Math.sin(y * 0.045 + k * 1.7 + x) * srand(0.6, 1.8), y); g.stroke();
-      }
-      if (srand() < 0.55) { const kx = x + srand(7, 23), ky = srand(10, s - 10); g.strokeStyle = 'rgba(48,28,12,.3)'; g.lineWidth = 1; for (let rr = 2.5; rr < 7; rr += 2) { g.beginPath(); g.ellipse(kx, ky, rr * 0.7, rr * 1.3, 0, 0, 7); g.stroke(); } g.fillStyle = 'rgba(40,24,10,.35)'; g.beginPath(); g.ellipse(kx, ky, 1.8, 2.6, 0, 0, 7); g.fill(); }
-    }
-    speckle(g, s, 1700, 0.17);
-  }),
-  tile: paint((g, s) => {
-    g.fillStyle = '#1b2c3e'; g.fillRect(0, 0, s, s);
-    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
-      const px = x * 32 + 16, py = y * 32 + 16, kind = (x + y * 3 + x * y) % 4;
-      const bg = kind === 0 ? '#1f4f8f' : kind === 1 ? '#2a8b8c' : kind === 2 ? '#18406e' : '#3a7e86';
-      g.fillStyle = bg; g.fillRect(x * 32 + 2, y * 32 + 2, 28, 28);
-      g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(x * 32 + 2, y * 32 + 2, 28, 2); g.fillRect(x * 32 + 2, y * 32 + 2, 2, 28);
-      g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(x * 32 + 2, y * 32 + 27, 28, 3); g.fillRect(x * 32 + 27, y * 32 + 2, 3, 28);
-      g.save(); g.translate(px, py);
-      g.rotate(Math.PI / 4);
-      g.fillStyle = kind === 1 ? '#e8dcb4' : '#d9c690'; g.fillRect(-7, -7, 14, 14);
-      g.fillStyle = kind === 1 ? '#1f4f8f' : '#2a8b8c'; g.fillRect(-3.5, -3.5, 7, 7);
-      g.rotate(-Math.PI / 4);
-      if (kind === 0 || kind === 2) { g.fillStyle = '#c9a45c'; for (let k = 0; k < 4; k++) { g.save(); g.rotate(k * Math.PI / 2); g.beginPath(); g.ellipse(0, -11, 2.4, 4.2, 0, 0, 7); g.fill(); g.restore(); } }
-      else { g.fillStyle = '#e8dcb4'; g.beginPath(); g.arc(0, 0, 3.2, 0, 7); g.fill(); g.fillStyle = '#c9a45c'; g.beginPath(); g.arc(0, 0, 1.4, 0, 7); g.fill(); }
+    g.fillStyle = grey(126); g.fillRect(0, 0, s, s);
+    for (let i = 0; i < 180; i++) { g.fillStyle = `rgba(${srand() < 0.5 ? '70,52,30' : '190,170,130'},${srand(0.05, 0.16)})`; g.beginPath(); g.arc(srand(0, s), srand(0, s), srand(2, 12), 0, 7); g.fill(); }
+    for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) {
+      const cx = x * 28.5 + 14 + (y % 2) * 13 + srand(-3, 3), cy = y * 28.5 + 14 + srand(-3, 3);
+      const w = srand(20, 26), h = srand(19, 25), rot = srand(-0.12, 0.12), v = Math.round(srand(168, 214));
+      g.save(); g.translate(cx, cy); g.rotate(rot);
+      g.fillStyle = 'rgba(38,26,14,.42)'; g.beginPath(); g.roundRect(-w / 2 + 1.2, -h / 2 + 1.8, w, h, 4); g.fill();
+      g.fillStyle = grey(v); g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 4); g.fill();
+      g.fillStyle = 'rgba(255,248,232,.16)'; g.beginPath(); g.roundRect(-w / 2 + 1.5, -h / 2 + 1.5, w - 3, h * 0.35, 3); g.fill();
+      g.fillStyle = 'rgba(50,34,18,.18)'; g.beginPath(); g.roundRect(-w / 2 + 2, h / 2 - 5, w - 4, 4, 2); g.fill();
+      if (srand() < 0.35) { g.strokeStyle = `rgba(55,38,20,${srand(0.15, 0.3)})`; g.lineWidth = 0.8; g.beginPath(); g.moveTo(srand(-w * 0.3, w * 0.3), -h * 0.3); g.lineTo(srand(-w * 0.2, w * 0.2), h * 0.25); g.stroke(); }
       g.restore();
     }
-    g.fillStyle = 'rgba(255,255,255,.08)'; for (let i = 0; i < 12; i++) g.fillRect(srand(0, s), srand(0, s), srand(4, 14), srand(3, 8));
+    // little pebbles and dirt in the joints
+    for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(${srand() < 0.5 ? '92,72,44' : '210,190,150'},${srand(0.25, 0.5)})`; g.beginPath(); g.ellipse(srand(0, s), srand(0, s), srand(0.8, 2.2), srand(0.6, 1.5), 0, 0, 7); g.fill(); }
+    speckle(g, s, 3600, 0.14);
+  }),
+  flag: paint((g, s) => {
+    courses(g, s, 4, 2, 2.4, 198, 242, 160, 0.06);
+    g.strokeStyle = 'rgba(110,96,74,.16)'; g.lineWidth = 0.8;
+    for (let i = 0; i < 22; i++) { let x = srand(0, s), y = srand(0, s); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 4; k++) { x += srand(8, 26); y += srand(-12, 12); g.lineTo(x, y); } g.stroke(); }
+    for (let i = 0; i < 12; i++) { g.fillStyle = `rgba(120,100,72,${srand(0.02, 0.06)})`; g.beginPath(); g.arc(srand(0, s), srand(0, s), srand(10, 34), 0, 7); g.fill(); }
+    speckle(g, s, 2600, 0.1);
+  }),
+  earth: paint((g, s) => {
+    g.fillStyle = grey(212); g.fillRect(0, 0, s, s);
+    for (let i = 0; i < 150; i++) { g.fillStyle = `rgba(${srand() < 0.55 ? '92,66,32' : '242,228,198'},${srand(0.02, 0.09)})`; g.beginPath(); g.arc(srand(0, s), srand(0, s), srand(4, 26), 0, 7); g.fill(); }
+    // cart ruts and foot-worn tracks
+    g.strokeStyle = 'rgba(80,56,26,.16)'; g.lineWidth = 1.4;
+    for (let i = 0; i < 8; i++) { let x = srand(0, s), y = srand(0, s); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 5; k++) { x += srand(-10, 10); y += srand(8, 22); g.lineTo(x, y); } g.stroke(); }
+    for (let i = 0; i < 110; i++) { g.fillStyle = `rgba(${srand() < 0.5 ? '248,238,214' : '90,70,40'},${srand(0.2, 0.45)})`; g.beginPath(); g.ellipse(srand(0, s), srand(0, s), srand(0.8, 2.4), srand(0.6, 1.6), 0, 0, 7); g.fill(); }
+    // dry straw and tiny chips
+    g.strokeStyle = 'rgba(170,140,80,.35)'; g.lineWidth = 0.8;
+    for (let i = 0; i < 40; i++) { const x = srand(0, s), y = srand(0, s); g.beginPath(); g.moveTo(x, y); g.lineTo(x + srand(-5, 5), y + srand(-3, 3)); g.stroke(); }
+    speckle(g, s, 6000, 0.2);
+  }),
+  wood: paint((g, s) => {
+    for (let x = 0; x < s; x += 25.6) {
+      const base = Math.round(srand(150, 218));
+      g.fillStyle = grey(base); g.fillRect(x, 0, 23.6, s);
+      g.fillStyle = grey(58); g.fillRect(x + 23.6, 0, 2, s);
+      g.fillStyle = 'rgba(255,240,210,.12)'; g.fillRect(x + 1.5, 0, 1.6, s);
+      for (let k = 0; k < 6; k++) {
+        const gx = x + srand(3, 21); g.strokeStyle = `rgba(52,32,14,${srand(0.08, 0.22)})`; g.lineWidth = srand(0.4, 1.1); g.beginPath(); g.moveTo(gx, 0);
+        for (let y = 8; y <= s; y += 8) g.lineTo(gx + Math.sin(y * 0.045 + k * 1.7 + x) * srand(0.5, 1.5), y); g.stroke();
+      }
+      if (srand() < 0.5) { const kx = x + srand(6, 18), ky = srand(10, s - 10); g.strokeStyle = 'rgba(48,28,12,.3)'; g.lineWidth = 0.9; for (let rr = 2.2; rr < 6; rr += 1.8) { g.beginPath(); g.ellipse(kx, ky, rr * 0.7, rr * 1.3, 0, 0, 7); g.stroke(); } g.fillStyle = 'rgba(40,24,10,.35)'; g.beginPath(); g.ellipse(kx, ky, 1.6, 2.4, 0, 0, 7); g.fill(); }
+      // nail heads at the ends of the board
+      g.fillStyle = 'rgba(40,36,32,.55)'; g.beginPath(); g.arc(x + 12, 6, 1.2, 0, 7); g.fill(); g.beginPath(); g.arc(x + 12, s - 6, 1.2, 0, 7); g.fill();
+    }
+    speckle(g, s, 2200, 0.16);
+  }),
+  tile: paint((g, s) => {
+    g.fillStyle = '#16283a'; g.fillRect(0, 0, s, s);
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+      const px = x * 32 + 16, py = y * 32 + 16, kind = (x + y * 3 + x * y) % 4;
+      const bg = kind === 0 ? '#1d4d8c' : kind === 1 ? '#27898a' : kind === 2 ? '#173d6a' : '#377b84';
+      g.fillStyle = bg; g.fillRect(x * 32 + 2, y * 32 + 2, 28, 28);
+      g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(x * 32 + 2, y * 32 + 2, 28, 2); g.fillRect(x * 32 + 2, y * 32 + 2, 2, 28);
+      g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(x * 32 + 2, y * 32 + 27, 28, 3); g.fillRect(x * 32 + 27, y * 32 + 2, 3, 28);
+      g.save(); g.translate(px, py);
+      g.rotate(Math.PI / 4);
+      g.fillStyle = kind === 1 ? '#eadfb8' : '#dcc994'; g.fillRect(-7.5, -7.5, 15, 15);
+      g.fillStyle = kind === 1 ? '#1d4d8c' : '#27898a'; g.fillRect(-3.8, -3.8, 7.6, 7.6);
+      g.rotate(-Math.PI / 4);
+      if (kind === 0 || kind === 2) { g.fillStyle = '#c9a45c'; for (let k = 0; k < 4; k++) { g.save(); g.rotate(k * Math.PI / 2); g.beginPath(); g.ellipse(0, -11, 2.4, 4.2, 0, 0, 7); g.fill(); g.restore(); } }
+      else { g.fillStyle = '#eadfb8'; g.beginPath(); g.arc(0, 0, 3.2, 0, 7); g.fill(); g.fillStyle = '#c9a45c'; g.beginPath(); g.arc(0, 0, 1.4, 0, 7); g.fill(); }
+      g.restore();
+    }
+    g.fillStyle = 'rgba(255,255,255,.08)'; for (let i = 0; i < 14; i++) g.fillRect(srand(0, s), srand(0, s), srand(4, 14), srand(3, 8));
   }),
   mail: paint((g, s) => {
     g.fillStyle = grey(96); g.fillRect(0, 0, s, s);
@@ -266,26 +291,28 @@ const TEX = {
   }),
   cloth: paint((g, s) => {
     g.fillStyle = grey(230); g.fillRect(0, 0, s, s);
-    for (let i = 0; i < s; i += 4) {
-      g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(i, 0, 1.2, s); g.fillRect(0, i, s, 1.2);
-      g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(i + 2, 0, 1, s); g.fillRect(0, i + 2, s, 1);
+    for (let i = 0; i < s; i += 3) {
+      g.fillStyle = 'rgba(0,0,0,.075)'; g.fillRect(i, 0, 1, s); g.fillRect(0, i, s, 1);
+      g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(i + 1.5, 0, 0.8, s); g.fillRect(0, i + 1.5, s, 0.8);
     }
-    for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(${srand() < 0.5 ? '255,250,238' : '60,48,32'},${srand(0.02, 0.07)})`; g.fillRect(srand(0, s), 0, srand(0.8, 2.6), s); }
-    speckle(g, s, 1600, 0.1);
+    // soft folds and sun-faded bands
+    for (let i = 0; i < 8; i++) { const x = srand(0, s); g.fillStyle = `rgba(${srand() < 0.5 ? '255,250,238' : '60,48,32'},${srand(0.025, 0.07)})`; g.fillRect(x, 0, srand(4, 16), s); }
+    for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(${srand() < 0.5 ? '255,250,238' : '60,48,32'},${srand(0.02, 0.06)})`; g.fillRect(srand(0, s), 0, srand(0.8, 2.2), s); }
+    speckle(g, s, 1800, 0.1);
   }),
 };
 seed = __texSeed;
 
 /* ---------- static geometry, merged by material so the city draws quickly ---------- */
 const KINDS = {
-  stone:  { map: 'ashlar', scale: 3, rough: 0.95 },
-  plaster:{ map: 'plaster', scale: 5, rough: 1 },
-  paving: { map: 'cobble', scale: 2.4, rough: 0.95 },
-  marble: { map: 'flag', scale: 4, rough: 0.75 },
-  earth:  { map: 'earth', scale: 9, rough: 1 },
-  wood:   { map: 'wood', scale: 2, rough: 0.9 },
-  cloth:  { map: 'cloth', scale: 1.5, rough: 1 },
-  tile:   { map: 'tile', scale: 2.4, rough: 0.35 },
+  stone:  { map: 'ashlar', scale: 2.6, rough: 0.95, bump: 0.055 },
+  plaster:{ map: 'plaster', scale: 3.2, rough: 1, bump: 0.03 },
+  paving: { map: 'cobble', scale: 2.0, rough: 0.95, bump: 0.05 },
+  marble: { map: 'flag', scale: 3.2, rough: 0.75, bump: 0.025 },
+  earth:  { map: 'earth', scale: 6.5, rough: 1, bump: 0.04 },
+  wood:   { map: 'wood', scale: 1.5, rough: 0.9, bump: 0.045 },
+  cloth:  { map: 'cloth', scale: 1.2, rough: 1 },
+  tile:   { map: 'tile', scale: 2.0, rough: 0.35 },
   plain:  { rough: 0.9 },
   lead:   { rough: 0.5, metal: 0.55 },
   gold:   { rough: 0.25, metal: 1 },
@@ -294,7 +321,7 @@ const KINDS = {
   grass:  { rough: 1 },
   lamp:   { material: new THREE.MeshStandardMaterial({ color: 0x3a2410, emissive: 0xffa838 }) },
 };
-const bins = {}, TILE = HD ? 150 : 170;   // smaller patches in the download, so less is drawn each frame
+const bins = {}, TILE = HD ? 180 : 170;   // patches of land, so only what is near the eye is drawn
 const furniture = [];   // meshes of things inside houses
 const scenery = [];     // meshes of everything else built, to be left out when far off
 let furnishing = false;
@@ -394,7 +421,7 @@ function finishGeometry() {
     g.setAttribute('color', new THREE.BufferAttribute(b.col.finish(), 3));
     g.setIndex(new THREE.BufferAttribute(b.idx.finish(), 1));
     const opts = { vertexColors: true, roughness: k.rough, metalness: k.metal || 0, envMapIntensity: k.metal ? 1 : 0.25 };
-    if (k.map) { opts.map = TEX[k.map]; opts.bumpMap = TEX[k.map]; opts.bumpScale = 0.04; }
+    if (k.map) { opts.map = TEX[k.map]; opts.bumpMap = TEX[k.map]; opts.bumpScale = k.bump || 0.04; }
     const m = new THREE.Mesh(g, k.material || (k.material = new THREE.MeshStandardMaterial(opts)));
     m.receiveShadow = true;
     m.castShadow = !['earth', 'paving', 'water', 'river', 'grass'].includes(kind);
@@ -1130,6 +1157,12 @@ function stall(x, z, face, tint) {   // face is the direction toward the street
   const awning = box(2.9, 0.08, 1.9);
   awning.rotateX(0.28);
   add('cloth', awning, x, 2.6, z, cloth, a);
+  // striped panels on the awning
+  for (let k = -1; k <= 1; k++) add('cloth', box(0.94, 0.06, 1.94).rotateX(0.28), x + Math.cos(a) * k * 0.94, 2.62, z - Math.sin(a) * k * 0.94, k % 2 ? 0xe8dcc0 : cloth, a);
+  // a small painted sign board
+  add('wood', box(0.72, 0.42, 0.08), x + face * 0.78, 2.02, z - 1.28, 0x6a4424, a);
+  add('cloth', box(0.48, 0.22, 0.05), x + face * 0.82, 2.02, z - 1.28, cloth, a);
+  add('gold', box(0.12, 0.12, 0.06), x + face * 0.85, 2.02, z - 1.28, 0xd8b050, a);
   const goods = [0xc8562a, 0xe0a82c, 0x8a3a20, 0x7a9a3a, 0xd8c090];
   for (let i = -1; i <= 1; i++) {
     add('wood', cyl(0.3, 0.24, 0.3, 8), x, 1.05, z + i * 0.8, 0xb08a58);
@@ -1150,7 +1183,7 @@ function stall(x, z, face, tint) {   // face is the direction toward the street
   if (HD) {
     for (let i = -1; i <= 1; i++) {   // fruit and spice heaped in the baskets
       const fruit = goods[Math.floor(hr(0, 5))];
-      for (let n = 0; n < 3; n++) {
+      for (let n = 0; n < 2; n++) {
         const t = hr(0, 6.283), r = Math.sqrt(hr()) * 0.24;
         add('plain', pebble(0.07), x + Math.cos(t) * r, 1.24 + (0.24 - r) * 0.7, z + i * 0.8 + Math.sin(t) * r, fruit);
       }
@@ -1159,9 +1192,11 @@ function stall(x, z, face, tint) {   // face is the direction toward the street
     // folded striped cloth on the counter and cones of spice
     add('cloth', box(1.4, 0.04, 0.72), x, 0.94, z, cloth, a);
     for (let i = 0; i < 3; i++) add('plain', coneG(0.14, 0.24, 6), x + face * 0.22, 1.13, z - 1.06 + i * 0.22, [0xd8702a, 0xc8a030, 0x9a3a20][i]);
-    for (let k = -0.9; k <= 0.9; k += 0.45) add('cloth', coneG(0.09, 0.22, 4).rotateX(Math.PI), x + face * 0.88, 2.24, z + k * 1.0, k % 0.4 ? cloth : 0xe4d6b4);   // scalloped fringe
+    for (let k = -1; k <= 1; k++) add('cloth', coneG(0.09, 0.22, 4).rotateX(Math.PI), x + face * 0.88, 2.24, z + k * 0.9, k % 2 ? cloth : 0xe4d6b4);   // scalloped fringe
     for (let k = 0; k < 2; k++) add('plain', pebble(0.075).scale(1, 2.2, 1), x + face * 0.3, 2.3, z - 1 + k * 1.32, goods[Math.floor(hr(0, 5))]);   // hanging bunches
-    for (const s of [-1, 1]) add('wood', torusG(0.06, 0.012, 3, 8), x + face * 0.8, 1.72 - s * 0.25, z + s * 1.25, 0x6a4a2a);   // rope lashings on the rear post
+    // bolts of cloth and a rug spilling over the counter
+    add('cloth', box(0.5, 0.12, 0.9), x + face * 0.18, 1.02, z + 0.62, [0x9b3224, 0x2f5573, 0xb8862c, 0x6f8a3a][Math.floor(hr(0, 4))], a);
+    add('cloth', box(0.44, 0.1, 0.82), x + face * 0.18, 1.13, z + 0.62, [0xe8dcc0, 0x8a2f22, 0x2f6a46][Math.floor(hr(0, 3))], a);
   }
   lift = was;
 }
@@ -1169,6 +1204,19 @@ function stall(x, z, face, tint) {   // face is the direction toward the street
 // jars, rugs, vines and lanterns: nothing here is solid
 function houseDetail(x, z, w, d, h, kind, color, doors) {
   const rugs = [0x9b3224, 0x2f5573, 0xb08030, 0x5a7a4a, 0xe4d6b4];
+  if (hr() < 0.12) {   // a cloth banner on a pole above the door
+    const [dx, dz, nx, nz] = doors[0], side = hr() < 0.5 ? 1 : -1;
+    const bx = dx + nx * 0.16 - nz * side * 1.15, bz = dz + nz * 0.16 + nx * side * 1.15;
+    const col = [0x9b3224, 0x2f5573, 0x2f6a46, 0xb8862c, 0x6a2f62][Math.floor(hr(0, 5))];
+    add('wood', box(0.9, 0.06, 0.06), bx, h - 0.85, bz, 0x4a3018, Math.atan2(nx, nz));
+    add('cloth', box(0.62, 1.15, 0.04), bx + nx * 0.1, h - 1.5, bz + nz * 0.1, col, Math.atan2(nx, nz));
+    add('cloth', box(0.66, 0.16, 0.05), bx + nx * 0.11, h - 0.98, bz + nz * 0.11, 0xd8b050, Math.atan2(nx, nz));
+  }
+  if (hr() < 0.15) {   // a pot of herbs on the roof edge
+    const px = x + hr(-0.35, 0.35) * w, pz = z + d / 2 - 0.45;
+    add('plain', sphereG(0.16, 6, 4).scale(1, 1.15, 1), px, h + 0.72, pz, 0xb0643a);
+    add('plain', pebble(0.14).scale(1.2, 1.3, 1.2), px, h + 0.95, pz, 0x557a36);
+  }
       for (let i = 0, n = hr() < 0.28 ? 1 : 0; i < n; i++) {   // a jar on the flat roof
     const jx = x + hr(-0.32, 0.32) * w, jz = z + hr(0.18, 0.34) * d, s = hr(0.7, 1.15);
     add('plain', sphereG(0.24 * s, 8, 5).scale(1, 1.25, 1), jx, h + 0.3 * s, jz, 0xb0643a);
@@ -1201,7 +1249,7 @@ function houseDetail(x, z, w, d, h, kind, color, doors) {
     add('wood', cyl(0.035, 0.06, top, 6), x + sx * (w / 2 - 0.25), top / 2, z + d / 2 + 0.04, 0x5a4228);
   }
   for (const [dx, dz, nx, nz] of doors) {
-    if (hr() > 0.15) {   // otherwise a clay pot of herbs may stand by the door
+    if (hr() > 0.18) {   // otherwise a clay pot of herbs may stand by the door
       if (hr() < 0.26) {
         const px = dx - nx * 0.3 - nz * 1.15, pz = dz - nz * 0.3 + nx * 1.15;
         add('plain', sphereG(0.2, 7, 5).scale(1, 1.15, 1), px, 0.22, pz, 0xb0643a);
@@ -1214,13 +1262,13 @@ function houseDetail(x, z, w, d, h, kind, color, doors) {
     add('wood', box(0.05, 0.05, 0.3), lx - nx * 0.1, 2.35, lz - nz * 0.1, 0x3a2414, Math.atan2(nx, nz));
     add('gold', cyl(0.09, 0.07, 0.2, 6), lx, 2.17, lz, 0x9a7a38);
     add('plain', coneG(0.12, 0.1, 5), lx, 2.34, lz, 0x3a2414);
-    add('lamp', ball(0.05, 5), lx, 2.17, lz, 0xffc060);
+    add('lamp', ball(0.06, 5), lx, 2.17, lz, 0xffc060);
   }
 }
 
 const HOUSE_DEFAULT = { kinds: ['plaster', 'plaster', 'stone'], colors: [0xeed9ae, 0xe2c490, 0xf2e4c2, 0xd9b788, 0xe8cfa6, 0xcfae82],
   cloth: [0xb8432f, 0xd8c9a0, 0x55707f], roofs: ['dome', 'box', 'shade', 'flat', 'flat'], trim: STONE2, lattice: 0x6a4424, tile: 0xb4552f,
-  dome: 0xf0e2c2, shutters: [0x3f6a6a, 0x8a4a2a, 0x5a7a3a], tall: 6.6, short: 3.1 };
+  dome: 0xf0e2c2, shutters: [0x3f6a6a, 0x8a4a2a, 0x5a7a3a], tall: 6.6, short: 3.1, merlons: 0.35, balcony: 0.16 };
 /* A flat-roofed house of the Levant, or whatever the town's own builders raise: st sets the stone, the roofs
    and the small things by the doors. The walls and doorway are taken up later by buildShells(). */
 function house(x, z, w, d, style) {
@@ -1230,6 +1278,7 @@ function house(x, z, w, d, style) {
   const h = srand(st.short, st.tall);
   const kind = st.kinds[Math.floor(srand(0, st.kinds.length))];
   const color = st.colors[Math.floor(srand(0, st.colors.length))];
+  const shutters = st.shutters || [0x3f6a6a, 0x8a4a2a, 0x5a7a3a];
   const sides = [];
   for (const [dx, dz, lw, ld] of [[0, d / 2 - 0.15, w, 0.3], [0, -d / 2 + 0.15, w, 0.3], [w / 2 - 0.15, 0, 0.3, d], [-w / 2 + 0.15, 0, 0.3, d]]) {
     add(kind, box(lw, 0.55, ld), x + dx, h + 0.27, z + dz, color);
@@ -1260,7 +1309,7 @@ function house(x, z, w, d, style) {
     add('wood', box(tw + 0.3, 0.14, tw * 0.9), px, h + th + 0.07, pz, 0x6a4424);
   } else if (roof === 'flat') {   // a stair hut and a few jars up on the roof
     if (srand() < 0.55) add(kind, box(1.7, 1.7, 1.9), x + w * 0.24, h + 0.85, z - d * 0.2, color);
-    for (let i = 0, n = Math.floor(srand(0, 3)); i < n; i++) add('plain', ball(0.2, 8).scale(1, 1.25, 1), x + srand(-0.3, 0.3) * w, h + 0.82, z + srand(-0.3, 0.3) * d, 0xb0643a);
+    for (let i = 0, n = Math.floor(srand(0, 3)); i < n; i++) add('plain', ball(0.2, 6).scale(1, 1.25, 1), x + srand(-0.3, 0.3) * w, h + 0.82, z + srand(-0.3, 0.3) * d, 0xb0643a);
   }
   // doors, windows and shutters on every side
   const doors = [];
@@ -1274,8 +1323,9 @@ function house(x, z, w, d, style) {
       put('stone', box(1.5, 0.14, 0.45), at, 0.07, 0.2, st.trim);                                  // step
     } });
     const spotAt = (off, depth) => [x + nx * (out + depth) + nz * off, z + nz * (out + depth) - nx * off];
-    if (st.awning && srand() < st.awning) {   // a cloth over the door, held on two poles
-      put('cloth', box(1.9, 0.07, 1.15).rotateX(0.25), at, 2.45, 0.55, st.cloth[Math.floor(srand(0, st.cloth.length))]);
+    if (st.awning && srand() < st.awning) {   // a striped cloth over the door, held on two poles
+      const ac = st.cloth[Math.floor(srand(0, st.cloth.length))];
+      put('cloth', box(1.9, 0.07, 1.15).rotateX(0.25), at, 2.45, 0.55, ac);
       for (const k of [-1, 1]) { put('wood', cyl(0.04, 0.05, 2.3, 6), at + k * 0.88, 1.15, 1.05, 0x6a4424); const q = spotAt(at + k * 0.88, 1.05); solid(q[0], q[1], 0.18, 0.18, 2.3); }
     }
     if (srand() < 0.25) {   // a water jar or a bench by the door
@@ -1283,22 +1333,58 @@ function house(x, z, w, d, style) {
       else { put('stone', box(1.3, 0.42, 0.42), at - 1.05, 0.21, 0.32, STONE); const q = spotAt(at - 1.05, 0.32); solid(q[0], q[1], nx ? 0.5 : 1.4, nx ? 1.4 : 0.5, 0.45); }
     }
     // a projecting wooden window on one side of some Egyptian and Levantine houses
-    if (st.bay && !bay && srand() < 0.45) {
+    if (st.bay && !bay && srand() < 0.25) {
       bay = true;
-      put('wood', box(1.35, 1.55, 0.5), 0, h - 1.5, 0.3, st.lattice);
-      put('wood', box(1.5, 0.12, 0.66), 0, h - 0.68, 0.3, st.lattice);
-      put('plain', box(0.5, 0.95, 0.06), -0.32, h - 1.5, 0.57, 0x2b1d14);
-      put('plain', box(0.5, 0.95, 0.06), 0.32, h - 1.5, 0.57, 0x2b1d14);
-      for (const s of [-0.34, 0, 0.34]) put('wood', box(0.05, 1, 0.06), s, h - 1.5, 0.58, 0x8a6a42);
+      const lat = typeof st.lattice === 'number' ? st.lattice : 0x6a4424;
+      put('wood', box(1.5, 1.7, 0.56), 0, h - 1.55, 0.32, lat);
+      put('wood', box(1.7, 0.14, 0.74), 0, h - 0.64, 0.32, lat);
+      put('wood', box(1.7, 0.12, 0.7), 0, h - 2.46, 0.32, lat);
+      for (const s of [-0.55, 0.55]) put('wood', box(0.14, 0.5, 0.5).rotateX(0.35), s, h - 2.72, 0.42, 0x5a3a1c);
+      for (const s of [-0.28, 0.28]) {
+        put('plain', box(0.46, 1.0, 0.06), s, h - 1.55, 0.61, 0x2b1d14);
+        put('wood', box(0.05, 1.05, 0.07), s + 0.23, h - 1.55, 0.62, 0x8a6a42);
+      }
+      for (let k = -1; k <= 1; k += 2) put('wood', box(1.46, 0.045, 0.06), 0, h - 1.55 + k * 0.4, 0.64, 0x8a6a42);
+      put('cloth', box(1.8, 0.06, 0.9).rotateX(0.18), 0, h - 0.48, 0.5, st.cloth[Math.floor(hr(0, st.cloth.length))]);
       continue;
     }
+    // a timber balcony with a cloth shade on some houses
+    if (!bay && hr() < (st.balcony ?? 0.06)) {
+      const by = Math.max(2.9, h - 2.1), bw = Math.min(2.0, span * 0.42), bd = 0.72;
+      put('wood', box(bw, 0.12, bd), 0, by, bd / 2 + 0.02, 0x7a5030);
+      for (const s of [-1, 1]) {
+        put('wood', box(0.12, 0.12, bd + 0.1), s * (bw / 2 - 0.06), by - 0.32, bd / 2 + 0.02, 0x5a3a1c);
+        put('wood', box(0.1, 0.95, 0.1), s * (bw / 2 - 0.08), by + 0.48, bd - 0.08, 0x6a4424);
+        put('wood', box(0.1, 0.95, 0.1), s * (bw / 2 - 0.08), by + 0.48, 0.12, 0x6a4424);
+      }
+      put('wood', box(bw, 0.09, 0.09), 0, by + 0.95, bd - 0.08, 0x6a4424);
+      put('wood', box(bw, 0.09, 0.09), 0, by + 0.95, 0.12, 0x6a4424);
+      for (let k = -1; k <= 1; k++) put('wood', box(0.06, 0.85, 0.06), k * bw * 0.3, by + 0.5, bd - 0.08, 0x8a6a42);
+      put('cloth', box(bw + 0.3, 0.06, bd + 0.35).rotateX(0.2), 0, by + 1.65, bd / 2 + 0.1, st.cloth[Math.floor(hr(0, st.cloth.length))]);
+      for (const s of [-1, 1]) put('wood', cyl(0.045, 0.05, 1.65, 6), s * (bw / 2 + 0.08), by + 0.82, bd + 0.08, 0x5a3a1c);
+    }
+    const winAt = (wx, wy, wide = 1) => {
+      put('plain', box(0.62 * wide, 0.88, 0.08), wx, wy, 0.01, 0x2b1d14);
+      put('stone', box(0.86 * wide, 0.16, 0.16), wx, wy + 0.5, 0.05, st.trim);                    // lintel
+      put('stone', box(0.9 * wide, 0.12, 0.2), wx, wy - 0.5, 0.06, st.trim);                      // sill
+      const sc = shutters[Math.floor(hr(0, shutters.length))];
+      for (const s of [-1, 1]) put('wood', box(0.26, 0.9, 0.06), wx + s * 0.47 * wide, wy, 0.05, sc);
+    };
     for (let k = -1; k <= 1; k += 2) {
-      if (srand() < 0.25) continue;
+      if (srand() < 0.62) continue;
       const shade = srand() < 0.35; if (shade) srand(0, st.shutters.length);   // keep the random sequence
       if (k < 0) continue;   // one window on each side is enough
-      const wx = k * span * 0.3, y = h - 1.3;
-      put('plain', box(0.62, 0.88, 0.08), wx, y, 0.01, 0x2b1d14);
-      put('stone', box(0.86, 0.16, 0.16), wx, y + 0.5, 0.05, st.trim);                            // lintel
+      winAt(k * span * 0.3, h - 1.3);
+    }
+  }
+  // an outside stair climbing to the roof on some flat-roofed houses
+  if (HD && roof === 'flat' && hr() < 0.14) {
+    const side = Math.floor(hr(0, 4)), [nx, nz] = [[0, 1], [0, -1], [1, 0], [-1, 0]][side];
+    const span = nx ? d : w, out = (nx ? w : d) / 2, dir = hr() < 0.5 ? 1 : -1, steps = 5;
+    for (let i = 0; i < steps; i++) {
+      const off = dir * (-span / 2 + 0.55 + i * 0.42), top = (i + 1) * h / steps;
+      const px = x + nx * (out + 0.42) + nz * off, pz = z + nz * (out + 0.42) - nx * off;
+      add('stone', box(nx ? 0.84 : 0.42, top, nx ? 0.42 : 0.84), px, top / 2, pz, st.trim, Math.atan2(nx, nz));
     }
   }
   // corner stones, and the ends of the roof beams
@@ -1309,13 +1395,23 @@ function house(x, z, w, d, style) {
   add(kind, box(w + 0.16, 0.11, 0.46), x, h + 0.6, z - d / 2 + 0.15, st.trim);
   add(kind, box(0.46, 0.11, d + 0.16), x + w / 2 - 0.15, h + 0.6, z, st.trim);
   add(kind, box(0.46, 0.11, d + 0.16), x - w / 2 + 0.15, h + 0.6, z, st.trim);
-  if (HD && roof === 'flat' && hr() < 0.12) {   // a vine-shaded pergola on the roof
+  // crenellated merlons, corner finials and drain spouts on some roofs
+  if (HD && hr() < (st.merlons ?? 0.2)) {
+    for (const [sx, sz, len, a] of [[0, 1, w, 0], [0, -1, w, 0], [1, 0, d, Math.PI / 2], [-1, 0, d, Math.PI / 2]]) {
+      for (let k = -len / 2 + 0.9; k < len / 2 - 0.5; k += 3.0) {
+        const px = x + (sx ? sx * (w / 2 - 0.15) : k), pz = z + (sz ? sz * (d / 2 - 0.15) : k);
+        add('stone', box(sx ? 0.34 : 0.72, 0.34, sx ? 0.72 : 0.34), px, h + 0.82, pz, st.trim, a);
+      }
+    }
+  }
+  if (HD) for (const s of [-1, 1]) if (hr() < 0.35) add('wood', box(0.16, 0.16, 0.7), x + s * w * 0.32, h - 0.25, z + d / 2 + 0.25, 0x6a4424);
+  if (HD && roof === 'flat' && hr() < 0.08) {   // a vine-shaded pergola on the roof
     const px = w * 0.25, pz = d * 0.18, py = h + 2.0;
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) add('wood', cyl(0.045, 0.055, 2.0, 6), x + sx * px, h + 1.0, z + sz * pz, 0x6a4424);
     for (const sz of [-1, 1]) add('wood', box(px * 2 + 0.4, 0.09, 0.09), x, py, z + sz * pz, 0x5a3a1e);
-    for (let k = -2; k <= 2; k++) add('wood', box(0.06, 0.05, pz * 2 + 0.3), x + k * px * 0.5, py + 0.07, z, 0x6a4424);
+    for (let k = -1; k <= 1; k += 2) add('wood', box(0.06, 0.05, pz * 2 + 0.3), x + k * px * 0.5, py + 0.07, z, 0x6a4424);
     add('cloth', box(px * 1.9, 0.035, pz * 1.8), x, py + 0.12, z, st.cloth[Math.floor(hr(0, st.cloth.length))]);
-    for (let k = 0; k < 7; k++) add('plain', pebble(hr(0.11, 0.2)), x + hr(-px, px), py + 0.14, z + hr(-pz, pz), [0x4f7a2c, 0x6a8a36][k % 2]);
+    for (let k = 0; k < 4; k++) add('plain', pebble(hr(0.11, 0.2)), x + hr(-px, px), py + 0.14, z + hr(-pz, pz), [0x4f7a2c, 0x6a8a36][k % 2]);
   }
   if (HD) houseDetail(x, z, w, d, h, kind, color, doors);
   mapShapes.houses.push({ x, z, w, d, doors });
