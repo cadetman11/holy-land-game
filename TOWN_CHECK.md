@@ -198,9 +198,41 @@ Rules and fixes in round 5:
 | 15 | Dumat al-Jandal | Desert | yes (added) | round 5 | Dry oasis town; fort, wellhouse, mosque and khan on ground; market scales and jobs board added 8.8 m apart; palms clear. |
 | 16 | Buraydah | Desert | yes (added) | round 5 | Dry oasis town; wellhouse, mosque and khan on ground; market scales and jobs board added 8.8 m apart; palms clear. |
 
+## Round 6 — inland, Hejaz, Syria and Iraq (done)
+
+Round 6 checked the next 16 places in list order. Each was loaded fresh in HD, screenshotted by day (town view and wider view), and probed for wet or low feet, floating structures, blocked roads, board spacing and water conflicts. All 16 centres are dry; all structure footprints have 0 wet corners and 0 base-to-ground gaps. Close views were also taken of the key buildings: the Great Mosque, citadel and cisterns of Sanaa; the Hofuf mosque and pigeon towers; the Great Mosque, Church of St Peter and khan of Antioch; the Great Mosque, Church of the Holy Wisdom and sacred pool of Edessa; the Harran mosque, khan and pool; the mosques of Marib, Shibam, Nizwa and Zabid; the Great Mosque of al-Nuri, citadel and town pool of Mosul; and the Tikrit and Wasit pools.
+
+Rules and fixes in round 6:
+
+- Hajr, Hofuf, Sanaa, Saada, Najran, Zabid, Marib, Shibam, Nizwa, Antioch, Edessa, Harran, Qaryatayn, Mosul, Tikrit and Wasit had no market. Each now has a market, market scales and a jobs board. The board is 8.8 m from the scales, on dry ground clear of roads, buildings and stalls, and faces the scales. There are now 122 markets, 122 market scales and 122 jobs boards.
+- Mark placement in the 16 round 6 towns now tries rings of positions around the town and uses the true building footprint for road clearance. This restored 18 landmark marks that were silently skipped before (including the khans at Hofuf, Shibam, Harran and Tikrit; the mosques at Saada, Najran, Qaryatayn and Wasit; and the missing Antioch and Edessa landmarks). A duplicate Khan of Nizwa entry was removed. Other towns keep the old placement rules so the HD budget stays inside its limits.
+- Stone reservoir water now sits above the highest ground inside the basin, and the stone rim rises above the water on sloping ground. The Edessa sacred pool and the Harran, Mosul, Tikrit and Wasit town pools now show full water, and other stone pools are protected on slopes.
+- The 16 towns that already had markets were checked in earlier rounds; the new markets and boards in round 6 are all 8.8 m apart, dry, clear of roads and buildings, and face the scales.
+
+### Round 6 checklist
+
+| # | Town | Culture | Market + jobs board | Visited | Notes |
+|--:|------|---------|---------------------|---------|-------|
+| 1 | Hajr | Desert | yes (added) | round 6 | Dry desert town; mosque, khan, wells and tents on ground; market scales and jobs board added 8.8 m apart; no trees in water. |
+| 2 | Hofuf | Gulfi | yes (added) | round 6 | Dry oasis town; oasis mosque, pigeon towers and khan on ground (khan mark restored); market scales and board added 8.8 m apart; palms clear of well. |
+| 3 | Sanaa | Hejazi | yes (added) | round 6 | Dry highland town; Great Mosque, citadel, khan and city cisterns on ground; cistern water full; market scales and board added 8.8 m apart. |
+| 4 | Saada | Hejazi | yes (added) | round 6 | Dry hill town; mosque, khan and wells on ground (mosque mark restored); market scales and board added 8.8 m apart; palms clear. |
+| 5 | Najran | Hejazi | yes (added) | round 6 | Dry oasis town; mosque, khan and wells on ground (mosque and khan marks restored); market scales and board added 8.8 m apart; palms clear. |
+| 6 | Zabid | Hejazi | yes (added) | round 6 | Dry town; mosque, khan and wells on ground; market scales and board added 8.8 m apart; palms clear of pool. |
+| 7 | Marib | Hejazi | yes (added) | round 6 | Dry desert town; mosque, khan and wells on ground (khan mark restored); market scales and board added 8.8 m apart, clear of road and stalls. |
+| 8 | Shibam | Desert | yes (added) | round 6 | Dry desert town; mosque, khan, wells and tents on ground (khan mark restored); market scales and board added 8.8 m apart; palms clear. |
+| 9 | Nizwa | Gulfi | yes (added) | round 6 | Dry oasis town; oasis mosque and khan on ground (mosque mark restored; duplicate khan entry removed); market scales and board added 8.8 m apart. |
+| 10 | Antioch | Syrian | yes (added) | round 6 | Dry great city; Great Mosque, Church of St Peter, khan and baths on ground (all three landmark marks restored); market scales and board added 8.8 m apart, clear of road and stalls. |
+| 11 | Edessa | Syrian | yes (added) | round 6 | Dry walled city; Great Mosque, Church of the Holy Wisdom, khan and sacred pool on ground (mosque and khan marks restored); pool water now above ground; market scales and board added 8.8 m apart. |
+| 12 | Harran | Syrian | yes (added) | round 6 | Dry town; great mosque, khan and town pool on ground (khan mark restored); pool water now above ground; market scales and board added 8.8 m apart; palms clear of pool. |
+| 13 | Qaryatayn | Desert | yes (added) | round 6 | Dry desert town; mosque, khan and wells on ground (mosque and khan marks restored); market scales and board added 8.8 m apart; palms clear. |
+| 14 | Mosul | Abbasid | yes (added) | round 6 | Dry walled city; Great Mosque of al-Nuri, citadel, khan, baths and town pool on ground; pool water now above ground; market scales and board added 8.8 m apart, clear of road and stalls. |
+| 15 | Tikrit | Mesopotamian | yes (added) | round 6 | Dry town; great mosque, khan, town pool and pigeon towers on ground (khan mark restored); pool water now above ground; market scales and board added 8.8 m apart. |
+| 16 | Wasit | Iraqi | yes (added) | round 6 | Dry town; great mosque, khan, town pool and pigeon towers on ground (mosque and khan marks restored); pool water now above ground; market scales and board added 8.8 m apart. |
+
 ## Every town in the game
 
-Status: **done (round 1)** = coastal town checked in round 1. **done (round 2)** = inland town checked and fixed in round 2. **done (round 3)** = shrine, Judea, Egypt or Jordan place checked and fixed in round 3. **done (round 4)** = Jordan, Syria or Iraq town checked and fixed in round 4. **done (round 5)** = Hejaz, Iraq, Anatolia, Cyprus or Arabia town checked and fixed in round 5. **queued** = next rounds.
+Status: **done (round 1)** = coastal town checked in round 1. **done (round 2)** = inland town checked and fixed in round 2. **done (round 3)** = shrine, Judea, Egypt or Jordan place checked and fixed in round 3. **done (round 4)** = Jordan, Syria or Iraq town checked and fixed in round 4. **done (round 5)** = Hejaz, Iraq, Anatolia, Cyprus or Arabia town checked and fixed in round 5. **done (round 6)** = inland, Hejaz, Syria or Iraq town checked and fixed in round 6. **queued** = next rounds.
 
 | # | Town | Culture | Type | x | z | r | Status |
 |--:|------|---------|------|---|---|---|--------|
@@ -296,33 +328,33 @@ Status: **done (round 1)** = coastal town checked in round 1. **done (round 2)**
 | 90 | Tayma | Hejazi | inland, market | 14331 | 20695 | 56 | done (round 5) |
 | 91 | Dumat al-Jandal | Desert | inland, market | 20090 | 9795 | 54 | done (round 5) |
 | 92 | Buraydah | Desert | inland, market | 37844 | 27045 | 54 | done (round 5) |
-| 93 | Hajr | Desert | inland | 49751 | 35695 | 76 | queued |
-| 94 | Hofuf | Gulfi | inland | 62222 | 31945 | 70 | queued |
+| 93 | Hajr | Desert | inland, market | 49751 | 35695 | 76 | done (round 6) |
+| 94 | Hofuf | Gulfi | inland, market | 62222 | 31945 | 70 | done (round 6) |
 | 95 | Al-Wajh | Hejazi | quay, market | 5281 | 27645 | 54 | done (round 1) |
 | 96 | Al-Luhayya | Hejazi | quay, market | 33297 | 80345 | 54 | done (round 1) |
-| 97 | Sanaa | Hejazi | inland | 38883 | 82095 | 90 | queued |
-| 98 | Saada | Hejazi | inland | 36934 | 74145 | 54 | queued |
-| 99 | Najran | Hejazi | inland | 38536 | 70995 | 54 | queued |
-| 100 | Zabid | Hejazi | inland | 35029 | 87845 | 60 | queued |
+| 97 | Sanaa | Hejazi | inland, market | 38883 | 82095 | 90 | done (round 6) |
+| 98 | Saada | Hejazi | inland, market | 36934 | 74145 | 54 | done (round 6) |
+| 99 | Najran | Hejazi | inland, market | 38536 | 70995 | 54 | done (round 6) |
+| 100 | Zabid | Hejazi | inland, market | 35029 | 87845 | 60 | done (round 6) |
 | 101 | Mocha | Hejazi | quay, market | 35029 | 92245 | 54 | done (round 1) |
 | 102 | Aden | Hejazi | quay, market | 42405 | 94876 | 84 | done (round 1) |
-| 103 | Marib | Hejazi | inland | 43733 | 81495 | 54 | queued |
-| 104 | Shibam | Desert | inland | 58109 | 79195 | 54 | queued |
+| 103 | Marib | Hejazi | inland, market | 43733 | 81495 | 54 | done (round 6) |
+| 104 | Shibam | Desert | inland, market | 58109 | 79195 | 54 | done (round 6) |
 | 105 | Zafar | Gulfi | quay, market | 81665 | 73685 | 56 | done (round 1) |
 | 106 | Sohar | Gulfi | quay, market | 93140 | 37107 | 66 | done (round 1) |
 | 107 | Muscat | Gulfi | quay, market | 100934 | 40795 | 88 | done (round 1) |
-| 108 | Nizwa | Gulfi | inland | 96560 | 44195 | 58 | queued |
+| 108 | Nizwa | Gulfi | inland, market | 96560 | 44195 | 58 | done (round 6) |
 | 109 | Tyre | Frankish | quay, market | -89 | -7493 | 76 | done (round 1) |
 | 110 | Beirut | Coastal | quay, market | 1167 | -10605 | 56 | done (round 1) |
 | 111 | Tripoli | Frankish | quay, market | 2640 | -13355 | 72 | done (round 1) |
 | 112 | Latakia | Coastal | quay, market | 2394 | -18751 | 54 | done (round 1) |
-| 113 | Antioch | Syrian | inland | 4025 | -22155 | 86 | queued |
-| 114 | Edessa | Syrian | inland | 15414 | -26955 | 76 | queued |
-| 115 | Harran | Syrian | inland | 16453 | -25455 | 54 | queued |
-| 116 | Qaryatayn | Desert | inland | 8442 | -12305 | 54 | queued |
-| 117 | Mosul | Abbasid | inland | 34206 | -22855 | 86 | queued |
-| 118 | Tikrit | Mesopotamian | inland | 36588 | -14155 | 54 | queued |
-| 119 | Wasit | Iraqi | inland | 45873 | -3633 | 58 | queued |
+| 113 | Antioch | Syrian | inland, market | 4025 | -22155 | 86 | done (round 6) |
+| 114 | Edessa | Syrian | inland, market | 15414 | -26955 | 76 | done (round 6) |
+| 115 | Harran | Syrian | inland, market | 16453 | -25455 | 54 | done (round 6) |
+| 116 | Qaryatayn | Desert | inland, market | 8442 | -12305 | 54 | done (round 6) |
+| 117 | Mosul | Abbasid | inland, market | 34206 | -22855 | 86 | done (round 6) |
+| 118 | Tikrit | Mesopotamian | inland, market | 36588 | -14155 | 54 | done (round 6) |
+| 119 | Wasit | Iraqi | inland, market | 45873 | -3633 | 58 | done (round 6) |
 | 120 | Ana | Mesopotamian | inland | 29313 | -13505 | 54 | queued |
 | 121 | Nisibis | Syrian | inland | 25936 | -26505 | 62 | queued |
 | 122 | Amida | Mesopotamian | inland | 21649 | -30705 | 74 | queued |
@@ -357,18 +389,18 @@ Status: **done (round 1)** = coastal town checked in round 1. **done (round 2)**
 | 151 | Aksum | Upper Egyptian | inland | 15110 | 88195 | 54 | queued |
 | 152 | Zeila | Desert | quay, market | 35637 | 102137 | 54 | done (round 1) |
 
-## Next up (round 6 — inland)
+## Next up (round 7 — inland)
 
-Done so far: 45 coastal towns (round 1), 19 inland towns (round 2), 16 shrines, Judea, Egypt and Jordan places (round 3), 16 Jordan, Syria and Iraq towns (round 4) and 16 Hejaz, Iraq, Anatolia, Cyprus and Arabia places (round 5). Remaining: 40 towns. Next batch (in town list order): Hajr, Hofuf, Sanaa, Saada, Najran, Zabid, Marib, Shibam, Nizwa, Antioch, Edessa, Harran, Qaryatayn, Mosul, Tikrit, Wasit.
+Done so far: 45 coastal towns (round 1), 19 inland towns (round 2), 16 shrines, Judea, Egypt and Jordan places (round 3), 16 Jordan, Syria and Iraq towns (round 4), 16 Hejaz, Iraq, Anatolia, Cyprus and Arabia places (round 5) and 16 inland, Hejaz, Syria and Iraq places (round 6). Remaining: 24 towns. Next batch (in town list order): Ana, Nisibis, Amida, Tabriz, Ganja, Tbilisi, Dvin, Hamadan, Isfahan, Rayy, Shiraz, Yazd, Kerman, Ahvaz, Nishapur, Ankara.
 
 All remaining towns, in list order:
 
-Hajr, Hofuf, Sanaa, Saada, Najran, Zabid, Marib, Shibam, Nizwa, Antioch, Edessa, Harran, Qaryatayn, Mosul, Tikrit, Wasit, Ana, Nisibis, Amida, Tabriz, Ganja, Tbilisi, Dvin, Hamadan, Isfahan, Rayy, Shiraz, Yazd, Kerman, Ahvaz, Nishapur, Ankara, Erzurum, Malatya, Adana, Fayyum, Dongola, Soba, Barqa, Aksum.
+Ana, Nisibis, Amida, Tabriz, Ganja, Tbilisi, Dvin, Hamadan, Isfahan, Rayy, Shiraz, Yazd, Kerman, Ahvaz, Nishapur, Ankara, Erzurum, Malatya, Adana, Fayyum, Dongola, Soba, Barqa, Aksum.
 
 Open issues from the probes:
 
-- None from round 5. Towns still to visit will be probed in the next rounds.
+- None from round 6. Towns still to visit will be probed in the next rounds.
 
-## Budget note (HD, fresh load, end of round 5)
+## Budget note (HD, fresh load, end of round 6)
 
-Jerusalem: 14,927,064 scene triangles, 746 draw calls, 1571 MB heap after GC. Damascus: 14,609,081 triangles, 847 calls, 1595 MB after GC (1595–1598 MB across two fresh runs). Cairo: 14,630,239 triangles, 824 calls, 1596 MB after GC. All three are under 15M triangles and about 1600 MB after GC; Damascus is back under 1600 MB. Markets, market scales and jobs boards: 106 each.
+Jerusalem: 14,977,922 scene triangles, 748 draw calls, 1571 MB heap after GC. Damascus: 14,647,247 triangles, 867 calls, 1595 MB after GC. Cairo: 14,669,633 triangles, 797 calls, 1594 MB after GC. All three are under 15M triangles and under 1600 MB after GC. Markets, market scales and jobs boards: 122 each.

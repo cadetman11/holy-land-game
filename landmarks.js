@@ -722,12 +722,19 @@ function pigeonTower(x, z, h = 8, color = 0xd2b688) {
 
 // an open stone reservoir with steps going down into the water
 function tank(x, z, w, d, color = STONE) {
-  add('water', new THREE.PlaneGeometry(w - 0.8, d - 0.8).rotateX(-Math.PI / 2), x, 0.36, z, 0x3f7f86);
-  block('stone', x, z - d / 2, w + 1, 1.1, 1, color);
-  block('stone', x, z + d / 2, w + 1, 1.1, 1, color);
-  block('stone', x - w / 2, z, 1, 1.1, d - 1, color);
-  block('stone', x + w / 2, z, 1, 1.1, d - 1, color);
-  for (let k = 0; k < 3; k++) add('stone', box(w * 0.5, 0.24, 1.2), x, 0.85 - k * 0.26, z - d / 2 + 1.6 + k * 1.2, 0xd4c090);
+  // keep the water above the highest ground inside the basin, and the rim above the water on a slope
+  let hi = -Infinity;
+  for (let i = 0; i <= 4; i++) for (let k = 0; k <= 4; k++) {
+    const h = height(x + (i / 4 - 0.5) * (w - 1.4), z + (k / 4 - 0.5) * (d - 1.4));
+    if (h > hi) hi = h;
+  }
+  const wy = Math.max(lift + 0.36, hi + 0.1), rim = (xx, zz, ww, dd) => block('stone', xx, zz, ww, Math.max(1.1, wy + 0.55 - footBase(xx, zz, ww, dd)), dd, color);
+  add('water', new THREE.PlaneGeometry(w - 0.8, d - 0.8).rotateX(-Math.PI / 2), x, wy - lift, z, 0x3f7f86);
+  rim(x, z - d / 2, w + 1, 1);
+  rim(x, z + d / 2, w + 1, 1);
+  rim(x - w / 2, z, 1, d - 1);
+  rim(x + w / 2, z, 1, d - 1);
+  for (let k = 0; k < 3; k++) add('stone', box(w * 0.5, 0.24, 1.2), x, (wy - lift) + 0.33 - k * 0.24, z - d / 2 + 1.6 + k * 1.2, 0xd4c090);
   mapShapes.big.push({ x, z, w: w + 1, d: d + 1, c: '#3f7f86' });
 }
 

@@ -579,6 +579,7 @@ function fort(x, z) {   // a castle: curtain walls, towers, a gate to the south 
 }
 
 /* A town: a square where the road runs through, its house of prayer, stalls, houses round about and perhaps a wall. */
+const ROUND6_MARKS = new Set(['Hajr', 'Hofuf', 'Sanaa', 'Saada', 'Najran', 'Zabid', 'Marib', 'Shibam', 'Nizwa', 'Antioch', 'Edessa', 'Harran', 'Qaryatayn', 'Mosul', 'Tikrit', 'Wasit']);
 function town(spec) {
   const [x, z, r] = SITES[spec.site];
   const cName = spec.culture || 'levantine', culture = cultureOf(cName);
@@ -632,10 +633,18 @@ function town(spec) {
   }
   // the town's own landmarks: try the place asked for, then turn them about the town until each one fits
   for (const m of spec.marks || []) {
-    const hw = m.hw || 10, hd = m.hd || 10;
+    const hw = m.hw || 10, hd = m.hd || 10, fw = hw * 2, fd = hd * 2;
+    const r6 = ROUND6_MARKS.has(spec.name);
     const tries = [[m.dx, m.dz], [-m.dz, m.dx], [-m.dx, -m.dz], [m.dz, -m.dx], [-m.dx, m.dz], [m.dx, -m.dz],
       [0, r * 0.58], [0, -r * 0.58], [r * 0.56, 0], [-r * 0.56, 0], [r * 0.4, r * 0.4], [-r * 0.4, r * 0.4], [r * 0.4, -r * 0.4], [-r * 0.4, -r * 0.4]];
-    const box = Math.max(hw, hd) * 2;
+    if (r6) {
+      const outer = Math.max(18, r + 4 - Math.hypot(hw, hd));
+      for (let out = Math.max(16, r * 0.3); out <= outer; out += 4) for (let j = 0; j < 24; j++) {
+        const a = j * Math.PI / 12 + out * 0.11;
+        tries.push([Math.round(Math.sin(a) * out), Math.round(Math.cos(a) * out)]);
+      }
+    }
+    const box = Math.max(fw, fd);
     const fits = (dx, dz) => {
       const px = Math.round(x + dx), pz = Math.round(z + dz);
       if (Math.hypot(dx, dz) + Math.hypot(hw, hd) > r + 4) return null;
@@ -645,7 +654,7 @@ function town(spec) {
         if (Terrain.wet(qx, qz) || fromRoad(qx, qz) < 3) bad = true;
       }
       if (!bad && !dryFoot(px, pz, box, box, 0)) bad = true;
-      if (!bad && !clearOfRoads(px, pz, box, box, 0, 1.3)) bad = true;
+      if (!bad && !clearOfRoads(px, pz, r6 ? fw : box, r6 ? fd : box, 0, 1.3)) bad = true;
       if (!bad && taken.some(([tx, tz, tw, td]) => Math.abs(px - tx) < hw + tw + 1 && Math.abs(pz - tz) < hd + td + 1)) bad = true;
       return bad ? null : [px, pz];
     };
@@ -1854,7 +1863,6 @@ function buildMoreLands() {
     marks: [
       M.mosque('The oasis mosque', 'A whitewashed mosque with a windcatcher, where the people of the oasis pray.', 0, 52, [0, -1], { w: 13, d: 16, h: 7.5, court: 6, minaret: 15, color: 0xf0e4cc, accent: 0x1f5f6a }),
       M.serai('Khan of Nizwa', 'Pearls, dates and cloth are weighed in the shade of its arcade.', 0, 74, [0, 1], 0xe2cfa8, 0x1f5f6a),
-      M.serai('Khan of Nizwa', 'A resting place for travellers and their beasts beside the market.', 0, 74, [0, 1], 0xdcc09a, 0x1f5f6a),
     ],
     note: "A highland town of Oman, with a strong fort and a Friday mosque at the foot of the green mountains." });
   town({ site: 'tyre', name: 'Tyre', culture: 'frankish', walled: true, great: true, blocks: 2, pray: ["church", "mosque"], shops: ["provisions", "smith", "armourer", "clothier"], houses: 26, stalls: 9, people: 15, palms: true, camels: 2, trees: 12,
