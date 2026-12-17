@@ -289,13 +289,13 @@ function dressTownGround(x, z, r, cName) {
     g.setIndex(idx);
     add(kind, g, x, 0, z, color, 0, DECOR_TILE);
   };
-  disc('earth', r * 1.02, 0.02, t.earth, 24, 4);
-  disc('paving', r * 0.64, 0.03, t.pave, 20, 3);
+  disc('earth', r * 1.02, 0.02, t.earth, 24, 9);
+  disc('paving', r * 0.64, 0.035, t.pave, 20, 9);
   const pr = Math.min(17, r * 0.34);
-  disc('paving', pr + 1.5, 0.04, t.dirt, 20, 2);
-  disc('paving', pr, 0.05, t.plaza, 20, 2);
-  disc('paving', pr * 0.56, 0.06, t.pave, 16, 1);
-  disc('paving', pr * 0.24, 0.07, t.plaza, 12, 1);
+  disc('paving', pr + 1.5, 0.05, t.dirt, 20, 4);
+  disc('paving', pr, 0.065, t.plaza, 20, 5);
+  disc('paving', pr * 0.56, 0.08, t.pave, 16, 3);
+  disc('paving', pr * 0.24, 0.095, t.plaza, 12, 1);
   const road = nearestRoad(x, z);
   if (road && road.d < r * 0.45) {
     const len = Math.min(r * 1.9, 170), ry = Math.atan2(-road.dz, road.dx), steps = Math.max(4, Math.ceil(len / 6));

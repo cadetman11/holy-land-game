@@ -28,7 +28,18 @@ const Polish = (() => {
   for (let i = 0; i < SAND_N; i++) sandOff.push({ x: rnd(-28, 28), y: rnd(0.15, 3.4), z: rnd(-28, 28), s: rnd(0.7, 1.6) });
   const sandGeo = new THREE.BufferGeometry();
   sandGeo.setAttribute('position', new THREE.BufferAttribute(sandPos, 3));
-  const sandMat = new THREE.PointsMaterial({ color: 0xe2c084, size: 0.32, transparent: true, opacity: 0.5, depthWrite: false, sizeAttenuation: true });
+  let sandTex = null;
+  try {
+    const c = document.createElement('canvas'); c.width = c.height = 32;
+    const g = c.getContext('2d');
+    const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    gr.addColorStop(0.45, 'rgba(255,255,255,0.5)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+    sandTex = new THREE.CanvasTexture(c);
+  } catch (e) { sandTex = null; }
+  const sandMat = new THREE.PointsMaterial({ color: 0xe2c084, map: sandTex, size: 0.32, transparent: true, opacity: 0.5, depthWrite: false, sizeAttenuation: true, alphaTest: 0.01 });
   const sandPts = new THREE.Points(sandGeo, sandMat);
   sandPts.frustumCulled = false;
   sandPts.renderOrder = 2;
@@ -117,6 +128,7 @@ const Polish = (() => {
 
   /* ---------- short speech bubbles over the crowd ---------- */
   const PHRASES = ['Peace be upon you', 'Fresh water here!', 'Good bread today', 'God keep you', 'Dates, sweet dates', 'Mind the cart', 'Lovely morning', 'Blessings on you', 'Welcome, traveller', 'Fair prices!'];
+  const EVENING_PHRASES = PHRASES.map(p => p === 'Lovely morning' ? 'Cool night air' : p);
   const bubbles = [];
   let bubbleCool = 2;
   try {
@@ -222,7 +234,9 @@ const Polish = (() => {
       if (near.length && slot) {
         const f = near[Math.floor(Math.random() * near.length)];
         const q = f.root.position;
-        const text = PHRASES[Math.floor(Math.random() * PHRASES.length)];
+        const hourNow = typeof Daylight !== 'undefined' ? Daylight.hour : 12;
+        const words = (hourNow >= 18 || hourNow < 5.5) ? EVENING_PHRASES : PHRASES;
+        const text = words[Math.floor(Math.random() * words.length)];
         showBubble(slot, text, q.x, height(q.x, q.z) + (f.role === 'child' ? 1.7 : 2.25), q.z);
       }
     }

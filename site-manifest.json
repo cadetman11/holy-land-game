@@ -1,5 +1,5 @@
 {
-  "version": "f4ba53aeeca0463a",
+  "version": "7253475570d781ea",
   "files": {
     "account.js": "1d46660a48cf6c915a32f9f9a2fa33beccf57ecc30e4db67942fc537059b14f5",
     "arms.js": "a0ec116ff2e01cebb1a149bf5f74defe8acbf2a9706f29b19fb266c6573d674f",
@@ -144,7 +144,7 @@
     "nature.js": "5704580f274d42bebaece4489149497ae3303c2e132ca78052202bc9809de161",
     "net.js": "660354d2b1f32da634de8b3493807df6fcdf6a21d32a727e08155cc067512068",
     "pack.js": "2e23c6e0fdd7acfeed153b5d20ab625697f9e746fd7192a5b8f746deee6a9d6b",
-    "polish.js": "51dff904d1522e43de156d019c9e71f7a20dab71b7dcabc24acd410dc4f9b918",
+    "polish.js": "e92c38bc05712d61c726f7a902c9a935ff59dd789b39936495d6cadcae03ff8a",
     "portage.js": "d92e31b1180ffab6fb27b55da7b58f0ce84be29e96606bac55373ccd656885e4",
     "prayer.js": "2e423655c61560cef037d83db69eac5ff19ecbe998f801bfcb54d3a9c552c3cb",
     "quests.js": "49854ac5bfbf9d728bc0b7ec779e0bfb74f96dcb45c75e60e23166d57b2dedd5",
@@ -170,7 +170,7 @@
     "swim.js": "e0df377f2e0fdf9b9c89e03f376f33e4cc6f88d7ac9b81a89abed3a1ccd5c72d",
     "terrain.js": "e8445cb71cd9125e8839daec736a30c836ce0ca775a8c3460fd81e357bc75f80",
     "tomb.js": "0ef1842db9228f24d885b3d70b6ffcdd932fbbe92553fb403ee2b916f6fe308f",
-    "towns.js": "bfb3dbe1c71b7b55838f6d7ecef2e21e7909780df30a422395df9b293314411a",
+    "towns.js": "4c818fe79db3446aedb7d8b250a3bad525ca0339808e3f2f338aff5634cb90b5",
     "trade.js": "a1710dbc6b458ca3ca8699a4f7f6a2b6b371ac2bedad58fd9ef43cae9dab5153",
     "tutorial.js": "3fd5d238459b13997c6ad29420de0da72e5e102e73465eef6a745a51d21e9eac",
     "ui.css": "575ba160196bc27ea5dd6d0cf795ced763ae649f5e2cac762cefc3c5f84dca5f",

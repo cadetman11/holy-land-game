@@ -287,6 +287,16 @@ Rules and fixes in round 8:
 | 7 | Barqa | Desert | yes (added) | round 8 | Dry desert town; desert mosque, khan, wells and tents on ground; market scales and board added 8.8 m apart; well basin water full, no trees in water. |
 | 8 | Aksum | Upper Egyptian | yes (added) | round 8 | Dry highland town; town mosque, khan, pigeon towers and cistern on ground (mosque and khan marks restored); market scales and board added 8.8 m apart; cistern water full, no trees in water. |
 
+## Round 9 — cleanup and dusk/night look (done)
+
+Round 9 did a short cleanup pass after the full sweep:
+
+- Fixed the sand patches over the square edge in Dvin, Isfahan and Rayy. The town ground discs now use finer rings and a little more height between layers, so the paving follows the ground and no lower layer or bare terrain shows through. Fresh day views of all three towns show clean paving across the square.
+- Fixed the wind-blown sand motes. They now draw as soft round specks instead of small pale squares.
+- Looked at 9 towns at dusk (hour 18.25) and night (hour 22.5) in fresh HD loads: Jerusalem, Damascus, Cairo, Petra, Mecca, Baghdad, Isfahan, Tbilisi and Aksum. All 9 show lit windows and lamps, warm light pools, full pools or wells where present, and no floating or misplaced structures. No road is blocked.
+- Fixed one small text fault seen at dusk: town speech bubbles now say "Cool night air" in the evening and at night instead of "Lovely morning".
+- Re-ran the full sweep after these edits: 152 places, 11,051 structure footprints, 0 wet corners, 0 gaps, 0 bad boards and 0 bad shop spots; 146 markets, 146 scales and 146 jobs boards; smallest board distance 8.8 m.
+
 ## Every town in the game
 
 Status: **done (round 1)** = coastal town checked in round 1. **done (round 2)** = inland town checked and fixed in round 2. **done (round 3)** = shrine, Judea, Egypt or Jordan place checked and fixed in round 3. **done (round 4)** = Jordan, Syria or Iraq town checked and fixed in round 4. **done (round 5)** = Hejaz, Iraq, Anatolia, Cyprus or Arabia town checked and fixed in round 5. **done (round 6)** = inland, Hejaz, Syria or Iraq town checked and fixed in round 6. **done (round 7)** = inland, Persia, Anatolia or Caucasus town checked and fixed in round 7. **done (round 8)** = final inland town checked and fixed in round 8.
@@ -460,8 +470,8 @@ Final totals from the global sweep:
 Open issues from the probes:
 
 - None from the full sweep.
-- Cosmetic only: small sand patches over the square edge in Dvin, Isfahan and Rayy (noted in round 7); wind-blown sand motes show as small pale squares in some close views (existing global effect); and a few town shots have a foreground roof corner in view.
+- The cosmetic notes from round 7 and round 8 are fixed in round 9: the sand patches on the square edge in Dvin, Isfahan and Rayy, and the square sand motes. A few day shots include a foreground roof corner; this is camera framing, not a world fault.
 
-## Budget note (HD, fresh load, end of round 8)
+## Budget note (HD, fresh load, end of round 9)
 
-Jerusalem: 14,695,406 scene triangles, 747 draw calls, 1569 MB heap after GC. Damascus: 14,356,915 triangles, 856 calls, 1589 MB after GC. Cairo: 14,435,109 triangles, 972 calls, 1593 MB after GC. All three are under 15M triangles and under 1600 MB after GC. Markets, market scales and jobs boards: 146 each.
+Jerusalem: 14,770,510 scene triangles, 718 draw calls, 1566 MB heap after GC. Damascus: 14,449,963 triangles, 908 calls, 1592 MB after GC. Cairo: 14,477,453 triangles, 867 calls, 1590 MB after GC. All three are under 15M triangles and under 1600 MB after GC. Markets, market scales and jobs boards: 146 each.
