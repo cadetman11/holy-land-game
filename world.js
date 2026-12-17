@@ -470,10 +470,111 @@ function insideSolid(p, pad = 0.3, narrow = 0) {   // narrow: ignore things thin
   return found;
 }
 const ground = (x, z) => height(x, z) - lift;   // the lie of the land, as a builder sees it
+
+/* ---------- grounding buildings and keeping them clear of roads ---------- */
+// Every building stands on the lowest ground under its footprint, sunk a little so no gap shows on a slope.
+const STRUCTS = [];   // footprints of the buildings, walls and landmarks, for checking
+function footBase(x, z, w = 0, d = 0, ry = 0, sink = 0.22) {
+  const hw = w / 2, hd = d / 2, c = Math.cos(ry), s = Math.sin(ry);
+  let lo = Infinity;
+  if (!w && !d) {
+    if (!Terrain.wet(x, z)) lo = height(x, z);
+  } else {
+    const nx = Math.min(7, Math.max(2, Math.ceil(w / 2.5) + 1)), nz = Math.min(7, Math.max(2, Math.ceil(d / 2.5) + 1));
+    for (let i = 0; i <= nx; i++) for (let k = 0; k <= nz; k++) {
+      const ox = -hw + w * i / nx, oz = -hd + d * k / nz;
+      const wx = x + c * ox + s * oz, wz = z - s * ox + c * oz;
+      if (Terrain.wet(wx, wz)) continue;
+      const h = height(wx, wz);
+      if (h < lo) lo = h;
+    }
+  }
+  if (!isFinite(lo)) lo = height(x, z);
+  // a very steep or broken footprint does not sink a whole building into the earth
+  lo = Math.max(lo, height(x, z) - 6);
+  return lo - sink;
+}
+function noteStruct(kind, x, z, w, d, ry = 0, base = lift) {
+  const s = { kind, x, z, w, d, a: ry || 0, base };
+  STRUCTS.push(s);
+  return s;
+}
+
+// roads are indexed by squares so the building plots can search hundreds of them quickly
+let roadCache = null;
+function roadGrid() {
+  if (roadCache && roadCache.count === ROADS.length) return roadCache;
+  const CELL = 80, grid = new Map();
+  const put = (ax, az, bx, bz, w) => {
+    const reach = w / 2 + 30;
+    for (let j = Math.floor((Math.min(az, bz) - reach) / CELL); j <= Math.floor((Math.max(az, bz) + reach) / CELL); j++)
+      for (let i = Math.floor((Math.min(ax, bx) - reach) / CELL); i <= Math.floor((Math.max(ax, bx) + reach) / CELL); i++) {
+        const k = j * 4096 + i, list = grid.get(k);
+        if (list) list.push([ax, az, bx, bz, w]); else grid.set(k, [[ax, az, bx, bz, w]]);
+      }
+  };
+  for (const [a, b, w] of ROADS) put(a[0], a[1], b[0], b[1], w);
+  for (const s of STREETS) put(s.from[0], s.from[1], s.to[0], s.to[1], s.w);
+  roadCache = { count: ROADS.length, CELL, grid };
+  return roadCache;
+}
+const pointSeg = (px, pz, ax, az, bx, bz) => {
+  const dx = bx - ax, dz = bz - az, t = clamp(((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+  return Math.hypot(px - ax - dx * t, pz - az - dz * t);
+};
+const sideOf = (ax, az, bx, bz, cx, cz) => (bx - ax) * (cz - az) - (bz - az) * (cx - ax);
+function segSeg(ax, az, bx, bz, cx, cz, dx, dz) {
+  const a = sideOf(ax, az, bx, bz, cx, cz), b = sideOf(ax, az, bx, bz, dx, dz);
+  const c = sideOf(cx, cz, dx, dz, ax, az), d = sideOf(cx, cz, dx, dz, bx, bz);
+  if (((a > 0) !== (b > 0)) && ((c > 0) !== (d > 0))) return 0;
+  return Math.min(pointSeg(ax, az, cx, cz, dx, dz), pointSeg(bx, bz, cx, cz, dx, dz), pointSeg(cx, cz, ax, az, bx, bz), pointSeg(dx, dz, ax, az, bx, bz));
+}
+function segRectDist(x, z, hw, hd, ry, ax, az, bx, bz) {
+  const c = Math.cos(ry), s = Math.sin(ry);
+  const dx0 = ax - x, dz0 = az - z, dx1 = bx - x, dz1 = bz - z;
+  const lax = c * dx0 - s * dz0, laz = s * dx0 + c * dz0, lbx = c * dx1 - s * dz1, lbz = s * dx1 + c * dz1;
+  const inBox = (px, pz) => Math.abs(px) <= hw && Math.abs(pz) <= hd;
+  if (inBox(lax, laz) || inBox(lbx, lbz)) return 0;
+  return Math.min(
+    segSeg(lax, laz, lbx, lbz, -hw, -hd, hw, -hd), segSeg(lax, laz, lbx, lbz, hw, -hd, hw, hd),
+    segSeg(lax, laz, lbx, lbz, hw, hd, -hw, hd), segSeg(lax, laz, lbx, lbz, -hw, hd, -hw, -hd));
+}
+/** True if a building footprint (or a circle of radius `r` if w is 0) clears every road and street by `margin`. */
+function clearOfRoads(x, z, w, d, ry = 0, margin = 1.2) {
+  const hw = w / 2, hd = d / 2, R = Math.hypot(hw, hd) + 40;
+  const { CELL, grid } = roadGrid(), c = Math.cos(ry), s = Math.sin(ry);
+  const ex = Math.abs(c) * hw + Math.abs(s) * hd, ez = Math.abs(s) * hw + Math.abs(c) * hd;
+  for (let j = Math.floor((z - ez - 12) / CELL); j <= Math.floor((z + ez + 12) / CELL); j++)
+    for (let i = Math.floor((x - ex - 12) / CELL); i <= Math.floor((x + ex + 12) / CELL); i++) {
+      for (const [ax, az, bx, bz, rw] of grid.get(j * 4096 + i) || NONE) {
+        if (segRectDist(x, z, hw, hd, ry, ax, az, bx, bz) < rw / 2 + margin) return false;
+      }
+    }
+  return true;
+}
+/* Nearest open spot to (x, z) for a footprint w x d that clears roads, water and existing solids. */
+function roadFreeSpot(x, z, w, d, margin = 1.5, maxR = 60, ry = 0, pad = 1.5) {
+  const ok = (px, pz) => !Terrain.wet(px, pz) && clearOfRoads(px, pz, w, d, ry, margin)
+    && !insideSolid(new THREE.Vector3(px, height(px, pz) + 0.6, pz), pad);
+  if (ok(x, z)) return [x, z];
+  const step = Math.max(2, Math.min(5, Math.min(w, d) * 0.35 || 4));
+  for (let r = step; r <= maxR; r += step) {
+    const n = Math.max(8, Math.round(2 * Math.PI * r / (step * 1.6)));
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2 + (r % (step * 2) ? 0.37 : 0);
+      const px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r;
+      if (ok(px, pz)) return [px, pz];
+    }
+  }
+  return null;
+}
 function block(kind, x, z, w, h, d, color, ry = 0) {
-  const y = ground(x, z);
+  const base = footBase(x, z, w, d, ry);
+  const y = base - lift;
   add(kind, box(w, h, d), x, y + h / 2, z, color, ry);
-  solid(x, z, w, d, y + h, ry);
+  const s = solid(x, z, w, d, y + h, ry);
+  if (h >= 1.2 && Math.max(w, d) >= 2) { s.build = true; noteStruct('block', x, z, w, d, ry, base); }
+  return s;
 }
 
 /* ---------- the plan of the city ---------- */
@@ -494,9 +595,9 @@ const STREETS = [
   { from: [-174, 12.2], to: [20, 12], w: 7, name: 'David Street' },
   { from: [-14, -192], to: [-14, 52], w: 7, name: 'Cardo' },
   { from: [-110, -184], to: [-110, 84], w: 6, name: 'Street of the Armenians' },
-  { from: [-168, -112], to: [80, -112], w: 6, name: 'Bezetha Street' },
+  { from: [-163, -112], to: [75, -112], w: 6, name: 'Bezetha Street' },
   { from: [-168, -38], to: [-58, -38], w: 5, name: '' },
-  { from: [-168, 52], to: [-30, 52], w: 5, name: 'Smiths Street' },
+  { from: [-155, 52], to: [-30, 52], w: 5, name: 'Smiths Street' },
   { from: [-14, -42], to: [81, -42], w: 6, name: "Jehoshaphat Street" },
   { from: [-30, 86], to: [-30, 12], w: 6, name: 'Zion Street' },
   { from: [-30, 52], to: [43, 52], w: 5, name: 'Tanners Street' },
@@ -581,6 +682,8 @@ function merlons(x, z, len, a, y, depth, color) {
   }
 }
 function tower(x, z, w, h, a = 0, color = STONE2) {
+  const was = lift;
+  lift = footBase(x, z, w + 0.9, w + 0.9, a);
   block('stone', x, z, w, h, w, color, a);
   // a battered plinth and a corbelled parapet give the tower a stronger silhouette
   add('stone', box(w + 0.55, 1.1, w + 0.55), x, 0.55, z, STONE2, a);
@@ -608,6 +711,8 @@ function tower(x, z, w, h, a = 0, color = STONE2) {
       add('stone', box(0.24, 0.36, 0.34), x + k * Math.cos(a) + s * half * Math.sin(a), h - 0.12, z - k * Math.sin(a) + s * half * Math.cos(a), STONE2, a);
     }
   }
+  noteStruct('tower', x, z, w + 0.9, w + 0.9, a, lift);
+  lift = was;
 }
 function door(x, z, a, w, h) {   // standing open: darkness within, a leaf flung back to either side
   add('plain', box(w, h, 0.3), x, h / 2, z, 0x140d08, a);
@@ -667,39 +772,48 @@ function buildWalls() {
     };
     let start = 0;
     for (const g of GATES.filter(g => g.seg === i).sort((a, b) => a.t - b.t)) {
-      const c = g.t * len;
-      piece(start, c - 3);
-      start = c + 3;
-      const [gx, gz] = along(i, g.t), ux = dx / len, uz = dz / len;
+      const c = g.t * len, [gx, gz] = along(i, g.t), ux = dx / len, uz = dz / len;
+      // open the wall wide enough for every street that comes through the gate
+      let half = 3;
+      for (const st of STREETS) {
+        if (pointSeg(gx, gz, st.from[0], st.from[1], st.to[0], st.to[1]) > 7) continue;
+        const sx = st.to[0] - st.from[0], sz = st.to[1] - st.from[1], sl = Math.hypot(sx, sz) || 1;
+        const sin = Math.abs(ux * sz / sl - uz * sx / sl);
+        half = Math.max(half, (st.w / 2 + 1.6) / Math.max(0.35, sin));
+      }
+      piece(start, c - half);
+      start = c + half;
+      const offT = half + 2.55, gw = 2 * half + 1.0;
       for (const s of [-1, 1]) {
-        const tx = gx + ux * s * 4.6, tz = gz + uz * s * 4.6;
+        const tx = gx + ux * s * offT, tz = gz + uz * s * offT;
         tower(tx, tz, 4.1, 12.2, a);
         // a pennant on each gate tower
         add('wood', cyl(0.05, 0.06, 2.0, 6), tx, 14.1, tz, 0x5a3a1c);
         add('cloth', box(0.06, 1.0, 0.07), tx + Math.sin(a) * 0, 14.55, tz - Math.cos(a) * 0.62, 0x9a3328, a);
         add('cloth', box(0.05, 0.26, 0.42), tx + Math.cos(a) * 0.2, 14.68, tz - Math.sin(a) * 0.2, 0xd8b050, a);
       }
-      add('stone', box(5.4, 3.4, 3.2), gx, 7.15, gz, STONE, a);
-      add('stone', box(6.3, 0.32, 3.8), gx, 8.7, gz, STONE2, a);
-      for (let k = -2.4; k <= 2.4; k += 0.8) for (const s of [-1, 1]) add('stone', box(0.24, 0.38, 0.34), gx + Math.cos(a) * k + Math.sin(a) * s * 1.62, 8.45, gz - Math.sin(a) * k + Math.cos(a) * s * 1.62, STONE2, a);
-      merlons(gx, gz, 5.4, a, 9.0, 3.2, STONE);
-      add('stone', new THREE.TorusGeometry(2.6, 0.45, 6, 18, Math.PI), gx, 3.1, gz, STONE2, a);
+      add('stone', box(gw, 3.4, 3.2), gx, 7.15, gz, STONE, a);
+      add('stone', box(gw + 0.9, 0.32, 3.8), gx, 8.7, gz, STONE2, a);
+      for (let k = -half + 0.6; k <= half - 0.6; k += 0.8) for (const s of [-1, 1]) add('stone', box(0.24, 0.38, 0.34), gx + Math.cos(a) * k + Math.sin(a) * s * 1.62, 8.45, gz - Math.sin(a) * k + Math.cos(a) * s * 1.62, STONE2, a);
+      merlons(gx, gz, gw, a, 9.0, 3.2, STONE);
+      const archR = Math.max(2.6, half - 0.4), vr = archR + 0.42;
+      add('stone', new THREE.TorusGeometry(archR, 0.45, 6, 18, Math.PI), gx, 3.1, gz, STONE2, a);
       // voussoirs round the gate arch, and the great doors folded back open
       for (let k = 0; k < 9; k++) {
         const th = Math.PI * (k + 0.5) / 9, vg = box(0.36, 0.52, 0.5); vg.rotateZ(th - Math.PI / 2);
-        add('stone', vg, gx + Math.cos(a) * Math.cos(th) * 3.02, 3.1 + Math.sin(th) * 3.02, gz - Math.sin(a) * Math.cos(th) * 3.02, STONE2, a);
+        add('stone', vg, gx + Math.cos(a) * Math.cos(th) * vr, 3.1 + Math.sin(th) * vr, gz - Math.sin(a) * Math.cos(th) * vr, STONE2, a);
       }
       for (const s of [-1, 1]) {
-        const lx = gx + ux * s * 2.55, lz = gz + uz * s * 2.55;
-        add('wood', box(0.24, 4.2, 2.1), lx, 2.15, lz - Math.cos(a) * 0 + 0, 0x5a3a1c, a + Math.PI / 2);
+        const lx = gx + ux * s * (half + 0.35), lz = gz + uz * s * (half + 0.35);
+        add('wood', box(0.24, 4.2, 2.1), lx, 2.15, lz, 0x5a3a1c, a + Math.PI / 2);
         for (const y of [1.2, 3.1]) {
           add('plain', box(0.28, 0.16, 2.14), lx, y, lz, 0x302e2c, a + Math.PI / 2);
           for (const off of [-0.7, 0, 0.7]) add('plain', new THREE.SphereGeometry(0.055, 6, 5), lx + ux * off, y, lz + uz * off, 0x8a8680);
         }
-        add('wood', cyl(0.06, 0.06, 2.0, 6), gx + Math.cos(a) * s * 1.45, 3.0, gz - Math.sin(a) * s * 1.45, 0x5a3a1c, a);
-        add('lamp', ball(0.13, 8), gx + Math.cos(a) * s * 1.45, 2.1, gz - Math.sin(a) * s * 1.45, 0xffb050);
+        add('wood', cyl(0.06, 0.06, 2.0, 6), gx + Math.cos(a) * s * half * 0.48, 3.0, gz - Math.sin(a) * s * half * 0.48, 0x5a3a1c, a);
+        add('lamp', ball(0.13, 8), gx + Math.cos(a) * s * half * 0.48, 2.1, gz - Math.sin(a) * s * half * 0.48, 0xffb050);
       }
-      mapShapes.big.push({ x: gx, z: gz, w: 7, d: 4, a, c: '#8a5a2a' });
+      mapShapes.big.push({ x: gx, z: gz, w: gw + 1.6, d: 4, a, c: '#8a5a2a' });
     }
     piece(start, len);
     tower(p[0], p[1], 5.5, 11, a);
@@ -880,6 +994,7 @@ function arcade(x, z, len, a, h = 3.4) {
   const r = len / n / 2;
   for (let i = 0; i <= n; i++) {
     const d = -len / 2 + i * len / n, px = x + d * Math.cos(a), pz = z - d * Math.sin(a);
+    if (typeof clearOfRoads === 'function' && !clearOfRoads(px, pz, 0.8, 0.8, 0, 0.5)) continue;
     add('marble', cyl(0.34, 0.4, 0.22, 7), px, 0.11, pz, 0xe8d6b0);                 // plinth
     add('marble', cyl(0.23, 0.28, h - 0.5, 7), px, h / 2 + 0.05, pz, 0xf0e2c4);        // shaft
     add('marble', cyl(0.3, 0.24, 0.26, 7), px, 0.34, pz, 0xe6d4ae);                    // base
@@ -903,7 +1018,7 @@ function buildTempleMount() {
   // the enclosure wall, open where the streets arrive
   const low = (x1, z1, x2, z2) => block('stone', (x1 + x2) / 2, (z1 + z2) / 2, Math.hypot(x2 - x1, z2 - z1), 3, 1.2, STONE2, Math.atan2(z1 - z2, x2 - x1));
   low(20, -34, 20, -23); low(20, -17, 20, 8); low(20, 16, 20, 48);
-  low(20, -34, 47, -34); low(53, -34, 80, -34); low(20, 50, 39, 50); low(47, 50, 80, 50);
+  low(20, -34, 47, -34); low(53, -34, 80, -34); low(20, 48.1, 39, 48.1); low(47, 48.1, 80, 48.1);
   for (const z of [-20, 12]) add('stone', new THREE.TorusGeometry(3.4, 0.5, 6, 18, Math.PI), 20, 3, z, STONE, Math.PI / 2);
 
   // Dome of the Rock: octagon, tiled drum, golden dome
@@ -1004,6 +1119,9 @@ function buildTempleMount() {
 }
 
 function stall(x, z, face, tint) {   // face is the direction toward the street
+  const was = lift;
+  lift = footBase(x, z, 2.2, 3.6, 0, 0.2);
+  noteStruct('stall', x, z, 2.2, 3.6, 0, lift);
   const cloth = tint || [0xb8432f, 0x2f6f8f, 0xd8a43a, 0x6f8a3a, 0x7a3f6a, 0xe4d6b4][Math.floor(srand(0, 6))];
   const a = face > 0 ? Math.PI / 2 : -Math.PI / 2;
   block('wood', x, z, 2.6, 0.9, 1, WOOD, a);
@@ -1045,6 +1163,7 @@ function stall(x, z, face, tint) {   // face is the direction toward the street
     for (let k = 0; k < 2; k++) add('plain', pebble(0.075).scale(1, 2.2, 1), x + face * 0.3, 2.3, z - 1 + k * 1.32, goods[Math.floor(hr(0, 5))]);   // hanging bunches
     for (const s of [-1, 1]) add('wood', torusG(0.06, 0.012, 3, 8), x + face * 0.8, 1.72 - s * 0.25, z + s * 1.25, 0x6a4a2a);   // rope lashings on the rear post
   }
+  lift = was;
 }
 
 // jars, rugs, vines and lanterns: nothing here is solid
@@ -1105,6 +1224,8 @@ const HOUSE_DEFAULT = { kinds: ['plaster', 'plaster', 'stone'], colors: [0xeed9a
 /* A flat-roofed house of the Levant, or whatever the town's own builders raise: st sets the stone, the roofs
    and the small things by the doors. The walls and doorway are taken up later by buildShells(). */
 function house(x, z, w, d, style) {
+  const was = lift;
+  lift = footBase(x, z, w, d, 0, 0.24);
   const st = style ? Object.assign({}, HOUSE_DEFAULT, style) : HOUSE_DEFAULT;
   const h = srand(st.short, st.tall);
   const kind = st.kinds[Math.floor(srand(0, st.kinds.length))];
@@ -1199,6 +1320,8 @@ function house(x, z, w, d, style) {
   if (HD) houseDetail(x, z, w, d, h, kind, color, doors);
   mapShapes.houses.push({ x, z, w, d, doors });
   shells.push({ x, z, w, d, h, kind, color, sides, base: lift });
+  noteStruct('house', x, z, w, d, 0, lift);
+  lift = was;
 }
 
 /* ---------- walk-in houses ---------- */
@@ -1283,16 +1406,31 @@ function buildHouses() {
     if (WALL.some((p, i) => segDist(x, z, p, WALL[(i + 1) % WALL.length]) < Math.max(hw, hd) + 3.2)) continue;
     if (reserved.some(([x1, z1, x2, z2]) => x + hw > x1 && x - hw < x2 && z + hd > z1 && z - hd < z2)) continue;
     if (STREETS.some(s => segDist(x, z, s.from, s.to) < s.w / 2 + Math.max(hw, hd) * 1.08)) continue;
+    if (!clearOfRoads(x, z, w, d, 0, 0.9)) continue;
     house(x, z, w, d);
   }
+  // a stall only goes where its whole stand is clear of the roadway and the houses
+  const placeStall = (x, z, face) => {
+    const ok = (px, pz) => {
+      for (const [sx, sz] of [[-1.1, -1.8], [1.1, -1.8], [-1.1, 1.8], [1.1, 1.8], [0, 0]]) {
+        if (!insideWalls(px + sx, pz + sz) || inHouse(px + sx, pz + sz, 0.4)) return false;
+      }
+      return clearOfRoads(px, pz, 2.2, 3.6, 0, 0.7) && !insideSolid(new THREE.Vector3(px, height(px, pz) + 0.6, pz), 1.2);
+    };
+    for (let r = 0; r <= 6.5; r += 0.5) {
+      const cands = [[0, 0], [0, r], [0, -r], [r, 0], [-r, 0], [r, r], [-r, r], [r, -r], [-r, -r]];
+      if (r > 0) for (let d = 0.5; d < r; d += 0.5) cands.push([d, r], [d, -r], [-d, r], [-d, -r], [r, d], [r, -d], [-r, d], [-r, -d]);
+      for (const [dx, dz] of cands) if (ok(x + dx, z + dz)) return stall(x + dx, z + dz, face);
+    }
+  };
   // gardens and a market square in the new quarters
   for (const [x, z] of [[-142, -92], [-130, -82], [-144, -78], [-126, -94], [36, -158], [54, -142], [40, -140], [58, -160]]) olive(x, z, 1.3);
-  for (let x = -100; x <= -30; x += 8) { stall(x, -108.2, 1); }
+  for (let x = -100; x <= -30; x += 8) placeStall(x, -108.2, 1);
   // market stalls on both sides of the two main streets
-  for (let z = -46; z <= 4; z += 5) { if (Math.abs(z + 38) < 5 || Math.abs(z + 42) < 4) continue; stall(-18.4, z, 1); stall(-9.6, z, -1); }
-  for (let z = 19; z <= 46; z += 7) { stall(-18.4, z, 1); stall(-9.6, z, -1); }
+  for (let z = -46; z <= 4; z += 5) { if (Math.abs(z + 38) < 5 || Math.abs(z + 42) < 4) continue; placeStall(-18.4, z, 1); placeStall(-9.6, z, -1); }
+  for (let z = 19; z <= 46; z += 7) { placeStall(-18.4, z, 1); placeStall(-9.6, z, -1); }
   for (let x = -54; x <= -22; x += 7) {   // David Street, turned a quarter
-    for (const [z, face] of [[16.6, -1], [7.4, 1]]) {
+    for (const [z, face] of [[17.1, -1], [6.9, 1]]) {
       const cloth = [0xb8432f, 0x2f6f8f, 0xd8a43a, 0x6f8a3a][Math.floor(srand(0, 4))];
       block('wood', x, z, 2.6, 0.9, 1, WOOD);
       for (const s of [-1.3, 1.3]) for (const [o, h] of [[0.8, 2.36], [-0.8, 2.82]]) { add('wood', cyl(0.06, 0.06, h, 6), x + s, h / 2, z + face * o, WOOD); solid(x + s, z + face * o, 0.24, 0.24, 2.3); }
@@ -1445,13 +1583,16 @@ function buildCountry() {
   }
 }
 
+const PLACED = {};   // where a moved shrine building really stands, for later dressing
+const ROADS = [];   // country.js fills this with the roads outside the walls
 buildGround();
+lift = footBase(0, 0);   // the old city sits in its ground, sunk a little like every other building
 buildWalls();
 buildSepulchre();
 buildCitadel();
 buildPool();
 buildTempleMount();
 buildHouses();
-const ROADS = [];
+lift = 0;
 /* country.js adds the places outside the walls, then finishes the world */
 

@@ -54,7 +54,14 @@ function road(points, w, color = 0xdcbf8c) {   // one smooth ribbon that follows
 }
 
 function chapel(x, z, w, d, h, roof = 0x8d97a0) {
-  const y0 = ground(x, z), r = Math.min(w, d) * 0.34;
+  if (Terrain.wet(x, z) || !clearOfRoads(x, z, w + 0.36, d + 0.36, 0, 1.4)) {
+    const sp = roadFreeSpot(x, z, w + 0.36, d + 0.36, 1.5, 45);
+    if (sp) { x = sp[0]; z = sp[1]; }
+  }
+  const was = lift;
+  lift = footBase(x, z, w + 0.36, d + 0.36, 0, 0.24);
+  const y0 = 0, r = Math.min(w, d) * 0.34;
+  noteStruct('chapel', x, z, w + 0.36, d + 0.36, 0, lift);
   block('stone', x, z, w, h, d, STONE);
   add('stone', box(w + 0.3, 0.8, d + 0.3), x, y0 + 0.4, z, STONE2);                // plinth
   add('stone', box(w + 0.36, 0.22, d + 0.36), x, y0 + h - 0.1, z, STONE2);         // eaves course
@@ -83,18 +90,34 @@ function chapel(x, z, w, d, h, roof = 0x8d97a0) {
     add('stone', box(0.5, h * 0.8, 0.5), x + s * (w / 2 + 0.15), y0 + h * 0.4, z + s * k * d * 1.4, STONE2);
   }
   mapShapes.big.push({ x, z, w, d, c: '#9a8a78' });
+  lift = was;
 }
 
 function pool(x, z, w, d) {
+  if (Terrain.wet(x, z) || !clearOfRoads(x, z, w + 1, d + 1, 0, 1.4)) {
+    const sp = roadFreeSpot(x, z, w + 1, d + 1, 1.5, 50);
+    if (sp) { x = sp[0]; z = sp[1]; }
+  }
+  const was = lift;
+  lift = footBase(x, z, w + 1, d + 1, 0, 0.22);
+  noteStruct('pool', x, z, w + 1, d + 1, 0, lift);
   const water = new THREE.PlaneGeometry(w - 1, d - 1);
   water.rotateX(-Math.PI / 2);
   add('water', water, x, 0.3, z, 0x3f7f86);
   for (const [px, pz, pw, pd] of [[x, z - d / 2, w + 1, 1], [x, z + d / 2, w + 1, 1], [x - w / 2, z, 1, d - 1], [x + w / 2, z, 1, d - 1]]) block('stone', px, pz, pw, 1, pd, STONE);
   mapShapes.big.push({ x, z, w, d, c: '#3f7f86' });
+  lift = was;
 }
 
 function khan(x, z) {   // a walled yard for caravans, open to the north
   const w = 36, d = 30;
+  if (Terrain.wet(x, z) || !clearOfRoads(x, z, w + 1.4, d + 1.4, 0, 1.6)) {
+    const sp = roadFreeSpot(x, z, w + 1.4, d + 1.4, 1.8, 60);
+    if (sp) { x = sp[0]; z = sp[1]; }
+  }
+  const was = lift;
+  lift = footBase(x, z, w + 1.4, d + 1.4, 0, 0.24);
+  noteStruct('khan', x, z, w + 1.4, d + 1.4, 0, lift);
   for (const [px, pz, pw, pd] of [[x, z + d / 2, w, 1.4], [x - w / 2, z, 1.4, d], [x + w / 2, z, 1.4, d], [x - 11.5, z - d / 2, 13, 1.4], [x + 11.5, z - d / 2, 13, 1.4]]) {
     block('stone', px, pz, pw, 4.5, pd, STONE2);
     const flat = pw > pd;
@@ -135,33 +158,45 @@ function khan(x, z) {   // a walled yard for caravans, open to the north
   add('stone', box(0.66, 0.4, 1.5), x - 8.6, 0.2, z + 1.4, STONE);
   add('water', box(0.46, 0.06, 1.3), x - 8.6, 0.41, z + 1.4, 0x3f7f86);
   for (const [bx, bz] of [[13, 3], [14, 5], [12.6, 5.4], [-13, -8]]) {
-    add('wood', box(1.1, 0.8, 1.1), x + bx, 0.4, z + bz, 0x9a7446, srand(0, 1));
-    add('wood', box(1.16, 0.12, 0.16), x + bx, 0.68, z + bz + 0.5, 0x6a4a2a);
-    add('cloth', box(0.8, 0.1, 0.3), x + bx, 0.82, z + bz, 0xb59a6a);
-    solid(x + bx, z + bz, 1.25, 1.25, ground(x + bx, z + bz) + 0.85);
+    const gy = footBase(x + bx, z + bz, 1.25, 1.25, 0, 0.08) - lift;
+    add('wood', box(1.1, 0.8, 1.1), x + bx, gy + 0.4, z + bz, 0x9a7446, srand(0, 1));
+    add('wood', box(1.16, 0.12, 0.16), x + bx, gy + 0.68, z + bz + 0.5, 0x6a4a2a);
+    add('cloth', box(0.8, 0.1, 0.3), x + bx, gy + 0.82, z + bz, 0xb59a6a);
+    solid(x + bx, z + bz, 1.25, 1.25, lift + gy + 0.85);
   }
   mapShapes.big.push({ x, z, w, d, c: '#b08d62' });
+  lift = was;
 }
 
 function village(x, z, cols, rows) {
   for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
     if (srand() < 0.2) continue;
-    house(x + (i - (cols - 1) / 2) * 10 + srand(-1.4, 1.4), z + (j - (rows - 1) / 2) * 10 + srand(-1.4, 1.4), srand(4.4, 6.4), srand(4.4, 6.4));
+    const hx = x + (i - (cols - 1) / 2) * 10 + srand(-1.4, 1.4), hz = z + (j - (rows - 1) / 2) * 10 + srand(-1.4, 1.4);
+    const hw = srand(4.4, 6.4), hd = srand(4.4, 6.4);
+    if (Terrain.wet(hx, hz) || !clearOfRoads(hx, hz, hw + 1, hd + 1, 0, 1.6)) continue;
+    if (insideSolid(new THREE.Vector3(hx, height(hx, hz) + 0.6, hz), 1.5)) continue;
+    house(hx, hz, hw, hd);
   }
 }
 
 function field(x, z, w, d, color) {   // rows of vines or barley
-  const soil = new THREE.PlaneGeometry(w, d);
+  const nx = Math.max(2, Math.round(w / 3)), nz = Math.max(2, Math.round(d / 3));
+  const soil = new THREE.PlaneGeometry(w, d, nx, nz);
   soil.rotateX(-Math.PI / 2);
-  add('earth', soil, x, 0.008, z, 0x9a7446);
+  const sp = soil.attributes.position;
+  for (let i = 0; i < sp.count; i++) { const px = x + sp.getX(i), pz = z + sp.getZ(i); sp.setY(i, height(px, pz) + 0.07 - lift); }
+  soil.computeVertexNormals();
+  add('earth', soil, x, 0, z, 0x9a7446);
   for (let r = -d / 2 + 1; r < d / 2; r += 2.2) for (let c = -w / 2 + 1; c < w / 2; c += 1.4) {
-    add('plain', new THREE.IcosahedronGeometry(srand(0.3, 0.45), 0).scale(1, 0.8, 1), x + c, 0.28, z + r + srand(-0.2, 0.2), color);
+    const px = x + c, pz = z + r + srand(-0.2, 0.2);
+    add('plain', new THREE.IcosahedronGeometry(srand(0.3, 0.45), 0).scale(1, 0.8, 1), px, height(px, pz) + 0.26 - lift, pz, color);
   }
   mapShapes.fields.push({ x, z, w, d });
 }
 
 function tent(x, z, color, s = 1) {   // a low tent of goat hair, open at the front, held on poles
-  const y = ground(x, z), w = 5.4 * s, d = 4.4 * s, h = 2.4 * s;
+  const w = 5.4 * s, d = 4.4 * s, h = 2.4 * s;
+  const y = footBase(x, z, w + 0.7, d + 0.7, 0, 0.1) - lift;
   add('cloth', box(w + 0.7, 0.1, d + 0.7).rotateX(0.08), x, y + h, z, color);
   add('cloth', box((w + 0.7) * 0.86, 0.06, (d + 0.7) * 0.8), x, y + h + 0.5 * s, z - 0.1 * s, 0xe0d2b2);   // the raised crown of the roof
   add('cloth', box(w, h * 0.86, 0.1), x, y + h * 0.44, z + d / 2 - 0.06, 0xe8dcc0);   // back wall
@@ -173,19 +208,28 @@ function tent(x, z, color, s = 1) {   // a low tent of goat hair, open at the fr
   }
   add('plain', box(w * 0.3, h * 0.74, 0.08), x, y + h * 0.38, z - d / 2 + 0.04, 0x2a1d12);   // the dark doorway
   add('wood', cyl(0.06, 0.07, h + 0.9 * s, 6), x, y + (h + 0.9 * s) / 2, z - d / 2 + 0.3, 0x5a3a1c);
-  solid(x, z, w * 0.82, d * 0.82, y + h);
+  solid(x, z, w * 0.82, d * 0.82, lift + y + h);
+  noteStruct('tent', x, z, w + 0.7, d + 0.7, 0, lift + y);
 }
 function camp(x, z, color, n) {
+  if (!clearOfRoads(x, z, 48, 48, 0, 1.6)) {
+    const sp = roadFreeSpot(x, z, 48, 48, 1.6, 90, 0, 2);
+    if (sp) { x = sp[0]; z = sp[1]; }
+  }
   for (let i = 0; i < n; i++) {
     const a = i / n * Math.PI * 2 + 0.3, r = 12 + (i % 2) * 7;
     tent(x + Math.sin(a) * r, z + Math.cos(a) * r, i % 3 ? 0xe6d8b4 : color, i % 4 ? 1 : 1.35);
   }
-  for (let i = 0; i < 9; i++) add('wood', box(0.2, 0.2, 1.2), x + Math.sin(i * 0.7) * 0.4, ground(x, z) + 0.15, z + Math.cos(i * 0.7) * 0.4, 0x4a3420, i * 0.7);
-  solid(x, z, 1.7, 1.7, ground(x, z) + 0.45);
+  const gy = footBase(x, z, 1.8, 1.8, 0, 0.05) - lift;
+  for (let i = 0; i < 9; i++) add('wood', box(0.2, 0.2, 1.2), x + Math.sin(i * 0.7) * 0.4, gy + 0.15, z + Math.cos(i * 0.7) * 0.4, 0x4a3420, i * 0.7);
+  solid(x, z, 1.7, 1.7, lift + gy + 0.45);
   mapShapes.big.push({ x, z, w: 10, d: 10, c: '#b05a3a', round: true });
 }
 function castle(x, z) {
-  const y = ground(x, z), W = 36, D = 30;
+  const W = 36, D = 30, was = lift;
+  lift = footBase(x, z, W + 1.0, D + 1.0, 0, 0.24);
+  noteStruct('castle', x, z, W + 1.0, D + 1.0, 0, lift);
+  const y = 0;
   // curtain walls: battered plinth, string course, corbels and battlements (block heights unchanged)
   const wall = (px, pz, w, d) => {
     add('stone', box(w, 9, d), px, y + 3.5, pz, STONE2); solid(px, pz, w, d, y + 8);
@@ -220,7 +264,7 @@ function castle(x, z) {
     add('cloth', box(0.08, 1.15, 1.4), px + 0.72, y + hh + 0.75, pz, col);
     add('gold', box(0.09, 0.24, 1.0), px + 0.72, y + hh + 0.5, pz, 0xe0c060);
   }
-  for (const [cx, cz] of [[-W / 2, -D / 2], [W / 2, -D / 2], [-W / 2, D / 2], [W / 2, D / 2], [-4, D / 2], [4, D / 2]]) tower(x + cx, z + cz, 5, y + 12);
+  for (const [cx, cz] of [[-W / 2, -D / 2], [W / 2, -D / 2], [-W / 2, D / 2], [W / 2, D / 2], [-4, D / 2], [4, D / 2]]) tower(x + cx, z + cz, 5, 12);
   // the keep: plinth, corbels, slit windows, studded door, hoarding on top
   block('stone', x, z - 6, 13, 12, 10, STONE);
   add('stone', box(14.2, 1.4, 11.2), x, y + 0.7, z - 6, STONE2);
@@ -240,14 +284,15 @@ function castle(x, z) {
   add('stone', box(13.2, 0.14, 0.9), x, y + 12.62, z - 1, STONE2);
   door(x, z - 0.9, 0, 2.6, y + 2.6);
   // a well in the bailey, and the standards of the garrison
-  const wy = ground(x + 11, z + 8);
+  const wy = footBase(x + 11, z + 8, 2.2, 2.2, 0, 0.08) - lift;
   add('stone', cyl(1.1, 1.2, 0.85, 10), x + 11, wy + 0.42, z + 8, STONE);
   add('water', cyl(0.86, 0.86, 0.08, 14), x + 11, wy + 0.86, z + 8, 0x3f7f86);
   for (const s of [-1, 1]) add('wood', cyl(0.07, 0.08, 2.2, 6), x + 11 + s, wy + 1.1, z + 8, WOOD);
   add('wood', box(2.5, 0.14, 0.14), x + 11, wy + 2.2, z + 8, WOOD);
   add('wood', cyl(0.08, 0.08, 1.9, 7).rotateZ(Math.PI / 2), x + 11, wy + 1.85, z + 8, 0x6a4a2a);
-  solid(x + 11, z + 8, 2.2, 2.2, wy + 1.0);
+  solid(x + 11, z + 8, 2.2, 2.2, lift + wy + 1.0);
   mapShapes.big.push({ x, z, w: W, d: D, c: '#8a7a68' });
+  lift = was;
 }
 function buildFarCountry() {
   // Bethlehem
@@ -263,7 +308,11 @@ function buildFarCountry() {
   camp(438, -68, 0x6a3a2a, 4);
   village(405, 135, 3, 3);
   village(452, 125, 3, 3);
-  for (let i = 0; i < 60; i++) palm(srand(395, 462), srand(70, 180), true);
+  for (let i = 0; i < 60; i++) {
+    const px = srand(395, 462), pz = srand(70, 180);
+    if (Terrain.wet(px, pz) || !clearOfRoads(px, pz, 1.2, 1.2, 0, 1.2) || insideSolid(new THREE.Vector3(px, height(px, pz) + 0.8, pz), 1)) continue;
+    palm(px, pz, true);
+  }
   // palms along the banks of the Jordan, clear of the fords and the roads
   for (let i = 0; i < 96; i++) {
     const t = 0.06 + 0.88 * (i / 95), [rx, rz, tx, tz] = Terrain.jordanPoint(t);
@@ -290,7 +339,7 @@ function buildFarCountry() {
   // the monastery in the cliffs
   for (const [dx, dz, w, h] of [[0, -12, 26, 9], [-13, 0, 6, 13], [13, 0, 6, 7]]) block('stone', 270 + dx, 330 + dz, w, h, 6, STONE2);
   chapel(270, 334, 10, 9, 6);
-  dome('lead', 257, 13, 330, 3, 0x8d97a0);
+  dome('lead', 257, footBase(257, 330, 6, 6, 0, 0.24) + 13, 330, 3, 0x8d97a0);
   for (let i = 0; i < 26; i++) {
     const x = 270 + srand(-45, 45), z = 362 + srand(-8, 22);
     block('stone', x, z, srand(5, 11), srand(3, 10), srand(5, 9), 0xb89a68, srand(0, 3));
@@ -360,7 +409,7 @@ function buildPlaces() {
   chapel(-58, 116, 13, 16, 8);
   tower(-69, 110, 4.4, 14, 0, STONE);
   pool(58, 100, 14, 10);
-  for (let x = 51; x <= 65; x += 3.5) { add('marble', cyl(0.25, 0.3, 2.8, 8), x, 1.4, 92.6, 0xf0e2c4); solid(x, 92.6, 0.6, 0.6, 2.8); }
+  for (let x = 51; x <= 65; x += 3.5) { const gy = footBase(x, 92.6, 0.6, 0.6, 0, 0.1) - lift; add('marble', cyl(0.25, 0.3, 2.8, 8), x, gy + 1.4, 92.6, 0xf0e2c4); solid(x, 92.6, 0.6, 0.6, lift + gy + 2.8); }
   village(-75, 165, 4, 3);
   field(8, 140, 34, 24, 0x6f8a3a);
   field(52, 165, 30, 30, 0x6f8a3a);
@@ -376,10 +425,13 @@ function buildPlaces() {
   chapel(110, -58, 11, 9, 5);
   // the old tombs
   for (const [x, z, s] of [[110, 24, 1], [113, 40, 0.75], [111, 54, 0.6]]) {
+    const was = lift; lift = footBase(x, z, 5 * s, 5 * s, 0, 0.24);
+    noteStruct('tomb', x, z, 5 * s, 5 * s, 0, lift);
     block('stone', x, z, 5 * s, 5 * s, 5 * s, STONE);
     add('stone', cyl(2 * s, 2 * s, 2.4 * s, 16), x, 6.2 * s, z, STONE2);
     add('stone', new THREE.ConeGeometry(2.3 * s, 4 * s, 16), x, 9.4 * s, z, STONE2);
     mapShapes.big.push({ x, z, w: 5, d: 5, c: '#c4ad80' });
+    lift = was;
   }
 
   // the Church of the Ascension on the summit
@@ -404,6 +456,8 @@ function buildPlaces() {
 }
 
 (function finishWorld() {
+  // the high roads must exist first, so villages, walls, trees and ground cover keep off them
+  for (const way of HIGHWAYS) road(way, 5.5);
   buildPlaces();
   buildCountry();
   buildTowns();

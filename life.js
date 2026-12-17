@@ -323,6 +323,7 @@ const Life = (() => {
     for (let i = 0; i < 60; i++) {
       const a = rnd(0, 6.3), r = rnd(r0, r1), px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r;
       if (fromRoad(px, pz) < 4.5 || Terrain.wet(px, pz) || Terrain.wet(px + pad, pz) || Terrain.wet(px - pad, pz) || Terrain.wet(px, pz + pad) || Terrain.wet(px, pz - pad)) continue;
+      if (typeof clearOfRoads === 'function' && !clearOfRoads(px, pz, 4.6, 4.6, 0, 0.9)) continue;
       if (inHouse(px, pz, pad) || insideSolid(new THREE.Vector3(px, height(px, pz) + 0.6, pz), pad) || platformAt(px, pz) || doorway(px, pz, pad)) continue;
       return [px, pz];
     }
@@ -406,7 +407,8 @@ const Life = (() => {
     // turn (u out to sea, v along the shore) into the world, measuring from the pier's landward end
     const ux = Math.sin(q.turn - Math.PI / 2), uz = Math.cos(q.turn - Math.PI / 2), rx = q.root ? q.root[0] : q.end[0] - ux * 15.5, rz = q.root ? q.root[1] : q.end[1] - uz * 15.5;
     const at = (u, v) => [rx + ux * u - uz * v, rz + uz * u + ux * v];
-    const free = (x, z) => openAt(x, z) && fromRoad(x, z) > 4 && !platformAt(x, z) && !doorway(x, z, 1);
+    const free = (x, z, w = 4, d = w) => openAt(x, z) && fromRoad(x, z) > Math.max(w, d) / 2 + 1.5 && !platformAt(x, z) && !doorway(x, z, 1)
+      && (typeof clearOfRoads !== 'function' || clearOfRoads(x, z, w + 1.4, d + 1.4, 0, 0.9));
     const along = Math.atan2(ux, uz);
     // a paved wharf from the town to the pier, and lamps down the middle of it
     for (let u = -25; u <= -10.4; u += 2.4) for (let v = -15.6; v <= 15.6; v += 2.4) {
@@ -425,9 +427,13 @@ const Life = (() => {
     // two open storehouses, each with its goods stood in rows by kind
     for (const [side, kinds] of [[1, ['barrel', 'crate']], [-1, ['sacks', 'jars']]]) {
       const [x, z] = at(-19, side * 10.5);
-      if (!free(x, z)) continue;
+      if (!free(x, z, 12, 10)) continue;
       const y = height(x, z);
-      for (const du of [-4.2, 4.2]) for (const dv of [-3.6, 3.6]) { const [px, pz] = at(-19 + du, side * 10.5 + dv); add('wood', rod(0.14, 0.17, 3.4, 8), px, y + 1.7, pz, 0x6a4a28); solid(px, pz, 0.4, 0.4, y + 3.4); }
+      for (const du of [-4.2, 4.2]) for (const dv of [-3.6, 3.6]) {
+        const [px, pz] = at(-19 + du, side * 10.5 + dv);
+        if (!free(px, pz, 0.4, 0.4)) continue;
+        add('wood', rod(0.14, 0.17, 3.4, 8), px, y + 1.7, pz, 0x6a4a28); solid(px, pz, 0.4, 0.4, y + 3.4);
+      }
       // a pitched awning roof of striped sailcloth
       for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const [px, pz] = at(-19 - 3.6 + i * 1.2, side * 10.5 + s * 2.1); add('cloth', cube(1.2, 0.1, 4.6).rotateX(0.2 * s * side), px, y + 3.62, pz, i % 2 ? 0xe8dcc0 : cult ? cult.stall[(side > 0 ? 0 : 1) % cult.stall.length] : side > 0 ? 0x9b3224 : 0x2f5573, along + Math.PI / 2); }
       for (let row = 0; row < 3; row++) for (let k = 0; k < 4; k++) {
@@ -467,7 +473,11 @@ const Life = (() => {
       solid(x, z, 3.7, 0.3, y + 1.9, t);
     }
     // posts to tie up to, and coils of rope, along the pier
-    for (let u = -6; u <= 14; u += 5) for (const v of [-1.45, 1.45]) { const [x, z] = at(u, v); add('wood', rod(0.13, 0.16, 0.6, 8), x, SEA.level + 1.6, z, 0x4a3018); solid(x, z, 0.3, 0.3, SEA.level + 1.9); }
+    for (let u = -6; u <= 14; u += 5) for (const v of [-1.45, 1.45]) {
+      const [x, z] = at(u, v);
+      if (typeof clearOfRoads === 'function' && !clearOfRoads(x, z, 0.8, 0.8, 0, 0.6)) continue;
+      add('wood', rod(0.13, 0.16, 0.6, 8), x, SEA.level + 1.6, z, 0x4a3018); solid(x, z, 0.3, 0.3, SEA.level + 1.9);
+    }
     for (const [u, v] of [[2, 1], [9, -1]]) { const [x, z] = at(u, v); add('cloth', new THREE.TorusGeometry(0.28, 0.08, 6, 14).rotateX(Math.PI / 2), x, SEA.level + 1.43, z, 0x9a8050); }
     // fishers, porters, and the master with his tally
     for (const [u, v, face] of [[13.5, 1, Math.PI / 2], [6, -1.1, -Math.PI / 2]]) {
@@ -605,8 +615,8 @@ const Life = (() => {
     for (let i = 1; i < way.length; i++) {
       const [ax, az] = way[i - 1], [bx, bz] = way[i], len = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / len, dz = (bz - az) / len;
       for (let s = far ? 300 : 60; s < len; s += gap) {
-        const side = Math.floor((i + s) / gap) % 2 ? 1 : -1, off = 4.2, x = ax + dx * s - dz * off * side, z = az + dz * s + dx * off * side;
-        if (openAt(x, z) && !platformAt(x, z) && !doorway(x, z, 1)) milepost(x, z);
+        const side = Math.floor((i + s) / gap) % 2 ? 1 : -1, off = 7.2, x = ax + dx * s - dz * off * side, z = az + dz * s + dx * off * side;
+        if (openAt(x, z) && !platformAt(x, z) && !doorway(x, z, 1) && fromRoad(x, z) > 5.2 && (typeof clearOfRoads !== 'function' || clearOfRoads(x, z, 1.2, 1.2, 0, 0.8))) milepost(x, z);
       }
     }
   }

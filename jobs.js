@@ -428,14 +428,39 @@ const Jobs = (() => {
   function syncInfo() { const a = jd().active; return a ? { type: a.type, title: a.title, dest: a.dest.name, risk: a.risk, pay: a.pay } : null; }
 
   addEventListener('game-loaded', () => {
-    // notice boards beside each market
+    // a market scale may stand on the edge of a street: move its post and foot clear of the roadway
+    for (const s of Trade.spots) {
+      const mark = s.mark; if (!mark) continue;
+      const ox = mark.position.x, oz = mark.position.z;
+      if (clearOfRoads(ox, oz, 0.3, 0.3, 0, 0.45)) continue;
+      let place = null;
+      for (let r = 2.6; r <= 9 && !place; r += 0.25) for (let k = 0; k < 32; k++) {
+        const a = k * Math.PI / 16, x = s.x + Math.sin(a) * r, z = s.z + Math.cos(a) * r;
+        if (Terrain.wet(x, z) || inHouse(x, z, 0.6)) continue;
+        if (!clearOfRoads(x, z, 0.3, 0.3, 0, 0.45)) continue;
+        if (insideSolid(new THREE.Vector3(x, height(x, z) + 0.5, z), 0.55)) continue;
+        place = [x, z]; break;
+      }
+      if (!place) continue;
+      const [x, z] = place;
+      const old = solids.find(c => c.hx === 0.15 && c.hz === 0.15 && Math.abs(c.x - ox) < 0.02 && Math.abs(c.z - oz) < 0.02);
+      if (old) unsolid(old);
+      mark.position.set(x, height(x, z), z);
+      solid(x, z, 0.3, 0.3, height(x, z) + 2.3);
+    }
+    // notice boards beside each market, always off the roadway
     const boardSpots = [];
+    const boardOk = (x, z) => !Terrain.wet(x, z) && !inHouse(x, z, 0.5) && clearOfRoads(x, z, 1.4, 0.4, 0.5, 0.5)
+      && !insideSolid(new THREE.Vector3(x, height(x, z) + 0.9, z), 0.5);
     for (const s of Trade.spots) {
       let at = null;
-      for (const [dx, dz] of [[4.2, 2.2], [-4.2, 2.2], [4.2, -2.2], [-4.2, -2.2], [0, 4.6], [4.8, 0]]) {
+      for (const [dx, dz] of [[4.2, 2.2], [-4.2, 2.2], [4.2, -2.2], [-4.2, -2.2], [0, 4.6], [4.8, 0], [-4.8, 0], [0, -4.6]]) {
         const x = s.x + dx, z = s.z + dz;
-        if (insideSolid(new THREE.Vector3(x, height(x, z) + 0.9, z), 0.5)) continue;
-        at = [x, z]; break;
+        if (boardOk(x, z)) { at = [x, z]; break; }
+      }
+      for (let r = 5.2; r <= 12 && !at; r += 0.5) for (let k = 0; k < 24; k++) {
+        const a = k * Math.PI / 12, x = s.x + Math.sin(a) * r, z = s.z + Math.cos(a) * r;
+        if (boardOk(x, z)) { at = [x, z]; break; }
       }
       if (!at) at = [s.x + 3.6, s.z];
       const [x, z] = at, g = new THREE.Group(); g.position.set(x, height(x, z), z); g.rotation.y = 0.5;

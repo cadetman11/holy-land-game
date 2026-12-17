@@ -29,6 +29,7 @@ const Festival = (() => {
     for (let i = 0; i < 24; i++) {
       const a = i / 24 * Math.PI * 2, d = 6 + (i % 4) * 3, x = cx + Math.sin(a) * d, z = cz + Math.cos(a) * d;
       if (Terrain.wet(x, z) || insideSolid(new THREE.Vector3(x, height(x, z) + 0.8, z), pad)) continue;
+      if (typeof clearOfRoads === 'function' && !clearOfRoads(x, z, 4, 4, 0, 1.2)) continue;
       return [x, z];
     }
     return [cx, cz];
@@ -38,7 +39,8 @@ const Festival = (() => {
     if (siteBuilt) return; siteBuilt = true;
     const t = TOWN(), spot = (typeof Trade !== 'undefined' && Trade.spots.find(s => s.town === t.name)) || { x: t.x, z: t.z };
     townR = t.r || 40;
-    const [sx, sz] = clearAt(spot.x + 2, spot.z - 2, 3.4);
+    const siteSpot = (typeof roadFreeSpot === 'function' && roadFreeSpot(spot.x + 2, spot.z - 2, 28, 28, 2.2, 60, 0, 3.4)) || clearAt(spot.x + 2, spot.z - 2, 3.4);
+    const [sx, sz] = siteSpot;
     SX = sx; SZ = sz; SY = height(sx, sz);
     site = new THREE.Group(); site.position.set(SX, SY, SZ); scene.add(site);
     // bunting poles and lantern strings around a small square

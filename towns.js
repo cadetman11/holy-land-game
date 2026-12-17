@@ -22,6 +22,8 @@ const PALE = 0xe6d2a8, WARM = 0xd9b788, SAND = 0xcfae82, DUSK = 0xb89a68;
 
 /* A great room you walk into: a church, a mosque, a synagogue or a lord's hall. `way` is the side the door is on. */
 function hall(x, z, w, d, h, way, kind, color = PALE) {
+  const was = lift;
+  lift = footBase(x, z, w + 1.4, d + 1.4, 0, 0.24);
   const [nx, nz] = way, out = (nx ? w : d) / 2, T = 0.6;
   const run = (from, to, y0, y1, side, blocks = true) => {   // a stretch of one wall
     const [sx, sz] = side, flat = sx === 0, depth = (flat ? d : w) / 2 - T / 2, mid = (from + to) / 2, len = to - from;
@@ -78,6 +80,8 @@ function hall(x, z, w, d, h, way, kind, color = PALE) {
   furnishing = false;
   shells.push({ x, z, w, d, h, kind: 'stone', color, sides: [], way: { nx, nz, at: 0, out }, base: lift });
   mapShapes.big.push({ x, z, w, d, c: kind === 'hall' ? '#8a7a68' : '#9a8a78' });
+  noteStruct('hall', x, z, w + 1.4, d + 1.4, 0, lift);
+  lift = was;
 }
 function bellTower(x, z, h) { tower(x, z, 3.6, h, 0, STONE); cross(x, h + 1.4, z); }
 function minaret(x, z, h) {
@@ -97,14 +101,21 @@ function minaret(x, z, h) {
 }
 // a church, mosque or synagogue with what stands outside it
 function holyHouse(x, z, way, kind, w = 13, d = 15, h = 7) {
-  (mapShapes.pray ||= []).push({ x, z, kind, way, w, d, h });
+  const was = lift;
+  lift = footBase(x, z, w + 8, d + 4, 0, 0.24);
+  noteStruct('pray', x, z, w + 8, d + 4, 0, lift);
+  (mapShapes.pray ||= []).push({ x, z, kind, way, w, d, h, base: lift });
   hall(x, z, w, d, h, way, kind);
   if (kind === 'church') { bellTower(x - w / 2 - 2.2, z, h + 5); dome('lead', x, h, z, Math.min(w, d) * 0.25, 0x8d97a0); }
   else if (kind === 'mosque') { minaret(x - w / 2 - 2, z, h + 7); dome('lead', x, h, z, Math.min(w, d) * 0.32, 0x6f9a90); }
   else dome('plaster', x, h, z, Math.min(w, d) * 0.22, 0xf0e2c2, 0.6);
+  lift = was;
 }
 
 function well(x, z) {
+  const was = lift;
+  lift = footBase(x, z, 4.6, 4.2, 0, 0.2);
+  noteStruct('well', x, z, 4.6, 4.2, 0, lift);
   // a ring of dressed stone with a timber frame, windlass, little roof, bucket and trough
   block('stone', x, z, 2.4, 0.9, 2.4, STONE);
   add('stone', box(2.7, 0.22, 2.7), x, 0.11, z, STONE2);                                   // low step
@@ -134,19 +145,24 @@ function well(x, z) {
   add('wood', box(2.9, 0.1, 0.14), x, 3.22, z, 0x5a3a1c);
   add('cloth', box(0.12, 0.06, 2.4), x + 1.32, 2.52, z, 0x8a6a44);
   add('wood', box(0.1, 0.65, 0.1), x, 2.58, z, 0x5a3a1c);
+  lift = was;
 }
 function ruins(x, z, r, n, columns = 0) {   // what is left of older work
   for (let i = 0; i < n; i++) {
-    const a = i / n * Math.PI * 2 + srand(-0.1, 0.1), len = srand(3, 7);
+    const a = i / n * Math.PI * 2 + srand(-0.1, 0.1), len = srand(3, 7), h = srand(0.6, 3.6);
     if (srand() < 0.2) continue;
     const px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r;
-    if (fromRoad(px, pz) < 8) continue;
-    block('stone', px, pz, len, srand(0.6, 3.6), 1.2, DUSK, a);
+    if (fromRoad(px, pz) < 8 || Terrain.wet(px, pz) || !clearOfRoads(px, pz, len, 1.2, a, 1.0)) continue;
+    block('stone', px, pz, len, h, 1.2, DUSK, a);
   }
   for (let i = 0; i < columns; i++) {
-    const px = x + srand(-r, r) * 0.6, pz = z + srand(-r, r) * 0.6, tall = srand(1.2, 4.5);
+    const px = x + srand(-r, r) * 0.6, pz = z + srand(-r, r) * 0.6, tall = srand(1.2, 4.5), was = lift;
+    if (Terrain.wet(px, pz) || fromRoad(px, pz) < 6 || !clearOfRoads(px, pz, 1.4, 1.4, 0, 1.0)) continue;
+    if (insideSolid(new THREE.Vector3(px, height(px, pz) + 0.6, pz), 1)) continue;
+    lift = footBase(px, pz, 0.9, 0.9, 0, 0.16);
     add('marble', cyl(0.4, 0.45, tall, 10), px, tall / 2, pz, 0xe0d4b8);
     solid(px, pz, 0.9, 0.9, tall);
+    lift = was;
   }
 }
 function townWall(x, z, r, color = STONE2, crenel = STONE) {
@@ -158,15 +174,17 @@ function townWall(x, z, r, color = STONE2, crenel = STONE) {
     const ax = x + Math.sin(a) * r, az = z + Math.cos(a) * r, bx = x + Math.sin(b) * r, bz = z + Math.cos(b) * r;
     const len = Math.hypot(bx - ax, bz - az), turn = Math.atan2(az - bz, bx - ax), parts = 5;
     for (let k = 0; k < parts; k++) {   // left open wherever a road comes through
-      const t = (k + 0.5) / parts, px = ax + (bx - ax) * t, pz = az + (bz - az) * t;
-      if (fromRoad(px, pz) < 7 || Terrain.wet(px, pz) || wet(px, pz, 7)) continue;
+      const t = (k + 0.5) / parts, px = ax + (bx - ax) * t, pz = az + (bz - az) * t, was = lift;
+      if (fromRoad(px, pz) < 7 || Terrain.wet(px, pz) || wet(px, pz, 7) || !clearOfRoads(px, pz, len / parts + 0.34, 2.12, turn, 1.0)) continue;
+      lift = footBase(px, pz, len / parts + 0.34, 2.12, turn, 0.24);
       block('stone', px, pz, len / parts + 0.3, 5.5, 1.8, color, turn);
       add('stone', box(len / parts + 0.34, 0.85, 2.12), px, 0.43, pz, crenel, turn);
       add('stone', box(len / parts + 0.34, 0.24, 1.96), px, 4.9, pz, crenel, turn);
       if (HD) add('plain', box(len / parts > 4 ? 0.26 : 0.18, 0.85, 0.1), px - Math.sin(turn) * 0.92, 2.9, pz - Math.cos(turn) * 0.92, 0x231810, turn);
       merlons(px, pz, len / parts, turn, 5.5, 1.8, crenel);
+      lift = was;
     }
-    if (i % 2 === 0 && fromRoad(ax, az) > 9 && !wet(ax, az, 9)) tower(ax, az, 4, 8, a, color);
+    if (i % 2 === 0 && fromRoad(ax, az) > 9 && !wet(ax, az, 9) && clearOfRoads(ax, az, 4.9, 4.9, 0, 1.0)) tower(ax, az, 4, 8, a, color);
   }
 }
 // a ship lying at anchor, or with `small` below one, a fishing boat
@@ -235,16 +253,17 @@ function quay(name, x, z, way, river = false, opts = {}) {
   for (const [cu, cv, kind] of [[-11.8, half + 1.0, 'crate'], [-12.4, half + 1.9, 'barrel'], [-11.3, -half - 1.1, 'crate'], [-12.0, -half - 1.9, 'jar'], [-13.4, half + 1.5, 'jar']]) {
     const [px, pz] = at(cu, cv);
     if (Terrain.wet(px, pz)) continue;
+    const gy = Math.max(footBase(px, pz, 1, 1, 0, 0.06), height(px, pz) - 0.22);
     if (kind === 'crate') {
-      add('wood', box(0.9, 0.8, 0.9), px, 0.42, pz, 0x9a7a4a, turn + 0.2);
-      add('wood', box(0.94, 0.14, 0.94), px, 0.72, pz, 0x7a5a32, turn + 0.2);
+      add('wood', box(0.9, 0.8, 0.9), px, gy + 0.42, pz, 0x9a7a4a, turn + 0.2);
+      add('wood', box(0.94, 0.14, 0.94), px, gy + 0.72, pz, 0x7a5a32, turn + 0.2);
     } else if (kind === 'barrel') {
-      add('wood', cyl(0.34, 0.34, 0.9, 10), px, 0.47, pz, 0x7a5a34);
-      add('cloth', torusG(0.35, 0.025, 5, 12).rotateX(Math.PI / 2), px, 0.32, pz, 0x3a3632);
-      add('cloth', torusG(0.35, 0.025, 5, 12).rotateX(Math.PI / 2), px, 0.62, pz, 0x3a3632);
+      add('wood', cyl(0.34, 0.34, 0.9, 10), px, gy + 0.47, pz, 0x7a5a34);
+      add('cloth', torusG(0.35, 0.025, 5, 12).rotateX(Math.PI / 2), px, gy + 0.32, pz, 0x3a3632);
+      add('cloth', torusG(0.35, 0.025, 5, 12).rotateX(Math.PI / 2), px, gy + 0.62, pz, 0x3a3632);
     } else {
-      add('plain', sphereG(0.26, 9, 7).scale(1, 1.3, 1), px, 0.36, pz, 0xb0643a);
-      add('plain', cyl(0.11, 0.09, 0.12, 8), px, 0.72, pz, 0x9a5430);
+      add('plain', sphereG(0.26, 9, 7).scale(1, 1.3, 1), px, gy + 0.36, pz, 0xb0643a);
+      add('plain', cyl(0.11, 0.09, 0.12, 8), px, gy + 0.72, pz, 0x9a5430);
     }
   }
   // a timber hoist on the pier for unloading cargo, with its rope and load swinging clear
@@ -317,7 +336,11 @@ function quay(name, x, z, way, river = false, opts = {}) {
 const harbour = (name, z, opts = {}) => quay(name, SEA.edge(z), z, [-1, 0], false, opts);
 const quaySpot = (name, opts = {}) => { const q = QUAY_SPOTS[name]; return quay(name, q.x, q.z, [q.ux, q.uz], q.river, { ...opts, size: opts.size || q.size }); };
 function fort(x, z) {   // a castle: curtain walls, towers, a gate to the south and the lord's hall within
-  const W = 44, D = 38;
+  const W = 44, D = 38, was = lift;
+  const sp = roadFreeSpot(x, z, W + 8, D + 8, 2.0, 90);
+  if (sp) { x = sp[0]; z = sp[1]; }
+  lift = footBase(x, z, W + 1.0, D + 1.0, 0, 0.24);
+  noteStruct('fort', x, z, W + 1.0, D + 1.0, 0, lift);
   const wall = (px, pz, w, d, along = w > d) => {
     block('stone', px, pz, w, 8, d, STONE2);
     add('stone', along ? box(w + 0.1, 1.0, d + 0.35) : box(w + 0.35, 1.0, d + 0.1), px, 0.5, pz, STONE);            // plinth
@@ -359,6 +382,7 @@ function fort(x, z) {   // a castle: curtain walls, towers, a gate to the south 
   hall(x, z - 7, 18, 13, 8, [0, 1], 'hall', 0xcdb08a);
   for (const s of [-1, 1]) merlons(x, z - 7 + s * 6.4, 18, 0, 8.2, 0.6, STONE);
   well(x + 12, z + 7);
+  lift = was;
 }
 
 /* A town: a square where the road runs through, its house of prayer, stalls, houses round about and perhaps a wall. */
@@ -373,14 +397,46 @@ function town(spec) {
   const corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => [x + sx * off, z + sz * off, -sz])
     .sort((a, b) => fromRoad(b[0], b[1]) - fromRoad(a[0], a[1]));
   (spec.pray || []).forEach((kind, i) => {
-    const [px, pz, toward] = corners[i];
-    holyHouse(px, pz, [0, toward], kind, spec.great && !i ? 18 : 13, spec.great && !i ? 17 : 14, spec.great && !i ? 9 : 7);
-    taken.push([px, pz, spec.great && !i ? 14 : 12, 10]);
+    const [cx0, cz0] = corners[i], pw = spec.great && !i ? 18 : 13, pd = spec.great && !i ? 17 : 14;
+    const tries = [[cx0, cz0]];
+    for (let out = 18; out <= r - 14; out += 7) for (let j = 0; j < 16; j++) {
+      const a = (j + i * 4) * Math.PI / 8;
+      tries.push([Math.round(x + Math.sin(a) * out), Math.round(z + Math.cos(a) * out)]);
+    }
+    let spot = null;
+    for (const [px, pz] of tries) {
+      if (Math.hypot(px - x, pz - z) + Math.hypot(pw / 2 + 3, pd / 2 + 2) > r - (spec.walled ? 6 : 9)) continue;
+      if (Terrain.wet(px, pz) || !clearOfRoads(px, pz, pw + 10, pd + 9, 0, 1.4)) continue;
+      if (taken.some(([tx, tz, tw, td]) => Math.abs(px - tx) < tw + pw / 2 + 4 && Math.abs(pz - tz) < td + pd / 2 + 2)) continue;
+      let wet = false;
+      for (let a = -1; a <= 1 && !wet; a++) for (let b = -1; b <= 1 && !wet; b++) {
+        if (Math.hypot(a * (pw / 2 + 4), b * (pd / 2 + 2)) < 2.2) continue;   // the corners of the bounding box are rounded
+        if (Terrain.wet(px + a * (pw / 2 + 4), pz + b * (pd / 2 + 2))) wet = true;
+      }
+      if (!wet) { spot = [px, pz]; break; }
+    }
+    if (!spot) return;
+    const [px, pz] = spot, toward = pz < z ? 1 : -1;
+    holyHouse(px, pz, Math.abs(px - x) > Math.abs(pz - z) ? [px < x ? 1 : -1, 0] : [0, toward], kind, pw, pd, spec.great && !i ? 9 : 7);
+    taken.push([px, pz, pw / 2 + 4, pd / 2 + 2]);
   });
   const square = corners[(spec.pray || []).length] || corners[3];
-  const water = [x + Math.sign(square[0] - x) * 9, z + Math.sign(square[1] - z) * 9];
-  well(...water);
-  taken.push([...water, 2.5, 2.5]);
+  const wellTries = [[x + Math.sign(square[0] - x) * 9, z + Math.sign(square[1] - z) * 9], [x + 9, z + 9], [x - 9, z + 9], [x + 9, z - 9], [x - 9, z - 9]];
+  const wellOk = (wx, wz) => !Terrain.wet(wx, wz) && clearOfRoads(wx, wz, 8, 8, 0, 1.3) && clearOf(wx, wz, 4.2)
+    && !insideSolid(new THREE.Vector3(wx, height(wx, wz) + 0.5, wz), 1);
+  let water = null;
+  for (const [wx, wz] of wellTries) if (wellOk(wx, wz)) { water = [wx, wz]; break; }
+  if (!water) {
+    outer: for (let out = 12; out <= Math.min(r - 8, 46); out += 4) for (let j = 0; j < 16; j++) {
+      const a = j * Math.PI / 8 + out * 0.13, wx = Math.round(x + Math.sin(a) * out), wz = Math.round(z + Math.cos(a) * out);
+      if (wellOk(wx, wz)) { water = [wx, wz]; break outer; }
+    }
+  }
+  if (!water) water = roadFreeSpot(x, z, 8, 8, 1.4, Math.max(20, r - 8), 0, 1);
+  if (water) {
+    well(...water);
+    taken.push([...water, 2.8, 2.8]);
+  }
   // the town's own landmarks: try the place asked for, then turn them about the town until each one fits
   for (const m of spec.marks || []) {
     const hw = m.hw || 10, hd = m.hd || 10;
@@ -395,24 +451,39 @@ function town(spec) {
         const qx = px + i * hw * 0.8, qz = pz + k * hd * 0.8;
         if (Terrain.wet(qx, qz) || fromRoad(qx, qz) < 3) bad = true;
       }
+      const box = Math.max(hw, hd) * 2;
+      if (!bad && !clearOfRoads(px, pz, box, box, 0, 1.3)) bad = true;
       if (!bad && taken.some(([tx, tz, tw, td]) => Math.abs(px - tx) < hw + tw + 1 && Math.abs(pz - tz) < hd + td + 1)) bad = true;
       if (!bad) { ok = [px, pz]; break; }
     }
     if (!ok) continue;
-    const [px, pz] = ok, was = lift;
-    lift = height(px, pz);
+    const [px, pz] = ok, was = lift, box = Math.max(hw, hd) * 2;
+    lift = footBase(px, pz, box, box, 0, 0.24);
+    noteStruct('mark: ' + m.name, px, pz, box, box, 0, lift);
     m.build(px, pz, { x, z, r, culture });
     lift = was;
     LANDMARKS.push({ name: m.name, at: [px, pz], r: m.r || 14, note: m.note, town: true });
     taken.push([px, pz, hw + 1, hd + 1]);
   }
   for (let i = 0; i < (spec.stalls || 0); i++) {
-    const px = x + (i % 2 ? 9 : -9), pz = z - 12 + Math.floor(i / 2) * 6;
-    if (fromRoad(px, pz) > 3 && clearOf(px, pz, 2)) { stall(px, pz, i % 2 ? -1 : 1, culture.stall[i % culture.stall.length]); taken.push([px, pz, 2.2, 2.2]); }
+    const spots = [[x + (i % 2 ? 9 : -9), z - 12 + Math.floor(i / 2) * 6]];
+    for (let out = 13; out <= Math.min(r - 8, 34); out += 7) for (let j = 0; j < 12; j++) {
+      const a = (j + i * 2) * Math.PI / 6;
+      spots.push([Math.round(x + Math.sin(a) * out), Math.round(z + Math.cos(a) * out)]);
+    }
+    for (const [px, pz] of spots) {
+      if (Math.hypot(px - x, pz - z) > r - (spec.walled ? 7 : 6)) continue;
+      if (fromRoad(px, pz) <= 3 || !clearOfRoads(px, pz, 2.2, 3.6, 0, 1.4) || Terrain.wet(px, pz) || !clearOf(px, pz, 2.2)) continue;
+      if (insideSolid(new THREE.Vector3(px, height(px, pz) + 0.5, pz), 1.6) || inHouse(px, pz, 1.2)) continue;
+      stall(px, pz, i % 2 ? -1 : 1, culture.stall[i % culture.stall.length]);
+      taken.push([px, pz, 2.6, 2.6]);
+      break;
+    }
   }
   // shops and rooms to let come next, facing into the town
   const free = (px, pz, hw, hd, fx, fz) => {
     if (Math.hypot(px - x, pz - z) + Math.hypot(hw, hd) > r - (spec.walled ? 6 : 1)) return false;
+    if (!clearOfRoads(px, pz, hw * 2 + 0.6, hd * 2 + 0.6, 0, 1.5)) return false;
     // nothing already standing on the doorstep, or in the way up to it
     if (insideSolid(new THREE.Vector3(fx, height(fx, fz) + 0.5, fz), 1) || inHouse(fx, fz, 1)) return false;
     if (!clearOf(px, pz, Math.max(hw, hd) + 1) || !clearOf(fx, fz, 1)) return false;
@@ -438,18 +509,18 @@ function town(spec) {
   for (const [px, pz] of spots) {
     if (built >= spec.houses) break;
     const out = Math.hypot(px - x, pz - z), w = srand(5.2, 7.2), dp = srand(5.2, 7.2);
-    if (out < 17 || out > r - 8 || fromRoad(px, pz) < 9 || !clearOf(px, pz, 4.5) || Terrain.wet(px, pz) || srand() < 0.12) continue;
+    if (out < 17 || out > r - 8 || fromRoad(px, pz) < 9 || !clearOfRoads(px, pz, w, dp, 0, 1.5) || !clearOf(px, pz, 4.5) || Terrain.wet(px, pz) || srand() < 0.12) continue;
     house(px, pz, w, dp, culture.house);
     built++;
   }
   if (spec.walled) townWall(x, z, r - 2, culture.wall[0], culture.wall[1]);
   for (let i = 0; i < (spec.trees || 14); i++) {
     const a = srand(0, 6.3), out = srand(r * 0.62, r + 26), px = x + Math.sin(a) * out, pz = z + Math.cos(a) * out;
-    if (fromRoad(px, pz) < 6 || !clearOf(px, pz, 3) || inHouse(px, pz, 1.5) || Terrain.wet(px, pz)) continue;
+    if (fromRoad(px, pz) < 6 || !clearOfRoads(px, pz, 3.2, 3.2, 0, 0.8) || !clearOf(px, pz, 3) || inHouse(px, pz, 1.5) || Terrain.wet(px, pz)) continue;
     spec.palms ? palm(px, pz) : olive(px, pz);
   }
-  if (spec.after) { lift = height(x, z); spec.after(x, z, r, culture); }
-  lift = height(x, z);
+  if (spec.after) { lift = footBase(x, z, 0, 0, 0, 0.22); spec.after(x, z, r, culture); }
+  lift = 0;
   LANDMARKS.push({ name: spec.name, at: [x, z], r: r * 0.8, note: spec.note, town: true, culture: culture.label });
   TOWNS.push({ name: spec.name, x, z, r, people: spec.people ?? 7, faiths: spec.faiths, camels: spec.camels || 0, culture: cName, label: culture.label, great: !!spec.great, remote: buildingFar });
   lift = 0;
@@ -457,7 +528,7 @@ function town(spec) {
 
 // a lone holy place or ruin, away from any town
 function shrine(name, x, z, r, note, build, people = 2, faiths) {
-  lift = height(x, z);
+  lift = footBase(x, z, 0, 0, 0, 0.22);
   build();
   LANDMARKS.push({ name, at: [x, z], r, note });
   TOWNS.push({ name, x, z, r, people, faiths, camels: 0, small: true, remote: buildingFar });
@@ -482,7 +553,6 @@ function cityPlots() {
 
 function buildTowns() {
   cityPlots();
-  for (const way of HIGHWAYS) road(way, 5.5);
   for (const [x, z] of BANDIT_CAMPS) camp(x, z, 0x3a2a22, 5);
   town({ site: 'jaffa', culture: 'coastal', shops: ['provisions', 'clothier', 'smith'], name: 'Jaffa', walled: true, pray: [], houses: 24, stalls: 6, people: 12, palms: true, camels: 2,
     marks: [
@@ -598,8 +668,10 @@ function buildTowns() {
 
   // two castles of the Franks
   const strong = (site, name, note) => {
-    const [x, z] = SITES[site];
-    shrine(name, x, z, 40, note, () => { fort(x, z + (site === 'latrun' ? -30 : 0)); }, 5, ['christian']);
+    const [x, z] = SITES[site], raw = [x, z + (site === 'latrun' ? -30 : 0)];
+    const spot = roadFreeSpot(raw[0], raw[1], 52, 46, 2.0, 90) || raw;
+    PLACED[site] = spot;
+    shrine(name, x, z, 40, note, () => { fort(spot[0], spot[1]); }, 5, ['christian']);
   };
   strong('latrun', 'Toron des Chevaliers', 'A Templar castle watching the road from Jaffa.');
   strong('kerak', 'Kerak', 'The lord of Oultrejordain rules the desert road from these walls.');
@@ -614,31 +686,51 @@ function buildTowns() {
   shrine('En Gedi', ...SITES.engedi.slice(0, 2), 30, 'A spring of fresh water and palms beside the Salt Sea.', () => {
     const [x, z] = SITES.engedi;
     pool(x, z, 14, 10);
-    for (let i = 0; i < 26; i++) { const a = srand(0, 6.3), d = srand(10, 32); palm(x + Math.sin(a) * d, z + Math.cos(a) * d); }
+    for (let i = 0; i < 26; i++) {
+      const a = srand(0, 6.3), d = srand(10, 32), px = x + Math.sin(a) * d, pz = z + Math.cos(a) * d;
+      if (Terrain.wet(px, pz) || !clearOfRoads(px, pz, 1.2, 1.2, 0, 1.2) || insideSolid(new THREE.Vector3(px, height(px, pz) + 0.8, pz), 1)) continue;
+      palm(px, pz);
+    }
   }, 3);
   shrine('Qumran', ...SITES.qumran.slice(0, 2), 24, 'Old broken walls above the Salt Sea. Nobody remembers who built them.', () => ruins(SITES.qumran[0], SITES.qumran[1], 14, 14), 0);
 
   // holy places
   { const [rx, rz] = SITES.rachel.slice(0, 2);
   shrine("Rachel's Tomb", rx, rz, 16, 'Jews, Christians and Muslims all stop to pray at the grave of Rachel.', () => {
-    hall(rx, rz, 7, 7, 4.6, [1, 0], 'synagogue');
-    dome('plaster', rx, 4.6, rz, 3, 0xf0e2c2, 1);
+    const spot = roadFreeSpot(rx, rz, 8.4, 8.4, 1.8, 28) || [rx, rz];
+    PLACED.rachel = spot;
+    hall(spot[0], spot[1], 7, 7, 4.6, [1, 0], 'synagogue');
+    dome('plaster', spot[0], 4.6, spot[1], 3, 0xf0e2c2, 1);
   }, 3, ['jewish', 'muslim']); }
   shrine("Jacob's Well", SITES.jacob[0] - 14, SITES.jacob[1], 16, 'A deep well by the Nablus road, honoured since the days of Jacob.', () => {
     const x = SITES.jacob[0] - 14, z = SITES.jacob[1];
-    well(x + 6, z + 9);
-    hall(x - 3, z, 9, 10, 5, [1, 0], 'church');
-    cross(x - 3, 6, z);
+    const wx = x + 6, wz = z + 9;
+    if (!clearOfRoads(wx, wz, 4, 4, 0, 1.4) || Terrain.wet(wx, wz) || insideSolid(new THREE.Vector3(wx, height(wx, wz) + 0.5, wz), 1)) {
+      const wp = roadFreeSpot(wx, wz, 4, 4, 1.4, 24, 0, 1);
+      if (wp) well(wp[0], wp[1]);
+    } else well(wx, wz);
+    const spot = roadFreeSpot(x - 3, z, 10.4, 11.4, 1.8, 30) || [x - 3, z];
+    PLACED.jacob = spot;
+    hall(spot[0], spot[1], 9, 10, 5, [1, 0], 'church');
+    cross(spot[0], 6, spot[1]);
   }, 3, ['christian']);
   shrine('Mount Tabor', 793, -4589, 20, 'The mount of the Transfiguration, where Benedictine monks keep watch.', () => { holyHouse(793, -4593, [0, 1], 'church', 12, 13, 7); }, 3, ['christian']);
   shrine('Mount Gerizim', 215, -2155, 30, 'The Samaritans hold this mountain holy above all places.', () => { ruins(215, -2155, 22, 18, 9); block('stone', 215, -2155, 4, 1.2, 4, STONE); }, 3, ['jewish']);
   shrine('Mount Carmel', -1100, -4820, 40, 'Hermits live in the caves where Elijah prayed.', () => {
-    holyHouse(-1100, -4826, [0, 1], 'church', 11, 12, 6);
-    for (let i = 0; i < 20; i++) { const a = srand(0, 6.3), d = srand(16, 60); olive(-1100 + Math.sin(a) * d, -4820 + Math.cos(a) * d); }
+    const spot = roadFreeSpot(-1100, -4826, 21, 18, 1.8, 48) || [-1100, -4826];
+    PLACED.carmel = spot;
+    holyHouse(spot[0], spot[1], [0, 1], 'church', 11, 12, 6);
+    for (let i = 0; i < 20; i++) {
+      const a = srand(0, 6.3), d = srand(16, 60), px = -1100 + Math.sin(a) * d, pz = -4820 + Math.cos(a) * d;
+      if (Terrain.wet(px, pz) || !clearOfRoads(px, pz, 1.4, 1.4, 0, 1.2) || insideSolid(new THREE.Vector3(px, height(px, pz) + 0.8, pz), 1.2)) continue;
+      olive(px, pz);
+    }
   }, 3, ['christian']);
   shrine('Mount Nebo', ...SITES.nebo.slice(0, 2), 30, 'From this height Moses saw the land he would not enter.', () => {
     const [x, z] = SITES.nebo;
-    holyHouse(x, z - 16, [0, 1], 'church', 11, 12, 6);
+    const spot = roadFreeSpot(x, z - 16, 21, 18, 1.8, 40) || [x, z - 16];
+    PLACED.nebo = spot;
+    holyHouse(spot[0], spot[1], [0, 1], 'church', 11, 12, 6);
   }, 3, ['christian']);
   shrine('Herodium', 46, 515, 24, "King Herod's palace, built inside a hill he raised.", () => {
     ruins(46, 515, 15, 20, 8);
@@ -655,6 +747,8 @@ function buildTowns() {
 
 /* ---------- Egypt and Sinai, in the last years of the Fatimids ---------- */
 function pyramid(x, z, side, h) {
+  const was = lift; lift = footBase(x, z, side, side, 0, 0.24);
+  noteStruct('pyramid', x, z, side, side, 0, lift);
   // courses of stone stepping in, under a smooth cap that still kept its casing at the top
   const courses = 16;
   for (let i = 0; i < courses; i++) {
@@ -662,10 +756,13 @@ function pyramid(x, z, side, h) {
     add('stone', box(w, h * 0.82 / courses, w), x, h * 0.82 / courses * (i + 0.5), z, i % 2 ? 0xd2b57e : 0xc9ab74);
   }
   add('plaster', coneG(side * 0.18 * 0.7071, h * 0.18, 4).rotateY(Math.PI / 4), x, h * 0.91, z, 0xf0e2c4);
-  solid(x, z, side, side, h);
+  solid(x, z, side, side, lift + h);
   mapShapes.big.push({ x, z, w: side, d: side, c: '#b89a62' });
+  lift = was;
 }
 function sphinx(x, z) {   // lying with its face to the east
+  const was = lift; lift = footBase(x, z, 27, 10, 0, 0.24);
+  noteStruct('sphinx', x, z, 27, 10, 0, lift);
   const c = 0xc9a86c;
   block('stone', x - 3, z, 22, 6, 9, c);                                        // the body
   block('stone', x - 12, z, 6, 7.5, 9.6, c);                                    // the haunches
@@ -674,6 +771,7 @@ function sphinx(x, z) {   // lying with its face to the east
   add('stone', ball(2.9, 18).scale(0.92, 1.08, 0.95), x + 9.5, 13.2, z, 0xd4b478);   // the head
   add('stone', ball(3.1, 18).scale(0.85, 1.05, 1.3), x + 8.4, 13.6, z, 0xbd9a60);   // the headcloth
   add('stone', cyl(3.5, 4.6, 4.6, 14).scale(0.7, 1, 1), x + 7.6, 10.8, z, 0xbd9a60);
+  lift = was;
 }
 function pharos(x, z) {   // the lighthouse of Alexandria, still standing in part
   block('stone', x, z, 15, 20, 15, PALE);
@@ -775,7 +873,7 @@ function buildEgypt() {
     note: 'Alexander founded it. Ships from Genoa, Pisa and Venice trade in its harbour, beside the marble memories of the Greek and Roman city.' });
   quaySpot('Alexandria', { size: 3, note: 'The Great Harbour of Alexandria: twin breakwaters, lantern towers, a whole fleet at anchor, and the shipyards of the city.' });
   shipyardYard('Alexandria', QUAYS[QUAYS.length - 1], -1);
-  { const x = QUAY_SPOTS.Alexandria.x + 120, z = QUAY_SPOTS.Alexandria.z + 60; lift = height(x, z); pharos(x, z); LANDMARKS.push({ name: 'Lighthouse of Alexandria', at: [x, z], r: 24, note: 'The Pharos, a wonder of the old world, cracked by earthquakes but still standing.' }); lift = 0; }
+  { const x = QUAY_SPOTS.Alexandria.x + 120, z = QUAY_SPOTS.Alexandria.z + 60; lift = footBase(x, z, 16.4, 16.4, 0, 0.24); noteStruct('Pharos', x, z, 16.4, 16.4, 0, lift); pharos(x, z); LANDMARKS.push({ name: 'Lighthouse of Alexandria', at: [x, z], r: 24, note: 'The Pharos, a wonder of the old world, cracked by earthquakes but still standing.' }); lift = 0; }
 
   { const [px, pz] = SITES.pyramids;
   shrine('The Pyramids', px, pz, 130, 'Raised for the kings of Egypt nearly four thousand years ago.', () => {
@@ -787,10 +885,17 @@ function buildEgypt() {
   shrine('The Sphinx', px + 130, pz + 30, 26, 'A lion with the face of a king, sunk to its shoulders in the sand.', () => sphinx(px + 130, pz + 52), 2); }
   shrine('Mount Sinai', ...SITES.sinai.slice(0, 2), 45, 'Where Moses received the Law. Monks keep the monastery of Saint Catherine at its foot.', () => {
     const [x, z] = SITES.sinai;
-    holyHouse(x - 8, z - 6, [0, -1], 'church', 14, 15, 8);
+    const spot = roadFreeSpot(x - 8, z - 6, 23, 21, 1.8, 40) || [x - 8, z - 6];
+    PLACED.sinai = spot;
+    holyHouse(spot[0], spot[1], [0, -1], 'church', 14, 15, 8);
     townWall(x, z, 30);
-    well(x + 10, z + 6);
-    for (let i = 0; i < 8; i++) olive(x + srand(4, 20), z + srand(-18, 4));
+    const wx = x + 10, wz = z + 6;
+    if (!Terrain.wet(wx, wz) && clearOfRoads(wx, wz, 4, 4, 0, 1.4)) well(wx, wz);
+    for (let i = 0; i < 8; i++) {
+      const px = x + srand(4, 20), pz = z + srand(-18, 4);
+      if (!clearOfRoads(px, pz, 1.4, 1.4, 0, 1.2) || Terrain.wet(px, pz) || insideSolid(new THREE.Vector3(px, height(px, pz) + 0.8, pz), 1)) continue;
+      olive(px, pz);
+    }
   }, 4, ['christian']);
 }
 // how far west or east the river runs at a given northing
@@ -891,8 +996,8 @@ function buildEast() {
     ],
     note: 'A small port at the head of the gulf, with palms and a fort, where pilgrims and traders take the sea road to Egypt and the Hijaz.' });
   // two castles of Oultrejourdain, far out in the hills
-  { const [x, z] = SITES.shobak.slice(0, 2); shrine('Shobak', x, z, 40, 'A castle of the Crusaders built on a hill above the desert road, ringed with deep wells.', () => { fort(x, z); }, 4); }
-  { const [x, z] = SITES.machaerus.slice(0, 2); shrine('Machaerus', x, z, 34, 'A fortress of Herod the Great looking over the Salt Sea, where John the Baptist is said to have been held.', () => { fort(x, z); }, 4); }
+  { const [x, z] = SITES.shobak.slice(0, 2); const spot = roadFreeSpot(x, z, 52, 46, 2.0, 90) || [x, z]; PLACED.shobak = spot; shrine('Shobak', x, z, 40, 'A castle of the Crusaders built on a hill above the desert road, ringed with deep wells.', () => { fort(spot[0], spot[1]); }, 4); }
+  { const [x, z] = SITES.machaerus.slice(0, 2); const spot = roadFreeSpot(x, z, 52, 46, 2.0, 90) || [x, z]; PLACED.machaerus = spot; shrine('Machaerus', x, z, 34, 'A fortress of Herod the Great looking over the Salt Sea, where John the Baptist is said to have been held.', () => { fort(spot[0], spot[1]); }, 4); }
 
   /* ----- Syria ----- */
   town({ site: 'bosra', culture: 'hawrani', shops: ['provisions', 'clothier', 'smith'], name: 'Bosra', pray: [], houses: 24, stalls: 6, people: 12, trees: 10, camels: 3,
@@ -960,7 +1065,14 @@ function buildEast() {
       M.pigeons('Pigeon tower', 'A brick tower for pigeons beside the palm groves.', 40, -34),
     ],
     note: 'A walled town on the Euphrates, of mud brick and burnt brick, with palms and gardens along the river and a great fortress by the water.' });
-  { const [x, z] = SITES.qasrhayr.slice(0, 2); shrine('Qasr al-Hayr', x, z, 34, 'A desert castle of the Umayyads, half in ruin, with a court and bath beside the old pilgrim road.', () => { ruins(x, z, 18, 18, 6); tank(x + 14, z - 10, 10, 6); for (let i = 0; i < 6; i++) palm(x + srand(-24, 24), z + srand(-22, 22)); }, 2); }
+  { const [x, z] = SITES.qasrhayr.slice(0, 2); shrine('Qasr al-Hayr', x, z, 34, 'A desert castle of the Umayyads, half in ruin, with a court and bath beside the old pilgrim road.', () => {
+    ruins(x, z, 18, 18, 6); tank(x + 14, z - 10, 10, 6);
+    for (let i = 0; i < 6; i++) {
+      const px = x + srand(-24, 24), pz = z + srand(-22, 22);
+      if (Terrain.wet(px, pz) || !clearOfRoads(px, pz, 1.2, 1.2, 0, 1.2) || insideSolid(new THREE.Vector3(px, height(px, pz) + 0.8, pz), 1)) continue;
+      palm(px, pz);
+    }
+  }, 2); }
 
   /* ----- Iraq ----- */
   town({ site: 'hit', culture: 'mesopotamian', shops: ['provisions'], name: 'Hit', pray: [], houses: 16, stalls: 4, people: 9, palms: true, camels: 2,
@@ -999,10 +1111,16 @@ function buildEast() {
     note: 'The old capital of the caliphs on the Tigris, with the Great Mosque and the spiral minaret that rises above the plain.' });
   { const [x, z] = SITES.ctesiphon.slice(0, 2);
     shrine('Ctesiphon', x, z, 46, 'The great arch of Taq Kasra, the palace of the Persian kings, still standing over the plain of the Tigris.', () => {
-      taqArch(x, z, [0.68, 0.74], { span: 11 });
-      ruins(x + 34, z - 24, 12, 10, 4);
-      ruins(x - 30, z + 30, 10, 8, 3);
-      for (let i = 0; i < 8; i++) { const a = i / 8 * 6.3; palm(x + Math.sin(a) * 40, z + Math.cos(a) * 40); }
+      const spot = roadFreeSpot(x, z, 46, 46, 2.0, 60) || [x, z], [ax, az] = spot;
+      PLACED.ctesiphon = spot;
+      taqArch(ax, az, [0.68, 0.74], { span: 11 });
+      ruins(ax + 34, az - 24, 12, 10, 4);
+      ruins(ax - 30, az + 30, 10, 8, 3);
+      for (let i = 0; i < 8; i++) {
+        const a = i / 8 * 6.3, px = ax + Math.sin(a) * 40, pz = az + Math.cos(a) * 40;
+        if (Terrain.wet(px, pz) || !clearOfRoads(px, pz, 1.2, 1.2, 0, 1.2) || insideSolid(new THREE.Vector3(px, height(px, pz) + 0.8, pz), 1)) continue;
+        palm(px, pz);
+      }
     }, 3, ['christian']); }
   town({ site: 'karbala', culture: 'iraqi', shops: ['provisions', 'clothier'], name: 'Karbala', pray: [], houses: 18, stalls: 5, people: 11, palms: true, camels: 2,
     marks: [
@@ -1034,7 +1152,11 @@ function buildEast() {
       pillarStreet(x - 14, z + 22, x + 14, z + 22, 7);
       block('stone', x, z - 20, 16, 11, 3.2, 0x3a6a8a);
       for (const s of [-1, 1]) block('stone', x + s * 9, z - 20, 2.6, 13, 3.6, 0x3a6a8a);
-      for (let i = 0; i < 6; i++) { const a = i / 6 * 6.3; palm(x + Math.sin(a) * 36, z + Math.cos(a) * 36); }
+      for (let i = 0; i < 6; i++) {
+        const a = i / 6 * 6.3, px = x + Math.sin(a) * 36, pz = z + Math.cos(a) * 36;
+        if (Terrain.wet(px, pz) || !clearOfRoads(px, pz, 1.2, 1.2, 0, 1.2) || insideSolid(new THREE.Vector3(px, height(px, pz) + 0.8, pz), 1)) continue;
+        palm(px, pz);
+      }
     }, 3, ['jewish']); }
 
   // outlaws' camps in the wild places of the east
@@ -1049,6 +1171,8 @@ const APARTMENTS = [], SHOPS = [];
 // one walk-in room with its door on the side `way`; `at` turns (across, back) from its middle into the world
 function cell(x, z, across, depth, h, way, color, kind = 'plaster') {
   const [nx, nz] = way, T = 0.3, flat = nx === 0;
+  const w = flat ? across : depth, d = flat ? depth : across, was = lift;
+  lift = footBase(x, z, w, d, 0, 0.24);
   const at = (a, b) => [x + nz * a - nx * b, z - nx * a - nz * b];
   const piece = (a, b, wide, deep, y0, y1, blocks = true) => {
     const [px, pz] = at(a, b), lx = flat ? wide : deep, lz = flat ? deep : wide;
@@ -1062,7 +1186,6 @@ function cell(x, z, across, depth, h, way, color, kind = 'plaster') {
     piece(s * (DOORWAY + gap / 2), -(out - T / 2), gap, T, 0, h);           // either side of the door
   }
   piece(0, -(out - T / 2), DOORWAY * 2, T, 2.14, h, false);                 // over it
-  const w = flat ? across : depth, d = flat ? depth : across;
   add('paving', box(w - T * 2, 0.05, d - T * 2), x, 0.03, z, 0xc9b48a);
   add('wood', box(w, 0.2, d), x, h, z, 0x8a6a42);
   const face = Math.atan2(nx, nz), put = (k, geo, a, b, y, c) => { const [px, pz] = at(a, b); add(k, geo, px, y, pz, c, face); };
@@ -1070,12 +1193,16 @@ function cell(x, z, across, depth, h, way, color, kind = 'plaster') {
   for (const s of [-1, 1]) put('stone', box(0.18, 2.14, 0.2), s * 0.72, -out - 0.04, 1.07, STONE2);
   shells.push({ x, z, w, d, h, kind, color, sides: [], way: { nx, nz, at: 0, out }, base: lift });
   mapShapes.big.push({ x, z, w, d, c: '#9a8a78' });
+  noteStruct('room', x, z, w, d, 0, lift);
+  lift = was;
   return { at, put, door: at(0, -out) };
 }
 
 // three doors on the street and a floor of rooms above
 function apartmentBlock(x, z, way, town) {
   const [nx, nz] = way, flat = nx === 0, color = [0xeed9ae, 0xe2c490, 0xd9b788, 0xf2e4c2][Math.floor(srand(0, 4))];
+  const was = lift, bw = flat ? 15.4 : 6.4, bd = flat ? 6.4 : 15.4;
+  lift = footBase(x, z, bw, bd, 0, 0.24);
   for (const k of [-1, 0, 1]) {
     const c = cell(x + nz * k * 5, z - nx * k * 5, 5, 6, 3.2, way, color);
     furnishing = true;
@@ -1095,10 +1222,14 @@ function apartmentBlock(x, z, way, town) {
     put('stone', box(1.2, 0.16, 0.12), a, -3.05, 5.38, STONE2);
     for (const s of [-1, 1]) put('wood', box(0.45, 1.2, 0.08), a + s * 0.72, -3.05, 4.7, [0x3f6a6a, 0x8a4a2a, 0x5a7a3a][(a + 5) / 5]);
   }
+  noteStruct('apartment', x, z, bw, bd, 0, lift);
+  lift = was;
 }
 
 // a shop you walk into: an awning, a sign, a counter and the keeper behind it
 function shopRoom(x, z, way, kind, town) {
+  const was = lift, bw = way[0] ? 6 : 7, bd = way[0] ? 7 : 6;
+  lift = footBase(x, z, bw, bd, 0, 0.24);
   const c = cell(x, z, 7, 6, 3.6, way, [0xf2e4c2, 0xe8cfa6, 0xeed9ae][SHOPS.length % 3]);
   const tint = { provisions: 0x5a7a3a, smith: 0x55555c, armourer: 0x2f4a7a, clothier: 0x8a2a24, spice: 0xc8761e, linen: 0xe4d6b4, stable: 0x7a5a2c }[kind];
   const awning = [x + way[0] * 3.7, z + way[1] * 3.7];
@@ -1121,6 +1252,8 @@ function shopRoom(x, z, way, kind, town) {
   furnishing = false;
   const [px, pz] = c.at(0, 1.7);
   SHOPS.push({ kind, town, x: px, z: pz, face: Math.atan2(way[0], way[1]) });
+  noteStruct('shop', x, z, bw, bd, 0, lift);
+  lift = was;
 }
 
 /* Egypt's markets: more rooms to let, shops of their own and open bazaars, set in whatever ground the
@@ -1144,6 +1277,7 @@ function buildBazaars() {
     lift = height(t.x, t.z);
     const free = (px, pz, hw, hd, fx, fz) => {
       if (Math.hypot(px - t.x, pz - t.z) + Math.hypot(hw, hd) > t.r - 7) return false;
+      if (!clearOfRoads(px, pz, hw * 2 + 0.6, hd * 2 + 0.6, 0, 1.5)) return false;
       const clear = (x, z, pad) => !inHouse(x, z, pad) && !Terrain.wet(x, z) && !platformAt(x, z)
         && !insideSolid(new THREE.Vector3(x, height(x, z) + 0.5, z), pad) && Math.hypot(x - t.x, z - t.z) > 17 && Math.hypot(x - t.x + 10, z - t.z - 14) > 9;
       for (let i = -hw - 1; i <= hw + 1; i += 1.5) for (let k = -hd - 1; k <= hd + 1; k += 1.5) if (!clear(px + i, pz + k, 1) || fromRoad(px + i, pz + k) < 4) return false;
@@ -1160,7 +1294,8 @@ function buildBazaars() {
   let nx = nx0;
   while (Terrain.wet(nx, nz) && nx < nx0 + 180) nx += 2;
   nx += 6;
-  lift = height(nx, nz);
+  lift = footBase(nx, nz, 7.4, 7.4, 0, 0.22);
+  noteStruct('nilometer', nx, nz, 7.4, 7.4, 0, lift);
   for (const [dx, dz] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) { add('marble', cyl(0.28, 0.32, 3.4, 10), nx + dx, 1.7, nz + dz, 0xe8dcc0); solid(nx + dx, nz + dz, 0.7, 0.7, 3.4); }
   add('stone', box(7.4, 0.5, 7.4), nx, 3.65, nz, SAND);
   dome('lead', nx, 3.9, nz, 2.6, 0x8d97a0);
@@ -1174,7 +1309,10 @@ function buildBazaars() {
 }
 // a covered row of stalls, facing into the town
 function bazaar(x, z, way, town) {
-  const [nx, nz] = way, face = Math.atan2(nx, nz), flat = nx === 0;
+  const [nx, nz] = way, face = Math.atan2(nx, nz), flat = nx === 0, was = lift;
+  const bw = flat ? 10.4 : 4.6, bd = flat ? 4.6 : 10.4;
+  lift = footBase(x, z, bw, bd, 0, 0.24);
+  noteStruct('bazaar', x, z, bw, bd, 0, lift);
   const at = (a, b) => [x + nz * a - nx * b, z - nx * a - nz * b];
   const put = (kind, geo, a, b, y, c) => { const [px, pz] = at(a, b); add(kind, geo, px, y, pz, c, face); };
   const cloths = [0xb8432f, 0x2f6f8f, 0xd8a43a, 0x6f8a3a, 0x7a3f6a], heaps = [0xc8562a, 0xe0a82c, 0x8a3a20, 0x7a9a3a, 0xd8c090];
@@ -1194,6 +1332,7 @@ function bazaar(x, z, way, town) {
     sellers.push([...at(a, 0.7), face]);
   }
   BAZAARS.push({ town, x, z, way, sellers, front: at(0, -3.4) });
+  lift = was;
 }
 
 /* Find open ground for a building `across` wide and `deep` deep, near (cx, cz) and facing it. */

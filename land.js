@@ -176,6 +176,9 @@ const Land = (() => {
         if (odds > chance(x, z, y) || Terrain.wet(x, z)) continue;
         if (Object.values(SITES).some(([sx, sz, r]) => Math.hypot(x - sx, z - sz) < r)) continue;
         if (HIGHWAYS.some(way => way.some((b, m) => m && near(x, z, way[m - 1], b) < 8))) continue;
+        const trunk = GROWS[name].trunk ? GROWS[name].trunk * (0.7 + size * 0.7) : 0;
+        if (trunk && typeof clearOfRoads === 'function' && !clearOfRoads(x, z, trunk * 1.3, trunk * 1.3, 0, 1.0)) continue;
+        if (trunk && typeof insideSolid === 'function' && insideSolid(new THREE.Vector3(x, y + 0.8, z), 0.5)) continue;
         spots[name].push([x, y, z, 0.7 + size * 0.7, turn * 6.3]);
       }
     };

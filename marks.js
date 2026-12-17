@@ -60,8 +60,8 @@
   }
 
   /* ---------- every house of prayer in the country ---------- */
-  function dress(x, z, w, d, h, way, kind, domed = true) {
-    const [nx, nz] = way, y = height(x, z), face = Math.atan2(nx, nz);
+  function dress(x, z, w, d, h, way, kind, domed = true, base = null) {
+    const [nx, nz] = way, y = base !== null ? base - lift : footBase(x, z, w + 0.75, d + 0.75, 0, 0.24) - lift, face = Math.atan2(nx, nz);
     const at = (across, back) => [x + nz * across - nx * back, z - nx * across - nz * back];
     const out = (nx ? w : d) / 2, side = (nx ? d : w) / 2;
     // a moulding round the head of the walls, and a footing round their feet but for the doorway
@@ -104,13 +104,16 @@
       rest(cx, cz, ar * 1.6, ar, ah, face);
     }
   }
-  for (const p of mapShapes.pray || []) if (p.way) dress(p.x, p.z, p.w, p.d, p.h, p.way, p.kind);
-  dress(SITES.rachel[0], SITES.rachel[1], 7, 7, 4.6, [1, 0], 'synagogue');
-  dress(SITES.jacob[0] - 17, SITES.jacob[1], 9, 10, 5, [1, 0], 'church', false);
+  for (const p of mapShapes.pray || []) if (p.way) dress(p.x, p.z, p.w, p.d, p.h, p.way, p.kind, true, p.base ?? null);
+  const rachel = PLACED.rachel || [SITES.rachel[0], SITES.rachel[1]];
+  const jacob = PLACED.jacob || [SITES.jacob[0] - 17, SITES.jacob[1]];
+  dress(rachel[0], rachel[1], 7, 7, 4.6, [1, 0], 'synagogue');
+  dress(jacob[0], jacob[1], 9, 10, 5, [1, 0], 'church', false);
 
   /* ---------- the yards outside the castles ---------- */
   for (const site of ['latrun', 'kerak']) {
-    const [x, z0] = SITES[site], z = z0 + (site === 'latrun' ? -30 : 0);
+    const [x, z] = PLACED[site] || [SITES[site][0], SITES[site][1] + (site === 'latrun' ? -30 : 0)];
+    const z0 = z;   // z already includes the castle's own offset
     // the yard outside the gate: butts to shoot at, spears in a rack, straw
     for (let i = 0; i < 3; i++) {
       const px = x + 14 + i * 3.4, pz = z + 28;

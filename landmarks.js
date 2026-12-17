@@ -1005,12 +1005,15 @@ function shipyardYard(town, q, side = 1) {
   const vx = -uz * side, vz = ux * side;                                            // along the shore
   const root = q.root || [q.end[0] - ux * 15.5, q.end[1] - uz * 15.5];
   const at = (u, v) => [root[0] + ux * u + vx * v, root[1] + uz * u + vz * v];
+  const yardA = Math.atan2(ux, uz);
   let site = null;
-  for (const u of [-16, -21, -26, -31, -36, -42]) {
-    for (const v of [17, 23, 29, 35, -17, -23, -29, -35]) {
+  const vOffsets = [15, 21, 27, 33, 39, 45, 51, 57, 63, -15, -21, -27, -33, -39, -45, -51, -57, -63];
+  for (const u of [-12, -16, -20, -24, -28, -32, -36, -40, -44, -48, -54, -60]) {
+    for (const v of vOffsets) {
       const [px, pz] = at(u, v);
-      if (Terrain.wet(px, pz) || Terrain.wet(px + 5, pz) || Terrain.wet(px - 5, pz) || Terrain.wet(px, pz + 5) || Terrain.wet(px, pz - 5)) continue;
-      if (fromRoad(px, pz) < 6 || inHouse(px, pz, 3) || platformAt(px, pz)) continue;
+      if (Terrain.wet(px, pz) || Terrain.wet(px + 8, pz) || Terrain.wet(px - 8, pz) || Terrain.wet(px, pz + 8) || Terrain.wet(px, pz - 8)) continue;
+      if (fromRoad(px, pz) < 9 || inHouse(px, pz, 4) || platformAt(px, pz)) continue;
+      if (!clearOfRoads(px, pz, 34, 28, 0, 2.0)) continue;
       if (insideSolid(new THREE.Vector3(px, height(px, pz) + 0.8, pz), 4)) continue;
       site = [px, pz]; break;
     }
@@ -1018,7 +1021,8 @@ function shipyardYard(town, q, side = 1) {
   }
   if (!site) return null;
   const [x, z] = site, was = lift;
-  lift = height(x, z);
+  lift = footBase(x, z, 30, 24, 0, 0.2);
+  noteStruct('shipyard', x, z, 30, 24, 0, lift);
   const a = Math.atan2(ux, uz), L = (u, v) => [x + ux * u + vx * v, z + uz * u + vz * v];
   // two timber slipways running down toward the water; a hull lies on the stocks of the second
   for (const s of [0, 1]) {
@@ -1043,7 +1047,7 @@ function shipyardYard(town, q, side = 1) {
   // open shed: a roof of striped cloth on posts, timber stacked inside, and a workbench
   const [shx, shz] = L(-6.5, 0);
   if (fromRoad(shx, shz) > 3 && !Terrain.wet(shx, shz)) {
-    const sy = height(shx, shz) - lift;
+    const sy = footBase(shx, shz, 10, 8, 0, 0.1) - lift;
     for (const du of [-3.2, 3.2]) for (const dv of [-4.6, 4.6]) {
       const [px, pz] = L(-6.5 + du, dv);
       if (Terrain.wet(px, pz)) continue;
