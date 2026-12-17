@@ -90,6 +90,9 @@ const Trade = (() => {
     'Hit':        { makes: ['bitumen'], wants: ['wheat', 'oil', 'dates', 'linen', 'silk', 'soap', 'fish', 'sugar', 'pottery', 'coffee'] },
     'Anbar':      { makes: ['wheat', 'dates'], wants: ['silk', 'spices', 'linen', 'glass', 'sugar', 'soap', 'copper', 'pottery', 'bitumen', 'coffee'] },
     'Baghdad':    { makes: ['silk', 'glass', 'sugar', 'pottery', 'porcelain'], wants: ['spices', 'linen', 'incense', 'copper', 'bitumen', 'soap', 'dates', 'wheat', 'rugs', 'nuts', 'honey', 'amber', 'musk', 'coffee', 'pearls', 'wine', 'rosewater', 'myrrh'] },
+    'Shobak':     { makes: ['dates', 'rugs', 'honey'], wants: ['wheat', 'oil', 'fish', 'glass', 'soap', 'linen', 'pottery', 'coffee', 'spices'] },
+    'Machaerus':  { makes: ['dates', 'bitumen', 'salt'], wants: ['wheat', 'oil', 'fish', 'pottery', 'linen', 'soap', 'glass', 'coffee'] },
+    'Qasr al-Hayr': { makes: ['dates', 'rugs', 'honey'], wants: ['wheat', 'oil', 'fish', 'pottery', 'linen', 'glass', 'soap', 'spices', 'coffee'] },
     'Samarra':    { makes: ['pottery', 'wheat'], wants: ['silk', 'spices', 'linen', 'bitumen', 'oil', 'dates', 'glass', 'sugar', 'copper', 'coffee'] },
     'Karbala':    { makes: ['dates', 'rugs'], wants: ['silk', 'spices', 'bitumen', 'linen', 'sugar', 'glass', 'wheat', 'honey', 'coffee'] },
     'Kufa':       { makes: ['wheat', 'dates', 'pottery'], wants: ['silk', 'spices', 'linen', 'bitumen', 'sugar', 'soap', 'copper', 'glass', 'coffee'] },
@@ -674,7 +677,7 @@ const Trade = (() => {
   }
 
   /* ---------- where the markets are ---------- */
-  const SHRINE_MARKETS = new Set(['Qumran', "Jacob's Well", 'Mount Tabor', 'Mount Gerizim', 'Mount Carmel', 'Mount Nebo', 'Herodium', 'Masada', 'The Pyramids', 'The Sphinx', 'Mount Sinai']);
+  const SHRINE_MARKETS = new Set(['Qumran', "Jacob's Well", 'Mount Tabor', 'Mount Gerizim', 'Mount Carmel', 'Mount Nebo', 'Herodium', 'Masada', 'The Pyramids', 'The Sphinx', 'Mount Sinai', 'Shobak', 'Machaerus', 'Qasr al-Hayr']);
   const marketSpot = t => {
     if (!t.small || t.name === 'Qumran') return { town: t.name, x: t.x, z: t.z };
     for (let r = 3; r <= 18; r += 1.5) for (let k = 0; k < 24; k++) {

@@ -1,5 +1,5 @@
 {
-  "version": "1dc00d56db8d4008",
+  "version": "4a00486e8c9b47d0",
   "files": {
     "account.js": "1d46660a48cf6c915a32f9f9a2fa33beccf57ecc30e4db67942fc537059b14f5",
     "arms.js": "a0ec116ff2e01cebb1a149bf5f74defe8acbf2a9706f29b19fb266c6573d674f",
@@ -170,8 +170,8 @@
     "swim.js": "e0df377f2e0fdf9b9c89e03f376f33e4cc6f88d7ac9b81a89abed3a1ccd5c72d",
     "terrain.js": "e8445cb71cd9125e8839daec736a30c836ce0ca775a8c3460fd81e357bc75f80",
     "tomb.js": "0ef1842db9228f24d885b3d70b6ffcdd932fbbe92553fb403ee2b916f6fe308f",
-    "towns.js": "db573c61c97f03f246045f9a97497265714eb3f9b59a0584c1664cab8423ccc0",
-    "trade.js": "fa743e129a3020b3a1c09538fc5d47ffa7ca3dc41ca17b10fc150ba727c7d828",
+    "towns.js": "d3bcab6130368f76e55fd8f819edb242828068c4d577788fed719d458e271993",
+    "trade.js": "5da010e2438b9ad4b63bfc2f0691c79dc3bccad1d6940b56d784a3f9bf8d0041",
     "tutorial.js": "3fd5d238459b13997c6ad29420de0da72e5e102e73465eef6a745a51d21e9eac",
     "ui.css": "575ba160196bc27ea5dd6d0cf795ced763ae649f5e2cac762cefc3c5f84dca5f",
     "wind.js": "54feff81e99c6d0e479fa6d686dab313f26d0ea8569a65332dee002f12e6e7fe",

@@ -1270,6 +1270,7 @@ function buildEast() {
     for (let i = 0; i < 6; i++) {
       const px = x + srand(-24, 24), pz = z + srand(-22, 22);
       if (Terrain.wet(px, pz) || !clearOfRoads(px, pz, 1.2, 1.2, 0, 1.2) || insideSolid(new THREE.Vector3(px, height(px, pz) + 0.8, pz), 1)) continue;
+      if (Math.abs(px - (x + 14)) < 5 + 1.2 && Math.abs(pz - (z - 10)) < 3 + 1.2) continue;
       palm(px, pz);
     }
   }, 2); }
