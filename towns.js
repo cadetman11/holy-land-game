@@ -580,7 +580,7 @@ function fort(x, z) {   // a castle: curtain walls, towers, a gate to the south 
 }
 
 /* A town: a square where the road runs through, its house of prayer, stalls, houses round about and perhaps a wall. */
-const MORE_MARK_TOWNS = new Set(['Hajr', 'Hofuf', 'Sanaa', 'Saada', 'Najran', 'Zabid', 'Marib', 'Shibam', 'Nizwa', 'Antioch', 'Edessa', 'Harran', 'Qaryatayn', 'Mosul', 'Tikrit', 'Wasit', 'Ana', 'Nisibis', 'Amida', 'Tabriz', 'Ganja', 'Tbilisi', 'Dvin', 'Hamadan', 'Isfahan', 'Rayy', 'Shiraz', 'Yazd', 'Kerman', 'Ahvaz', 'Nishapur', 'Ankara']);
+const MORE_MARK_TOWNS = new Set(['Hajr', 'Hofuf', 'Sanaa', 'Saada', 'Najran', 'Zabid', 'Marib', 'Shibam', 'Nizwa', 'Antioch', 'Edessa', 'Harran', 'Qaryatayn', 'Mosul', 'Tikrit', 'Wasit', 'Ana', 'Nisibis', 'Amida', 'Tabriz', 'Ganja', 'Tbilisi', 'Dvin', 'Hamadan', 'Isfahan', 'Rayy', 'Shiraz', 'Yazd', 'Kerman', 'Ahvaz', 'Nishapur', 'Ankara', 'Erzurum', 'Malatya', 'Adana', 'Fayyum', 'Dongola', 'Soba', 'Barqa', 'Aksum']);
 function town(spec) {
   const [x, z, r] = SITES[spec.site];
   const cName = spec.culture || 'levantine', culture = cultureOf(cName);
@@ -646,9 +646,9 @@ function town(spec) {
       }
     }
     const box = Math.max(fw, fd);
-    const fits = (dx, dz) => {
+    const fits = (dx, dz, tight = false) => {
       const px = Math.round(x + dx), pz = Math.round(z + dz);
-      if (Math.hypot(dx, dz) + Math.hypot(hw, hd) > r + 4) return null;
+      if (Math.hypot(dx, dz) + Math.hypot(hw, hd) > r + (tight ? 12 : 4)) return null;
       let bad = fromRoad(px, pz) < 4;
       for (let i = -1; i <= 1 && !bad; i++) for (let k = -1; k <= 1 && !bad; k++) {
         const qx = px + i * hw * 0.8, qz = pz + k * hd * 0.8;
@@ -656,7 +656,8 @@ function town(spec) {
       }
       if (!bad && !dryFoot(px, pz, box, box, 0)) bad = true;
       if (!bad && !clearOfRoads(px, pz, r6 ? fw : box, r6 ? fd : box, 0, 1.3)) bad = true;
-      if (!bad && taken.some(([tx, tz, tw, td]) => Math.abs(px - tx) < hw + tw + 1 && Math.abs(pz - tz) < hd + td + 1)) bad = true;
+      const tk = tight ? 2 : 0;
+      if (!bad && taken.some(([tx, tz, tw, td]) => Math.abs(px - tx) < hw - tk + tw + 1 && Math.abs(pz - tz) < hd - tk + td + 1)) bad = true;
       return bad ? null : [px, pz];
     };
     let ok = null;
@@ -667,6 +668,14 @@ function town(spec) {
         const a = j * Math.PI / 36 + out * 0.07;
         const p = fits(Math.round(Math.sin(a) * out), Math.round(Math.cos(a) * out));
         if (p) { ok = p; break outer; }
+      }
+      if (!ok) {
+        const outer2 = Math.max(18, r + 12 - Math.hypot(hw, hd));
+        outer2: for (let out = Math.max(14, r * 0.25); out <= outer2; out += 1) for (let j = 0; j < 144; j++) {
+          const a = j * Math.PI / 72 + out * 0.05;
+          const p = fits(Math.round(Math.sin(a) * out), Math.round(Math.cos(a) * out), true);
+          if (p) { ok = p; break outer2; }
+        }
       }
     }
     if (!ok) continue;

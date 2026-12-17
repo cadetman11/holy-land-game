@@ -160,6 +160,9 @@ const Trade = (() => {
     'Konya':      { makes: ['wheat', 'pistachios', 'rugs', 'linen'], wants: ['coffee', 'spices', 'silk', 'glass', 'sugar', 'incense', 'soap', 'pearls', 'porcelain', 'wine'] },
     'Kayseri':    { makes: ['wheat', 'pistachios', 'copper', 'rugs'], wants: ['coffee', 'spices', 'silk', 'glass', 'soap', 'linen', 'incense', 'pearls', 'wine', 'sugar'] },
     'Sivas':      { makes: ['wheat', 'copper', 'rugs'], wants: ['coffee', 'spices', 'silk', 'glass', 'soap', 'wine', 'sugar', 'pistachios', 'cotton'] },
+    'Erzurum':    { makes: ['wheat', 'copper', 'rugs'], wants: ['coffee', 'spices', 'silk', 'glass', 'soap', 'linen', 'sugar', 'dates', 'pistachios'] },
+    'Malatya':    { makes: ['wheat', 'oil', 'cotton', 'rugs'], wants: ['coffee', 'spices', 'silk', 'glass', 'soap', 'linen', 'sugar', 'pistachios', 'incense'] },
+    'Adana':      { makes: ['wheat', 'cotton', 'linen', 'oil'], wants: ['coffee', 'spices', 'silk', 'glass', 'soap', 'sugar', 'incense', 'copper', 'pearls'] },
     // Cyprus
     'Nicosia':    { makes: ['wine', 'carob', 'linen', 'copper'], wants: ['coffee', 'spices', 'silk', 'glass', 'sugar', 'incense', 'soap', 'pearls', 'myrrh', 'porcelain'] },
     'Famagusta':  { makes: ['wine', 'carob', 'cotton'], wants: ['coffee', 'spices', 'silk', 'glass', 'sugar', 'incense', 'soap', 'pearls', 'myrrh', 'pistachios'] },
@@ -186,6 +189,12 @@ const Trade = (() => {
     'Qusayr':     { makes: ['fish', 'pottery', 'dates'], wants: ['wheat', 'oil', 'linen', 'soap', 'glass', 'coffee', 'spices'] },
     'Aydhab':     { makes: ['fish', 'salt', 'incense'], wants: ['wheat', 'oil', 'linen', 'soap', 'pottery', 'coffee', 'spices'] },
     'Zeila':      { makes: ['incense', 'myrrh', 'fish', 'salt'], wants: ['wheat', 'oil', 'linen', 'soap', 'glass', 'coffee', 'spices', 'sugar'] },
+    // The Fayyum, Nubia, the Ethiopian highlands and Libya
+    'Fayyum':     { makes: ['wheat', 'dates', 'pottery', 'linen'], wants: ['coffee', 'spices', 'soap', 'glass', 'oil', 'silk', 'copper', 'incense', 'sugar'] },
+    'Dongola':    { makes: ['dates', 'wheat', 'pottery'], wants: ['coffee', 'spices', 'linen', 'soap', 'glass', 'oil', 'silk', 'incense', 'copper'] },
+    'Soba':       { makes: ['wheat', 'cotton', 'pottery'], wants: ['coffee', 'spices', 'linen', 'soap', 'glass', 'incense', 'silk', 'copper', 'dates'] },
+    'Aksum':      { makes: ['incense', 'myrrh', 'copper', 'pottery'], wants: ['wheat', 'oil', 'linen', 'soap', 'glass', 'spices', 'coffee', 'silk', 'dates', 'sugar'] },
+    'Barqa':      { makes: ['dates', 'oil', 'rugs'], wants: ['wheat', 'coffee', 'spices', 'linen', 'glass', 'soap', 'silk', 'copper', 'sugar', 'incense'] },
   };
   const LOADS = { camel: 10, dromedary: 8 };
   const PACK_NAMES = ['Sandy', 'Rusty', 'Pearl', 'Dune', 'Amber', 'Lotus', 'Onyx', 'Saffron', 'Breeze', 'Juniper'];

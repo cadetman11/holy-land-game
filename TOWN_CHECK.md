@@ -263,9 +263,33 @@ Rules and fixes in round 7:
 | 15 | Nishapur | Abbasid | yes (added) | round 7 | Dry great city; Great Mosque, Khan of Khorasan, scholar's tomb and caravanserai pool on ground; market scales and board added 8.8 m apart; pool water full, trees out of pool. |
 | 16 | Ankara | Anatolian | yes (added) | round 7 | Dry highland town; town mosque, khan and town baths on ground; market scales and board added 8.8 m apart; no pool; no trees in water. |
 
+## Round 8 — final inland batch (done)
+
+Round 8 checked the last 8 places in list order. Each was loaded fresh in HD, screenshotted by day, and probed for wet or low feet, floating structures, blocked roads, board spacing and water conflicts. All 8 centres are dry; all structure footprints have 0 wet corners and 0 base-to-ground gaps. Close views were taken of the key buildings: the mosques and khans of all 8 towns; the town baths of Erzurum, Malatya and Adana; the pigeon towers and cisterns of Fayyum, Dongola, Soba and Aksum; and the wells and tents of Barqa.
+
+Rules and fixes in round 8:
+
+- Erzurum, Malatya, Adana, Fayyum, Dongola, Soba, Barqa and Aksum had no market. Each now has a market, market scales and a jobs board. The board is 8.8 m from the scales, on dry ground clear of roads, buildings and stalls, and faces the scales. There are now 146 markets, 146 market scales and 146 jobs boards.
+- Mark placement in the 8 round 8 towns uses the same ring search, true building footprint and dense fallback ring scan as round 7, with a tighter fine ring that reaches the town edge when no spot fits inside. This restored 7 landmark marks that were skipped before: the khan of Adana, the mosque of Fayyum, the mosque of Dongola, the mosque and khan of Soba, and the mosque and khan of Aksum. The Khan of Soba stands at the town edge, clear of roads and houses. Other towns keep the earlier placement rules.
+- A full sweep over every place after the round 8 edits found 11,051 structure footprints checked, 0 wet corners, 0 base-to-ground gaps, 0 bad boards and 0 bad shop spots; the smallest board-to-scale distance is 8.8 m.
+- All 8 cisterns and well pools show full water. No trees, palms or garden beds stand in the water.
+
+### Round 8 checklist
+
+| # | Town | Culture | Market + jobs board | Visited | Notes |
+|--:|------|---------|--------------------|---------|-------|
+| 1 | Erzurum | Anatolian | yes (added) | round 8 | Dry highland town; town mosque, khan and town baths on ground; market scales and board added 8.8 m apart; bath steam and pool clear, no trees in water. |
+| 2 | Malatya | Anatolian | yes (added) | round 8 | Dry highland town; town mosque, khan and town baths on ground; market scales and board added 8.8 m apart; bath spring pool clean, no trees in water. |
+| 3 | Adana | Anatolian | yes (added) | round 8 | Dry town; town mosque, khan and town baths on ground (khan mark restored); market scales and board added 8.8 m apart; close views clean. |
+| 4 | Fayyum | Egyptian | yes (added) | round 8 | Dry oasis town; town mosque, khan, pigeon towers and cistern on ground (mosque mark restored); market scales and board added 8.8 m apart; cistern water full, no trees in water. |
+| 5 | Dongola | Upper Egyptian | yes (added) | round 8 | Dry Nile town; town mosque, khan, pigeon towers and cistern on ground (mosque mark restored); market scales and board added 8.8 m apart; cistern water full, no trees in water. |
+| 6 | Soba | Upper Egyptian | yes (added) | round 8 | Dry Nile town; town mosque, khan, pigeon towers and cistern on ground (mosque and khan marks restored; khan at town edge); market scales and board added 8.8 m apart; cistern water full, no trees in water. |
+| 7 | Barqa | Desert | yes (added) | round 8 | Dry desert town; desert mosque, khan, wells and tents on ground; market scales and board added 8.8 m apart; well basin water full, no trees in water. |
+| 8 | Aksum | Upper Egyptian | yes (added) | round 8 | Dry highland town; town mosque, khan, pigeon towers and cistern on ground (mosque and khan marks restored); market scales and board added 8.8 m apart; cistern water full, no trees in water. |
+
 ## Every town in the game
 
-Status: **done (round 1)** = coastal town checked in round 1. **done (round 2)** = inland town checked and fixed in round 2. **done (round 3)** = shrine, Judea, Egypt or Jordan place checked and fixed in round 3. **done (round 4)** = Jordan, Syria or Iraq town checked and fixed in round 4. **done (round 5)** = Hejaz, Iraq, Anatolia, Cyprus or Arabia town checked and fixed in round 5. **done (round 6)** = inland, Hejaz, Syria or Iraq town checked and fixed in round 6. **done (round 7)** = inland, Persia, Anatolia or Caucasus town checked and fixed in round 7. **queued** = next rounds.
+Status: **done (round 1)** = coastal town checked in round 1. **done (round 2)** = inland town checked and fixed in round 2. **done (round 3)** = shrine, Judea, Egypt or Jordan place checked and fixed in round 3. **done (round 4)** = Jordan, Syria or Iraq town checked and fixed in round 4. **done (round 5)** = Hejaz, Iraq, Anatolia, Cyprus or Arabia town checked and fixed in round 5. **done (round 6)** = inland, Hejaz, Syria or Iraq town checked and fixed in round 6. **done (round 7)** = inland, Persia, Anatolia or Caucasus town checked and fixed in round 7. **done (round 8)** = final inland town checked and fixed in round 8.
 
 | # | Town | Culture | Type | x | z | r | Status |
 |--:|------|---------|------|---|---|---|--------|
@@ -407,33 +431,37 @@ Status: **done (round 1)** = coastal town checked in round 1. **done (round 2)**
 | 136 | Ankara | Anatolian | inland, market | -10307 | -40805 | 70 | done (round 7) |
 | 137 | Samsun | Anatolian | quay, market | 4761 | -47605 | 54 | done (round 1) |
 | 138 | Trabzon | Anatolian | quay, market | 19441 | -46155 | 62 | done (round 1) |
-| 139 | Erzurum | Anatolian | inland | 26152 | -40705 | 70 | queued |
-| 140 | Malatya | Anatolian | inland | 13335 | -32905 | 66 | queued |
-| 141 | Adana | Anatolian | inland | 388 | -26155 | 62 | queued |
+| 139 | Erzurum | Anatolian | inland, market | 26152 | -40705 | 70 | done (round 8) |
+| 140 | Malatya | Anatolian | inland, market | 13335 | -32905 | 66 | done (round 8) |
+| 141 | Adana | Anatolian | inland, market | 388 | -26155 | 62 | done (round 8) |
 | 142 | Tanta | Egyptian | inland | -18347 | 4899 | 54 | done (round 2) |
-| 143 | Fayyum | Egyptian | inland | -19011 | 12295 | 56 | queued |
+| 143 | Fayyum | Egyptian | inland, market | -19011 | 12295 | 56 | done (round 8) |
 | 144 | Qulzum | Egyptian | quay, market | -11606 | 8995 | 54 | done (round 1) |
 | 145 | El-Tur | Desert | quay, market | -6973 | 17645 | 54 | done (round 1) |
 | 146 | Qusayr | Egyptian | quay, market | -4130 | 28372 | 54 | done (round 1) |
 | 147 | Aydhab | Upper Egyptian | quay, market | 5557 | 47296 | 54 | done (round 1) |
-| 148 | Dongola | Upper Egyptian | inland | -20570 | 67745 | 56 | queued |
-| 149 | Soba | Upper Egyptian | inland | -10957 | 80845 | 54 | queued |
-| 150 | Barqa | Desert | inland | -62356 | -3655 | 56 | queued |
-| 151 | Aksum | Upper Egyptian | inland | 15110 | 88195 | 54 | queued |
+| 148 | Dongola | Upper Egyptian | inland, market | -20570 | 67745 | 56 | done (round 8) |
+| 149 | Soba | Upper Egyptian | inland, market | -10957 | 80845 | 54 | done (round 8) |
+| 150 | Barqa | Desert | inland, market | -62356 | -3655 | 56 | done (round 8) |
+| 151 | Aksum | Upper Egyptian | inland, market | 15110 | 88195 | 54 | done (round 8) |
 | 152 | Zeila | Desert | quay, market | 35637 | 102137 | 54 | done (round 1) |
 
-## Next up (round 8 — inland)
+## Full sweep — all places done
 
-Done so far: 45 coastal towns (round 1), 19 inland towns (round 2), 16 shrines, Judea, Egypt and Jordan places (round 3), 16 Jordan, Syria and Iraq towns (round 4), 16 Hejaz, Iraq, Anatolia, Cyprus and Arabia places (round 5), 16 inland, Hejaz, Syria and Iraq places (round 6) and 16 inland, Persia, Anatolia and Caucasus towns (round 7). Remaining: 8 towns. Next batch (in town list order): Erzurum, Malatya, Adana, Fayyum, Dongola, Soba, Barqa, Aksum.
+Done: 45 coastal towns (round 1), 19 inland towns (round 2), 16 shrines, Judea, Egypt and Jordan places (round 3), 16 Jordan, Syria and Iraq towns (round 4), 16 Hejaz, Iraq, Anatolia, Cyprus and Arabia places (round 5), 16 inland, Hejaz, Syria and Iraq places (round 6), 16 inland, Persia, Anatolia and Caucasus towns (round 7) and 8 final inland towns (round 8). Total: 152 places done, 0 queued.
 
-All remaining towns, in list order:
+Final totals from the global sweep:
 
-Erzurum, Malatya, Adana, Fayyum, Dongola, Soba, Barqa, Aksum.
+- 152 places swept; 11,051 structure footprints checked.
+- 0 wet corners; 0 base-to-ground gaps.
+- 146 markets, 146 market scales and 146 jobs boards; smallest board-to-scale distance 8.8 m; 0 bad boards and 0 bad shop spots.
+- All checked pools and cisterns show full water; no trees or palms stand in pools or on piers.
 
 Open issues from the probes:
 
-- None from round 7. Towns still to visit will be probed in the next round.
+- None from the full sweep.
+- Cosmetic only: small sand patches over the square edge in Dvin, Isfahan and Rayy (noted in round 7); wind-blown sand motes show as small pale squares in some close views (existing global effect); and a few town shots have a foreground roof corner in view.
 
-## Budget note (HD, fresh load, end of round 7)
+## Budget note (HD, fresh load, end of round 8)
 
-Jerusalem: 14,699,050 scene triangles, 760 draw calls, 1565 MB heap after GC. Damascus: 14,356,695 triangles, 869 calls, 1587 MB after GC. Cairo: 14,360,385 triangles, 806 calls, 1586 MB after GC. All three are under 15M triangles and under 1600 MB after GC. Markets, market scales and jobs boards: 138 each.
+Jerusalem: 14,695,406 scene triangles, 747 draw calls, 1569 MB heap after GC. Damascus: 14,356,915 triangles, 856 calls, 1589 MB after GC. Cairo: 14,435,109 triangles, 972 calls, 1593 MB after GC. All three are under 15M triangles and under 1600 MB after GC. Markets, market scales and jobs boards: 146 each.
