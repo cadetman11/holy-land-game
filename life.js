@@ -309,11 +309,28 @@ const Life = (() => {
     for (let i = 0; i < 4; i++) { const [px, pz] = at(-0.9 + i * 0.6, 0); thing.basket(px, y + 0.9, pz, choose(goods)); }
     solid(x, z, 2.6, 1, y + 1.3, turn);
   }
-  function laundry(x, z, turn) {
+  function cart(x, z, turn, tint, tileAt = null) {
+    const y = height(x, z), cs = Math.cos(turn), sn = Math.sin(turn), at = (u, v) => [x + u * cs + v * sn, z - u * sn + v * cs];
+    const wood = 0x8a6a42, dark = 0x5a3a1c;
+    add('wood', cube(2.5, 0.16, 1.25), x, y + 0.72, z, wood, turn, tileAt);
+    for (const s of [-1, 1]) { const [px, pz] = at(0, s * 0.62); add('wood', cube(2.5, 0.34, 0.08), px, y + 0.92, pz, dark, turn, tileAt); }
+    for (const s of [-1, 1]) {
+      const [px, pz] = at(0.1, s * 0.72);
+      add('wood', rod(0.56, 0.56, 0.12, 10).rotateX(Math.PI / 2), px, y + 0.56, pz, dark, turn, tileAt);
+      add('wood', rod(0.16, 0.16, 0.16, 8).rotateX(Math.PI / 2), px, y + 0.56, pz, 0x3a2414, turn, tileAt);
+      for (let k = 0; k < 2; k++) add('wood', cube(0.08, 1.0, 0.06).rotateZ(k ? Math.PI / 4 : -Math.PI / 4), px, y + 0.56, pz, 0x7a5a32, turn, tileAt);
+    }
+    for (const s of [-1, 1]) { const [px, pz] = at(1.9, s * 0.42); add('wood', cube(1.8, 0.08, 0.08), px, y + 0.78, pz, dark, turn, tileAt); }
+    for (const s of [-1, 1]) for (const u of [-0.9, 0.9]) { const [px, pz] = at(u, s * 0.58); add('wood', rod(0.045, 0.05, 1.25, 6), px, y + 1.42, pz, dark, 0, tileAt); }
+    for (let k = -1; k <= 1; k++) { const [px, pz] = at(k * 0.62, 0); add('cloth', cube(0.62, 0.06, 1.5), px, y + 2.06, pz, k % 2 ? 0xe8dcc0 : (tint || 0x9b3224), turn, tileAt); }
+    for (let k = 0; k < 2; k++) { const [px, pz] = at(-0.55 + k * 0.9, k ? 0.2 : -0.2); add('cloth', oval(0.32, 0.26, 0.3), px, y + 1.02, pz, k ? 0xc9b088 : 0xb59a6a, turn, tileAt); }
+    solid(x, z, 2.8, 1.7, y + 1.4, turn);
+  }
+  function laundry(x, z, turn, tileAt = null) {
     const y = height(x, z), cs = Math.cos(turn), sn = Math.sin(turn);
-    for (const s of [-2, 2]) { add('wood', rod(0.06, 0.08, 2.2), x + s * cs, y + 1.1, z - s * sn, 0x6a4a28); solid(x + s * cs, z - s * sn, 0.2, 0.2, y + 2.2); }
-    add('wood', cube(4, 0.02, 0.02), x, y + 2.15, z, 0x3a2a1a, turn);
-    for (let i = 0; i < 5; i++) { const u = -1.6 + i * 0.8, h = rnd(0.6, 1.1); add('cloth', cube(0.62, h, 0.03), x + u * cs, y + 2.12 - h / 2, z - u * sn, choose([0xe8dcc0, 0x9a3a2a, 0x3a5a80, 0xc8a050, 0xf0ece0]), turn); }
+    for (const s of [-2, 2]) { add('wood', rod(0.06, 0.08, 2.2), x + s * cs, y + 1.1, z - s * sn, 0x6a4a28, 0, tileAt); solid(x + s * cs, z - s * sn, 0.2, 0.2, y + 2.2); }
+    add('wood', cube(4, 0.02, 0.02), x, y + 2.15, z, 0x3a2a1a, turn, tileAt);
+    for (let i = 0; i < 5; i++) { const u = -1.6 + i * 0.8, h = rnd(0.6, 1.1); add('cloth', cube(0.62, h, 0.03), x + u * cs, y + 2.12 - h / 2, z - u * sn, choose([0xe8dcc0, 0x9a3a2a, 0x3a5a80, 0xc8a050, 0xf0ece0]), turn, tileAt); }
   }
   // the ground before every door is left free
   const steps = [...APARTMENTS.map(a => [a.x, a.z, a.nx, a.nz]), ...SHOPS.map(s => [s.x, s.z, Math.sin(s.face), Math.cos(s.face)]), ...Homes.houses.map(h => [h.x, h.z, h.nx, h.nz])];
@@ -534,7 +551,11 @@ const Life = (() => {
       continue;
     }
     for (let i = 0; i < (big ? 4 : 2) + (t.great ? 2 : 0); i++) { const s = spot(x, z, 8, r * 0.75, 2); if (s && !harbourNear(...s)) { const turn = Math.floor(rnd(0, 4)) * Math.PI / 2; stallAt(...s, turn, cult ? choose(cult.stall) : undefined); stander(s[0] - Math.sin(turn) * 1.1, s[1] - Math.cos(turn) * 1.1, turn, choose(['merchant', 'woman']), undefined, cKey); } }
-    for (let i = 0; i < (big ? 3 : 1); i++) { const s = spot(x, z, 14, r * 0.85, 2.4); if (s) laundry(...s, rnd(0, 3.1)); }
+    const cartSpot = spot(x, z, 10, r * 0.72, 2.4);
+    if (cartSpot) cart(cartSpot[0], cartSpot[1], rnd(0, 6.3), cult ? choose(cult.stall) : undefined, DECOR_TILE);
+    if (big) { const c2 = spot(x, z, 12, r * 0.8, 2.4); if (c2) cart(c2[0], c2[1], rnd(0, 6.3), cult ? choose(cult.stall) : undefined, DECOR_TILE); }
+    for (let i = 0; i < (big ? 3 : 1); i++) { const s = spot(x, z, 14, r * 0.85, 2.4); if (s) laundry(...s, rnd(0, 3.1), DECOR_TILE); }
+    if (big) { const s = spot(x, z, 14, r * 0.85, 2.4); if (s) laundry(...s, rnd(0, 3.1), DECOR_TILE); }
     for (let i = 0; i < (big ? 9 : 5); i++) { const s = spot(x, z, 7, r * 0.8, 0.8); if (s) thing[choose(['jars', 'sacks', 'barrel', 'crate'])](s[0], height(...s), s[1]); }
     const hearth = spot(x, z, 16, r * 0.8, 1.6);
     if (hearth) { fire(...hearth); stander(hearth[0] - 1.3, hearth[1], Math.PI / 2, 'woman', undefined, cKey); }

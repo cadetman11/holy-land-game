@@ -372,7 +372,8 @@ class GrowI {
     return out;
   }
 }
-function add(kind, geo, x, y, z, color = 0xffffff, ry = 0) {
+const DECOR_TILE = [1e6, 1e6];   // shared far bin for small town dressing, so it adds no draw calls per town
+function add(kind, geo, x, y, z, color = 0xffffff, ry = 0, tileAt = null) {
   const p = geo.attributes.position, n = geo.attributes.normal, pa = p.array, na = n.array, count = p.count;
   const cos = ry ? Math.cos(ry) : 1, sin = ry ? Math.sin(ry) : 0;
   let loX = Infinity, hiX = -Infinity, loZ = Infinity, hiZ = -Infinity;
@@ -383,7 +384,8 @@ function add(kind, geo, x, y, z, color = 0xffffff, ry = 0) {
     if (wz < loZ) loZ = wz; if (wz > hiZ) hiZ = wz;
   }
   // one mesh per material per patch of land, so what is behind you is not drawn
-  const size = furnishing ? 24 : TILE, tile = Math.floor((loX + hiX) / 2 / size) + ',' + Math.floor((loZ + hiZ) / 2 / size);
+  const size = furnishing ? 24 : TILE, cx = tileAt ? tileAt[0] : (loX + hiX) / 2, cz = tileAt ? tileAt[1] : (loZ + hiZ) / 2;
+  const tile = Math.floor(cx / size) + ',' + Math.floor(cz / size);
   const key = kind + '|' + tile + (furnishing ? '|in' : '');
   const b = bins[key] || (bins[key] = { kind, indoor: furnishing, pos: new GrowF(), nor: new GrowF(), uv: new GrowF(), col: new GrowF(), idx: new GrowI(), count: 0 });
   const base = b.count; b.count += count;

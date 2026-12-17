@@ -37,9 +37,12 @@ function road(points, w, color = 0xdcbf8c) {   // one smooth ribbon that follows
     L.push([pts[i][0] - tz * edge, pts[i][1] + tx * edge]);
     R.push([pts[i][0] + tz * edge, pts[i][1] - tx * edge]);
   }
+  const sites = Object.values(SITES);
+  const inTown = (qx, qz) => { for (const s of sites) if (Math.hypot(qx - s[0], qz - s[1]) < s[2] - 1) return true; return false; };
   for (let i = 0; i <= last; i++) {
     for (const q of [L[i], R[i]]) {
-      pos.push(q[0], height(q[0], q[1]) + paint, q[1]);
+      // roads sink under the dressed ground inside a town, so the town paving and plazas show cleanly
+      pos.push(q[0], height(q[0], q[1]) + (inTown(q[0], q[1]) ? -2.5 : paint), q[1]);
       nor.push(0, 1, 0);
     }
     if (i < last) { const v = i * 2; idx.push(v, v + 2, v + 1, v + 1, v + 2, v + 3); }

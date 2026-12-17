@@ -183,8 +183,26 @@ function ruins(x, z, r, n, columns = 0) {   // what is left of older work
     lift = was;
   }
 }
+// a gatehouse where a road comes through the wall: two piers, a lintel, an arch and banners
+function gateAt(px, pz, turn, color, crenel, tileAt = null) {
+  const was = lift; lift = footBase(px, pz, 9.2, 2.6, turn, 0.24);
+  const cs = Math.cos(turn), sn = Math.sin(turn);
+  const put = (kind, geo, u, v, y, c) => add(kind, geo, px + cs * u + sn * v, y, pz - sn * u + cs * v, c, turn, tileAt);
+  for (const s of [-1, 1]) {
+    put('stone', box(1.3, 5.8, 2.3), s * 3.6, 0, 2.9, color);
+    put('stone', box(1.6, 0.8, 2.6), s * 3.6, 0, 0.4, crenel);
+    put('stone', box(1.5, 0.3, 2.5), s * 3.6, 0, 5.55, crenel);
+    put('wood', cyl(0.05, 0.06, 1.6, 6), s * 3.6 + 0.55, 1.2, 6.6, 0x5a3a1c);
+    put('cloth', box(0.9, 1.1, 0.08), s * 3.6, 1.2, 6.85, s > 0 ? 0x9a2f24 : 0x2f4a7a);
+  }
+  put('stone', box(8.6, 1.5, 2.3), 0, 0, 6.55, color);
+  put('stone', box(8.9, 0.26, 2.5), 0, 0, 7.4, crenel);
+  for (const u of [-2.8, 0, 2.8]) put('stone', box(1.0, 0.62, 2.3), u, 0, 7.85, crenel);
+  put('stone', new THREE.TorusGeometry(2.55, 0.3, 5, 12, Math.PI), 0, 0, 3.25, crenel);
+  lift = was;
+}
 function townWall(x, z, r, color = STONE2, crenel = STONE) {
-  const n = 18;
+  const n = 18, gaps = [];
   // a water gate wherever a harbour's pier comes in from the west, or at Alexandria from the north
   const wet = (px, pz, pad) => Object.values(QUAY_SPOTS).some(q => Math.hypot(px - q.x, pz - q.z) < 16 + pad);
   for (let i = 0; i < n; i++) {
@@ -193,7 +211,10 @@ function townWall(x, z, r, color = STONE2, crenel = STONE) {
     const len = Math.hypot(bx - ax, bz - az), turn = Math.atan2(az - bz, bx - ax), parts = 5;
     for (let k = 0; k < parts; k++) {   // left open wherever a road comes through
       const t = (k + 0.5) / parts, px = ax + (bx - ax) * t, pz = az + (bz - az) * t, was = lift;
-      if (fromRoad(px, pz) < 7 || Terrain.wet(px, pz) || wet(px, pz, 7) || !clearOfRoads(px, pz, len / parts + 0.34, 2.12, turn, 1.0)) continue;
+      if (fromRoad(px, pz) < 7 || Terrain.wet(px, pz) || wet(px, pz, 7) || !clearOfRoads(px, pz, len / parts + 0.34, 2.12, turn, 1.0)) {
+        if (fromRoad(px, pz) < 7 && !Terrain.wet(px, pz) && !wet(px, pz, 7)) gaps.push([px, pz, turn]);
+        continue;
+      }
       lift = footBase(px, pz, len / parts + 0.34, 2.12, turn, 0.24);
       block('stone', px, pz, len / parts + 0.3, 5.5, 1.8, color, turn);
       add('stone', box(len / parts + 0.34, 0.85, 2.12), px, 0.43, pz, crenel, turn);
@@ -204,6 +225,118 @@ function townWall(x, z, r, color = STONE2, crenel = STONE) {
     }
     if (i % 2 === 0 && fromRoad(ax, az) > 9 && !wet(ax, az, 9) && clearOfRoads(ax, az, 4.9, 4.9, 0, 1.0)) tower(ax, az, 4, 8, a, color);
   }
+  const used = [];
+  for (const [gx, gz, gt] of gaps) {
+    if (used.some(([ux, uz]) => Math.hypot(ux - gx, uz - gz) < 9)) continue;
+    used.push([gx, gz]);
+    gateAt(gx, gz, gt, color, crenel, DECOR_TILE);
+  }
+}
+
+// the ground of a town: packed earth, paving, a patterned plaza, the paved high street and a garden or two
+function townTones(cName) {
+  if (['frankish', 'coastal', 'cypriot', 'anatolian'].includes(cName)) return { earth: 0xbda988, pave: 0xd2bf96, plaza: 0xdcc9a2, road: 0xe2d0aa, dirt: 0xb09a78 };
+  if (['egyptian', 'fatimid', 'alexandrian', 'nilevalley'].includes(cName)) return { earth: 0xc2ab7e, pave: 0xd4be92, plaza: 0xdec9a0, road: 0xe4d0a8, dirt: 0xb8a074 };
+  if (['desert', 'hejazi', 'gulfi', 'nabataean', 'palmyrene', 'iraqi', 'abbasid', 'mesopotamian'].includes(cName)) return { earth: 0xcdb582, pave: 0xd8c296, plaza: 0xe2cda2, road: 0xe8d4aa, dirt: 0xc0a878 };
+  return { earth: 0xc4ad82, pave: 0xd2bc92, plaza: 0xdcc8a0, road: 0xe4d0a8, dirt: 0xb8a078 };
+}
+function nearestRoad(x, z) {
+  let best = null, bd = 1e9;
+  for (let wi = 0; wi < HIGHWAYS.length; wi++) {
+    const way = HIGHWAYS[wi];
+    for (let i = 1; i < way.length; i++) {
+      const [ax, az] = way[i - 1], dx = way[i][0] - ax, dz = way[i][1] - az, l2 = dx * dx + dz * dz;
+      if (!l2) continue;
+      const t = clamp(((x - ax) * dx + (z - az) * dz) / l2, 0, 1);
+      const px = ax + dx * t, pz = az + dz * t, d = Math.hypot(x - px, z - pz);
+      if (d < bd) { bd = d; const l = Math.sqrt(l2); best = { px, pz, dx: dx / l, dz: dz / l, d }; }
+    }
+  }
+  return best;
+}
+function dressTownGround(x, z, r, cName) {
+  const was = lift, h0 = height(x, z); lift = h0;
+  const t = townTones(cName);
+  // ground discs follow the lie of the land, so no slope pokes through the paving
+  const disc = (kind, rad, yOff, color, segs = 24, rings = 2) => {
+    const pos = [0, height(x, z) - h0 + yOff, 0], nor = [0, 1, 0], idx = [];
+    for (let rg = 1; rg <= rings; rg++) {
+      const rr = rad * rg / rings;
+      for (let s = 0; s < segs; s++) {
+        const a = s / segs * Math.PI * 2, lx = Math.cos(a) * rr, lz = Math.sin(a) * rr;
+        pos.push(lx, height(x + lx, z + lz) - h0 + yOff, lz); nor.push(0, 1, 0);
+      }
+    }
+    for (let s = 0; s < segs; s++) idx.push(0, 1 + (s + 1) % segs, 1 + s);
+    for (let rg = 1; rg < rings; rg++) {
+      const a0 = 1 + (rg - 1) * segs, b0 = 1 + rg * segs;
+      for (let s = 0; s < segs; s++) {
+        const s1 = (s + 1) % segs;
+        idx.push(a0 + s, a0 + s1, b0 + s1, a0 + s, b0 + s1, b0 + s);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setIndex(idx);
+    add(kind, g, x, 0, z, color, 0, DECOR_TILE);
+  };
+  disc('earth', r * 1.02, 0.02, t.earth, 28, 7);
+  disc('paving', r * 0.64, 0.03, t.pave, 24, 4);
+  const pr = Math.min(17, r * 0.34);
+  disc('paving', pr + 1.5, 0.04, t.dirt, 20, 2);
+  disc('paving', pr, 0.05, t.plaza, 20, 2);
+  disc('paving', pr * 0.56, 0.06, t.pave, 16, 1);
+  disc('paving', pr * 0.24, 0.07, t.plaza, 12, 1);
+  const road = nearestRoad(x, z);
+  if (road && road.d < r * 0.45) {
+    const len = Math.min(r * 1.9, 170), ry = Math.atan2(-road.dz, road.dx), steps = Math.max(4, Math.ceil(len / 6));
+    const pos = [], nor = [], idx = [];
+    for (let i = 0; i <= steps; i++) {
+      const s = -len / 2 + len * i / steps, cx = road.px + road.dx * s, cz = road.pz + road.dz * s;
+      for (const side of [-1, 1]) {
+        const wx = cx - road.dz * side * 3.1, wz = cz + road.dx * side * 3.1;
+        pos.push(wx, height(wx, wz) - h0 + 0.08, wz); nor.push(0, 1, 0);
+      }
+      if (i < steps) { const v = i * 2; idx.push(v, v + 1, v + 2, v + 1, v + 3, v + 2); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setIndex(idx);
+    add('paving', g, 0, 0, 0, t.road, 0, DECOR_TILE);
+    for (const side of [-1, 1]) {
+      for (let s = -len / 2 + 2; s <= len / 2 - 2; s += 5.5) {
+        const cx = road.px + road.dx * s - road.dz * side * 3.25, cz = road.pz + road.dz * s + road.dx * side * 3.25;
+        const old = lift; lift = height(cx, cz);
+        add('stone', box(4.8, 0.14, 0.32), cx, 0.06, cz, STONE2, ry, DECOR_TILE);
+        lift = old;
+      }
+    }
+  }
+  for (let i = 0; i < 6; i++) {
+    const a = hr(0, 6.283), rad = r * hr(0.42, 0.82), px = x + Math.sin(a) * rad, pz = z + Math.cos(a) * rad;
+    if (Terrain.wet(px, pz)) continue;
+    const old = lift; lift = height(px, pz);
+    add('earth', new THREE.CircleGeometry(hr(2.4, 5.2), 8).rotateX(-Math.PI / 2), px, 0.028 + i * 0.001, pz, i % 2 ? t.dirt : t.earth, 0, DECOR_TILE);
+    lift = old;
+  }
+  const beds = r >= 70 ? 2 : 1;
+  for (let i = 0; i < beds; i++) {
+    const a = hr(0, 6.283), rad = r * hr(0.5, 0.76), px = x + Math.sin(a) * rad, pz = z + Math.cos(a) * rad;
+    if (fromRoad(px, pz) < 8 || Terrain.wet(px, pz) || inHouse(px, pz, 1.5) || insideSolid(new THREE.Vector3(px, height(px, pz) + 0.5, pz), 2.4)) continue;
+    const turn = hr(0, 1.57), cs = Math.cos(turn), sn = Math.sin(turn), old = lift; lift = height(px, pz);
+    add('earth', box(4.4, 0.12, 2.9), px, 0.08, pz, 0x8a6a44, turn, DECOR_TILE);
+    for (const [u, v, w, d] of [[0, 1.5, 4.8, 0.26], [0, -1.5, 4.8, 0.26], [2.27, 0, 0.26, 3.26], [-2.27, 0, 0.26, 3.26]]) {
+      add('stone', box(w, 0.3, d), px + u * cs + v * sn, 0.16, pz - u * sn + v * cs, STONE2, turn, DECOR_TILE);
+    }
+    for (let k = 0; k < 4; k++) {
+      const u = hr(-1.6, 1.6), v = hr(-0.9, 0.9), s = hr(0.28, 0.5);
+      add('plain', pebble(s), px + u * cs + v * sn, 0.28 + s * 0.5, pz - u * sn + v * cs, [0x557a36, 0x6a8a3a, 0x48682c][k % 3], 0, DECOR_TILE);
+    }
+    lift = old;
+  }
+  lift = was;
 }
 // a ship lying at anchor, or with `small` below one, a fishing boat
 function ship(x, z, turn, small = 1) {
@@ -537,6 +670,7 @@ function town(spec) {
     if (fromRoad(px, pz) < 6 || !clearOfRoads(px, pz, 3.2, 3.2, 0, 0.8) || !clearOf(px, pz, 3) || inHouse(px, pz, 1.5) || Terrain.wet(px, pz)) continue;
     spec.palms ? palm(px, pz) : olive(px, pz);
   }
+  dressTownGround(x, z, r, cName);
   if (spec.after) { lift = footBase(x, z, 0, 0, 0, 0.22); spec.after(x, z, r, culture); }
   lift = 0;
   LANDMARKS.push({ name: spec.name, at: [x, z], r: r * 0.8, note: spec.note, town: true, culture: culture.label });
@@ -1233,7 +1367,7 @@ function apartmentBlock(x, z, way, town) {
     furnishing = false;
     APARTMENTS.push({ town, x: c.door[0], z: c.door[1], nx, nz });
   }
-  const put = (kind, geo, a, b, y, c) => add(kind, geo, x + nz * a - nx * b, y, z - nx * a - nz * b, c, Math.atan2(nx, nz));
+  const put = (kind, geo, a, b, y, c, tileAt = null) => add(kind, geo, x + nz * a - nx * b, y, z - nx * a - nz * b, c, Math.atan2(nx, nz), tileAt);
   put('plaster', box(15, 3, 6), 0, 0, 4.8, color);
   put('stone', box(15.4, 0.4, 6.4), 0, 0, 6.5, STONE2);
   put('stone', box(15.1, 0.18, 6.1), 0, 0, 3.32, STONE2);                  // a stone course marking the upper floor
@@ -1260,8 +1394,10 @@ function apartmentBlock(x, z, way, town) {
   put('wood', box(9.5, 0.09, 0.09), 0, -3.55, 4.35, 0x6a4424);
   for (let a = -4.4; a <= 4.4; a += 1.1) put('wood', box(0.06, 0.85, 0.06), a, -3.95, 4.35, 0x8a6a42);
   put('cloth', box(9.8, 0.06, 1.2).rotateX(0.18), 0, -2.65, 3.95, [0x9b3224, 0x2f5573, 0x2f6a46][Math.floor(hr(0, 3))]);
-  // roof parapet
+  // roof parapet and a cloth banner on the front
   for (let a = -6.8; a <= 6.8; a += 3.0) put('stone', box(0.8, 0.34, 0.34), a, -3.0, 6.75, STONE2);
+  put('wood', box(1.0, 0.08, 0.08), -6.2, -3.12, 5.5, 0x4a3018, DECOR_TILE);
+  put('cloth', box(0.78, 1.5, 0.06), -6.2, -3.14, 4.7, [0x9b3224, 0x2f5573, 0x2f6a46, 0xb8862c][Math.floor(hr(0, 4))], DECOR_TILE);
   noteStruct('apartment', x, z, bw, bd, 0, lift);
   lift = was;
 }
