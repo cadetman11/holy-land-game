@@ -1,4 +1,4 @@
-/* Road to Jerusalem: hand-drawn manuscript theme.
+/* Arabian Nights: hand-drawn manuscript theme.
    Parchment sheets, dark ink rules, rubric red headings. No gradients, no rounded cards, no glow. */
 
 @font-face { font-family: "IM Fell English"; src: url("fonts/imfell-english.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
@@ -413,6 +413,15 @@ body.creating #menuBtn, body.creating #youHud, body.creating #armsHud { display:
 .menuItem .mt span { font-size: 13.5px; color: var(--ink-soft); line-height: 1.25; }
 .menuRow { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; padding-top: 6px; }
 #talkBody .menuRow button { font-size: 13.5px; padding: 4px 13px; }
+.menuTabs { padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid var(--ink-faint); }
+.gfxNote { font-size: 15px; color: var(--ink-soft); margin: 2px 0 10px; }
+.gfxList { display: flex; flex-direction: column; gap: 7px; margin-bottom: 10px; }
+#talkBody .gfxList button { display: flex; align-items: baseline; gap: 10px; text-align: left; padding: 9px 13px; background-color: var(--paper-hi); border: 1.5px solid var(--ink); box-shadow: none; }
+#talkBody .gfxList button b { font-family: var(--display); font-weight: 400; font-size: 20px; line-height: 1.1; color: var(--ink); min-width: 84px; }
+#talkBody .gfxList button span { flex: 1; font-size: 13.5px; font-weight: 400; color: var(--ink-soft); }
+#talkBody .gfxList button em { font-style: normal; font-size: 13.5px; font-weight: 400; color: var(--ink-soft); white-space: nowrap; }
+#talkBody .gfxList button[aria-pressed="true"] { background-color: var(--rubric); border-color: var(--ink); }
+#talkBody .gfxList button[aria-pressed="true"] b, #talkBody .gfxList button[aria-pressed="true"] span, #talkBody .gfxList button[aria-pressed="true"] em { color: #f7eed8; }
 
 /* job cards, festival cards, lessons */
 .jobCard { padding: 9px 0 11px; margin: 0; background: none; border: 0; border-top: 1px solid var(--ink-faint); border-radius: 0; }

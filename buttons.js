@@ -37,43 +37,90 @@ const Buttons = (() => {
     ['menu', 'Menu', '', out, menu],
   ];
 
-  function menu() {
+  function menu(which) {
     if (creating || Cosmetics.openState) return;
     if (Quests.talking) Quests.close();
     Quests.show('Menu', '', [['Close']]);
     $('talk').classList.add('pack', 'menu');
-    const body = $('talkBody'), grid = document.createElement('div'); grid.className = 'menuGrid';
-    const add = (icon, label, sub, act) => {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'menuItem';
-      b.innerHTML = `<span class="mi"><img src="${Images.src(icon)}" alt="" draggable="false"></span><span class="mt"><b></b><span></span></span>`;
-      b.querySelector('b').textContent = label; b.querySelector('.mt span').textContent = sub;
-      b.onclick = () => { Quests.close(); act(); };
-      grid.append(b);
-    };
-    add('book', 'How to play', 'Main keys, all on one page', () => Tutorial.howto());
-    add('scroll', 'Lessons', 'Trade, wardrobe, unlocks, combat, travel', () => Tutorial.lessons());
-    add('clothes', 'Wardrobe and cosmetics', 'Preview, compare, outfits  (B)', () => Cosmetics.open('collection'));
-    add('ui-jobs', 'Jobs board', 'Escort, cargo, race, desert delivery  (J)', () => Jobs.open());
-    add('ui-festival', 'Festival', 'Games, prizes and the weekly town', () => Festival.open());
-    add('coin', 'Wealth and weekly boards', 'Richest, fastest route, most goods sold', () => Social.openBoard());
-    add('camp', 'Shared camp', 'Mark a camp here and store goods in the chest', () => Social.markCamp());
-    add('ui-friends', 'Friends and party', 'Invite, join with a code, see who is online  (O)', () => Net.toggle(true));
-    add('ui-guide', 'Field guide', 'Everything in the world, searchable  (/)', () => Guide.open());
-    body.append(grid);
-    const row = document.createElement('div'); row.className = 'menuRow';
-    const sBtn = document.createElement('button'); sBtn.type = 'button'; sBtn.textContent = `Sound: ${Sound.state.prefs.sound ? 'on' : 'off'}`;
-    sBtn.onclick = () => { Sound.toggle(); menu(); }; row.append(sBtn);
-    if (Rays.available) {
-      const rBtn = document.createElement('button'); rBtn.type = 'button'; rBtn.textContent = Rays.label();
-      rBtn.onclick = () => { Rays.toggle(); menu(); }; row.append(rBtn);
+    const body = $('talkBody');
+    let tab = which === 'graphics' ? 'graphics' : 'game';
+    const tabs = document.createElement('div'); tabs.className = 'tabs menuTabs';
+    tabs.setAttribute('role', 'tablist');
+    const tabGame = document.createElement('button'), tabGfx = document.createElement('button');
+    tabGame.type = tabGfx.type = 'button'; tabGame.textContent = 'Game'; tabGfx.textContent = 'Graphics';
+    tabs.append(tabGame, tabGfx); body.append(tabs);
+    const pane = document.createElement('div'); body.append(pane);
+
+    function gamePane() {
+      const grid = document.createElement('div'); grid.className = 'menuGrid';
+      const add = (icon, label, sub, act) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'menuItem';
+        b.innerHTML = `<span class="mi"><img src="${Images.src(icon)}" alt="" draggable="false"></span><span class="mt"><b></b><span></span></span>`;
+        b.querySelector('b').textContent = label; b.querySelector('.mt span').textContent = sub;
+        b.onclick = () => { Quests.close(); act(); };
+        grid.append(b);
+      };
+      add('book', 'How to play', 'Main keys, all on one page', () => Tutorial.howto());
+      add('scroll', 'Lessons', 'Trade, wardrobe, unlocks, combat, travel', () => Tutorial.lessons());
+      add('clothes', 'Wardrobe and cosmetics', 'Preview, compare, outfits  (B)', () => Cosmetics.open('collection'));
+      add('ui-jobs', 'Jobs board', 'Escort, cargo, race, desert delivery  (J)', () => Jobs.open());
+      add('ui-festival', 'Festival', 'Games, prizes and the weekly town', () => Festival.open());
+      add('coin', 'Wealth and weekly boards', 'Richest, fastest route, most goods sold', () => Social.openBoard());
+      add('camp', 'Shared camp', 'Mark a camp here and store goods in the chest', () => Social.markCamp());
+      add('ui-friends', 'Friends and party', 'Invite, join with a code, see who is online  (O)', () => Net.toggle(true));
+      add('ui-guide', 'Field guide', 'Everything in the world, searchable  (/)', () => Guide.open());
+      pane.append(grid);
+      const row = document.createElement('div'); row.className = 'menuRow';
+      const sBtn = document.createElement('button'); sBtn.type = 'button'; sBtn.textContent = `Sound: ${Sound.state.prefs.sound ? 'on' : 'off'}`;
+      sBtn.onclick = () => { Sound.toggle(); paint(); }; row.append(sBtn);
+      if (Rays.available) {
+        const rBtn = document.createElement('button'); rBtn.type = 'button'; rBtn.textContent = Rays.label();
+        rBtn.onclick = () => { Rays.toggle(); paint(); }; row.append(rBtn);
+      }
+      const bBtn = document.createElement('button'); bBtn.type = 'button';
+      bBtn.textContent = `Run in background: ${Background.on ? 'on' : 'off'}`;
+      bBtn.title = 'Keep sailing or walking by themselves while you are on another tab';
+      bBtn.onclick = () => { Background.set(!Background.on); paint(); }; row.append(bBtn);
+      pane.append(row);
+      const label = document.createElement('label'), slider = $('camSpeed').cloneNode();
+      label.className = 'camera'; label.style.display = 'block';
+      slider.removeAttribute('id'); slider.value = $('camSpeed').value;
+      slider.oninput = () => { $('camSpeed').value = slider.value; $('camSpeed').dispatchEvent(new Event('input')); };
+      label.append('Camera speed ', slider);
+      pane.append(label);
     }
-    body.append(row);
-    const label = document.createElement('label'), slider = $('camSpeed').cloneNode();
-    label.className = 'camera'; label.style.display = 'block';
-    slider.removeAttribute('id'); slider.value = $('camSpeed').value;
-    slider.oninput = () => { $('camSpeed').value = slider.value; $('camSpeed').dispatchEvent(new Event('input')); };
-    label.append('Camera speed ', slider);
-    body.append(label);
+
+    function graphicsPane() {
+      const note = document.createElement('p'); note.className = 'gfxNote';
+      note.textContent = 'Resolution. Lower settings run faster; higher settings look sharper.';
+      pane.append(note);
+      const list = document.createElement('div'); list.className = 'gfxList';
+      for (const [id, name, blurb] of Graphics.MODES) {
+        const size = Graphics.sizeFor(id);
+        const b = document.createElement('button'); b.type = 'button';
+        b.setAttribute('aria-pressed', String(Graphics.mode === id));
+        b.innerHTML = '<b></b><span></span><em></em>';
+        b.querySelector('b').textContent = name;
+        b.querySelector('span').textContent = blurb;
+        b.querySelector('em').textContent = `${size.w} × ${size.h}`;
+        b.onclick = () => { Graphics.set(id); paint(); };
+        list.append(b);
+      }
+      pane.append(list);
+      const now = Graphics.size(), info = document.createElement('p'); info.className = 'gfxNote';
+      info.textContent = `Now drawing the world at ${now.w} × ${now.h} pixels. The window fills your screen at every setting.`;
+      pane.append(info);
+    }
+
+    const paint = () => {
+      tabGame.setAttribute('aria-pressed', String(tab === 'game'));
+      tabGfx.setAttribute('aria-pressed', String(tab === 'graphics'));
+      pane.replaceChildren();
+      if (tab === 'graphics') graphicsPane(); else gamePane();
+    };
+    tabGame.onclick = () => { tab = 'game'; paint(); };
+    tabGfx.onclick = () => { tab = 'graphics'; paint(); };
+    paint();
   }
 
   const dock = $('dock'), made = {};
@@ -178,6 +225,8 @@ const Buttons = (() => {
     update(); setInterval(update, 120);
     const mb = $('menuBtn');
     if (mb) mb.onclick = () => { mb.blur(); if (running && !Quests.talking && !Cosmetics.openState && !mapOpen) menu(); };
+    const gb = $('graphicsOpen');
+    if (gb) gb.onclick = () => { gb.blur(); menu('graphics'); };
   });
   return { update, menuMenu: menu };
 })();

@@ -518,12 +518,12 @@ function updatePlace(dt) {
 /* ---------- loop ---------- */
 let camReach = 1;
 const camPos = new THREE.Vector3(START[0] - 6, 4, START[1]), camLook = new THREE.Vector3(START[0], 1.5, START[1]);
-function step(dt) {
-  Daylight.update();
+function step(dt, quiet) {   // quiet: catching up in the background, with no drawing
+  if (!quiet) Daylight.update();
   if (!creating && typeof Prayer !== 'undefined') Prayer.update(dt);
-  if (creating) { Sound.update(dt); Net.update(dt); return creatorFrame(dt); }
-  if (typeof Cosmetics !== 'undefined' && Cosmetics.openState) { Sound.update(dt); Net.update(dt); return Cosmetics.frame(dt); }
-  if (msgTimer > 0 && (msgTimer -= dt) <= 0) $('msg').style.opacity = 0;
+  if (creating) { if (!quiet) Sound.update(dt); Net.update(dt); return creatorFrame(dt); }
+  if (typeof Cosmetics !== 'undefined' && Cosmetics.openState) { if (!quiet) Sound.update(dt); Net.update(dt); return Cosmetics.frame(dt); }
+  if (!quiet && msgTimer > 0 && (msgTimer -= dt) <= 0) $('msg').style.opacity = 0;
 
   if (running && !mapOpen && !Quests.talking) {
     player.moving = 0;
@@ -536,7 +536,7 @@ function step(dt) {
     Net.watchDuel();
     Swim.update(dt);
     keepApart();
-    updatePlace(dt);
+    if (!quiet) updatePlace(dt);
     Quests.update(dt);
     Jobs.update(dt);
     if (typeof Justice !== 'undefined') Justice.update(dt);
@@ -550,25 +550,32 @@ function step(dt) {
   if (typeof Tutorial !== 'undefined') Tutorial.update(dt);
   if (running) GPS.update(dt);
   if (!mapOpen) {
-    const fight = duel && player.state !== 'dead' && foe.state !== 'dead'
-      ? player.model.root.position.clone().lerp(foe.model.root.position, 0.5) : null;
-    updateCrowd(dt, player.model.root.position, fight);
+    if (!quiet) {   // people, animals and effects move and show only while the screen is there to show them
+      const fight = duel && player.state !== 'dead' && foe.state !== 'dead'
+        ? player.model.root.position.clone().lerp(foe.model.root.position, 0.5) : null;
+      updateCrowd(dt, player.model.root.position, fight);
+      Life.update(dt, player.model.root.position);
+      Routines.update(dt, player.model.root.position);
+      Nature.update(dt);
+      Doors.update(dt, player.model.root.position);
+      if (typeof Polish !== 'undefined') Polish.update(dt, player.model.root.position);
+    }
     if (typeof Civilians !== 'undefined') Civilians.update(dt);
-    Life.update(dt, player.model.root.position);
-    Routines.update(dt, player.model.root.position);
     Festival.update(dt);
-    Nature.update(dt);
     Events.update(dt);
     Social.update(dt);
     Cosmetics.update(dt);
-    Doors.update(dt, player.model.root.position);
-    if (typeof Polish !== 'undefined') Polish.update(dt, player.model.root.position);
     Camps.update(dt);
     const p = player.model.root.position;
     if (!Boats.aboard) {
       pushOut(p, 0.36);
       p.y = Swim.y(p.x, p.z);
     }
+  }
+  if (quiet) {   // the world has moved on; leave the picture and the panels for when the tab is back
+    if (!mapOpen && !Quests.talking) { Shop.update(dt); Egypt.update(dt); }
+    Net.update(dt);
+    return;
   }
   Arms.pose();
   if (player.state === 'dead') { if (!running || mapOpen) player.t += dt; fall(player); }
@@ -685,7 +692,7 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
   last = now;
-  step(dt);
+  step(dt, false);
   sky.position.copy(camera.position);
   shapeRidges(camera.position);
   for (const r of ridges) r.position.set(camera.position.x, camera.position.y - 6, camera.position.z);
@@ -694,3 +701,47 @@ function frame(now) {
   Rays.render();
   requestAnimationFrame(frame);
 }
+
+/* ---------- running while you are on another tab ---------- */
+/* Browsers stop animation frames on a hidden tab. A small worker clock wakes this code a few times a second,
+   and the game catches up in short steps with no drawing. Sailing and walking on their own, the clock, jobs,
+   trade dispatches and your party all keep going while you are away. Turn it off in the Esc menu. */
+const Background = (() => {
+  const KEY = 'holy-land-background';
+  let on = true;
+  try { on = localStorage.getItem(KEY) !== '0'; } catch (e) { /* default on */ }
+  return {
+    get on() { return on; },
+    set(v) { on = !!v; try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) { /* private window */ } },
+  };
+})();
+let bgBusy = false;
+function catchUp(seconds) {   // play the seconds that passed while hidden, without drawing
+  let left = Math.min(65, Math.max(0, seconds));
+  bgBusy = true;
+  try {
+    while (left > 0.0005) {
+      const dt = Math.min(0.05, left);
+      step(dt, true);
+      left -= dt;
+    }
+  } finally { bgBusy = false; }
+}
+function backgroundTick() {
+  if (!document.hidden) return;   // the normal frame loop is in charge
+  const now = performance.now(), elapsed = (now - last) / 1000;
+  if (!Background.on || !running || creating || bgBusy) { last = now; return; }
+  if (elapsed < 0.02) return;
+  last = now;
+  if (mapOpen || Quests.talking) return;   // a window is open, so the game waits just as it does on screen
+  catchUp(elapsed);
+}
+document.addEventListener('visibilitychange', () => { last = performance.now(); });
+(() => {
+  try {   // a worker timer keeps ticking when the browser slows hidden page timers to once a minute
+    const src = 'setInterval(function () { postMessage(0); }, 250);';
+    const worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+    worker.onmessage = backgroundTick;
+  } catch (e) { /* workers blocked: the timer below still runs */ }
+  setInterval(backgroundTick, 500);
+})();

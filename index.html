@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Road to Jerusalem</title>
+<title>Arabian Nights</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="ui.css">
 </head>
 <body>
 <div id="loading" role="status" aria-live="polite">
   <p class="studio">Caravan Games</p>
-  <h1>Road to Jerusalem</h1>
+  <h1>Arabian Nights</h1>
   <div class="track"><i id="loadBar"></i></div>
   <p id="loadWhat">Loading</p>
 </div>
@@ -92,7 +92,7 @@
 <div id="talk" role="dialog" aria-labelledby="talkName"><img id="talkPic" alt=""><b id="talkName"></b><p id="talkText"></p><div id="talkBody"></div><div id="talkButtons"></div></div>
 <div id="welcome" role="dialog" aria-labelledby="welTitle">
   <div class="welCard">
-    <p class="welKicker">Welcome to the Holy Land</p>
+    <p class="welKicker">Welcome to Arabian Nights</p>
     <h2 id="welTitle">Your road starts here</h2>
     <p class="welText">Your pack camel is ready and the road is open. Take one easy job to earn your first silver.</p>
     <div class="welBtns"><button id="welJob" type="button">Take my first job</button><button id="welSkip" type="button">Just explore</button></div>
@@ -119,7 +119,7 @@
 <div id="cosLabels" aria-hidden="true"><span id="cosLblOld">Now</span><span id="cosLblNew">New</span></div>
 <div id="panel">
   <div>
-    <h1 id="title">Road to Jerusalem</h1>
+    <h1 id="title">Arabian Nights</h1>
     <p id="text">Your caravan has reached Jerusalem, but three swordsmen prey on traders inside the walls. Walk the city and find them.</p>
     <div id="account">
       <b>Caravan Games account</b>
@@ -170,7 +170,7 @@
     </table>
     </details>
     <div class="camera"><label>Camera speed <input id="camSpeed" type="range" min="0.4" max="2" step="0.1"></label></div>
-    <div class="audio"><button id="soundToggle" type="button">Sound: on</button> <button id="raysToggle" type="button">Ray tracing: off</button> <button id="netOpen" type="button">Friends</button> <button id="guideOpen" type="button">Guide (?)</button></div>
+    <div class="audio"><button id="soundToggle" type="button">Sound: on</button> <button id="raysToggle" type="button">Ray tracing: off</button> <button id="graphicsOpen" type="button">Graphics</button> <button id="netOpen" type="button">Friends</button> <button id="guideOpen" type="button">Guide (?)</button></div>
     <button id="go">Create your character</button>
     <button id="change" style="display:none">Change character</button>
   </div>
@@ -197,6 +197,7 @@
 <script type="text/game" src="terrain.js"></script>
 <script type="text/game" src="hydro.js"></script>
 <script type="text/game" src="world.js"></script>
+<script type="text/game" src="graphics.js"></script>
 <script type="text/game" src="landmarks.js"></script>
 <script type="text/game" src="shipyard.js"></script>
 <script type="text/game" src="towns.js"></script>

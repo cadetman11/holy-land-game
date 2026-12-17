@@ -656,6 +656,7 @@ const Radar = (() => {
   $('mapClear').onclick = () => { $('mapClear').blur(); GPS.clear(); };
   $('mapClose').onclick = () => { $('mapClose').blur(); mapOpen = 0; };
 
+  let radarDrawn = 0;
   function draw() {
     const now = performance.now(), dt = Math.min(0.1, (now - then) / 1000);
     then = now;
@@ -668,8 +669,14 @@ const Radar = (() => {
     wasOpen = !!mapOpen;
     $('msg').style.visibility = mapOpen ? 'hidden' : 'visible';
     mini.style.visibility = mapOpen || Homes.inside ? 'hidden' : 'visible';
-    if (mapOpen) great(dt);
-    else if (!Homes.inside) radar(dt);
+    if (mapOpen) { great(dt); radarDrawn = 0; }
+    else if (!Homes.inside) {
+      // the corner radar turns smoothly at about 30 frames a second, while the 3D view keeps the full rate
+      if (now - radarDrawn >= 32) {
+        radar(radarDrawn ? Math.min(0.1, (now - radarDrawn) / 1000) : dt);
+        radarDrawn = now;
+      }
+    } else radarDrawn = 0;
   }
   return { draw, open, fly, zoomBy, zoomRadar, view, get near() { return near; } };
 })();

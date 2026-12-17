@@ -1,6 +1,6 @@
 # Town check — all towns
 
-Road to Jerusalem town audit. One line per town. `TOWNS` has 152 entries: 44 quay towns, plus Ascalon on the coast with no quay, plus shrines, castles and inland towns.
+Arabian Nights town audit. One line per town. `TOWNS` has 152 entries: 44 quay towns, plus Ascalon on the coast with no quay, plus shrines, castles and inland towns.
 
 ## Round 1 — coastal towns (done)
 
