@@ -12,13 +12,18 @@ const Radar = (() => {
   let goal = null, drag = null;
 
   function sizeTo(canvas) {
-    const dpr = Math.min(2, window.devicePixelRatio || 1), w = canvas.clientWidth, h = canvas.clientHeight;
+    // Use the real screen pixel size, including every devicePixelRatio step (Retina, browser zoom, fullscreen).
+    const dpr = Math.max(1, window.devicePixelRatio || 1), w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return null;
-    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
-    const g = canvas.getContext('2d');
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    return { g, w, h };
+    const pw = Math.max(1, Math.round(w * dpr)), ph = Math.max(1, Math.round(h * dpr));
+    if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
+    const sx = pw / w, sy = ph / h, g = canvas.getContext('2d');
+    g.setTransform(sx, 0, 0, sy, 0, 0);
+    return { g, w, h, sx, sy };
   }
+  // put glyphs on the device pixel grid so canvas text stays crisp at every scale
+  const snapX = (v, s) => Math.round(v * s) / s;
+  const snapY = (v, s) => Math.round(v * s) / s;
 
   function dot(g, x, y, r, colour) {
     g.fillStyle = colour; g.strokeStyle = '#f3e6ca'; g.lineWidth = r / 3;
@@ -42,14 +47,16 @@ const Radar = (() => {
   }
   function storyMark(g, x, y, r) {
     dot(g, x, y, r, '#2f5470');
+    const m = g.getTransform();
     g.fillStyle = '#fff'; g.font = `bold ${r * 1.3}px Georgia`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('S', x, y + r * 0.08);
+    g.fillText('S', snapX(x, m.a), snapY(y + r * 0.08, m.d));
   }
   function pin(g, x, y, r, n) {
     g.fillStyle = '#8e2a1b'; g.strokeStyle = '#f8eed6'; g.lineWidth = r / 4;
     g.beginPath(); g.moveTo(x, y); g.arc(x, y - r * 1.5, r, Math.PI * 0.8, Math.PI * 2.2); g.closePath(); g.fill(); g.stroke();
+    const m = g.getTransform();
     g.fillStyle = '#f8eed6'; g.font = `600 ${r * 1.2}px Georgia`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(String(n), x, y - r * 1.45);
+    g.fillText(String(n), snapX(x, m.a), snapY(y - r * 1.45, m.d));
   }
   function route(g, on, width) {
     const trace = pts => { g.beginPath(); pts.forEach(([x, z], i) => { const [a, b] = on(x, z); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.stroke(); };
@@ -206,7 +213,7 @@ const Radar = (() => {
   function radar(dt) {
     const s = sizeTo(mini);
     if (!s) return;
-    const { g, w, h } = s;
+    const { g, w, h, sx, sy } = s;
     const p = player.model.root.position, moved = Math.hypot(p.x - last.x, p.z - last.z);
     last.copy(p);
     const speed = moved > 30 || !dt ? 0 : moved / dt;
@@ -221,7 +228,7 @@ const Radar = (() => {
     g.save();
     g.translate(cx, cy); g.rotate(turn); g.scale(ppu, ppu); g.translate(-p.x, -p.z);
     const reach = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy)) / ppu;
-    Carto.paint(g, { x0: p.x - reach, z0: p.z - reach, x1: p.x + reach, z1: p.z + reach }, ppu, { left: 1 });
+    Carto.paint(g, { x0: p.x - reach, z0: p.z - reach, x1: p.x + reach, z1: p.z + reach }, ppu, { left: 1 }, ppu * sx);
     g.restore();
     route(g, on, 4);
 
@@ -241,13 +248,13 @@ const Radar = (() => {
     const nx = sin, ny = -cos, k = Math.min((nx > 0 ? w - 11 - cx : cx - 11) / Math.abs(nx || 1e-6), (ny > 0 ? h - 24 - cy : cy - 11) / Math.abs(ny || 1e-6));
     dot(g, cx + nx * k, cy + ny * k, 9, '#2a1f16');
     g.fillStyle = '#f8eed6'; g.font = '600 12px Georgia'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('N', cx + nx * k, cy + ny * k + 0.5);
+    g.fillText('N', snapX(cx + nx * k, sx), snapY(cy + ny * k + 0.5, sy));
     // where you are, on a little strip of parchment along the bottom edge
     if ((clock += dt) > 0.4 || !spot) { clock = 0; spot = whereAt(p.x, p.z); }
     g.fillStyle = 'rgba(239,227,201,.92)'; g.fillRect(0, h - 20, w, 20);
     g.strokeStyle = 'rgba(74,55,36,.85)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, h - 20.5); g.lineTo(w, h - 20.5); g.stroke();
     g.fillStyle = '#3b2b1c'; g.font = '13px "EB Garamond", Georgia, serif';
-    g.fillText(spot, cx, h - 8.5);
+    g.fillText(spot, snapX(cx, sx), snapY(h - 8.5, sy));
   }
 
   /* ---------- the great map ---------- */
@@ -307,7 +314,7 @@ const Radar = (() => {
     g.restore();
   }
 
-  function graticule(g, on, w, h) {
+  function graticule(g, on, w, h, sx = 1, sy = 1) {
     if (typeof HYDRO === 'undefined' || !HYDRO.graticule) return;
     g.save();
     g.strokeStyle = 'rgba(68, 86, 96, .2)'; g.lineWidth = 1; g.setLineDash([4, 4]);
@@ -339,6 +346,7 @@ const Radar = (() => {
     g.font = '500 10px "EB Garamond", Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     try { g.letterSpacing = '0.5px'; } catch (e) { /* older canvas */ }
     const label = (text, a, b) => {
+      a = snapX(a, sx); b = snapY(b, sy);
       g.lineWidth = 2.6; g.strokeStyle = 'rgba(246,239,222,.78)'; g.strokeText(text, a, b);
       g.fillStyle = 'rgba(50,72,86,.76)'; g.fillText(text, a, b);
     };
@@ -374,12 +382,12 @@ const Radar = (() => {
     g.restore();
   }
 
-  function names(g, on, w, h) {
+  function names(g, on, w, h, sx = 1, sy = 1) {
     const taken = [];
     const put = (text, x, z, size, colour = '#3b2b1c', halo = 'rgba(244,236,214,.88)', lift = 0, italic = '', spacing = '0px', align = 'center', dx = 0) => {
       let [a, b] = on(x, z);
-      a += dx;
-      b += lift;
+      a = snapX(a + dx, sx);
+      b = snapY(b + lift, sy);
       if (a < -180 || b < -30 || a > w + 180 || b > h + 30) return false;
       g.font = `${italic} 500 ${size}px "EB Garamond", "IM Fell English", Georgia, serif`;
       try { g.letterSpacing = spacing; } catch (e) { /* older canvas */ }
@@ -465,7 +473,7 @@ const Radar = (() => {
   function great(dt) {
     const s = sizeTo(full);
     if (!s) return;
-    const { g, w, h } = s;
+    const { g, w, h, sx, sy } = s;
     if (goal) {
       const k = 1 - Math.exp(-7 * dt);
       view.x += (goal.x - view.x) * k; view.z += (goal.z - view.z) * k;
@@ -481,13 +489,13 @@ const Radar = (() => {
     const on = (x, z) => [w / 2 + (x - view.x) * view.ppu, h / 2 + (z - view.z) * view.ppu];
     g.save();
     g.translate(w / 2, h / 2); g.scale(view.ppu, view.ppu); g.translate(-view.x, -view.z);
-    Carto.paint(g, { x0: view.x - w / 2 / view.ppu, z0: view.z - h / 2 / view.ppu, x1: view.x + w / 2 / view.ppu, z1: view.z + h / 2 / view.ppu }, view.ppu, { left: goal ? 2 : 5 });
+    Carto.paint(g, { x0: view.x - w / 2 / view.ppu, z0: view.z - h / 2 / view.ppu, x1: view.x + w / 2 / view.ppu, z1: view.z + h / 2 / view.ppu }, view.ppu, { left: goal ? 2 : 5 }, view.ppu * sx);
     g.restore();
     route(g, on, 5);
     neatline(g, on);
-    graticule(g, on, w, h);
+    graticule(g, on, w, h, sx, sy);
     townDots(g, on, view.ppu, view.ppu > 0.07);
-    names(g, on, w, h);
+    names(g, on, w, h, sx, sy);
     const size = view.ppu > 0.19 ? 11 : 9;
     marks((x, z, keep, draw) => { const [a, b] = on(x, z); if (a > -20 && b > -20 && a < w + 20 && b < h + 30) draw(g, a, b); }, size, view.ppu > 0.07, view.ppu >= 0.012);
     const p = player.model.root.position;
@@ -502,7 +510,7 @@ const Radar = (() => {
     for (let k = 0; k <= 4; k++) { const tx = bx + 9 + unit * view.ppu * k / 4; g.moveTo(tx, by + 15); g.lineTo(tx, by + (k % 2 ? 19.5 : 22)); }
     g.strokeStyle = '#3b2b1c'; g.lineWidth = 1.6; g.stroke();
     g.fillStyle = '#3b2b1c'; g.font = '12px "EB Garamond", Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(unit + ' paces', bx + 9 + unit * view.ppu / 2, by + 7.5);
+    g.fillText(unit + ' paces', snapX(bx + 9 + unit * view.ppu / 2, sx), snapY(by + 7.5, sy));
     // a small compass rose in the corner
     const [compR, compT] = on(ATLAS.x1, ATLAS.z0);
     const nx = Math.min(w - 26, compR + 26), ny = Math.min(h - 28, Math.max(26, compT + 2)), nr = 17;
@@ -517,7 +525,7 @@ const Radar = (() => {
       g.restore();
     }
     g.fillStyle = '#33261a'; g.font = '600 11px Georgia'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('N', 0, -nr - 8.5);
+    g.fillText('N', 0, snapY(-nr - 8.5, sy));
     g.restore();
   }
 

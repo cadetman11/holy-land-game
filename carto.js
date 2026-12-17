@@ -4,8 +4,15 @@
    for the houses and hand-drawn marks for the towns and landmarks. It is made in square tiles as they
    are wanted, finely close to and coarsely far off. */
 const Carto = (() => {
-  const PIX = 384, GRID = 192, SIZES = [512, 2048, 8192, 32768], KEPT = 110;
+  // Tiles are chosen so each one covers about 330–660 real screen pixels, then drawn at PIX pixels.
+  // Zooming in or raising devicePixelRatio picks smaller tiles, so roads, coasts and buildings are
+  // rebuilt at a finer resolution instead of stretching a cached picture.
+  const PIX = 512, GRID = 192, KEPT = 64, TILE_SCREEN = 330;
+  const SIZES = [32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536];
+  const TOP = SIZES.length - 1;
   const tiles = new Map();
+  const styleFor = size => size <= 512 ? 0 : size <= 2048 ? 1 : size <= 8192 ? 2 : 3;
+  const levelFor = dppu => { for (let l = 0; l < SIZES.length; l++) if (SIZES[l] * dppu >= TILE_SCREEN) return l; return TOP; };
   const mix = (a, b, t) => t <= 0 ? a : t >= 1 ? b : [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   const { smooth, noise } = Terrain;
   const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
@@ -178,13 +185,13 @@ const Carto = (() => {
     return d;
   }
   function relief(pen, level, x0, z0, size) {
-    const cell = size / GRID, n = GRID + 2, H = new Float32Array(n * n), S = new Float32Array(n * n);
+    const style = styleFor(size), cell = size / GRID, n = GRID + 2, H = new Float32Array(n * n), S = new Float32Array(n * n);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const k = j * n + i, x = x0 + (i - 0.5) * cell, z = z0 + (j - 0.5) * cell;
       H[k] = lie(x, z); S[k] = shoreField(x, z);
     }
     const img = pen.createImageData(GRID, GRID);
-    const rise = [1.35, 1.65, 2.0, 2.0][level], cStep = [5, 11, 28, 28][level], wStep = [36, 70, 150, 420][level];
+    const rise = [1.35, 1.65, 2.0, 2.0][style], cStep = [5, 11, 28, 28][style], wStep = [36, 70, 150, 420][style];
     const inkW = cell * 0.72, ringW = cell * 0.46;
     const lx = -0.52, ly = 0.68, lz = -0.52, llen = Math.hypot(lx, ly, lz);
     for (let j = 0; j < GRID; j++) for (let i = 0; i < GRID; i++) {
@@ -277,8 +284,8 @@ const Carto = (() => {
 
   // every solid thing standing in a square (the walls of towns, towers and the like)
   function solidsIn(x0, z0, size) {
-    const found = new Set();
-    for (let z = z0 + 8; z < z0 + size; z += 16) for (let x = x0 + 8; x < x0 + size; x += 16) for (const s of solidsAt(x, z)) found.add(s);
+    const found = new Set(), step = Math.max(4, Math.min(16, size / 24));
+    for (let z = z0 + step * 0.5; z < z0 + size; z += step) for (let x = x0 + step * 0.5; x < x0 + size; x += step) for (const s of solidsAt(x, z)) found.add(s);
     return found;
   }
 
@@ -298,6 +305,7 @@ const Carto = (() => {
 
   function built(g, level, x0, z0, size) {
     const u = size / PIX;   // one pixel of the tile, in paces
+    const style = styleFor(size), detail = size <= 2048, fine = size <= 512;
     const near = (x, z, r) => x + r > x0 && x - r < x0 + size && z + r > z0 && z - r < z0 + size;
     const line = (pts, w, c) => {
       g.strokeStyle = c; g.lineWidth = w;
@@ -315,19 +323,19 @@ const Carto = (() => {
       g.save(); g.translate(x, z); g.rotate(-a); g.strokeRect(-w / 2, -d / 2, w, d); g.restore();
     };
     g.lineCap = g.lineJoin = 'round';
-    if (level < 2) for (const f of mapShapes.fields) if (near(f.x, f.z, f.w + f.d)) {   // patchwork of fields
+    if (detail) for (const f of mapShapes.fields) if (near(f.x, f.z, f.w + f.d)) {   // patchwork of fields
       rect(f.x, f.z, f.w, f.d, 'rgba(176,188,136,.58)');
-      g.strokeStyle = 'rgba(74,78,42,.42)'; g.lineWidth = Math.max(0.5, u * 0.8);
+      g.strokeStyle = 'rgba(74,78,42,.42)'; g.lineWidth = u * 0.8;
       g.beginPath();
-      for (let z = f.z - f.d / 2 + 2; z < f.z + f.d / 2; z += 3.2) { g.moveTo(f.x - f.w / 2 + 0.6, z); g.lineTo(f.x + f.w / 2 - 0.6, z); }
+      for (let z = f.z - f.d / 2 + u * 1.5; z < f.z + f.d / 2; z += Math.max(u * 2.4, 1.2)) { g.moveTo(f.x - f.w / 2 + u * 0.5, z); g.lineTo(f.x + f.w / 2 - u * 0.5, z); }
       g.stroke();
-      outline(f.x, f.z, f.w, f.d, 'rgba(78,66,38,.38)', Math.max(0.5, u * 0.7));
+      outline(f.x, f.z, f.w, f.d, 'rgba(78,66,38,.38)', u * 0.7);
     }
     // real rivers from Natural Earth: the Nile and its delta, the Tigris, Euphrates, Jordan and Orontes
     if (typeof HYDRO !== 'undefined') {
       for (const r of HYDRO.rivers) {
         const major = /Nile|Tigris|Euphrates/.test(r.name);
-        const w = Math.max(major ? 12 : 7, u * (major ? [5.8, 4.4, 4.6, 4.6][level] : [3.6, 2.9, 3.3, 3.3][level]));
+        const w = u * (major ? [6.8, 5.6, 4.8, 4.8][style] : [4.4, 3.6, 3.3, 3.3][style]);
         for (const seg of r.segs) {
           let hit = false;
           for (let i = 1; i < seg.length && !hit; i++) {
@@ -345,22 +353,22 @@ const Carto = (() => {
     if (near(-45, -55, 190)) { wall(); g.fillStyle = 'rgba(218,201,168,.55)'; g.fill(); rect(50, 8, 60, 84, 'rgba(214,194,158,.78)'); }
 
     // roads: a soft sepia casing and a warm pale track. At the widest view only the great roads show.
-    const roads = ROADS.filter(([a, b, w]) => (level < 2 || w >= 4.2) && near((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.hypot(b[0] - a[0], b[1] - a[1]) / 2 + w + u * 4));
-    const wide = (w) => Math.max(w * 0.82, u * [2.5, 2.0, 1.15, 1.35][level]);
+    const roads = ROADS.filter(([a, b, w]) => (detail || w >= 4.2) && near((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.hypot(b[0] - a[0], b[1] - a[1]) / 2 + w + u * 4));
+    const wide = (w) => Math.max(w * 0.82, u * [2.5, 2.0, 1.15, 1.35][style]);
     for (const [a, b, w] of roads) {
       const major = w >= 4.2;
-      g.globalAlpha = major ? (level >= 2 ? 0.32 : 0.58) : 0.4;
-      line([a, b], wide(w) + u * [1.8, 1.4, 0.75, 0.8][level], '#6b5338');
+      g.globalAlpha = major ? (detail ? 0.58 : 0.32) : 0.4;
+      line([a, b], wide(w) + u * [1.8, 1.4, 0.75, 0.8][style], '#6b5338');
       g.globalAlpha = 1;
     }
-    for (const [a, b, w] of roads) line([a, b], wide(w), w >= 4.2 ? (level >= 2 ? '#f0dfbb' : '#f4e6c6') : '#ead8b3');
-    if (level < 2) for (const s of STREETS) if (near((s.from[0] + s.to[0]) / 2, (s.from[1] + s.to[1]) / 2, 200)) {
+    for (const [a, b, w] of roads) line([a, b], wide(w), w >= 4.2 ? (detail ? '#f4e6c6' : '#f0dfbb') : '#ead8b3');
+    if (detail) for (const s of STREETS) if (near((s.from[0] + s.to[0]) / 2, (s.from[1] + s.to[1]) / 2, 200)) {
       line([s.from, s.to], s.w + u * 2.2, 'rgba(92,72,48,.65)');
       line([s.from, s.to], Math.max(s.w * 0.78, u * 1.8), '#f6ead0');
     }
 
     // the walls of the towns: only the long low stretches of wall, drawn as warm stone ribbons
-    if (level < 2) {
+    if (detail) {
       for (const s of solidsIn(x0, z0, size)) {
         if (s.x > 125000 || s.river) continue;
         const mx = Math.max(s.hx, s.hz), mn = Math.min(s.hx, s.hz);
@@ -368,66 +376,63 @@ const Carto = (() => {
         const cx = Math.cos(s.a), sn = Math.sin(s.a), hw = mx, hd = mn;
         g.save(); g.translate(s.x, s.z); g.rotate(-s.a);
         g.fillStyle = 'rgba(118,95,68,.88)'; g.fillRect(-hw, -hd, hw * 2, hd * 2);
-        g.fillStyle = 'rgba(214,192,154,.55)'; g.fillRect(-hw + 0.25, -hd + 0.25, hw * 2 - 0.5, Math.max(0.28, hd * 0.55));
+        g.fillStyle = 'rgba(214,192,154,.55)'; g.fillRect(-hw + u * 0.25, -hd + u * 0.25, hw * 2 - u * 0.5, Math.max(u * 0.28, hd * 0.55));
         g.restore();
         void cx; void sn;
       }
     }
 
     // houses: small warm roofs with a ridge, a light side and a fine sepia outline
-    const least = [0, u * 2.1, u * 1.9, u * 1.6][level];
-    if (level < 2) for (const list of [mapShapes.houses, shells]) for (const h of list) {
+    const least = fine ? 0 : u * 2.1;
+    if (detail) for (const list of [mapShapes.houses, shells]) for (const h of list) {
       if (h.x > 125000 || !near(h.x, h.z, h.w + h.d)) continue;
       const w = Math.max(h.w, least), d = Math.max(h.d, least), a = h.a || 0;
       const roof = ROOFS[Math.abs(Math.round(h.x * 0.37 + h.z * 0.53 + h.w * 1.7)) % ROOFS.length];
-      if (level === 0) rect(h.x + 0.85, h.z + 1.0, w, d, 'rgba(58,40,24,.24)', a);
-      else if (level === 1) rect(h.x + u * 0.45, h.z + u * 0.55, w, d, 'rgba(58,40,24,.18)', a);
+      if (fine) rect(h.x + u * 0.65, h.z + u * 0.75, w, d, 'rgba(58,40,24,.24)', a);
+      else rect(h.x + u * 0.45, h.z + u * 0.55, w, d, 'rgba(58,40,24,.18)', a);
       rect(h.x, h.z, w, d, roof, a);
-      if (level < 2) {
+      {
         // one half of the roof in a lighter wash, and the ridge line along its length
+        const inset = Math.min(u * 0.3, w * 0.12);
         g.save(); g.translate(h.x, h.z); g.rotate(-a);
         g.fillStyle = 'rgba(250,236,204,.26)';
-        if (w >= d) g.fillRect(-w / 2 + 0.3, -d / 2 + 0.3, w - 0.6, d * 0.42);
-        else g.fillRect(-w / 2 + 0.3, -d / 2 + 0.3, w * 0.42, d - 0.6);
-        g.strokeStyle = 'rgba(78,55,34,.6)'; g.lineWidth = Math.max(0.55, u * 0.42);
+        if (w >= d) g.fillRect(-w / 2 + inset, -d / 2 + inset, w - inset * 2, d * 0.42);
+        else g.fillRect(-w / 2 + inset, -d / 2 + inset, w * 0.42, d - inset * 2);
+        g.strokeStyle = 'rgba(78,55,34,.6)'; g.lineWidth = u * 0.42;
         g.strokeRect(-w / 2, -d / 2, w, d);
-        g.strokeStyle = 'rgba(78,55,34,.36)'; g.lineWidth = Math.max(0.45, u * 0.3);
+        g.strokeStyle = 'rgba(78,55,34,.36)'; g.lineWidth = u * 0.3;
         g.beginPath();
-        if (w >= d) { g.moveTo(-w / 2 + 0.9, 0); g.lineTo(w / 2 - 0.9, 0); }
-        else { g.moveTo(0, -d / 2 + 0.9); g.lineTo(0, d / 2 - 0.9); }
+        if (w >= d) { g.moveTo(-w / 2 + Math.min(u * 0.9, w * 0.25), 0); g.lineTo(w / 2 - Math.min(u * 0.9, w * 0.25), 0); }
+        else { g.moveTo(0, -d / 2 + Math.min(u * 0.9, d * 0.25)); g.lineTo(0, d / 2 - Math.min(u * 0.9, d * 0.25)); }
         g.stroke();
         g.restore();
       }
     }
 
     // the great buildings, domes and courtyards, in muted pigments with sepia outlines
-    if (level < 2) for (const s of mapShapes.big) {
+    if (detail) for (const s of mapShapes.big) {
       if (!near(s.x, s.z, Math.max(s.w, s.d))) continue;
-      const c = tone(s.c), big = Math.max(s.w, s.d) > 11;
-      const sh = level === 0 ? 1.0 : level === 1 ? u * 0.5 : 0;
-      if (sh && !s.round) rect(s.x + sh, s.z + sh * 1.1, s.w, s.d, 'rgba(58,40,24,.2)', s.a || 0);
+      const c = tone(s.c), sh = fine ? u * 0.75 : u * 0.5;
+      if (!s.round) rect(s.x + sh, s.z + sh * 1.1, s.w, s.d, 'rgba(58,40,24,.2)', s.a || 0);
       g.fillStyle = c;
       if (s.round) {
         g.beginPath(); g.arc(s.x, s.z, s.w / 2, 0, 7); g.fill();
-        if (level < 2 || big) { g.strokeStyle = 'rgba(72,52,34,.72)'; g.lineWidth = Math.max(0.8, u * 0.8); g.stroke(); }
-        if (level < 2) {
-          g.strokeStyle = 'rgba(250,236,204,.35)'; g.lineWidth = Math.max(0.6, u * 0.55);
-          g.beginPath(); g.arc(s.x, s.z, Math.max(0.6, s.w / 2 - 0.9), Math.PI * 1.05, Math.PI * 1.65); g.stroke();
-        }
+        g.strokeStyle = 'rgba(72,52,34,.72)'; g.lineWidth = u * 0.8; g.stroke();
+        g.strokeStyle = 'rgba(250,236,204,.35)'; g.lineWidth = u * 0.55;
+        g.beginPath(); g.arc(s.x, s.z, Math.max(u * 0.6, s.w / 2 - u * 0.9), Math.PI * 1.05, Math.PI * 1.65); g.stroke();
       } else {
         rect(s.x, s.z, s.w, s.d, c, s.a || 0);
-        if (level < 2 || big) outline(s.x, s.z, s.w, s.d, 'rgba(72,52,34,.65)', Math.max(0.7, u * 0.7), s.a || 0);
-        if (level < 2) {
-          g.save(); g.translate(s.x, s.z); g.rotate(-(s.a || 0));
-          g.fillStyle = 'rgba(252,240,212,.18)'; g.fillRect(-s.w / 2 + 0.5, -s.d / 2 + 0.5, s.w - 1, Math.max(0.6, s.d * 0.24));
-          g.restore();
-        }
+        outline(s.x, s.z, s.w, s.d, 'rgba(72,52,34,.65)', u * 0.7, s.a || 0);
+        const inset = Math.min(u * 0.5, s.w * 0.1);
+        g.save(); g.translate(s.x, s.z); g.rotate(-(s.a || 0));
+        g.fillStyle = 'rgba(252,240,212,.18)'; g.fillRect(-s.w / 2 + inset, -s.d / 2 + inset, s.w - inset * 2, Math.max(u * 0.6, s.d * 0.24));
+        g.restore();
       }
     }
-    if (near(-45, -55, 190)) { wall(); g.strokeStyle = '#4b3622'; g.lineWidth = Math.max(3, u * 2); g.stroke(); }
-    if (level < 2) for (const p of PLATFORMS) if (near(p.x, p.z, p.hx + p.hz)) {
+    if (near(-45, -55, 190)) { wall(); g.strokeStyle = '#4b3622'; g.lineWidth = u * 2; g.stroke(); }
+    if (detail) for (const p of PLATFORMS) if (near(p.x, p.z, p.hx + p.hz)) {
       rect(p.x, p.z, p.hx * 2, Math.max(p.hz * 2, u * 2), '#9b7c52', p.a || 0);
-      if (level < 2) outline(p.x, p.z, p.hx * 2, Math.max(p.hz * 2, u * 2), 'rgba(72,52,34,.6)', Math.max(0.6, u * 0.5), p.a || 0);
+      outline(p.x, p.z, p.hx * 2, Math.max(p.hz * 2, u * 2), 'rgba(72,52,34,.6)', u * 0.5, p.a || 0);
     }
   }
 
@@ -452,26 +457,26 @@ const Carto = (() => {
     if (!may || may.left <= 0) return null;
     may.left--;
     tiles.set(key, t = make(level, i, j));
-    if (tiles.size > KEPT) for (const old of tiles.keys()) { if (old[0] !== '3') { tiles.delete(old); break; } }
+    if (tiles.size > KEPT) for (const old of tiles.keys()) { if (!old.startsWith(TOP + ':')) { tiles.delete(old); break; } }
     return t;
   }
 
   /* Paint the ground on to g, already turned and scaled so that one unit is one pace.
      `view` is the part of the world that shows, `ppu` pixels to a pace, `may` how many new tiles to make now. */
-  function paint(g, view, ppu, may) {
+  function paint(g, view, ppu, may, devicePpu = ppu) {
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     g.fillStyle = '#e6d5b0';
     g.fillRect(view.x0, view.z0, view.x1 - view.x0, view.z1 - view.z0);
-    const want = ppu >= 0.45 ? 0 : ppu >= 0.12 ? 1 : ppu >= 0.035 ? 2 : 3;
+    const want = levelFor(devicePpu);
     let missing = 0;
-    // coarse first, so that something shows while the fine tiles are being made
-    for (let level = 3; level >= want; level--) {
+    // coarse first, so that something shows while the finer tiles are being made
+    for (let level = TOP; level >= want; level--) {
       const size = SIZES[level], cx = (view.x0 + view.x1) / 2, cz = (view.z0 + view.z1) / 2, wanted = [];
       for (let j = Math.floor(view.z0 / size); j <= Math.floor(view.z1 / size); j++)
         for (let i = Math.floor(view.x0 / size); i <= Math.floor(view.x1 / size); i++) wanted.push([i, j, Math.hypot((i + 0.5) * size - cx, (j + 0.5) * size - cz)]);
       wanted.sort((a, b) => a[2] - b[2]);
       for (const [i, j] of wanted) {
-        const t = get(level, i, j, level === want || level === 3 ? may : null);
+        const t = get(level, i, j, level === want || level === TOP ? may : null);
         if (t) g.drawImage(t, i * size, j * size, size + 1 / ppu, size + 1 / ppu);
         else if (level === want) missing++;
       }
