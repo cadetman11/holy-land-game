@@ -97,6 +97,12 @@ const Trade = (() => {
     'Karbala':    { makes: ['dates', 'rugs'], wants: ['silk', 'spices', 'bitumen', 'linen', 'sugar', 'glass', 'wheat', 'honey', 'coffee'] },
     'Kufa':       { makes: ['wheat', 'dates', 'pottery'], wants: ['silk', 'spices', 'linen', 'bitumen', 'sugar', 'soap', 'copper', 'glass', 'coffee'] },
     'Najaf':      { makes: ['dates', 'rugs'], wants: ['silk', 'spices', 'bitumen', 'linen', 'sugar', 'glass', 'wheat', 'honey', 'coffee'] },
+    'Babylon':    { makes: ['pottery', 'wheat', 'dates'], wants: ['silk', 'spices', 'linen', 'glass', 'bitumen', 'copper', 'sugar', 'coffee'] },
+    'Medina':     { makes: ['dates', 'incense', 'pottery', 'rugs'], wants: ['wheat', 'oil', 'coffee', 'spices', 'linen', 'soap', 'glass', 'silk', 'sugar', 'pearls', 'cotton', 'rosewater', 'myrrh'] },
+    'Khaybar':    { makes: ['dates', 'honey', 'pottery'], wants: ['wheat', 'oil', 'coffee', 'spices', 'linen', 'soap', 'glass', 'silk', 'cotton'] },
+    'Tayma':      { makes: ['dates', 'pottery', 'honey'], wants: ['wheat', 'oil', 'coffee', 'spices', 'linen', 'soap', 'glass', 'silk', 'cotton'] },
+    'Dumat al-Jandal': { makes: ['dates', 'rugs', 'wheat'], wants: ['coffee', 'spices', 'linen', 'soap', 'glass', 'oil', 'fish', 'pottery', 'cotton', 'incense'] },
+    'Buraydah':   { makes: ['wheat', 'dates', 'pottery'], wants: ['coffee', 'spices', 'linen', 'soap', 'glass', 'oil', 'fish', 'silk', 'cotton', 'incense'] },
     // Upper Egypt along the Nile
     'Beni Suef':  { makes: ['cotton', 'wheat', 'pottery'], wants: ['coffee', 'spices', 'soap', 'glass', 'oil', 'dates'] },
     'Minya':      { makes: ['cotton', 'sugar', 'wheat'], wants: ['coffee', 'spices', 'soap', 'glass', 'linen', 'fish'] },
@@ -677,7 +683,7 @@ const Trade = (() => {
   }
 
   /* ---------- where the markets are ---------- */
-  const SHRINE_MARKETS = new Set(['Qumran', "Jacob's Well", 'Mount Tabor', 'Mount Gerizim', 'Mount Carmel', 'Mount Nebo', 'Herodium', 'Masada', 'The Pyramids', 'The Sphinx', 'Mount Sinai', 'Shobak', 'Machaerus', 'Qasr al-Hayr']);
+  const SHRINE_MARKETS = new Set(['Qumran', "Jacob's Well", 'Mount Tabor', 'Mount Gerizim', 'Mount Carmel', 'Mount Nebo', 'Herodium', 'Masada', 'The Pyramids', 'The Sphinx', 'Mount Sinai', 'Shobak', 'Machaerus', 'Qasr al-Hayr', 'Babylon']);
   const marketSpot = t => {
     if (!t.small || t.name === 'Qumran') return { town: t.name, x: t.x, z: t.z };
     for (let r = 3; r <= 18; r += 1.5) for (let k = 0; k < 24; k++) {

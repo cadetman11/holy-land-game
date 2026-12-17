@@ -1,5 +1,5 @@
 {
-  "version": "4a00486e8c9b47d0",
+  "version": "2fe2a4b01e09faf6",
   "files": {
     "account.js": "1d46660a48cf6c915a32f9f9a2fa33beccf57ecc30e4db67942fc537059b14f5",
     "arms.js": "a0ec116ff2e01cebb1a149bf5f74defe8acbf2a9706f29b19fb266c6573d674f",
@@ -136,7 +136,7 @@
     "jobs.js": "1e6895fde120008934d0810839dd60e1b8221210eba61f40ecf4814925a941fc",
     "justice.js": "960218ea6c5c6a1dfddddca13894a932eaa2dce1b8f136d75410b2281fb87461",
     "land.js": "7365ae2a5297d467e780256d0efc0ec012dcb2608dd47a782f7428f6a6e78977",
-    "landmarks.js": "274ca87db842d4bdf68cc40e6b886bd644add6b49118c3a17cb13afc51cde8c5",
+    "landmarks.js": "58dcda8acd1d32d127fbfb5a5abd04edcd6c9e586657ea9845f7b849e60f9005",
     "life.js": "e67fb1ec724d5a0d050828b6d282e20364e8b9bde6452861b4bf442813a2dd3c",
     "location.js": "a4479b7bc29358df04536e25f7ba52e9f36eab9f8c78be0b83eb894aa26661af",
     "main.js": "34949ed64ac28e6ebd342e21bea0f0c8b7a781084109a6be4fa0d8da9776d2f4",
@@ -170,8 +170,8 @@
     "swim.js": "e0df377f2e0fdf9b9c89e03f376f33e4cc6f88d7ac9b81a89abed3a1ccd5c72d",
     "terrain.js": "e8445cb71cd9125e8839daec736a30c836ce0ca775a8c3460fd81e357bc75f80",
     "tomb.js": "0ef1842db9228f24d885b3d70b6ffcdd932fbbe92553fb403ee2b916f6fe308f",
-    "towns.js": "d3bcab6130368f76e55fd8f819edb242828068c4d577788fed719d458e271993",
-    "trade.js": "5da010e2438b9ad4b63bfc2f0691c79dc3bccad1d6940b56d784a3f9bf8d0041",
+    "towns.js": "f21ba1a3d0a2c1f30307e4cb939449c69c559081f77367342c31f75f54d963e5",
+    "trade.js": "666374dca14aefdbd982f596f0bd5468cd9ac71f3b8b68ff46795282477e2b64",
     "tutorial.js": "3fd5d238459b13997c6ad29420de0da72e5e102e73465eef6a745a51d21e9eac",
     "ui.css": "575ba160196bc27ea5dd6d0cf795ced763ae649f5e2cac762cefc3c5f84dca5f",
     "wind.js": "54feff81e99c6d0e479fa6d686dab313f26d0ea8569a65332dee002f12e6e7fe",

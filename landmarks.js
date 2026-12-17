@@ -767,8 +767,9 @@ function wellHouse(x, z, opt = {}) {
   c.put('water', cyl(0.9, 0.9, 0.08, 14), 0, 0.7, 0.48, 0x3f7f86);
   c.put('stone', new THREE.TorusGeometry(0.92, 0.16, 6, 14).rotateX(Math.PI / 2), 0, 0.7, 0.72, 0xc9b48a);
   drumDome(x, z - 1.6, 4.6, 2.5, opt.dome || 0x8d97a0, 0.9);
-  add('water', cyl(r, r, 0.1, 18), x, 0.34, bz, 0x3f7f86);
-  add('stone', new THREE.TorusGeometry(r, 0.32, 6, 20).rotateX(Math.PI / 2), x, 0.3, bz, 0xc9b48a);
+  const by = Math.max(0.34, ground(x, bz) + 0.14);   // keep the basin water above rising ground
+  add('water', cyl(r, r, 0.1, 18), x, by, bz, 0x3f7f86);
+  add('stone', new THREE.TorusGeometry(r, 0.32, 6, 20).rotateX(Math.PI / 2), x, by - 0.04, bz, 0xc9b48a);
   add('plain', box(0.9, 0.35, 2.4), x, 0.2, z + 2.4, 0x9aa4a8);
   for (const s of [-1, 1]) { add('stone', cyl(0.5, 0.4, 0.55, 10), x + s * (r + 1.2), 0.27, bz + 1.4, 0xc9b48a); solid(x + s * (r + 1.2), bz + 1.4, 0.9, 0.9, 0.55); }
   solid(x, bz, r * 1.7, r * 1.7, 0.45);
