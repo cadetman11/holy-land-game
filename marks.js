@@ -151,11 +151,13 @@
     }
   }
   { // En Gedi: the spring leaps from a ledge of rock into the pool
-    const [x, z] = SITES.engedi;
-    for (let i = -3; i <= 3; i++) crag(x + i * 2.6, z - 12.5 - Math.abs(i) * 0.4, 2.4, 7 - Math.abs(i) * 0.9, 0xa8865a);
-    const y = height(x, z - 9);
-    for (let i = 0; i < 3; i++) add('water', cube(0.5 - i * 0.08, 5.4, 0.12).rotateX(-0.16), x + (i - 1) * 0.55, y + 2.6, z - 8.9 + i * 0.06, 0xbfe8ee);
-    for (let i = 0; i < 70; i++) { const a = rnd(0, 6.3), r = rnd(9, 13), px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r * 0.8; if (clear(px, pz, 0.2)) add('grass', new THREE.ConeGeometry(0.14, rnd(0.8, 1.5), 4), px, height(px, pz) + 0.5, pz, choose([0x6a8a34, 0x86a040])); }
+    const [sx, sz] = SITES.engedi;
+    const pool = STRUCTS.find(s => s.kind === 'pool' && Math.hypot(s.x - sx, s.z - sz) < 30);
+    const x = pool ? pool.x : sx, z = pool ? pool.z : sz, rim = pool ? pool.d / 2 : 5.5;
+    for (let i = -3; i <= 3; i++) crag(x + i * 2.6, z - rim - 4.5 - Math.abs(i) * 0.4, 2.4, 7 - Math.abs(i) * 0.9, 0xa8865a);
+    const y = height(x, z - rim - 0.6);
+    for (let i = 0; i < 3; i++) add('water', cube(0.5 - i * 0.08, 4.6, 0.12).rotateX(-0.16), x + (i - 1) * 0.55, y + 2.1, z - rim - 0.6 + i * 0.06, 0xbfe8ee);
+    for (let i = 0; i < 70; i++) { const a = rnd(0, 6.3), r = rnd(rim + 2, rim + 6), px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r * 0.8; if (clear(px, pz, 0.2)) add('grass', new THREE.ConeGeometry(0.14, rnd(0.8, 1.5), 4), px, height(px, pz) + 0.5, pz, choose([0x6a8a34, 0x86a040])); }
   }
   { // Rachel's Tomb: the grave itself under four arches, with lamps
     const x = SITES.rachel[0] + 9, z = SITES.rachel[1];

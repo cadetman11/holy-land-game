@@ -103,9 +103,41 @@ Rules fixed in round 2:
 | 18 | Kufa | Iraqi | yes | round 2 | Great Mosque mark moved to a dry plot (was on the wet river edge); town dry, feet on ground, board 8.8 m from scales. |
 | 19 | Tanta | Egyptian | no | round 2 | Low edge no longer flooded by the sea mesh; town dry, feet on ground, nothing floating. |
 
+## Round 3 — shrines, Judea, Egypt and Jordan (done)
+
+Round 3 checked the next 16 places in list order. Each was loaded fresh in HD, screenshotted by day (town view and wider view), and probed for wet or low feet, floating structures, blocked roads, tree and pool conflicts, and board spacing. All 16 centres are dry; all structure footprints have 0 wet corners and 0 base-to-ground gaps.
+
+Rules and fixes in round 3:
+
+- The thin blue strips north of En Gedi were not distant water. They were the En Gedi spring waterfall strips. The pool had shifted 12 m away from the crag, so the fall dropped onto sand. The crag and fall now stand at the real pool rim and the spring pours into the pool.
+- Markets, market scales and jobs boards were added to the 10 shrines that had none: Jacob's Well, Mount Tabor, Mount Gerizim, Mount Carmel, Mount Nebo, Herodium, Masada, The Pyramids, The Sphinx and Mount Sinai. On small shrines the market spot now searches clear ground near the centre. Each jobs board is 8.8 m from its scales, on dry ground clear of roads, ruins and the line between board and scales, and faces the scales.
+- Scale produce bags now use 8-sided spheres (was 12) to trim triangles. There are now 97 markets, 97 market scales and 97 jobs boards.
+
+### Round 3 checklist
+
+| # | Town | Culture | Market + jobs board | Visited | Notes |
+|--:|------|---------|---------------------|---------|-------|
+| 1 | Jacob's Well | — | yes (added) | round 3 | Dry church and well; camels on ground; scales and jobs board added 8.8 m apart on dry ground clear of road, church and well; no trees in water. |
+| 2 | Mount Tabor | — | yes (added) | round 3 | Dry hilltop church; scales and jobs board added 8.8 m apart clear of the path and trees. |
+| 3 | Mount Gerizim | — | yes (added) | round 3 | Dry hilltop ruins; scales and jobs board added 8.8 m apart clear of ruins, columns and road. |
+| 4 | Mount Carmel | — | yes (added) | round 3 | Dry church, road and trees; scales and jobs board added 8.8 m apart clear of road, church and trees. |
+| 5 | Mount Nebo | — | yes (added) | round 3 | Dry church and mosaic floor; scales and jobs board added 8.8 m apart clear of road and church. |
+| 6 | Herodium | — | yes (added) | round 3 | Dry hilltop palace; walls, towers and columns on ground; scales in the court and board by the wall, 8.8 m apart and clear of ruins and road. |
+| 7 | Masada | — | yes (added) | round 3 | Dry ruins; walls and columns on ground; road clear; scales and jobs board added 8.8 m apart, both clear of the road and walls. |
+| 8 | Pelusium | Egyptian | yes | round 3 | Dry walled town; church, ruins, market and pool on ground; jobs board 8.8 m from scales, clear of road and stalls; palms clear of the pool. |
+| 9 | Bilbeis | Egyptian | yes | round 3 | Dry walled town; well, stalls and market on ground; jobs board 8.8 m from scales, clear of road and stalls; palms clear of pools. |
+| 10 | Fustat | Egyptian | yes | round 3 | Dry market town; mosque, stalls and pool on ground; jobs board 8.8 m from scales, clear of road and stalls; trees clear of the pool. |
+| 11 | Giza | Fellahin | yes | round 3 | Dry village square; mosque, well, pool and stalls on ground; jobs board 8.8 m from scales, clear of road and stalls; palms clear of the pool. |
+| 12 | The Pyramids | — | yes (added) | round 3 | Dry desert site; pyramids and fallen blocks on ground; scales and jobs board added 8.8 m apart on clear sand. |
+| 13 | The Sphinx | — | yes (added) | round 3 | Dry desert site; Sphinx on ground; road clear; scales and jobs board added 8.8 m apart clear of the Sphinx and road. |
+| 14 | Mount Sinai | — | yes (added) | round 3 | Dry monastery; walls, church and well on ground; cypresses clear of the well pool; scales and jobs board added 8.8 m apart clear of wall, well and trees. |
+| 15 | Gadara | Jordanian | yes | round 3 | Dry walled basalt town; theatre, colonnade and pool on ground; jobs board 8.8 m from scales, clear of road and stalls; trees clear of the pool. |
+| 16 | Jerash | Jordanian | yes | round 3 | Dry Roman town; plaza, temples, theatre and colonnade on ground; jobs board 8.8 m from scales, clear of road and stalls; trees clear. |
+| 17 | En Gedi (extra fix) | — | no | round 3 | Spring crag and waterfall moved to the real pool rim and now pour into the pool; the blue slivers are gone; pool rim dry, palms clear of the water. |
+
 ## Every town in the game
 
-Status: **done (round 1)** = coastal town checked in round 1. **done (round 2)** = inland town checked and fixed in round 2. **queued** = next rounds.
+Status: **done (round 1)** = coastal town checked in round 1. **done (round 2)** = inland town checked and fixed in round 2. **done (round 3)** = shrine, Judea, Egypt or Jordan place checked and fixed in round 3. **queued** = next rounds.
 
 | # | Town | Culture | Type | x | z | r | Status |
 |--:|------|---------|------|---|---|---|--------|
@@ -128,26 +160,26 @@ Status: **done (round 1)** = coastal town checked in round 1. **done (round 2)**
 | 17 | En Gedi | — | small/shrine, inland | 665 | 1585 | 30 | done (round 2) |
 | 18 | Qumran | — | small/shrine, inland, market | 994 | 145 | 24 | done (round 2) |
 | 19 | Rachel's Tomb | — | small/shrine, inland | -132 | 245 | 16 | done (round 2) |
-| 20 | Jacob's Well | — | small/shrine, inland | 201 | -2205 | 16 | queued |
-| 21 | Mount Tabor | — | small/shrine, inland | 793 | -4589 | 20 | queued |
-| 22 | Mount Gerizim | — | small/shrine, inland | 215 | -2155 | 30 | queued |
-| 23 | Mount Carmel | — | small/shrine, inland | -1100 | -4820 | 40 | queued |
-| 24 | Mount Nebo | — | small/shrine, inland | 2120 | -5 | 30 | queued |
-| 25 | Herodium | — | small/shrine, inland | 46 | 515 | 24 | queued |
-| 26 | Masada | — | small/shrine, inland | 535 | 2270 | 55 | queued |
+| 20 | Jacob's Well | — | small/shrine, inland, market | 201 | -2205 | 16 | done (round 3) |
+| 21 | Mount Tabor | — | small/shrine, inland, market | 793 | -4589 | 20 | done (round 3) |
+| 22 | Mount Gerizim | — | small/shrine, inland, market | 215 | -2155 | 30 | done (round 3) |
+| 23 | Mount Carmel | — | small/shrine, inland, market | -1100 | -4820 | 40 | done (round 3) |
+| 24 | Mount Nebo | — | small/shrine, inland, market | 2120 | -5 | 30 | done (round 3) |
+| 25 | Herodium | — | small/shrine, inland, market | 46 | 515 | 24 | done (round 3) |
+| 26 | Masada | — | small/shrine, inland, market | 535 | 2270 | 55 | done (round 3) |
 | 27 | El Arish | Desert | quay, market | -6194 | 3195 | 55 | done (round 1) |
-| 28 | Pelusium | Egyptian | inland, market | -11606 | 3645 | 55 | queued |
+| 28 | Pelusium | Egyptian | inland, market | -11606 | 3645 | 55 | done (round 3) |
 | 29 | Damietta | Egyptian | quay, market | -14701 | 1761 | 55 | done (round 1) |
-| 30 | Bilbeis | Egyptian | inland, market | -15850 | 6745 | 60 | queued |
+| 30 | Bilbeis | Egyptian | inland, market | -15850 | 6745 | 60 | done (round 3) |
 | 31 | Cairo | Fatimid | quay, market | -17174 | 8740 | 112 | done (round 1) |
-| 32 | Fustat | Egyptian | inland, market | -17203 | 8820 | 75 | queued |
-| 33 | Giza | Fellahin | inland, market | -17492 | 8785 | 45 | queued |
+| 32 | Fustat | Egyptian | inland, market | -17203 | 8820 | 75 | done (round 3) |
+| 33 | Giza | Fellahin | inland, market | -17492 | 8785 | 45 | done (round 3) |
 | 34 | Alexandria | Alexandrian | quay, market | -22995 | 2845 | 100 | done (round 1) |
-| 35 | The Pyramids | — | small/shrine, inland | -17738 | 8950 | 130 | queued |
-| 36 | The Sphinx | — | small/shrine, inland | -17608 | 8980 | 26 | queued |
-| 37 | Mount Sinai | — | small/shrine, inland | -5436 | 16145 | 45 | queued |
-| 38 | Gadara | Jordanian | inland, market | 1947 | -4405 | 52 | queued |
-| 39 | Jerash | Jordanian | inland, market | 2856 | -2555 | 68 | queued |
+| 35 | The Pyramids | — | small/shrine, inland, market | -17738 | 8950 | 130 | done (round 3) |
+| 36 | The Sphinx | — | small/shrine, inland, market | -17608 | 8980 | 26 | done (round 3) |
+| 37 | Mount Sinai | — | small/shrine, inland, market | -5436 | 16145 | 45 | done (round 3) |
+| 38 | Gadara | Jordanian | inland, market | 1947 | -4405 | 52 | done (round 3) |
+| 39 | Jerash | Jordanian | inland, market | 2856 | -2555 | 68 | done (round 3) |
 | 40 | Amman | Jordanian | inland, market | 3029 | -905 | 72 | queued |
 | 41 | Madaba | Jordanian | inland, market | 2423 | 245 | 58 | queued |
 | 42 | Petra | Nabataean | inland, market | 908 | 7195 | 62 | queued |
@@ -262,18 +294,18 @@ Status: **done (round 1)** = coastal town checked in round 1. **done (round 2)**
 | 151 | Aksum | Upper Egyptian | inland | 15110 | 88195 | 54 | queued |
 | 152 | Zeila | Desert | quay, market | 35637 | 102137 | 54 | done (round 1) |
 
-## Next up (round 3 — inland)
+## Next up (round 4 — inland)
 
-Done so far: 45 coastal towns (round 1) and 19 inland towns (round 2). Remaining: 88 towns. Next batch (in town list order): Jacob's Well, Mount Tabor, Mount Gerizim, Mount Carmel, Mount Nebo, Herodium, Masada, Pelusium, Bilbeis, Fustat, Giza, The Pyramids, The Sphinx, Mount Sinai, Gadara, Jerash.
+Done so far: 45 coastal towns (round 1), 19 inland towns (round 2) and 16 shrines, Judea, Egypt and Jordan places (round 3). Remaining: 72 towns. Next batch (in town list order): Amman, Madaba, Petra, Shobak, Machaerus, Bosra, Damascus, Homs, Hama, Aleppo, Palmyra, Raqqa, Qasr al-Hayr, Hit, Anbar, Baghdad.
 
 All remaining towns, in list order:
 
-Jacob's Well, Mount Tabor, Mount Gerizim, Mount Carmel, Mount Nebo, Herodium, Masada, Pelusium, Bilbeis, Fustat, Giza, The Pyramids, The Sphinx, Mount Sinai, Gadara, Jerash, Amman, Madaba, Petra, Shobak, Machaerus, Bosra, Damascus, Homs, Hama, Aleppo, Palmyra, Raqqa, Qasr al-Hayr, Hit, Anbar, Baghdad, Samarra, Karbala, Najaf, Babylon, Tabuk, Mecca, Taif, Konya, Kayseri, Sivas, Nicosia, Medina, Khaybar, Tayma, Dumat al-Jandal, Buraydah, Hajr, Hofuf, Sanaa, Saada, Najran, Zabid, Marib, Shibam, Nizwa, Antioch, Edessa, Harran, Qaryatayn, Mosul, Tikrit, Wasit, Ana, Nisibis, Amida, Tabriz, Ganja, Tbilisi, Dvin, Hamadan, Isfahan, Rayy, Shiraz, Yazd, Kerman, Ahvaz, Nishapur, Ankara, Erzurum, Malatya, Adana, Fayyum, Dongola, Soba, Barqa, Aksum.
+Amman, Madaba, Petra, Shobak, Machaerus, Bosra, Damascus, Homs, Hama, Aleppo, Palmyra, Raqqa, Qasr al-Hayr, Hit, Anbar, Baghdad, Samarra, Karbala, Najaf, Babylon, Tabuk, Mecca, Taif, Konya, Kayseri, Sivas, Nicosia, Medina, Khaybar, Tayma, Dumat al-Jandal, Buraydah, Hajr, Hofuf, Sanaa, Saada, Najran, Zabid, Marib, Shibam, Nizwa, Antioch, Edessa, Harran, Qaryatayn, Mosul, Tikrit, Wasit, Ana, Nisibis, Amida, Tabriz, Ganja, Tbilisi, Dvin, Hamadan, Isfahan, Rayy, Shiraz, Yazd, Kerman, Ahvaz, Nishapur, Ankara, Erzurum, Malatya, Adana, Fayyum, Dongola, Soba, Barqa, Aksum.
 
 Open issues from the probes:
 
-- None from round 2. Towns still to visit will be probed in the next rounds.
+- None from round 3. Towns still to visit will be probed in the next rounds.
 
-## Budget note (HD, fresh load, end of round 2)
+## Budget note (HD, fresh load, end of round 3)
 
-Jerusalem: 14,942,316 scene triangles, 725 draw calls, 1568 MB heap after GC. Damascus: 14,635,421 triangles, 843 calls, 1597 MB after GC. Cairo: 14,656,123 triangles, 830 calls, 1592 MB after GC. All three are under 15M triangles and about 1600 MB after GC.
+Jerusalem: 14,914,096 scene triangles, 704 draw calls, 1569 MB heap after GC. Damascus: 14,607,601 triangles, 890 calls, 1594 MB after GC. Cairo: 14,626,707 triangles, 818 calls, 1594 MB after GC. All three are under 15M triangles and about 1600 MB after GC. Markets, market scales and jobs boards: 97 each.

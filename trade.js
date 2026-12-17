@@ -70,6 +70,16 @@ const Trade = (() => {
     'Petra':      { makes: ['incense', 'dates', 'rugs', 'musk'], wants: ['wheat', 'oil', 'silk', 'glass', 'linen', 'soap', 'copper', 'sugar', 'porcelain', 'amber', 'coffee', 'pearls', 'rosewater'] },
     'Ayla':       { makes: ['dates', 'fish', 'incense'], wants: ['wheat', 'oil', 'linen', 'glass', 'silk', 'soap', 'copper', 'sugar', 'bitumen', 'coffee', 'pearls', 'wine', 'cotton'] },
     'Qumran':     { makes: ['pottery', 'bitumen', 'salt'], wants: ['wheat', 'oil', 'fish', 'linen', 'glass', 'soap', 'coffee'] },
+    "Jacob's Well": { makes: ['wheat', 'oil', 'honey'], wants: ['pottery', 'glass', 'soap', 'fish', 'spices', 'coffee'] },
+    'Mount Tabor': { makes: ['oil', 'wheat', 'honey'], wants: ['fish', 'soap', 'glass', 'linen', 'pottery', 'coffee'] },
+    'Mount Gerizim': { makes: ['oil', 'honey', 'wheat'], wants: ['soap', 'glass', 'fish', 'pottery', 'salt', 'coffee'] },
+    'Mount Carmel': { makes: ['oil', 'wheat', 'honey'], wants: ['fish', 'glass', 'soap', 'salt', 'pottery', 'linen', 'coffee'] },
+    'Mount Nebo': { makes: ['wheat', 'oil', 'dates'], wants: ['fish', 'glass', 'linen', 'pottery', 'soap', 'spices', 'coffee'] },
+    'Herodium':   { makes: ['dates', 'wheat', 'pottery'], wants: ['oil', 'fish', 'soap', 'linen', 'glass', 'coffee'] },
+    'Masada':     { makes: ['dates', 'bitumen', 'salt'], wants: ['wheat', 'oil', 'fish', 'pottery', 'soap', 'linen', 'glass', 'coffee'] },
+    'The Pyramids': { makes: ['wheat', 'dates', 'linen'], wants: ['fish', 'oil', 'soap', 'pottery', 'glass', 'spices', 'coffee'] },
+    'The Sphinx': { makes: ['dates', 'wheat', 'pottery'], wants: ['fish', 'oil', 'soap', 'linen', 'glass', 'coffee'] },
+    'Mount Sinai': { makes: ['incense', 'rugs', 'dates'], wants: ['wheat', 'oil', 'fish', 'pottery', 'linen', 'soap', 'glass', 'coffee'] },
     'Bosra':      { makes: ['wheat', 'oil', 'rugs'], wants: ['silk', 'spices', 'linen', 'glass', 'soap', 'copper', 'bitumen', 'sugar', 'coffee'] },
     'Damascus':   { makes: ['silk', 'sugar', 'soap', 'glass', 'nuts'], wants: ['spices', 'incense', 'linen', 'copper', 'bitumen', 'wheat', 'dates', 'fish', 'coffee', 'pearls', 'wine', 'rosewater'] },
     'Homs':       { makes: ['wheat', 'sugar', 'oil'], wants: ['silk', 'spices', 'linen', 'glass', 'bitumen', 'copper', 'dates', 'soap', 'coffee'] },
@@ -664,7 +674,18 @@ const Trade = (() => {
   }
 
   /* ---------- where the markets are ---------- */
-  const spots = TOWNS.filter(t => MARKETS[t.name] && (!t.small || t.name === 'Qumran')).map(t => ({ town: t.name, x: t.x, z: t.z }));
+  const SHRINE_MARKETS = new Set(['Qumran', "Jacob's Well", 'Mount Tabor', 'Mount Gerizim', 'Mount Carmel', 'Mount Nebo', 'Herodium', 'Masada', 'The Pyramids', 'The Sphinx', 'Mount Sinai']);
+  const marketSpot = t => {
+    if (!t.small || t.name === 'Qumran') return { town: t.name, x: t.x, z: t.z };
+    for (let r = 3; r <= 18; r += 1.5) for (let k = 0; k < 24; k++) {
+      const a = k * Math.PI / 12, x = t.x + Math.sin(a) * r, z = t.z + Math.cos(a) * r;
+      if (Terrain.wet(x, z) || inHouse(x, z, 0.5) || insideSolid(new THREE.Vector3(x, height(x, z) + 0.5, z), 0.6)) continue;
+      if (typeof clearOfRoads === 'function' && !clearOfRoads(x, z, 0.8, 0.8, 0, 0.5)) continue;
+      return { town: t.name, x, z };
+    }
+    return { town: t.name, x: t.x, z: t.z };
+  };
+  const spots = TOWNS.filter(t => MARKETS[t.name] && (!t.small || SHRINE_MARKETS.has(t.name))).map(marketSpot);
   // on David Street, a short walk before the Road Bandit, so the first market trip is not a fight
   spots.push({ town: 'Jerusalem', x: -64, z: 12.5 });
   // a pair of scales on a post marks each one
@@ -680,7 +701,7 @@ const Trade = (() => {
       mesh(box(0.015, 0.55, 0.015), 0x3a2a1a, g, side, 1.95, 0);
       mesh(cyl(0.24, 0.16, 0.08, 14), 0xc9a45c, g, side, 1.65, 0, STEEL);
     }
-    for (const [dx, c] of [[-0.5, 0xb59a6a], [0.1, 0x8a6a42], [0.55, 0xa8432f]]) mesh(ball(0.3, 12).scale(1, 0.75, 1), c, g, dx, 0.2, 0.45, { map: 'cloth' });
+    for (const [dx, c] of [[-0.5, 0xb59a6a], [0.1, 0x8a6a42], [0.55, 0xa8432f]]) mesh(ball(0.3, 8).scale(1, 0.75, 1), c, g, dx, 0.2, 0.45, { map: 'cloth' });
     scene.add(g);
     s.mark = g;
     solid(x, z, 0.3, 0.3, height(x, z) + 2.3);
