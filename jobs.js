@@ -396,7 +396,7 @@ const Jobs = (() => {
         row += `<button type="button" class="risk ${k}" data-job="${job.id}" data-risk="${k}" ${a || locked ? 'disabled' : ''} title="${ambText} · about ${Math.round(lim / 60)} min limit">${r.label} · ${pay} silver<small>${ambText} · ${Math.round(lim / 60)} min</small></button>`;
       }
       if (locked) row = `<button type="button" class="risk safe" disabled>Locked · a horse unlocks couriers</button>`;
-      card.innerHTML = `<h4><img class="jico" src="icons/${ICON[job.type]}.png" alt="">${job.title}${locked ? ' <em>Locked</em>' : ''}</h4>
+      card.innerHTML = `<h4><img class="jico" src="${Images.src(ICON[job.type])}" alt="">${job.title}${locked ? ' <em>Locked</em>' : ''}</h4>
         <p>${job.desc}</p>
         <small>${locked ? 'A horse unlocks courier missions. Buy one from the horse dealer in Jerusalem.' : `From ${job.from} to ${job.dest.name} · about ${d} m away · fastest gate time limit ${Math.round(times.safe / 60)} min on Safe`}</small>
         <div class="riskRow">${row}</div>`;

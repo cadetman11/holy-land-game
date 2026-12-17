@@ -1,7 +1,7 @@
 'use strict';
-/* Pictures for the game's windows: small 3D renders (icons/*.png, in the game's own low-poly style) so a stall,
-   a ship, a ware or a place can show a picture beside its words. The guide, shop, market, shipyard, story cards
-   and house doors all share them. */
+/* Pictures for the game's windows: small 3D renders (icons/*.png, in the game's own low-poly style, packed as
+   data: addresses in icon-data.js) so a stall, a ship, a ware or a place can show a picture beside its words.
+   The guide, shop, market, shipyard, story cards and house doors all share them. */
 const Images = (() => {
   const PIC = {
     // weapons and gear
@@ -121,8 +121,9 @@ const Images = (() => {
     [/sailor|fisher|captain|boatman/, 'sailor'], [/errand|story|guide|secrets|rumour|road|chapter/, 'book'], [/key/, 'key'],
     [/your story|your road/, 'book'], [/person|man\b|he\b|she\b/, 'person'],
   ];
-  // every kind is a small 3D render in icons/; an unknown kind falls back to the pin
-  function pic(kind) { return `icons/${PIC[kind] ? kind : 'pin'}.png`; }
+  // every kind is a small 3D render; an unknown kind falls back to the pin
+  function src(name) { return (typeof ICON_DATA !== 'undefined' && ICON_DATA[name]) || ''; }
+  function pic(kind) { return src(PIC[kind] ? kind : 'pin'); }
   function kindOf(name) {
     for (const [test, id] of RULES) if (test.test(String(name).toLowerCase())) return id;
     return 'pin';
@@ -134,5 +135,6 @@ const Images = (() => {
     img.src = PIC[kind] ? pic(kind) : forName(kind);
     return img;
   }
-  return { pic, for: forName, kindOf, el, PIC, RULES };
+  try { document.querySelectorAll('img[data-icon]').forEach(img => { img.src = src(img.getAttribute('data-icon')); }); } catch (e) { /* cosmetic only */ }
+  return { pic, for: forName, kindOf, el, src, PIC, RULES };
 })();

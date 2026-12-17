@@ -1,7 +1,7 @@
 /* The button bar: a raised button for everything that otherwise needs a key. Each one presses that key,
    so a button and its key always do the same thing. */
 const Buttons = (() => {
-  // each action shows a small 3D render from icons/ (the file is named after the object it shows)
+  // each action shows a small 3D render from the icon pack (named after the object it shows)
   const ICON = {
     slash: 'sword', block: 'shield', dodge: 'boots', next: 'ui-next', heal: 'bread', drink: 'drink', pack: 'sack', story: 'book',
     mark: 'pin', walk: 'ui-walk', mask: 'mask', furnish: 'chair', duel: 'ui-duel', greet: 'ui-greet',
@@ -45,7 +45,7 @@ const Buttons = (() => {
     const body = $('talkBody'), grid = document.createElement('div'); grid.className = 'menuGrid';
     const add = (icon, label, sub, act) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'menuItem';
-      b.innerHTML = `<span class="mi"><img src="icons/${icon}.png" alt="" draggable="false"></span><span class="mt"><b></b><span></span></span>`;
+      b.innerHTML = `<span class="mi"><img src="${Images.src(icon)}" alt="" draggable="false"></span><span class="mt"><b></b><span></span></span>`;
       b.querySelector('b').textContent = label; b.querySelector('.mt span').textContent = sub;
       b.onclick = () => { Quests.close(); act(); };
       grid.append(b);
@@ -82,7 +82,7 @@ const Buttons = (() => {
     b.type = 'button';
     b.dataset.act = name;
     b.title = hint ? `${text} (${hint})` : text;
-    b.innerHTML = `<img class="ico" src="icons/${ICON[name]}.png" alt="" draggable="false"><span>${text}</span><kbd>${hint}</kbd><em></em>`;
+    b.innerHTML = `<img class="ico" src="${Images.src(ICON[name])}" alt="" draggable="false"><span>${text}</span><kbd>${hint}</kbd><em></em>`;
     b.addEventListener('pointerdown', e => e.preventDefault());   // keeps the keyboard with the game
     if (act) b.onclick = () => { b.blur(); act(); };
     made[name] = b;
@@ -123,7 +123,7 @@ const Buttons = (() => {
     for (const k of WSLOTS) {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'slot'; b.dataset.weapon = k; b.hidden = true;
-      b.innerHTML = `<img class="wico" src="icons/${k === 'none' ? 'ui-unarmed' : k}.png" alt="" draggable="false"><span class="words"><b></b><span></span></span><em></em>`;
+      b.innerHTML = `<img class="wico" src="${Images.src(k === 'none' ? 'ui-unarmed' : k)}" alt="" draggable="false"><span class="words"><b></b><span></span></span><em></em>`;
       b.addEventListener('pointerdown', e => e.preventDefault());
       b.onclick = () => { b.blur(); Arms.pick(k); armsUpdate(); };
       armsHud.append(b);

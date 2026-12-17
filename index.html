@@ -33,7 +33,7 @@
   <span id="clockDay">Thursday</span>
   <span id="clockNote"></span>
 </div>
-<button id="menuBtn" type="button" title="Menu (Esc)" aria-label="Menu"><img src="icons/ui-menu.png" alt=""></button>
+<button id="menuBtn" type="button" title="Menu (Esc)" aria-label="Menu"><img data-icon="ui-menu" alt=""></button>
 <div class="hud" id="foeHud">
   <div id="foeName">Road Bandit</div>
   <div class="bar"><i id="foeHp"></i></div>
@@ -176,102 +176,9 @@
   </div>
 </div>
 <!-- Static asset manifest. The desktop launcher copies only files named in static tags, so this inert
-     template lists every icon and sound for it. Browsers do not load anything inside a template. -->
+     template lists every sound for it; the icon pictures travel in icon-data.js. Browsers do not load
+     anything inside a template. -->
 <template id="assetManifest" hidden>
-  <img src="icons/anchor.png" alt="">
-  <img src="icons/bitumen.png" alt="">
-  <img src="icons/boat.png" alt="">
-  <img src="icons/book.png" alt="">
-  <img src="icons/boots.png" alt="">
-  <img src="icons/bow.png" alt="">
-  <img src="icons/bread.png" alt="">
-  <img src="icons/camel.png" alt="">
-  <img src="icons/camp.png" alt="">
-  <img src="icons/chair.png" alt="">
-  <img src="icons/church.png" alt="">
-  <img src="icons/cloak.png" alt="">
-  <img src="icons/clothes.png" alt="">
-  <img src="icons/coin.png" alt="">
-  <img src="icons/column.png" alt="">
-  <img src="icons/copper.png" alt="">
-  <img src="icons/dates.png" alt="">
-  <img src="icons/dome.png" alt="">
-  <img src="icons/drink.png" alt="">
-  <img src="icons/fish.png" alt="">
-  <img src="icons/gate.png" alt="">
-  <img src="icons/glass.png" alt="">
-  <img src="icons/heart.png" alt="">
-  <img src="icons/helmet.png" alt="">
-  <img src="icons/henna.png" alt="">
-  <img src="icons/herb.png" alt="">
-  <img src="icons/honey.png" alt="">
-  <img src="icons/horse.png" alt="">
-  <img src="icons/house.png" alt="">
-  <img src="icons/incense.png" alt="">
-  <img src="icons/jar.png" alt="">
-  <img src="icons/key.png" alt="">
-  <img src="icons/lance.png" alt="">
-  <img src="icons/lighthouse.png" alt="">
-  <img src="icons/linen.png" alt="">
-  <img src="icons/mail.png" alt="">
-  <img src="icons/market.png" alt="">
-  <img src="icons/mask.png" alt="">
-  <img src="icons/merchant.png" alt="">
-  <img src="icons/minaret.png" alt="">
-  <img src="icons/mosque.png" alt="">
-  <img src="icons/nuts.png" alt="">
-  <img src="icons/oil.png" alt="">
-  <img src="icons/palm.png" alt="">
-  <img src="icons/person.png" alt="">
-  <img src="icons/pilgrim.png" alt="">
-  <img src="icons/pin.png" alt="">
-  <img src="icons/pottery.png" alt="">
-  <img src="icons/pyramid.png" alt="">
-  <img src="icons/ring.png" alt="">
-  <img src="icons/road.png" alt="">
-  <img src="icons/rugs.png" alt="">
-  <img src="icons/sack.png" alt="">
-  <img src="icons/sailor.png" alt="">
-  <img src="icons/salt.png" alt="">
-  <img src="icons/scales.png" alt="">
-  <img src="icons/scholar.png" alt="">
-  <img src="icons/scroll.png" alt="">
-  <img src="icons/shield.png" alt="">
-  <img src="icons/ship.png" alt="">
-  <img src="icons/shipyard.png" alt="">
-  <img src="icons/silk.png" alt="">
-  <img src="icons/soap.png" alt="">
-  <img src="icons/soldier.png" alt="">
-  <img src="icons/sphinx.png" alt="">
-  <img src="icons/spices.png" alt="">
-  <img src="icons/star.png" alt="">
-  <img src="icons/sugar.png" alt="">
-  <img src="icons/sword.png" alt="">
-  <img src="icons/synagogue.png" alt="">
-  <img src="icons/tent.png" alt="">
-  <img src="icons/tower.png" alt="">
-  <img src="icons/ui-banner.png" alt="">
-  <img src="icons/ui-duel.png" alt="">
-  <img src="icons/ui-dye.png" alt="">
-  <img src="icons/ui-festival.png" alt="">
-  <img src="icons/ui-friends.png" alt="">
-  <img src="icons/ui-greet.png" alt="">
-  <img src="icons/ui-guide.png" alt="">
-  <img src="icons/ui-jobs.png" alt="">
-  <img src="icons/ui-menu.png" alt="">
-  <img src="icons/ui-next.png" alt="">
-  <img src="icons/ui-paint.png" alt="">
-  <img src="icons/ui-saddle.png" alt="">
-  <img src="icons/ui-status.png" alt="">
-  <img src="icons/ui-turban.png" alt="">
-  <img src="icons/ui-unarmed.png" alt="">
-  <img src="icons/ui-walk.png" alt="">
-  <img src="icons/wall.png" alt="">
-  <img src="icons/waterwheel.png" alt="">
-  <img src="icons/well.png" alt="">
-  <img src="icons/wheat.png" alt="">
-  <img src="icons/windmill.png" alt="">
-  <img src="icons/woman.png" alt="">
   <audio src="sounds/buy.ogg"></audio>
   <audio src="sounds/coin.ogg"></audio>
   <audio src="sounds/done.ogg"></audio>
@@ -282,6 +189,7 @@
 <script type="text/game" src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script type="text/game" src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script type="text/game" src="hd.js"></script>
+<script type="text/game" src="icon-data.js"></script>
 <script type="text/game" src="images.js"></script>
 <script type="text/game" src="sound.js"></script>
 <script type="text/game" src="coastline.js"></script>

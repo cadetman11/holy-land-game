@@ -239,7 +239,7 @@ const Cosmetics = (() => {
 
   /* ---------- small pictures for the shop tiles: 3D renders from icons/ ---------- */
   const THUMB = { clothes: 'clothes', headwear: 'ui-turban', dye: 'ui-dye', sword: 'sword', saddle: 'ui-saddle', banner: 'ui-banner', paint: 'ui-paint', status: 'ui-status' };
-  function thumb(it) { return `icons/${THUMB[it.cat] || 'star'}.png`; }
+  function thumb(it) { return Images.src(THUMB[it.cat] || 'star'); }
 
   /* ---------- the wardrobe screen ---------- */
   let isOpen = false, tab = 'collection', trialId = null, compare = true, spin = 0.35, spinning = false, outSlot = 0;
