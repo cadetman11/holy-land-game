@@ -389,6 +389,11 @@ function updatePlayer(dt) {
     if (p.state !== 'stagger' && p.state !== 'dead' && !Shop.mounted) set(p, 'idle');
     return;
   }
+  if (Boats.resting) {   // lying in the cabin bed: no walking while you rest
+    p.heading = null; wantAttack = false;
+    if (p.state !== 'stagger' && p.state !== 'dead' && !Shop.mounted) set(p, 'idle');
+    return;
+  }
   let fwd;
   if (duel) fwd = dirTo(p, foe);
   else {
@@ -642,11 +647,16 @@ function step(dt, quiet) {   // quiet: catching up in the background, with no dr
   const room = !Homes.inside && !Boats.aboard && Doors.around(a);
   if (Homes.inside) ({ want, look } = Homes.view(a));
   else if (Boats.cabin) {   // below deck the camera stays between the hull sides
-    const fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
-    want = a.clone().addScaledVector(fwd, -3.1 * zoom).setY(a.y + clamp(2.3 + tilt * 0.4, 1.4, 2.7));
-    want.x = clamp(want.x, 131000 - 4.25, 131000 + 4.25);
-    want.z = clamp(want.z, 131000 - 3.15, 131000 + 3.15);
-    look = a.clone().addScaledVector(fwd, 1.2).setY(a.y + 1.05);
+    if (Boats.resting) {   // resting in the bed: look across the cabin at the bunk
+      want = new THREE.Vector3(131000.3, 2.2, 131000.8);
+      look = new THREE.Vector3(131001.8, 0.75, 130997.2);
+    } else {
+      const fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+      want = a.clone().addScaledVector(fwd, -3.1 * zoom).setY(a.y + clamp(2.3 + tilt * 0.4, 1.4, 2.7));
+      want.x = clamp(want.x, 131000 - 4.25, 131000 + 4.25);
+      want.z = clamp(want.z, 131000 - 3.15, 131000 + 3.15);
+      look = a.clone().addScaledVector(fwd, 1.2).setY(a.y + 1.05);
+    }
   } else if (Boats.climbing) {   // on the rigging: watch from aft and outboard, in the ship's frame so the camera rides the roll
     want = new THREE.Vector3(); look = new THREE.Vector3();
     Boats.climbCam(want, look, zoom, tilt);

@@ -134,7 +134,10 @@ const Boats = (() => {
   const HELM_Z = -3.45, HATCH_Z = 2.2, DECK_MAX = 5.5;   // places on deck, in hull lengths
   const CABIN = [131000, 131000], CABIN_HW = 4.5, CABIN_HD = 3.4, CABIN_H = 2.9;   // the room below deck, far from the world
   const CHESS_AT = [-2.0, -0.55], CHECKERS_AT = [2.0, -0.55], LADDER_AT = [-3.35, 2.5];
-  let cabinRoom = null, cabinWalls = [];
+  const BED_AT = [1.75, -2.82], BED_TOP = 0.66;   // a bunk against the after wall, clear of the tables, ladder and stores
+  const REST_RATE = 9;   // health gained each second in the bed
+  const REST_POSE = { rs: 0.05, re: -0.22, rw: 0.04, ro: 0.2, ls: 0.06, le: -0.24, lean: 0.02, twist: 0, crouch: 0 };
+  let cabinRoom = null, cabinWalls = [], resting = null;
   const deckHalf = lz => Math.max(0.26, 1.5 * Math.sqrt(Math.max(0.05, 1 - (lz / 7.3) ** 2)) - 0.34);
   // the deck you stand on now: your own, or a friend's
   function shipNow() {
@@ -241,6 +244,7 @@ const Boats = (() => {
     if (!s || !Number.isFinite(s.x) || !Number.isFinite(s.z) || !Number.isFinite(s.a)) return false;
     if (boarding) unlash();
     away();
+    if (resting) { resting = null; player.model.root.rotation.set(0, player.model.root.rotation.y, 0); }
     climbRig = null; rowWant = rowAmt = 0; rowT = 0;
     if (voyage) { voyage = null; delete Quests.store.boatVoyage; mine.visible = true; }
     if (!s.guest && s.sid && SHIPS[s.sid] && mineId() !== s.sid) {
@@ -280,7 +284,8 @@ const Boats = (() => {
     climbRig = null;
     if (silent) {
       const was = cabin;
-      away(); aboard = atHelm = false; cabin = false;
+      away(); aboard = atHelm = false; cabin = false; resting = null;
+      player.model.root.rotation.set(0, player.model.root.rotation.y, 0);
       if (was) player.model.root.position.set(x - Math.sin(a) * 3, SEA.level + 1.2, z - Math.cos(a) * 3);
       return;
     }
@@ -288,7 +293,8 @@ const Boats = (() => {
     const to = shoreAt(passenger.x, passenger.z, passenger.a);
     if (!to) return say('No landing here. Ask your friend to bring her nearer the shore.', 2.4);
     const was = cabin;
-    away(); aboard = atHelm = false; cabin = false;
+    away(); aboard = atHelm = false; cabin = false; resting = null;
+    player.model.root.rotation.set(0, player.model.root.rotation.y, 0);
     if (was) { /* stepping off from the deck below: same landing */ }
     player.model.root.position.set(to.x, height(to.x, to.z), to.z);
     GPS.stop();
@@ -322,8 +328,9 @@ const Boats = (() => {
   function updatePassenger(dt) {
     const s = Net.shipOf ? Net.shipOf(passenger.id) : null, p = player.model.root.position, nm = passenger.name;
     if (!s) {   // the friend's ship is gone: into the water, or back on deck if the ship is only out of sight
-      const was = cabin, px = passenger.x, pz = passenger.z, pa = passenger.a;
-      away(); aboard = atHelm = false; cabin = false;
+      const was = cabin || resting, px = passenger.x, pz = passenger.z, pa = passenger.a;
+      away(); aboard = atHelm = false; cabin = false; resting = null;
+      player.model.root.rotation.set(0, player.model.root.rotation.y, 0);
       player.model.root.position.set(px - Math.sin(pa) * 2, was ? SEA.level + 1.2 : 0.7, pz - Math.cos(pa) * 2);
       say(`${nm}'s ship is gone`, 2.2);
       return;
@@ -421,6 +428,27 @@ const Boats = (() => {
         solid(CABIN[0] + tx + dx, CABIN[1] + tz + 0.84, 0.34, 0.34, 0.5); cabinWalls.push(solids[solids.length - 1]);
       }
     }
+    // a real bed in the free corner behind the checkers table: timber frame, mattress, pillow and blanket
+    const bx = BED_AT[0], bz = BED_AT[1];
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) put(0.11, 0.62, 0.11, bx + sx * 1.0, 0.31, bz + sz * 0.42, 0x4a2e18, wood);
+    put(0.08, 0.76, 0.94, bx - 1.02, 0.58, bz, 0x6a4426, wood);
+    put(0.06, 0.52, 0.94, bx + 1.02, 0.46, bz, 0x6a4426, wood);
+    put(0.12, 0.1, 1.0, bx - 1.02, 0.98, bz, 0x4a2e18, wood);
+    put(0.12, 0.1, 1.0, bx + 1.02, 0.74, bz, 0x4a2e18, wood);
+    for (const sz of [-1, 1]) put(1.98, 0.18, 0.07, bx, 0.36, bz + sz * 0.43, 0x6a4426, wood);
+    put(1.94, 0.2, 0.8, bx, 0.47, bz, 0xe6dac2, cloth);   // mattress
+    const pillow = mesh(sphereG(0.3, 14, 8), 0xf2ead6, room, bx - 0.66, 0.64, bz, cloth);   // soft pillow at the head
+    pillow.scale.set(0.95, 0.3, 1.2);
+    put(1.24, 0.07, 0.86, bx + 0.34, 0.6, bz, 0x7a2a2c, cloth);   // red blanket
+    put(1.24, 0.05, 0.88, bx + 0.34, 0.64, bz, 0x8f3436, cloth);
+    put(0.07, 0.1, 0.88, bx - 0.27, 0.63, bz, 0xd9b45a, cloth);   // gold stripe and folded white cuff
+    put(0.16, 0.085, 0.88, bx - 0.2, 0.655, bz, 0xefe4cc, cloth);
+    for (const sz of [-1, 1]) {
+      put(1.24, 0.3, 0.035, bx + 0.34, 0.5, bz + sz * 0.445, 0x7a2a2c, cloth);
+      put(1.24, 0.05, 0.045, bx + 0.34, 0.655, bz + sz * 0.445, 0xd9b45a, cloth);
+    }
+    put(0.035, 0.34, 0.88, bx + 0.945, 0.52, bz, 0x7a2a2c, cloth);
+    solid(CABIN[0] + bx, CABIN[1] + bz, 2.12, 0.96, 0.9); cabinWalls.push(solids[solids.length - 1]);
     cabinRoom = room;
   }
   // keep you between the hull walls below deck, clear of the furniture and ladder
@@ -431,6 +459,68 @@ const Boats = (() => {
     p.z = clamp(p.z, CABIN[1] - CABIN_HD + 0.38, CABIN[1] + CABIN_HD - 0.38);
     pushOut(p, 0.36);
     p.y = 0;
+  }
+  // lying in the bed: a fade opens on the player on their back, breathing and slowly healing
+  function lieOnBed(snap) {
+    const r = player.model.root;
+    r.position.set(CABIN[0] + BED_AT[0] + 0.93, BED_TOP + 0.14, CABIN[1] + BED_AT[1] + 0.03);
+    r.rotation.order = 'YXZ';
+    r.rotation.set(-Math.PI / 2, Math.PI / 2, 0);   // on the back along the bunk, head on the pillow
+    player.target = REST_POSE; player.ease = 5;
+    if (snap) { for (const k in REST_POSE) player.pose[k] = REST_POSE[k]; player.snap = true; }
+  }
+  function cabinFade(dark, secs) {
+    const el = document.getElementById('fade'); if (!el) return;
+    el.style.transition = 'none'; el.style.opacity = dark;
+    void el.offsetWidth;
+    el.style.transition = `opacity ${secs}s`; el.style.opacity = 0;
+  }
+  function restInBed() {
+    if (!cabin || !aboard || resting) return;
+    if (player.hp >= player.maxHp - 0.5) return say('You are not hurt', 1.4);
+    resting = { t: 0, tick: 0, gain: 0, shown: Math.round(player.hp) };
+    player.state = 'idle'; player.t = 0; player.heading = null; player.moving = 0;
+    lieOnBed(true);
+    cabinFade(1, 1.15);
+    say('You lie down in the bed', 1.4);
+    if (typeof Sound !== 'undefined' && Sound.accept) Sound.accept();
+  }
+  function wake(full) {
+    if (!resting) return;
+    const wasFull = full || player.hp >= player.maxHp - 0.01;
+    resting = null;
+    if (wasFull) player.hp = player.maxHp;
+    yaw = 0;
+    const r = player.model.root;
+    r.rotation.order = 'YXZ';
+    r.rotation.set(0, yaw, 0);   // stand up beside the bed
+    r.position.set(CABIN[0] + BED_AT[0], 0, CABIN[1] + BED_AT[1] + 0.95);
+    player.state = 'idle'; player.t = 0; player.heading = null; player.target = POSE.guard; player.ease = 12;
+    cabinFade(0.8, 0.8);
+    if (wasFull) { say(`You wake rested. Health ${Math.round(player.hp)} / ${player.maxHp}`, 2.6); if (typeof Sound !== 'undefined' && Sound.accept) Sound.accept(); }
+    else say('You get up from the bed', 1.3);
+  }
+  function restStep(dt) {
+    resting.t += dt;
+    const p = player, before = p.hp;
+    p.hp = Math.min(p.maxHp, p.hp + REST_RATE * dt);
+    resting.gain += p.hp - before;
+    lieOnBed(false);
+    player.model.root.position.y = BED_TOP + 0.14 + Math.sin(resting.t * 1.7) * 0.006;   // slow breathing
+    if (resting.t < 0.45) return;   // let the fade open first
+    if (p.hp >= p.maxHp - 0.001) { p.hp = p.maxHp; wake(true); return; }
+    const shownHp = Math.round(p.hp);
+    if (shownHp !== resting.shown) {   // the rest message stays up and counts health as it climbs
+      resting.shown = shownHp;
+      say(`Resting in bed — health ${shownHp} / ${p.maxHp}`, 1.3);
+    }
+    resting.tick += dt;
+    if (resting.tick >= 0.85) {
+      resting.tick = 0;
+      const n = Math.max(1, Math.round(resting.gain));
+      resting.gain = 0;
+      if (typeof floatText === 'function') floatText(`+${n} health`, '#9be08f');
+    }
   }
   function goBelow() {
     if (!aboard || cabin || boarding || climbRig) return;
@@ -445,10 +535,10 @@ const Boats = (() => {
     camPos.z = clamp(camPos.z, CABIN[1] - CABIN_HD + 0.3, CABIN[1] + CABIN_HD - 0.3);
     camLook.set(0, 1.4, -1).add(player.model.root.position);
     camLook.x = CABIN[0]; camLook.z = Math.min(camLook.z, CABIN[1] + 1.2);
-    say(passenger ? `Below deck in ${passenger.name}'s cabin.  F at a table: chess or checkers.` : 'Below deck.  F at a table: chess or checkers.  F at the ladder: go up.', 2.6);
+    say(passenger ? `Below deck in ${passenger.name}'s cabin.  F at a table: chess or checkers.  F at the bed: rest.` : 'Below deck.  F at a table: chess or checkers.  F at the bed: rest.  F at the ladder: go up.', 2.8);
   }
   function goUp() {
-    if (!aboard || !cabin) return;
+    if (!aboard || !cabin || resting) return;
     climbRig = null;
     cabin = false;
     yaw = passenger ? passenger.a : a;
@@ -1080,6 +1170,7 @@ const Boats = (() => {
     Battle.clear('pirates');
     scrap();
     away();
+    if (resting) { resting = null; player.model.root.rotation.set(0, player.model.root.rotation.y, 0); }
     aboard = false; atHelm = false; cabin = false; climbRig = null;
     speed = set = 0; rowWant = rowAmt = rowT = 0;
     wait = rand(40, 80);
@@ -1209,7 +1300,7 @@ const Boats = (() => {
           if (atHelm) player.model.root.rotation.y = a;
         }
       }
-      if (cabin && !climbRig) cabinKeep();
+      if (cabin && !climbRig) { if (resting) restStep(dt); else cabinKeep(); }
     }
     if (boarding) fightDeck(dt);
     prowl(dt);
@@ -1220,13 +1311,15 @@ const Boats = (() => {
     updateCrew(dt);
   }
 
-  // below deck: the ladder up, and the two gaming tables
+  // below deck: the ladder up, the bed, and the two gaming tables
   spotSources.push(() => {
     if (!cabin || boarding || Homes.inside) return [];
+    if (resting) return [{ x: CABIN[0] + BED_AT[0], z: CABIN[1] + BED_AT[1] + 0.6, r: 1.6, label: 'F: get up', act: () => wake(false) }];
     return [
       { x: CABIN[0] + LADDER_AT[0], z: CABIN[1] + LADDER_AT[1], r: 1.25, label: 'F: go up on deck', act: goUp },
       { x: CABIN[0] + CHESS_AT[0], z: CABIN[1] + CHESS_AT[1], r: 1.45, label: 'F: play chess', act: () => openGame('chess') },
       { x: CABIN[0] + CHECKERS_AT[0], z: CABIN[1] + CHECKERS_AT[1], r: 1.45, label: 'F: play checkers', act: () => openGame('checkers') },
+      { x: CABIN[0] + BED_AT[0], z: CABIN[1] + BED_AT[1] + 0.58, r: 1.15, label: 'F: rest in bed', act: restInBed },
     ];
   });
 
@@ -1292,7 +1385,7 @@ const Boats = (() => {
     get x() { return x; }, get z() { return z; }, get heading() { return a; }, get speed() { return speed; },
     get set() { return set; }, set set(v) { set = v; }, get sheet() { return sheet; }, set sheet(v) { sheet = v; }, get heel() { return heel; }, reading,
     // walking the deck, taking the helm, going below, and riding on a friend's ship
-    get atHelm() { return atHelm; }, takeHelm, get cabin() { return cabin; }, hold, stand,
+    get atHelm() { return atHelm; }, takeHelm, get cabin() { return cabin; }, get resting() { return !!resting; }, hold, stand,
     get climbing() { return climbRig ? { side: climbRig.side, t: climbRig.t, auto: climbRig.auto, moving: !!climbRig.moving, atTop: climbRig.t >= 0.999 } : null; },
     climbCam, startClimb, endClimb, get rowing() { return rowAmt > 0.25; }, get rowAmount() { return rowAmt; },
     seaState, restoreSea, keepShip: keep,

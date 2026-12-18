@@ -69,7 +69,7 @@ const Swim = (() => {
       for (const [o] of hidden || []) o.visible = false;   // the arms put them back each frame
       return stroke(m, phase, lie);
     }
-    if (m.root.rotation.x && player.state !== 'dead') m.root.rotation.x = 0;
+    if (m.root.rotation.x && player.state !== 'dead' && !(typeof Boats !== 'undefined' && Boats.resting)) m.root.rotation.x = 0;   // the bed rests the player on their back
     if (rise > 0.15) {   // knees up in the air
       m.legs.forEach((leg, i) => { leg.rotation.x = -0.7 + i * 0.25; m.knees[i].rotation.x = 1.25; });
       m.left.shoulder.rotation.x -= 0.7;
