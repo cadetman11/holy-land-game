@@ -1,5 +1,5 @@
 {
-  "version": "62055ffc4033d179",
+  "version": "f94771fbdac927be",
   "files": {
     "account.js": "1d46660a48cf6c915a32f9f9a2fa33beccf57ecc30e4db67942fc537059b14f5",
     "arms.js": "a0ec116ff2e01cebb1a149bf5f74defe8acbf2a9706f29b19fb266c6573d674f",
@@ -56,7 +56,7 @@
     "portage.js": "d92e31b1180ffab6fb27b55da7b58f0ce84be29e96606bac55373ccd656885e4",
     "prayer.js": "2e423655c61560cef037d83db69eac5ff19ecbe998f801bfcb54d3a9c552c3cb",
     "quests.js": "49854ac5bfbf9d728bc0b7ec779e0bfb74f96dcb45c75e60e23166d57b2dedd5",
-    "radar.js": "861d580b9467f8523aef3c81981be9344741e69c6102cc63edcac3f0c207173f",
+    "radar.js": "3d42778266a00f18531507d9812496b715a9b84bf1bf79dd165d42aa914d7801",
     "raycity.js": "f1a687a4ffdcbe11b857957712b65ac6c172d8a28501af7d0a7d5b3a2383ae7c",
     "rays.js": "21208871b4238dc0e405e94ba25b5ef66192616030e2242915cad2a404003d90",
     "reputation.js": "39ca319aaa5dcd426f8461d56d2ba673b5c9c04b49dc577ed320308c4e9c1c29",
