@@ -34,13 +34,25 @@ const Location = (() => {
     return { name: best.name, inTown: bd <= (best.r || 40) + 10 };
   }
 
-  /** Save the present outdoor spot and state. Inside a house or on a ship the last outdoor spot is kept. */
+  /** Save the present spot and state: on foot outdoors, or aboard your own ship in open water.
+      Also keeps money, cargo, ship, crew and active jobs (all in the quests store) at the same moment.
+      Inside a house or on a friend's ship the last saved spot is kept. */
   function save() {
     if (!started || typeof player === 'undefined' || !player || !player.model) return null;
     if (typeof creating !== 'undefined' && creating) return null;
     if (typeof Homes !== 'undefined' && Homes.inside) return null;
-    if (typeof Boats !== 'undefined' && (Boats.aboard || Boats.boarding)) return null;
+    if (typeof Boats !== 'undefined' && Boats.boarding) return null;
     if (player.state === 'dead') return null;
+    // aboard your own ship: save the exact spot at sea, where you stand on deck, the helm and the cabin
+    const sea = (typeof Boats !== 'undefined' && Boats.seaState) ? Boats.seaState() : null;
+    if (typeof Boats !== 'undefined' && Boats.aboard && !sea) return null;
+    if (sea) {
+      if (Boats.keepShip) Boats.keepShip();   // also write the ship's exact spot, money, cargo and jobs in the same breath
+      const s = { v: 1, x: sea.x, z: sea.z, yaw: sea.yaw, place: '', town: '', inTown: false, mounted: false, camel: false, sea, at: Date.now() };
+      lastGood = s;
+      write(s);
+      return s;
+    }
     const p = player.model.root.position;
     if (!Number.isFinite(p.x) || !Number.isFinite(p.z)) return null;
     if (p.x < BOUNDS.x0 || p.x > BOUNDS.x1 || p.z < BOUNDS.z0 || p.z > BOUNDS.z1) return null;
@@ -66,11 +78,22 @@ const Location = (() => {
     return !insideSolid(new THREE.Vector3(x, height(x, z) + 1.0, z), 0.35);
   }
 
-  /** Put the solo player or party leader back at the saved spot. Guests keep the host's spawn rules. */
+  /** Put the solo player or party leader back at the saved spot: mid voyage on their ship if that is where they were, otherwise on foot.
+      Guests keep the host's spawn rules. */
   function restore() {
     if (typeof Net !== 'undefined' && Net.guest) return false;
     const s = read() || lastGood;
     if (!s) return false;
+    // saved in the middle of a voyage: put the ship back at her exact spot with you aboard where you stood
+    if (s.sea && typeof Boats !== 'undefined' && Boats.restoreSea && Boats.restoreSea(s.sea)) {
+      const kept = { ...s, sea: Boats.seaState() || s.sea, at: Date.now() };
+      lastGood = kept;
+      write(kept);
+      placeNow = null;
+      placeTimer = 5;
+      say(s.sea.cabin ? 'Below deck at sea' : (s.sea.atHelm ? 'Back at the helm' : 'Back on deck at sea'), 2);
+      return true;
+    }
     let x = s.x, z = s.z, ok = clearAt(x, z);
     if (!ok) {   // the ground may have changed a little since the spot was saved: look close by
       search: for (let r = 0.8; r <= 12; r += 0.8) for (let k = 0; k < 16; k++) {
@@ -132,12 +155,15 @@ const Location = (() => {
   // beforeunload runs before festival.js's pagehide handler dismounts the horse, so the riding state is kept.
   // Later hide/unload events must not overwrite it with that forced dismount.
   addEventListener('beforeunload', () => { if (started) save(); leaving = true; });
-  addEventListener('pagehide', () => { leaving = true; });
+  // pagehide also fires on phones and when an app is closed without a beforeunload event
+  addEventListener('pagehide', () => { if (started && !leaving) save(); leaving = true; });
+  addEventListener('pageshow', () => { leaving = false; });
+  document.addEventListener('freeze', () => { if (started) save(); });   // phone app sent to the background
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') { if (!leaving) save(); }
+    if (document.visibilityState === 'hidden') { if (started && !leaving) save(); }
     else leaving = false;
   });
-  setInterval(() => { if (started && running && !creating && !mapOpen && !leaving) save(); }, 1000);
+  setInterval(() => { if (started && running && !creating && !leaving && (!mapOpen || (typeof Boats !== 'undefined' && Boats.aboard && !Boats.ride))) save(); }, 1000);
 
   return { save, restore, read, clear() { try { localStorage.removeItem(KEY); } catch { /* private window */ } lastGood = null; }, get last() { return lastGood; } };
 })();

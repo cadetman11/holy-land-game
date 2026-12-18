@@ -51,7 +51,9 @@ const Boats = (() => {
   const saved = Quests.store.boat;
   if (saved && Number.isFinite(saved.x) && Terrain.wet(saved.x, saved.z)) ({ x, z, a } = saved);
   else { const q = QUAYS.find(q => q.name === 'Jaffa'); [x, z] = q.berth; a = q.turn; }
-  const keep = () => { Quests.store.boat = { x: Math.round(x), z: Math.round(z), a: +a.toFixed(2) }; Quests.save(); };
+  // save the ship where she lies, to the metre's thousandth so a voyage can pick up at the exact spot
+  const keep = () => { Quests.store.boat = { x: +x.toFixed(3), z: +z.toFixed(3), a: +a.toFixed(4) }; Quests.save(); };
+  let seaT = 0;
   function place() {
     ride(mine, x, z, a, !boarding);
   }
@@ -180,6 +182,47 @@ const Boats = (() => {
     player.model.root.position.set(to.x, height(to.x, to.z), to.z);
     keep();
     say(to.name ? `You step ashore at ${to.name}` : 'You step ashore', 1.8);
+  }
+
+  /* ---------- saving and restoring a voyage in open water ---------- */
+  // the exact spot at sea for the save: ship position and heading, where you stand on deck, the helm, the cabin
+  function seaState() {
+    if (!aboard || passenger || boarding) return null;
+    const [lx, lz] = cabin ? [0, 0] : local();
+    return {
+      x: +x.toFixed(3), z: +z.toFixed(3), a: +a.toFixed(4), sid: mineId(), atHelm, cabin,
+      lx: +lx.toFixed(3), lz: +lz.toFixed(3), speed: +speed.toFixed(2), set: +set.toFixed(2), sheet: +sheet.toFixed(2),
+      yaw: +(((typeof yaw === 'number') ? yaw : a) || 0).toFixed(4),
+    };
+  }
+  // put the ship back at her saved spot with you aboard, on deck, at the helm or below
+  function restoreSea(s) {
+    if (!s || !Number.isFinite(s.x) || !Number.isFinite(s.z) || !Number.isFinite(s.a)) return false;
+    if (boarding) unlash();
+    away();
+    if (voyage) { voyage = null; delete Quests.store.boatVoyage; mine.visible = true; }
+    if (s.sid && SHIPS[s.sid] && mineId() !== s.sid) {
+      scene.remove(mine); mine.traverse(o => o.geometry && o.geometry.dispose());
+      shipId = s.sid; Quests.store.ship = s.sid; mine = buildMine();
+    }
+    x = s.x; z = s.z; a = s.a;
+    aboard = true; passenger = null; atHelm = false; cabin = false;
+    speed = Number.isFinite(s.speed) ? s.speed : 0;
+    set = clamp(Number.isFinite(s.set) ? s.set : 0, 0, 1);
+    sheet = clamp(Number.isFinite(s.sheet) ? s.sheet : 0.5, 0, 1);
+    yaw = Number.isFinite(s.yaw) ? s.yaw : a;
+    player.model.root.rotation.y = yaw;
+    player.state = 'idle'; player.t = 0; player.heading = null;
+    place();
+    if (s.cabin) goBelow();
+    else {
+      stand(Number.isFinite(s.lx) ? s.lx : 0.45, Number.isFinite(s.lz) ? s.lz : -3.2);
+      if (s.atHelm) { atHelm = true; player.model.root.rotation.y = yaw = a; hold(); }
+      playerView();
+    }
+    GPS.auto = !atHelm && !s.cabin && GPS.points.some(w => !w.fresh);
+    keep();
+    return true;
   }
 
   /* ---------- aboard a friend's ship ---------- */
@@ -889,6 +932,8 @@ const Boats = (() => {
 
   function update(dt) {
     noted -= dt;
+    // auto-save: while you are aboard, the ship's exact spot, heading and hold are kept every second
+    if (aboard && !passenger && (seaT -= dt) <= 0) { seaT = 1; keep(); }
     if (voyage) {
       if (Date.now() >= voyage.until) arriveVoyage(false);
       place(); helm(dt); updateCrew(dt); return;
@@ -896,8 +941,13 @@ const Boats = (() => {
     if (aboard) {
       if (passenger) updatePassenger(dt);
       else {
+        // record where you stand on the deck before she moves, so she carries you with her
+        const ox = x, oz = z, oa = a, P = player.model.root.position, px0 = P.x, pz0 = P.z;
         sail(dt);   // at the helm your keys work the ship; otherwise the crew sail her while you walk the deck or sit below
         if (!cabin) {
+          const dx = px0 - ox, dz = pz0 - oz, sin0 = Math.sin(oa), cos0 = Math.cos(oa);
+          const lx = dx * cos0 - dz * sin0, lz = dx * sin0 + dz * cos0, sin1 = Math.sin(a), cos1 = Math.cos(a);
+          P.x = x + sin1 * lz + cos1 * lx; P.z = z + cos1 * lz - sin1 * lx;
           hold();
           if (atHelm) player.model.root.rotation.y = a;
         }
@@ -973,6 +1023,7 @@ const Boats = (() => {
     get set() { return set; }, set set(v) { set = v; }, get sheet() { return sheet; }, set sheet(v) { sheet = v; }, get heel() { return heel; }, reading,
     // walking the deck, taking the helm, going below, and riding on a friend's ship
     get atHelm() { return atHelm; }, takeHelm, get cabin() { return cabin; }, hold, stand,
+    seaState, restoreSea, keepShip: keep,
     boardShare, rideShip, leaveRide,
     get ride() { return passenger ? { id: passenger.id, name: passenger.name, x: passenger.x, z: passenger.z, a: passenger.a, sid: passenger.sid } : null; },
     get crewAboard() { return deckHands ? deckHands.filter(f => f.model.root.visible).length : 0; },

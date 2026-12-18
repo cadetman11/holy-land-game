@@ -1008,17 +1008,20 @@ function pharos(x, z) {   // the lighthouse of Alexandria, still standing in par
   door(x, z + 7.55, 0, 3, 4);
   mapShapes.big.push({ x, z, w: 15, d: 15, c: '#e8d8b0' });
 }
-// the bridge of boats over the Nile, from Fustat to the Giza bank
-function boatBridge(x0, x1, z) {
-  const was = lift, y = SEA.level + 1.8, mid = (x0 + x1) / 2, len = x1 - x0;
+// the bridge of boats over the Nile, from Fustat to the Giza bank: two arms with an open channel between them for ships
+function boatBridge(x0, x1, z, gap = 24) {
+  const was = lift, y = SEA.level + 1.8, mid = (x0 + x1) / 2;
   lift = 0;
-  add('wood', box(len, 0.3, 9), mid, y - 0.15, z, 0x8a6a42);
-  for (const s of [-1, 1]) {
-    add('wood', box(len, 0.12, 0.14), mid, y + 0.95, z + s * 4.4, 0x6a4424);
-    for (let x = x0; x <= x1; x += 4) add('wood', box(0.14, 1, 0.14), x, y + 0.45, z + s * 4.4, 0x6a4424);
+  for (const [a, b] of [[x0, mid - gap], [mid + gap, x1]]) {
+    const m = (a + b) / 2, len = b - a;
+    add('wood', box(len, 0.3, 9), m, y - 0.15, z, 0x8a6a42);
+    for (const s of [-1, 1]) {
+      add('wood', box(len, 0.12, 0.14), m, y + 0.95, z + s * 4.4, 0x6a4424);
+      for (let x = a; x <= b + 0.01; x += 4) add('wood', box(0.14, 1, 0.14), x, y + 0.45, z + s * 4.4, 0x6a4424);
+    }
+    for (let x = a + 8; x < b - 4; x += 9) add('wood', box(3.4, 1.4, 12.5), x, SEA.level + 0.5, z, 0x5a3a1c);
+    PLATFORMS.push({ x: m, z, hx: len / 2, hz: 4.4, y });
   }
-  for (let x = x0 + 8; x < x1 - 4; x += 9) add('wood', box(3.4, 1.4, 12.5), x, SEA.level + 0.5, z, 0x5a3a1c);
-  PLATFORMS.push({ x: mid, z, hx: len / 2, hz: 4.4, y });
   lift = was;
 }
 function buildEgypt() {
