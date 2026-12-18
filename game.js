@@ -154,14 +154,16 @@ addEventListener('keydown', e => {
     return;
   }
   if (e.code === 'Escape') {
+    if (typeof BoardGames !== 'undefined' && BoardGames.openKind) { BoardGames.close(); return; }
     if (running && !Quests.talking && !mapOpen && !(typeof Festival !== 'undefined' && Festival.game) && $('online').style.display !== 'block' && $('invite').style.display !== 'block' && !(typeof Social !== 'undefined' && Social.chatOpen)) Buttons.menuMenu?.();
     return;
   }
   if (e.code === 'Tab' && running) { e.preventDefault(); Battle.nextTarget(); }
   if (e.code === 'KeyV' && running && player.state !== 'dead' && Quests.owns('mask')) wearMask(!choice.mask);
-  if (e.code === 'KeyM' && !Homes.inside) mapOpen = mapOpen ? 0 : 1;
+  if (e.code === 'KeyM' && !Homes.inside && !Boats.cabin) mapOpen = mapOpen ? 0 : 1;
   if (e.code === 'Space') { if (duel) wantDodge = true; else Swim.jump(); e.preventDefault(); }
   if (e.code === 'KeyL' && running) toggleLock();
+  if (e.code === 'KeyU' && running) startFlee();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouseBlock = false; });
@@ -358,8 +360,24 @@ function animate(f, dt) {
   }
 }
 
+/* ---------- running away from a fight: U turns you round and sprints, and your foes let you go ---------- */
+let flee = 0;
+function startFlee() {
+  if (creating || !running || mapOpen || Quests.talking || player.state === 'dead') return;
+  if (Boats.aboard || Homes.inside) return say('You are safe here', 1.3);
+  if (Net.dueling) { if (Net.flee()) flee = 2.8; return; }
+  if (!Battle.flee()) return say('No one is fighting you', 1.2);
+  flee = 2.8;
+  say(player.state === 'dodge' ? 'You run' : 'You turn and run', 1.5);
+}
+
 function updatePlayer(dt) {
   const p = player;
+  if (typeof BoardGames !== 'undefined' && BoardGames.openKind) {   // a board game is open: you stand still while you play
+    p.heading = null; wantAttack = false;
+    if (p.state !== 'stagger' && p.state !== 'dead' && !Shop.mounted) set(p, 'idle');
+    return;
+  }
   let fwd;
   if (duel) fwd = dirTo(p, foe);
   else {
@@ -372,7 +390,17 @@ function updatePlayer(dt) {
   if (keys.KeyS || keys.ArrowDown) dir.sub(fwd);
   if (keys.KeyD || (duel && keys.ArrowRight)) dir.add(right);
   if (keys.KeyA || (duel && keys.ArrowLeft)) dir.sub(right);
-  if (GPS.auto && !dir.lengthSq()) {   // walking by itself, until you do something else
+  if (flee > 0) {   // your feet take over: run straight away from the nearest foe
+    flee = Math.max(0, flee - dt);
+    const from = Battle.nearest(player);
+    dir.set(0, 0, 0);
+    if (from) dir.set(p.model.root.position.x - from.x, 0, p.model.root.position.z - from.z);
+    if (dir.lengthSq() < 0.0001) dir.copy(fwd).negate();
+    dir.normalize();
+    wantAttack = false;
+    if (p.state !== 'stagger' && p.state !== 'idle' && !Shop.mounted) set(p, 'idle');
+  }
+  if (GPS.auto && !dir.lengthSq() && !Boats.aboard && !Homes.inside) {   // walking by itself, until you do something else
     if (duel || keys.KeyK || mouseBlock || wantAttack) GPS.stop('You stop');
     else dir.add(GPS.steer() || fwd);
   }
@@ -388,7 +416,7 @@ function updatePlayer(dt) {
     p.stam = Math.min(100, p.stam + 12 * dt);
     return;
   }
-  if (Boats.aboard) {   // the keys work the ship
+  if (Boats.aboard && Boats.atHelm) {   // at the helm the keys work the ship; on foot they walk the deck
     p.heading = null;
     if (p.state !== 'stagger') set(p, 'idle');
     p.stam = Math.min(100, p.stam + 30 * dt);
@@ -421,7 +449,7 @@ function updatePlayer(dt) {
   if (p.state === 'block' && !blocking) set(p, 'idle');
 
   const run = !duel && (keys.ShiftLeft || keys.ShiftRight);
-  if (p.state === 'idle') move(p, dir, duel ? 3.4 : (run ? 9 : 4.8) * Gear.run(), dt);
+  if (p.state === 'idle') move(p, dir, flee > 0 ? 9.5 : duel ? 3.4 : (run ? 9 : 4.8) * Gear.run(), dt);
   else if (p.state === 'block') move(p, dir, 1.4, dt);
   if (p.state === 'idle' || p.state === 'dodge') p.stam = Math.min(100, p.stam + 30 * Gear.recover() * dt);
   if (p.state === 'block') p.stam = Math.min(100, p.stam + 8 * Gear.recover() * dt);
@@ -430,7 +458,12 @@ function updatePlayer(dt) {
 const dry = new THREE.Vector3();
 function keepApart() {
   const p = player.model.root.position;
-  if (Boats.aboard || Boats.boarding) return;   // the deck holds you
+  if (Boats.boarding) return;   // the deck holds you
+  if (Boats.aboard) {   // on deck the bulwarks hold you in; below deck the cabin walls do
+    if (Boats.cabin) { pushOut(p, 0.36); p.y = 0; }
+    else Boats.hold();
+    return;
+  }
   pushOut(p, 0.36);
   if (Swim.wet) Boats.block(p);
   if (!Homes.inside) {
@@ -498,7 +531,7 @@ function updateTrail(tr, f) {
 let placeNow = null, placeTimer = 0;
 function updatePlace(dt) {
   const p = player.model.root.position;
-  if (Homes.inside) { $('place').style.opacity = 0; return; }
+  if (Homes.inside || Boats.cabin) { $('place').style.opacity = 0; return; }
   let best = null, bd = 1;
   for (const l of LANDMARKS) {
     const d = Math.hypot(p.x - l.at[0], p.z - l.at[1]) / l.r;
@@ -594,9 +627,15 @@ function step(dt, quiet) {   // quiet: catching up in the background, with no dr
   const a = player.model.root.position, b = foe.model.root.position;
   let want, look;
   const tall = camera.aspect < 1;
-  const room = !Homes.inside && Doors.around(a);
+  const room = !Homes.inside && !Boats.aboard && Doors.around(a);
   if (Homes.inside) ({ want, look } = Homes.view(a));
-  else if (Egypt.up) {   // on the summit: stand back in the open air and look out over the land
+  else if (Boats.cabin) {   // below deck the camera stays between the hull sides
+    const fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+    want = a.clone().addScaledVector(fwd, -3.1 * zoom).setY(a.y + clamp(2.3 + tilt * 0.4, 1.4, 2.7));
+    want.x = clamp(want.x, 131000 - 4.25, 131000 + 4.25);
+    want.z = clamp(want.z, 131000 - 3.15, 131000 + 3.15);
+    look = a.clone().addScaledVector(fwd, 1.2).setY(a.y + 1.05);
+  } else if (Egypt.up) {   // on the summit: stand back in the open air and look out over the land
     const fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
     want = a.clone().addScaledVector(fwd, -11 * zoom).setY(a.y + clamp(6 + tilt * 3, 2.5, 14));
     look = a.clone().addScaledVector(fwd, 14).setY(a.y - 2);
@@ -614,11 +653,19 @@ function step(dt, quiet) {   // quiet: catching up in the background, with no dr
     want = a.clone().addScaledVector(fwd, tall ? -5.8 : -3.9).addScaledVector(right, 1.5).setY(a.y + 2.8);
     look = a.clone().lerp(b, 0.55).setY(a.y + 1.15);
     yaw = Math.atan2(fwd.x, fwd.z);
-  } else if (Boats.aboard) {
+  } else if (Boats.aboard && Boats.atHelm && !Boats.ride) {
     if (!dragging && performance.now() - swipedAt > 2500 && !Arms.drawing) yaw += Math.atan2(Math.sin(Boats.heading - yaw), Math.cos(Boats.heading - yaw)) * Math.min(1, 1.2 * dt);
     const fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
     want = a.clone().addScaledVector(fwd, (tall ? -22 : -17) * zoom).setY(a.y + Math.max(5, 9 * zoom + tilt * 1.6));
     look = a.clone().addScaledVector(fwd, 7).setY(a.y + 1.5);
+  } else if (Boats.aboard) {   // walking the deck, or a guest on a friend's ship
+    if (player.heading && !dragging && performance.now() - swipedAt > 1500) {
+      const h = Math.atan2(player.heading.x, player.heading.z), diff = Math.atan2(Math.sin(h - yaw), Math.cos(h - yaw));
+      if (Math.abs(diff) < 2.2) yaw += diff * Math.min(1, 0.9 * dt);
+    }
+    const fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+    want = a.clone().addScaledVector(fwd, (tall ? -8 : -6) * zoom).setY(a.y + Math.max(2.2, 3.5 * zoom + tilt));
+    look = a.clone().addScaledVector(fwd, 2.5).setY(a.y + 1.5);
   } else {
     if (player.heading && !dragging && performance.now() - swipedAt > 1500) {      // the camera swings round behind you as you walk
       const h = Math.atan2(player.heading.x, player.heading.z), diff = Math.atan2(Math.sin(h - yaw), Math.cos(h - yaw));
@@ -635,7 +682,7 @@ function step(dt, quiet) {   // quiet: catching up in the background, with no dr
   const head = a.clone().setY(a.y + 1.7), probe = new THREE.Vector3();
   let reach = 1;
   const blocked = at => insideSolid(probe.copy(head).lerp(want, at), 0.35, 0.6);   // posts and tree trunks are let by
-  for (let i = 1; i <= 20 && !Homes.inside && !room; i++) {
+  for (let i = 1; i <= 20 && !Homes.inside && !room && !Boats.cabin; i++) {
     if (!blocked(i / 20)) continue;
     let near = (i - 1) / 20, far = i / 20;
     for (let n = 0; n < 6; n++) { const mid = (near + far) / 2; if (blocked(mid)) far = mid; else near = mid; }

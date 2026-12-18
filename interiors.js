@@ -340,7 +340,7 @@ const Interiors = (() => {
 
   spotSources.push(() => {
     if (!inside) {
-      if (Homes.inside) return [];
+      if (Homes.inside || (typeof Boats !== 'undefined' && Boats.cabin)) return [];
       return PLACES.flatMap(p => p.at.map(([x, z, facing], side) => p.label   // a hidden door waits to be tried; the rest you just walk into
         ? { x, z, r: 1.6, label: p.label, act: () => enter(p.id, side) }
         : { x, z, r: p.round ? 3.3 : 2.2, through: facing + Math.PI, act: () => enter(p.id, side) }));

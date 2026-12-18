@@ -3,7 +3,7 @@
 const Buttons = (() => {
   // each action shows a small 3D render from the icon pack (named after the object it shows)
   const ICON = {
-    slash: 'sword', block: 'shield', dodge: 'boots', next: 'ui-next', heal: 'bread', drink: 'drink', pack: 'sack', story: 'book',
+    slash: 'sword', block: 'shield', dodge: 'boots', flee: 'boots', next: 'ui-next', heal: 'bread', drink: 'drink', pack: 'sack', story: 'book',
     mark: 'pin', walk: 'ui-walk', mask: 'mask', furnish: 'chair', duel: 'ui-duel', greet: 'ui-greet',
     friends: 'ui-friends', guide: 'ui-guide', menu: 'ui-menu',
   };
@@ -21,6 +21,7 @@ const Buttons = (() => {
     ['slash', 'Slash', 'J', () => walking() && duel],
     ['block', 'Block', 'K', () => walking() && duel],
     ['dodge', 'Dodge', 'Space', () => walking() && duel, () => tap('Space')],
+    ['flee', 'Flee', 'U', () => walking() && duel, () => tap('KeyU')],
     ['next', 'Switch', 'Tab', () => walking() && duel, () => tap('Tab')],
     ['heal', 'Heal', 'R', () => walking() && (duel || meals() > 0), () => tap('KeyR')],
     ['drink', 'Drink', 'T', () => walking() && Gear.count('draught') > 0, () => tap('KeyT')],

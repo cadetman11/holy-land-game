@@ -11,7 +11,7 @@ const Net = (() => {
   const STATES = ['idle', 'wind', 'strike', 'recover', 'block', 'dodge', 'stagger', 'dead'];
   const WEAPONS = ['straight', 'broad', 'sabre', 'arming', 'damascus', 'mace', 'axe', 'great', 'nomad'];
   const GEARS = ['padded', 'mail', 'lamellar', 'hauberk'];
-  const RELAYED = ['hello', 's', 'say', 'ask', 'no', 'yes', 'swing', 'res', 'yield', 'stop', 'chat', 'req', 'reqres', 'reqTimeout', 'bubble', 'typing'];   // guest to guest, through the leader
+  const RELAYED = ['hello', 's', 'say', 'ask', 'no', 'yes', 'swing', 'res', 'yield', 'stop', 'chat', 'req', 'reqres', 'reqTimeout', 'bubble', 'typing', 'board'];   // guest to guest, through the leader
   const myId = 'rtj-' + Array.from(crypto.getRandomValues(new Uint8Array(24)), v => 'abcdefghijklmnopqrstuvwxyz0123456789'[v % 36]).join('');
 
   const others = new Map(), links = new Map();   // party members by id; open connections by id
@@ -34,8 +34,8 @@ const Net = (() => {
   const text = (v, most) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, most) : '');
   const cleanName = v => text(v, 24) || 'Traveller';
   const silenced = nm => typeof Social !== 'undefined' && ((Social.isMuted && Social.isMuted(nm)) || (Social.isBlocked && Social.isBlocked(nm)));
-  const REQ_LABEL = { trade: 'wants to trade with you', duel: 'challenges you to a friendly duel', join: 'asks to join your party', errand: 'wants to share their errand or story with you', come: 'asks you to come to them', home: 'asks to visit your home' };
-  const REQ_ASK = { trade: 'trade', duel: 'a friendly duel', errand: 'share their errand or story', come: 'come to you', home: 'visit your home' };
+  const REQ_LABEL = { trade: 'wants to trade with you', duel: 'challenges you to a friendly duel', join: 'asks to join your party', errand: 'wants to share their errand or story with you', come: 'asks you to come to them', home: 'asks to visit your home', board: 'asks to come aboard your ship' };
+  const REQ_ASK = { trade: 'trade', duel: 'a friendly duel', errand: 'share their errand or story', come: 'come to you', home: 'visit your home', board: 'come aboard your ship' };
   function cleanLook(l = {}) {
     const w = { woman: !!l.woman, mask: !!l.mask, boots: !!l.boots, skin: colour(l.skin), beard: colour(l.beard), cloth: colour(l.cloth), tunic: colour(l.tunic), armor: colour(l.armor),
       trousers: colour(l.trousers), trim: colour(l.trim), sash: colour(l.sash), cape: maybe(l.cape), cross: maybe(l.cross), shield: colour(l.shield),
@@ -133,7 +133,13 @@ const Net = (() => {
         if (o.mounted) ride(o.model, o.horse);
       }
       Swim.other(o);
-      if (o.boat && !o.ship) o.ship = Boats.build(0x8d2f24);
+      if (o.boat && (!o.ship || o.shipId !== o.sid)) {   // build their ship of the kind they sail
+        if (o.ship) { scene.remove(o.ship); o.ship.traverse(x => { if (x.geometry) x.geometry.dispose(); }); }
+        const d = Boats.ships[o.sid] || Boats.ships.skiff;
+        o.ship = Boats.build(d.sail, { stripe: d.stripe, trim: d.trim, oars: !!d.oars, shields: !!d.shields, cargo: true, open: !!d.open });
+        o.ship.scale.setScalar(d.scale || 1);
+        o.shipId = o.sid;
+      }
       if (o.ship) {
         o.ship.visible = !!o.boat && here(o);
         if (o.boat) { o.ship.position.set(o.boat[0], SEA.level, o.boat[1]); o.ship.rotation.y = o.boat[2]; }
@@ -197,6 +203,13 @@ const Net = (() => {
       say(`You invited ${r.fromName} to visit your home`, 2.2);
       return;
     }
+    if (yes && r.kind === 'board') {
+      const share = typeof Boats !== 'undefined' && Boats.boardShare ? Boats.boardShare() : null;
+      if (!share) { send({ t: 'reqres', id: r.id, yes: false, why: 'notAboard' }, r.fromId); say('Be aboard your own ship to invite a friend aboard', 2.4); return; }
+      send({ t: 'reqres', id: r.id, yes: true, share }, r.fromId);
+      say(`You invited ${r.fromName} aboard your ship`, 2.2);
+      return;
+    }
     send({ t: 'reqres', id: r.id, yes: !!yes }, r.fromId);
     if (!yes) { say(`You declined ${r.fromName}`, 1.8); return; }
     if (r.kind === 'trade') say(`Trade agreed with ${r.fromName}`, 2.2);
@@ -232,7 +245,7 @@ const Net = (() => {
   }
   function handleReq(msg, o) {
     if (msg.t === 'req') {
-      const kind = among(msg.kind, ['trade', 'duel', 'errand', 'come', 'home'], null);
+      const kind = among(msg.kind, ['trade', 'duel', 'errand', 'come', 'home', 'board'], null);
       const id = text(msg.id, 64);
       if (!kind || !id) return;
       if (typeof Social !== 'undefined' && Social.isBlocked && Social.isBlocked(o.name)) { send({ t: 'reqres', id, yes: false, why: 'blocked' }, o.id); return; }
@@ -246,7 +259,7 @@ const Net = (() => {
       if (!outgoingReq || outgoingReq.id !== id || outgoingReq.toId !== o.id) return;
       const r = outgoingReq; outgoingReq = null;
       if (!msg.yes) {
-        say(msg.why === 'notHome' ? `${o.name} is not inside their home` : msg.why === 'blocked' ? `${o.name} cannot receive your request` : msg.why === 'busy' ? `${o.name} is busy with another request` : `${o.name} declined`, 2.2);
+        say(msg.why === 'notHome' ? `${o.name} is not inside their home` : msg.why === 'notAboard' ? `${o.name} is not aboard their own ship` : msg.why === 'blocked' ? `${o.name} cannot receive your request` : msg.why === 'busy' ? `${o.name} is busy with another request` : `${o.name} declined`, 2.2);
         return;
       }
       if (r.kind === 'trade') say(`${o.name} agreed to trade with you`, 2.2);
@@ -257,6 +270,10 @@ const Net = (() => {
         const s = msg.share && typeof msg.share === 'object' ? msg.share : null;
         if (s && typeof Homes !== 'undefined' && Homes.visit) { Homes.visit(s); say(`Visiting ${o.name}'s home`, 2.4); }
         else say(`${o.name} is not inside their home right now`, 2.2);
+      } else if (r.kind === 'board') {
+        const s = msg.share && typeof msg.share === 'object' ? msg.share : null;
+        if (s && typeof Boats !== 'undefined' && Boats.rideShip) Boats.rideShip(o.id, { sid: s.sid, name: o.name });
+        else say(`${o.name} is not aboard a ship right now`, 2.2);
       }
     } else if (msg.t === 'reqTimeout') {
       const id = text(msg.id, 64);
@@ -276,7 +293,7 @@ const Net = (() => {
     if (!p) {
       p = document.createElement('div'); p.id = 'askPanel'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Ask a player');
       p.innerHTML = '<b>Ask a player</b><label>Party member<select id="askWho"></select></label>'
-        + '<div class="askBtns"><button type="button" data-ask="trade">Trade</button><button type="button" data-ask="duel">Duel</button><button type="button" data-ask="errand">Share errand / story</button><button type="button" data-ask="come">Come to me</button><button type="button" data-ask="home">Visit my home</button></div>'
+        + '<div class="askBtns"><button type="button" data-ask="trade">Trade</button><button type="button" data-ask="duel">Duel</button><button type="button" data-ask="errand">Share errand / story</button><button type="button" data-ask="come">Come to me</button><button type="button" data-ask="home">Visit my home</button><button type="button" data-ask="board">Come aboard my ship</button></div>'
         + '<details id="askJoinBox"><summary>Join party by friend code</summary><label>Friend code<input id="askCode" maxlength="80" autocomplete="off" placeholder="Paste friend code"></label><label>Their name<input id="askName" maxlength="16" autocomplete="off" placeholder="Name"></label><button id="askJoinBtn" type="button">Ask to join party</button></details>'
         + '<button id="askX" type="button">Close</button>';
       document.body.append(p);
@@ -407,6 +424,10 @@ const Net = (() => {
       if (txt && !silenced(o.name)) { o.words = txt.slice(0, 28); o.wordsFor = 3.4; if (at3(o) < 25) Sound.talk?.(); }
       return;
     }
+    if (msg.t === 'board') {   // chess and checkers with a friend, relayed by the leader
+      if (typeof BoardGames !== 'undefined' && BoardGames.receive && !silenced(o.name)) BoardGames.receive(o.id, o.name, msg);
+      return;
+    }
     if (role === 'leader' && fromGuest(msg, o)) return;
     if (msg.t === 's' && Array.isArray(msg.p) && Array.isArray(msg.pose)) {
       o.to.set(num(msg.p[0], -7500, 7500), num(msg.p[1], -45, 90), num(msg.p[2], -7500, 7500));
@@ -415,6 +436,7 @@ const Net = (() => {
       const state = among(msg.st, STATES, 'idle');
       if (state !== o.state) { o.state = state; o.t = 0; if (state === 'strike' && at3(o) < 20) sfx.swish(); }
       o.boat = Array.isArray(msg.bt) ? [num(msg.bt[0], -7500, 7500), num(msg.bt[1], -7500, 7500), num(msg.bt[2], -100, 100)] : null;
+      o.sid = among(msg.sid, typeof Boats !== 'undefined' && Boats.ships ? Object.keys(Boats.ships) : ['skiff'], 'skiff');
       o.moving = msg.mv ? 1 : 0; o.mounted = !!msg.m; o.camel = msg.m === 2; o.inside = text(msg.in, 16); o.hp = num(msg.hp, 0, 100, o.hp);
     } else if (msg.t === 'say') {
       o.words = SAYINGS[Math.round(num(msg.i, 0, SAYINGS.length - 1))];
@@ -643,6 +665,13 @@ const Net = (() => {
     send({ t: 'yield' }, fight.id);
     endDuel(`You yield. ${o.name} wins the duel.`);
   }
+  function flee() {   // break off a friendly duel and run (Battle.flee handles the road bandits)
+    if (!fight) return false;
+    const o = others.get(fight.id);
+    send({ t: 'stop' }, fight.id);
+    endDuel(`You break off the duel with ${o ? o.name : 'your foe'} and run`);
+    return true;
+  }
   function watchDuel() {
     if (fight && foe.model.root.position.distanceTo(player.model.root.position) > 22) { send({ t: 'stop' }, fight.id); endDuel('You left the duel'); }
   }
@@ -679,6 +708,8 @@ const Net = (() => {
     incomingReq = null; outgoingReq = null; showReq();
     try { askConn?.close(); } catch (e) { /* old ask */ } askConn = null;
     for (const id of [...others.keys()]) removePlayer(id);
+    if (typeof BoardGames !== 'undefined' && BoardGames.partyLeft) BoardGames.partyLeft();
+    if (typeof Boats !== 'undefined' && Boats.leaveRide) Boats.leaveRide(true);
     const open = [...links.values()];
     links.clear(); expected.clear(); sentFoes.clear();
     for (const c of open) setTimeout(() => { try { c.close(); } catch (e) { /* already closed */ } }, 140);
@@ -966,8 +997,8 @@ const Net = (() => {
         if (json !== sentHome) { sentHome = json; send({ t: 'home', share }); }
       }
     }
-    const p = player.model.root.position;
-    send({ t: 's', p: [flat(p.x), flat(p.y), flat(p.z)], r: flat(player.model.root.rotation.y), pose: KEYS.map(k => flat(player.pose[k])), st: player.state, w: flat(player.walk), mv: player.moving, m: Shop.mounted ? Shop.camel ? 2 : 1 : 0, bt: Boats.aboard ? [flat(Boats.x), flat(Boats.z), flat(Boats.heading)] : 0, hp: Math.round(player.hp), in: Homes.inside?.id || '' });
+    const p = player.model.root.position, aboardOwn = Boats.aboard && !Boats.ride;   // a guest on a friend's ship does not move their own
+    send({ t: 's', p: [flat(p.x), flat(p.y), flat(p.z)], r: flat(player.model.root.rotation.y), pose: KEYS.map(k => flat(player.pose[k])), st: player.state, w: flat(player.walk), mv: player.moving, m: Shop.mounted ? Shop.camel ? 2 : 1 : 0, bt: aboardOwn ? [flat(Boats.x), flat(Boats.z), flat(Boats.heading)] : 0, sid: aboardOwn ? Boats.shipId : '', hp: Math.round(player.hp), in: Homes.inside?.id || '' });
   }
   function greet(i) {
     if (!links.size) return;
@@ -1048,6 +1079,18 @@ const Net = (() => {
       send({ t: 'bubble', text: w.slice(0, 60) }, toId || undefined);
     },
     bubble: sayBubble, typing,
+    // chess and checkers with friends: sent like chat, relayed by the leader
+    sendBoard(kind, payload, toId) {
+      if (!links.size) return false;
+      const msg = Object.assign({}, payload, { t: 'board', b: kind === 'checkers' ? 'checkers' : 'chess' });
+      delete msg.to; delete msg.from;
+      if (toId) send(msg, toId); else send(msg);
+      return true;
+    },
+    shipOf(id) {
+      const o = others.get(id);
+      return o && o.boat ? { x: o.boat[0], z: o.boat[1], a: o.boat[2], sid: o.sid || 'skiff' } : null;
+    },
     members: () => [...others.values()].map(o => ({ id: o.id, name: o.name })),
     sendStats(st) {
       if (!links.size) return;
@@ -1078,7 +1121,7 @@ const Net = (() => {
       const at = o.model.root.position;
       player.model.root.position.set(at.x + 2, height(at.x + 2, at.z), at.z);
     },
-    update, watchDuel, endDuel, lost, challenge, greet, toggle, beat, answer, leaveParty, request: sendRequest, askJoin, askPanel, answerRequest: answerReq, askOpen: () => askPanel(true), partyOpen,
+    update, watchDuel, endDuel, lost, flee, challenge, greet, toggle, beat, answer, leaveParty, request: sendRequest, askJoin, askPanel, answerRequest: answerReq, askOpen: () => askPanel(true), partyOpen,
     swing(n) { if (fight) send({ t: 'swing', n }, fight.id); },
     positions: () => [...others.values()].filter(o => !o.inside).map(o => o.model.root.position),
     get state() { return { role, host: hostId || '', links: links.size, open: open_, roster, invites, note, puppets: puppets.size, props: props.size, goal: leading.goal, players: [...others.values()].map(o => ({ name: o.name, hp: o.hp, at: o.model.root.position.toArray().map(v => +v.toFixed(1)), words: o.words || '', typing: (o.typingUntil || 0) > performance.now() })), duel: fight?.id || null, request: incomingReq ? { kind: incomingReq.kind, from: incomingReq.fromName, timer: +incomingReq.timer.toFixed(1) } : null, outgoing: outgoingReq ? { kind: outgoingReq.kind, to: outgoingReq.toName, timer: +outgoingReq.timer.toFixed(1) } : null }; },

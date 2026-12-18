@@ -638,7 +638,7 @@ const Radar = (() => {
   mini.addEventListener('pointerdown', e => {
     e.preventDefault();
     e.stopPropagation();
-    if (e.button === 0 && running && !Homes.inside && !Quests.talking) { mapOpen = 1; }
+    if (e.button === 0 && running && !Homes.inside && !Boats.cabin && !Quests.talking) { mapOpen = 1; }
   });
   addEventListener('keydown', e => {
     if (creating || e.target.tagName === 'INPUT') return;
@@ -667,9 +667,10 @@ const Radar = (() => {
     if (mapOpen && !wasOpen) open();
     wasOpen = !!mapOpen;
     $('msg').style.visibility = mapOpen ? 'hidden' : 'visible';
-    mini.style.visibility = mapOpen || Homes.inside ? 'hidden' : 'visible';
+    const under = Homes.inside || Boats.cabin;   // indoors or below deck the radar has nothing to show
+    mini.style.visibility = mapOpen || under ? 'hidden' : 'visible';
     if (mapOpen) great(dt);
-    else if (!Homes.inside) radar(dt);
+    else if (!under) radar(dt);
   }
   return { draw, open, fly, zoomBy, zoomRadar, view, get near() { return near; } };
 })();

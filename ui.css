@@ -659,3 +659,18 @@ body.creating #reputation { display: none; }
 body.creating #prayerHud { display: none; }
 @media (max-width: 900px) { #clockNote { display: none; } }
 @media (max-width: 640px) { #prayerHud { right: 62px; top: 10px; font-size: 12px; padding: 3px 7px 4px; gap: 5px; } #clockNow { font-size: 15px; } }
+
+/* ---------- chess and checkers in the cabin ---------- */
+#boardGame { display: none; position: fixed; z-index: 10; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(500px, 94vw); max-height: 96vh; overflow-y: auto; padding: 12px 14px 12px;
+  background-color: var(--paper); background-image: var(--grain); border: 1.5px solid var(--ink); border-top: 5px solid var(--rubric); box-shadow: var(--hard-lg); color: var(--ink); }
+#boardGame .bgHead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+#boardGame .bgHead b { font-family: var(--display); font-weight: 400; font-size: 21px; }
+#boardGame .bgHead button { font-size: 13px; padding: 3px 11px; }
+#bgSetup { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 5px; }
+#bgSetup button { font-size: 13px; padding: 4px 10px; box-shadow: none; }
+#bgSetup .bgTag { font-size: 13px; color: var(--ink-soft); }
+#bgStatus { font-size: 14px; min-height: 19px; margin-bottom: 6px; color: var(--green); font-weight: 600; }
+#bgCanvas { display: block; width: 100%; max-width: 472px; aspect-ratio: 1 / 1; height: auto; margin: 0 auto; border: 1.5px solid var(--ink); box-shadow: var(--hard); cursor: pointer; touch-action: manipulation; }
+#boardGame.inviting #bgCanvas { display: none; }
+#boardGame.inviting #bgStatus { font-size: 16px; color: var(--ink); margin: 8px 0; }
+#boardGame.inviting #bgSetup button { font-size: 15px; padding: 5px 16px; }

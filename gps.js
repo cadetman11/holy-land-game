@@ -200,14 +200,17 @@ const GPS = (() => {
   }
 
   function stop(words) { if (auto && words) say(words, 1.4); auto = false; }
+  // aboard your own ship (even below deck) the route is measured from the ship, not from your feet
+  const boatNow = () => (typeof Boats !== 'undefined' && Boats.aboard && !Boats.ride ? Boats : null);
+  const feet = () => { const b = boatNow(); return b ? { x: b.x, z: b.z } : player.model.root.position; };
   function update(dt) {
-    const p = player.model.root.position, list = points();
+    const boat = boatNow(), p = boat ? { x: boat.x, z: boat.z } : player.model.root.position, list = points();
     // a spot you have just marked is not somewhere to go until you have walked away from it
     for (const w of list) if (w.fresh && Math.hypot(p.x - w.x, p.z - w.z) > ARRIVE + 3) { delete w.fresh; Quests.save(); }
     let next = list.findIndex(w => !w.fresh);
     // a two-point route has no "end" to sail to; without this, boarding anywhere would count as arrival
-    const shipEnd = Boats.aboard && made && path.length > 2 && path[path.length - 2];
-    if (next >= 0 && !Homes.inside && (Math.hypot(p.x - list[next].x, p.z - list[next].z) < (Boats.aboard ? 16 : ARRIVE) ||
+    const shipEnd = boat && made && path.length > 2 && path[path.length - 2];
+    if (next >= 0 && !Homes.inside && (Math.hypot(p.x - list[next].x, p.z - list[next].z) < (boat ? 16 : ARRIVE) ||
         (shipEnd && made === list[next].x + ',' + list[next].z + ',1' && Math.hypot(p.x - shipEnd[0], p.z - shipEnd[1]) < 18))) {
       const [at] = list.splice(next, 1);
       Quests.save();
@@ -218,7 +221,7 @@ const GPS = (() => {
     }
     const goal = list[next];
     if (!goal || Homes.inside) { path = []; made = ''; return; }
-    const key = goal.x + ',' + goal.z + (Boats.aboard ? ',1' : '');
+    const key = goal.x + ',' + goal.z + (boat ? ',1' : '');
     wait -= dt;
     if (key !== made || (wait <= 0 && !follow(p))) {
       path = route([p.x, p.z], [goal.x, goal.z]);
@@ -234,7 +237,7 @@ const GPS = (() => {
 
   function draw() {
     const p = player.model.root.position, goal = points()[0];
-    const show = !!goal && path.length > 1 && running && !duel && !Homes.inside && !mapOpen && !creating;
+    const show = !!goal && path.length > 1 && running && !duel && !Homes.inside && !(typeof Boats !== 'undefined' && Boats.cabin) && !mapOpen && !creating;
     beacon.visible = show;
     if (show) beacon.position.set(goal.x, height(goal.x, goal.z) + 20, goal.z);
     const box = $('gps');
@@ -259,6 +262,8 @@ const GPS = (() => {
     list.push({ x: Math.round(inX(x) * 10) / 10, z: Math.round(inZ(z) * 10) / 10, name });
     Quests.save();
     made = '';
+    // on deck the crew get under way as soon as you mark a spot
+    if (typeof Boats !== 'undefined' && Boats.aboard && !Boats.atHelm && !Boats.ride) { auto = true; stuck = 0; last = null; }
     return list[list.length - 1];
   }
   function remove(i) { points().splice(i, 1); if (!points().length) stop(); Quests.save(); made = ''; }
@@ -289,29 +294,37 @@ const GPS = (() => {
 
   function toggleWalk() {
     if (!running || Quests.talking || mapOpen || duel) return;
+    if (Boats.ride) return say('You are a passenger here: ask your friend to sail', 2.2);
+    if (Boats.aboard && Boats.atHelm) {   // hand her to the crew, who sail to the waypoint
+      Boats.takeHelm(false); auto = true; stuck = 0; last = null;
+      say(points().some(w => !w.fresh) ? 'You leave the helm. The crew sail to your waypoint.' : 'You leave the helm. The crew take her.', 2);
+      return;
+    }
     auto = !auto;
     stuck = 0; last = null;
-    say(auto ? (points().some(w => !w.fresh) ? (Boats.aboard ? 'Sailing to your waypoint.' : 'Walking to your waypoint.') : Boats.aboard ? 'Sailing ahead.' : 'Walking ahead.') : 'You stop.', 1.2);
+    say(auto ? (points().some(w => !w.fresh) ? (Boats.aboard ? 'The crew sail to your waypoint.' : 'Walking to your waypoint.') : Boats.aboard ? 'The crew sail ahead.' : 'Walking ahead.')
+      : (Boats.aboard ? 'The crew bring her to a stop.' : 'You stop.'), 1.5);
   }
 
   addEventListener('keydown', e => {
     if (creating || e.repeat || e.target.tagName === 'INPUT') return;
     if (e.code === 'KeyX') toggleWalk();
-    if (e.code === 'KeyC' && running && !mapOpen && !Homes.inside) {
+    if (e.code === 'KeyC' && running && !mapOpen && !Homes.inside && !(typeof Boats !== 'undefined' && Boats.cabin)) {
       const p = player.model.root.position;
       const mark = add(p.x, p.z, 'your mark');
       if (mark) { mark.fresh = true; Quests.save(); say('Waypoint marked here.', 1.4); }
     }
-    // any step of your own takes over again
-    if (!mapOpen && ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown'].includes(e.code)) stop();   // on the map those keys move the map
+    // any step of your own takes over again (but walking the deck does not stop the crew at the waypoint)
+    if (!mapOpen && ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown'].includes(e.code) && !(Boats.aboard && !Boats.atHelm)) stop();   // on the map those keys move the map
     if (e.code === 'Escape') mapOpen = 0;
   });
   return {
     update, draw, add, remove, clear, mapClick, toggleWalk, stop,
-    get auto() { return auto; }, get points() { return points(); }, get path() { return path; },
+    get auto() { return auto; }, set auto(v) { auto = !!v; if (auto) { stuck = 0; last = null; } },
+    get points() { return points(); }, get path() { return path; },
     // which way to step when walking by itself
     steer() {
-      const p = player.model.root.position;
+      const p = feet();
       if (!points().length) return null;
       const to = ahead(Math.min(Boats.aboard ? 22 : 1.8, length()));
       return to && new THREE.Vector3(to.x - p.x, 0, to.z - p.z);

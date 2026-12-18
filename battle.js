@@ -22,7 +22,7 @@ const Battle = (() => {
     const x = o.x ?? def.at[0], z = o.z ?? def.at[1];
     const f = newFighter(def.look, Math.round(def.hp * (o.tough || 1)), x, z);
     Object.assign(f, { id: nextId++, data: def, tag: o.tag || 'quest', home: [x, z], onDie: o.onDie, onDown: o.onDown, onSwing: null,
-      aggro: o.aggro ?? 9, engaged: false, aim: null, aiWait: 1.5, strafe: 1, next: 0, trail: makeTrail(), puppet: !!o.puppet });
+      aggro: o.aggro ?? 9, engaged: false, aim: null, aiWait: 1.5, strafe: 1, next: 0, trail: makeTrail(), puppet: !!o.puppet, calm: 0 });
     f.model.root.position.y = height(x, z);
     f.model.root.rotation.y = def.yaw ?? 0;
     if (o.scale) f.model.root.scale.setScalar(o.scale);
@@ -196,10 +196,11 @@ const Battle = (() => {
     if (!aim || gap(f, nearest) < gap(f, aim) - 2.5) aim = nearest;
     f.aim = aim;
     const dist = gap(f, aim), to = dirTo(f, aim);
+    if (f.calm > 0) f.calm = Math.max(0, f.calm - dt);   // you gave them the slip: they leave you be for a while
     if (!f.engaged) {
       f.hp = f.maxHp;
       const home = new THREE.Vector3(f.home[0], f.model.root.position.y, f.home[1]).sub(f.model.root.position).setY(0);
-      if (dist < f.aggro && clearBetween(f, aim)) {
+      if (dist < f.aggro && !f.calm && clearBetween(f, aim)) {
         const first = !list.some(e => e.engaged);
         f.engaged = true; f.aiWait = rand(0.8, 1.6);
         if (first && aim === player) say(d.name, 1.6);
@@ -292,12 +293,33 @@ const Battle = (() => {
     const near = live.filter(f => f.engaged && gap(player, f) < 22);
     // on a horse or at the helm you are free to ride past and turn away
     duel = near.length > 0 && player.state !== 'dead' && !Shop.mounted && !Boats.aboard;
-    if (!duel) { foe = live[0] || (foe.state === 'dead' && list.includes(foe) ? foe : nobody); return; }
+    if (!duel) { foe = live[0] || (foe && foe.state === 'dead' && list.includes(foe) ? foe : nobody); return; }
     if (!near.includes(foe) || (player.state === 'idle' && gap(player, near[0]) < gap(player, foe) - 1.5)) foe = near[0];
   }
   function nextTarget() {
     const near = list.filter(f => f.state !== 'dead' && f.engaged);
     if (near.length > 1) foe = near[(near.indexOf(foe) + 1) % near.length];
+  }
+
+  // running away: every enemy in the fight loses interest and lets you go
+  function flee() {
+    let n = 0;
+    for (const f of list) {
+      if (f.puppet || f.state === 'dead' || !(f.engaged || f.aim === player)) continue;
+      f.engaged = false; f.aim = null; f.retreat = 0; f.calm = 10; f.aiWait = 1.5;
+      if (f.state !== 'idle') set(f, 'idle');
+      n++;
+    }
+    return n;
+  }
+  function nearest(from) {   // where the closest enemy still in the fight stands
+    let best = null, bd = Infinity;
+    for (const f of list) {
+      if (f.puppet || f.state === 'dead' || !(f.engaged || f === foe)) continue;
+      const d = gap(from, f);
+      if (d < bd) { bd = d; best = f.model.root.position; }
+    }
+    return best;
   }
 
   function draw(dt) {   // poses, falls and the streaks blades leave
@@ -308,6 +330,6 @@ const Battle = (() => {
     }
   }
 
-  return { list, nobody, spawn, remove, clear, byId, hunt, playerStrikes, land, enemyPower, strikes, die, update, target, nextTarget, draw,
+  return { list, nobody, spawn, remove, clear, byId, hunt, playerStrikes, land, enemyPower, strikes, die, update, target, nextTarget, draw, flee, nearest,
     get engaged() { return list.filter(f => f.engaged && f.state !== 'dead').length; } };
 })();

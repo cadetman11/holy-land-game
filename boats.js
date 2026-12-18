@@ -6,6 +6,7 @@ const Boats = (() => {
   const DECK0 = 1.55, PIRATE_REWARD = 70;
   let DECK = SEA.level + DECK0, TOP = 24;   // raised with the size of your ship
   let aboard = false, boarding = null, pirate = null, wait = 35, speed = 0, noted = 0, x = 0, z = 0, a = 0, voyage = null;
+  let atHelm = false, cabin = false, passenger = null;   // at the helm, below deck, or riding on a friend's ship
 
   const dark = new THREE.MeshStandardMaterial({ color: linear(0x4a2e18), roughness: 0.9 });
   const part = (geo, material, parent, px = 0, py = 0, pz = 0) => {
@@ -81,46 +82,282 @@ const Boats = (() => {
     }
     return true;
   }
-  // somewhere dry near the boat to step on to
-  function shore() {
-    for (const q of QUAYS) if (Math.hypot(q.end[0] - x, q.end[1] - z) < 22) return { x: q.end[0], z: q.end[1], name: q.name };
+  // somewhere dry near a hull lying at (bx, bz) along ba, to step on to
+  function shoreAt(bx, bz, ba) {
+    for (const q of QUAYS) if (Math.hypot(q.end[0] - bx, q.end[1] - bz) < 22) return { x: q.end[0], z: q.end[1], name: q.name };
     for (let r = 4; r <= 13; r += 1.5) for (let i = 0; i < 24; i++) {
-      const t = a + Math.PI / 2 + i * Math.PI / 12, px = x + Math.sin(t) * r, pz = z + Math.cos(t) * r;
+      const t = ba + Math.PI / 2 + i * Math.PI / 12, px = bx + Math.sin(t) * r, pz = bz + Math.cos(t) * r;
       if (platformAt(px, pz) || Terrain.wet(px, pz) || height(px, pz) < SEA.level - 0.2) continue;
       if (!insideSolid(new THREE.Vector3(px, height(px, pz) + 0.5, pz), 0.5)) return { x: px, z: pz };
     }
     return null;
   }
+  const shore = () => shoreAt(x, z, a);
 
   const stern = () => [x - Math.sin(a) * 2.6, z - Math.cos(a) * 2.6];
+
+  /* ---------- walking your own deck, and going below to the cabin ---------- */
+  const HELM_Z = -4.0, HATCH_Z = 2.2, DECK_MAX = 5.5;   // places on deck, in hull lengths
+  const CABIN = [131000, 131000], CABIN_HW = 4.5, CABIN_HD = 3.4, CABIN_H = 2.9;   // the room below deck, far from the world
+  const CHESS_AT = [-2.0, -0.55], CHECKERS_AT = [2.0, -0.55], LADDER_AT = [-3.35, 2.5];
+  let cabinRoom = null, cabinWalls = [];
+  const deckHalf = lz => Math.max(0.26, 1.5 * Math.sqrt(Math.max(0.05, 1 - (lz / 7.3) ** 2)) - 0.34);
+  // the deck you stand on now: your own, or a friend's
+  function shipNow() {
+    if (passenger) return { x: passenger.x, z: passenger.z, a: passenger.a, scale: passenger.scale, y: passenger.y };
+    return { x, z, a, scale: shipScale, y: mine.position.y };
+  }
+  function playerView(back = 5.5, up = 3.4, ahead = 3) {   // put the camera behind you at once, with no swing
+    const p = player.model.root.position, fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+    camPos.copy(p).addScaledVector(fwd, -back).setY(p.y + up);
+    camLook.copy(p).addScaledVector(fwd, ahead).setY(p.y + 1.5);
+  }
+  // put your feet on a spot of the deck (in hull lengths: across, fore and aft)
+  function stand(lx, lz) {
+    const s = shipNow(), sc = s.scale, sin = Math.sin(s.a), cos = Math.cos(s.a), w = lz * sc, u = lx * sc;
+    player.model.root.position.set(s.x + sin * w + cos * u, s.y + DECK0 * sc, s.z + cos * w - sin * u);
+  }
+  // keep you on the deck: the bulwarks hold you in, and the deck rises and rolls under you
+  function hold() {
+    const p = player.model.root.position, s = shipNow(), sc = s.scale, sin = Math.sin(s.a), cos = Math.cos(s.a);
+    const dx = p.x - s.x, dz = p.z - s.z;
+    let lx = dx * cos - dz * sin, lz = dx * sin + dz * cos;
+    if (atHelm && !passenger) { lx = 0; lz = HELM_Z * sc; }
+    else {
+      lz = clamp(lz, -DECK_MAX * sc, DECK_MAX * sc);
+      const hw = deckHalf(lz / sc) * sc;
+      lx = clamp(lx, -hw, hw);
+    }
+    p.set(s.x + sin * lz + cos * lx, s.y + DECK0 * sc, s.z + cos * lz - sin * lx);
+  }
+  // where you stand on the deck, in hull lengths (across, fore and aft)
+  function local() {
+    const s = shipNow(), p = player.model.root.position, dx = p.x - s.x, dz = p.z - s.z, sin = Math.sin(s.a), cos = Math.cos(s.a);
+    return [(dx * cos - dz * sin) / s.scale, (dx * sin + dz * cos) / s.scale];
+  }
+
   function board() {
     if (Shop.mounted) return say('Leave your horse ashore first', 1.4);
     if (duel) return say('Not while you are fighting', 1.2);
-    GPS.stop();
-    aboard = true;
+    away();
+    aboard = true; atHelm = false; cabin = false;
     speed = 0;
     set = heel = 0;
     a = a || 0;
-    player.model.root.rotation.y = a;
     yaw = a;
-    seat();
-    say('W and S: raise and lower sail   A and D: steer   Q and E: trim   Shift: oars   F: go ashore', 5);
+    player.model.root.rotation.y = a;
+    stand(0.45, -3.2);
+    GPS.auto = GPS.points.some(w => !w.fresh);   // the crew get under way if you have a waypoint
+    playerView();
+    say('W A S D: walk the deck   F at the helm: take the helm   F at the hatch: go below   X: crew sail to your waypoint   F near shore: go ashore', 6);
     Sound.accept();
   }
-  function seat() {
-    const [px, pz] = stern();
-    player.model.root.position.set(px, DECK + mine.position.y - SEA.level, pz);
+  // take the helm to sail yourself, or leave it for the crew
+  function takeHelm(on) {
+    if (!aboard || passenger || cabin) return false;
+    on = !!on;
+    if (on === atHelm) return false;
+    if (on) {
+      atHelm = true; GPS.stop();
+      player.model.root.rotation.y = yaw = a;
+      hold();
+      say('You take the helm.  W S: sail up and down   A D: steer   Q E: trim   Shift: oars   F: let the crew take her', 4.5);
+    } else {
+      atHelm = false;
+      if (GPS.points.some(w => !w.fresh)) GPS.auto = true;
+      say(GPS.auto ? 'You leave the helm. The crew sail her.' : 'You leave the helm.', 1.8);
+    }
+    return true;
   }
   function ashore() {
+    if (passenger) return leaveRide(false);
+    if (cabin) return;
     const to = shore();
     if (!to) return say('No landing here. Bring her nearer the shore.', 1.6);
-    aboard = false;
+    aboard = false; atHelm = false; cabin = false;
     speed = 0;
     GPS.stop();
     player.model.root.position.set(to.x, height(to.x, to.z), to.z);
     keep();
     say(to.name ? `You step ashore at ${to.name}` : 'You step ashore', 1.8);
   }
+
+  /* ---------- aboard a friend's ship ---------- */
+  function away() {   // off a friend's ship, with no words and no landing
+    if (!passenger) return;
+    scene.remove(passenger.ship);
+    passenger.ship.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+    passenger = null;
+  }
+  function leaveRide(silent) {
+    if (!passenger) return;
+    if (silent) {
+      const was = cabin;
+      away(); aboard = atHelm = false; cabin = false;
+      if (was) player.model.root.position.set(x - Math.sin(a) * 3, SEA.level + 1.2, z - Math.cos(a) * 3);
+      return;
+    }
+    if (cabin) cabin = false;
+    const to = shoreAt(passenger.x, passenger.z, passenger.a);
+    if (!to) return say('No landing here. Ask your friend to bring her nearer the shore.', 2.4);
+    const was = cabin;
+    away(); aboard = atHelm = false; cabin = false;
+    if (was) { /* stepping off from the deck below: same landing */ }
+    player.model.root.position.set(to.x, height(to.x, to.z), to.z);
+    GPS.stop();
+    say(to.name ? `You step ashore at ${to.name}` : 'You step ashore', 1.8);
+  }
+  // what a friend needs to come aboard: the kind of ship
+  function boardShare() { return aboard && !passenger && !boarding ? { sid: mineId() } : null; }
+  function rideShip(id, info) {
+    if (!running || creating || player.state === 'dead') return say('Not now', 1.2);
+    if (aboard || boarding) return say('Step off your own ship first', 2);
+    if (duel) return say('Not while you are fighting', 1.2);
+    if (Shop.mounted) return say('Leave your horse ashore first', 1.4);
+    const nm = (info && info.name) || 'your friend', s = Net.shipOf ? Net.shipOf(id) : null;
+    if (!s) return say(`${nm} is not aboard a ship right now`, 2.2);
+    const sid = info && SHIPS[info.sid] ? info.sid : 'skiff', d = SHIPS[sid], scale = d.scale || 1;
+    const ship = Shipyard.make({ sail: d.sail, stripe: d.stripe, trim: d.trim, oars: !!d.oars, shields: !!d.shields, cargo: true, open: !!d.open });
+    ship.scale.setScalar(scale);
+    scene.add(ship);
+    passenger = { id, name: nm, ship, sid, scale, x: s.x, z: s.z, a: s.a, y: SEA.level };
+    aboard = true; atHelm = false; cabin = false;
+    GPS.stop(); GPS.auto = false;
+    yaw = passenger.a; player.model.root.rotation.y = yaw;
+    ride(passenger.ship, passenger.x, passenger.z, passenger.a, true);
+    passenger.y = passenger.ship.position.y;
+    stand(0.4, -3.0);
+    playerView();
+    say(`You step aboard ${nm}'s ship. Walk her deck, or go below to the cabin at the hatch.`, 3);
+    Sound.accept();
+  }
+  // a passenger is carried along with the friend's ship, and can walk her deck
+  function updatePassenger(dt) {
+    const s = Net.shipOf ? Net.shipOf(passenger.id) : null, p = player.model.root.position, nm = passenger.name;
+    if (!s) {   // the friend's ship is gone: into the water, or back on deck if the ship is only out of sight
+      const was = cabin, px = passenger.x, pz = passenger.z, pa = passenger.a;
+      away(); aboard = atHelm = false; cabin = false;
+      player.model.root.position.set(px - Math.sin(pa) * 2, was ? SEA.level + 1.2 : 0.7, pz - Math.cos(pa) * 2);
+      say(`${nm}'s ship is gone`, 2.2);
+      return;
+    }
+    const k = 1 - Math.exp(-9 * dt), ox = passenger.x, oz = passenger.z, oa = passenger.a;
+    const nx = ox + (s.x - ox) * k, nz = oz + (s.z - oz) * k, na = oa + Math.atan2(Math.sin(s.a - oa), Math.cos(s.a - oa)) * k;
+    if (!cabin) {   // carry you along with the deck under your feet, turning with her
+      const p = player.model.root.position, sin0 = Math.sin(oa), cos0 = Math.cos(oa);
+      const dx = p.x - ox, dz = p.z - oz, lx = dx * cos0 - dz * sin0, lz = dx * sin0 + dz * cos0;
+      const sin1 = Math.sin(na), cos1 = Math.cos(na);
+      p.x = nx + sin1 * lz + cos1 * lx; p.z = nz + cos1 * lz - sin1 * lx;
+    }
+    passenger.x = nx; passenger.z = nz; passenger.a = na;
+    ride(passenger.ship, passenger.x, passenger.z, passenger.a, true);
+    passenger.y = passenger.ship.position.y;
+    if (!cabin) hold();
+  }
+
+  /* ---------- the cabin below deck ---------- */
+  function buildCabin() {
+    if (cabinRoom) return;
+    const room = new THREE.Group();
+    room.position.set(CABIN[0], 0, CABIN[1]);
+    scene.add(room);
+    const wood = { map: 'wood' }, cloth = { map: 'cloth' };
+    const put = (w, h, d, px, py, pz, color, opts, isSolid) => {
+      const m = mesh(box(w, h, d), color, room, px, py, pz, opts);
+      m.castShadow = false;
+      if (isSolid) { solid(CABIN[0] + px, CABIN[1] + pz, w, d, h); cabinWalls.push(solids[solids.length - 1]); }
+      return m;
+    };
+    const hw = CABIN_HW, hd = CABIN_HD, H = CABIN_H;
+    // the deck planks of the cabin floor
+    for (let i = 0; i < 10; i++) put(hw * 2, 0.06, hd * 2 / 10, 0, -0.03, -hd + (i + 0.5) * hd * 2 / 10, [0x8a5c34, 0x7c5332, 0x93663c][i % 3], wood);
+    // the hull sides, deckhead and ribs, all of timber
+    put(hw * 2, H, 0.3, 0, H / 2, -hd - 0.15, 0x6a4426, wood, true);
+    put(hw * 2, H, 0.3, 0, H / 2, hd + 0.15, 0x6a4426, wood, true);
+    put(0.3, H, hd * 2, -hw - 0.15, H / 2, 0, 0x74502e, wood, true);
+    put(0.3, H, hd * 2, hw + 0.15, H / 2, 0, 0x74502e, wood, true);
+    for (const z of [-2.4, -0.8, 0.8, 2.4]) for (const side of [-1, 1]) put(0.16, H, 0.22, side * (hw - 0.08), H / 2, z, 0x4a2e18, wood);
+    put(hw * 2 + 0.6, 0.12, hd * 2 + 0.6, 0, H + 0.06, 0, 0x8a5c34, wood);
+    for (const z of [-2.2, -1.1, 0, 1.1, 2.2]) put(hw * 2, 0.16, 0.18, 0, H - 0.08, z, 0x4a2e18, wood);
+    // the companion ladder up to the hatch, with daylight from the deck above
+    const [lx, lz] = LADDER_AT;
+    for (const side of [-1, 1]) put(0.07, 2.6, 0.07, lx + side * 0.28, 1.3, lz, 0x8a5c34, wood);
+    for (let i = 0; i < 6; i++) put(0.6, 0.05, 0.07, lx, 0.3 + i * 0.4, lz, 0x6a4424, wood);
+    put(1.1, 0.04, 1.0, lx, H - 0.03, lz, 0xbfe0f0, { glow: 0x6a8aa0 });
+    // a rug down the middle, and lamps on the ribs
+    put(1.5, 0.02, 3.4, 0, 0.012, 0.4, 0x7a2a22, cloth);
+    put(1.2, 0.024, 3.0, 0, 0.016, 0.4, 0xd0a857, cloth);
+    put(0.9, 0.028, 2.6, 0, 0.02, 0.4, 0x243a63, cloth);
+    for (const side of [-1, 1]) for (const z of [-1.9, 1.0]) {
+      put(0.1, 0.24, 0.16, side * (hw - 0.22), 1.95, z, 0xc9a45c, STEEL);
+      mesh(new THREE.ConeGeometry(0.05, 0.16, 8), 0xffb347, room, side * (hw - 0.42), 2.05, z, { glow: 0xff9a30 });
+    }
+    // stores in the corners: barrels and crates
+    for (const [bx, bz] of [[-3.85, -2.65], [3.85, -2.65], [-3.9, 2.55], [3.9, 2.55]]) {
+      const jar = mesh(cyl(0.36, 0.32, 0.86, 14), 0x7a5230, room, bx, 0.43, bz, wood);
+      jar.castShadow = false;
+    }
+    put(0.8, 0.62, 0.62, -3.3, 0.31, -1.75, 0x8a5c34, wood, true);
+    put(0.64, 0.5, 0.56, 3.35, 0.25, -1.85, 0x93663c, wood, true);
+    // the two gaming tables, chess to port and checkers to starboard, each with a board and pieces set out
+    for (const [kind, at] of [['chess', CHESS_AT], ['checkers', CHECKERS_AT]]) {
+      const tx = at[0], tz = at[1], sq = 0.74 / 8;
+      put(1.06, 0.08, 0.86, tx, 0.76, tz, 0x8a5c34, wood, true);
+      for (const dx of [-0.44, 0.44]) for (const dz of [-0.32, 0.32]) put(0.08, 0.72, 0.08, tx + dx, 0.36, tz + dz, 0x6a4424, wood);
+      put(0.76, 0.05, 0.76, tx, 0.825, tz, kind === 'chess' ? 0xe6d8b8 : 0xd9b98a, wood);
+      for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) if ((i + j) % 2) put(sq, 0.012, sq, tx - 0.37 + (i + 0.5) * sq, 0.852, tz - 0.37 + (j + 0.5) * sq, kind === 'chess' ? 0x6a4424 : 0x9a3b2c, wood);
+      const px0 = i => tx - 0.37 + (i + 0.5) * sq, pz0 = j => tz - 0.37 + (j + 0.5) * sq;
+      if (kind === 'chess') {
+        const back = ['R', 'N', 'B', 'Q', 'K', 'B', 'N', 'R'];
+        const piece = (px, pz, color, key) => {
+          const tall = key === 'K' ? 0.2 : key === 'Q' ? 0.18 : key === 'P' ? 0.09 : 0.15, wide = key === 'P' ? 0.019 : 0.024;
+          mesh(cyl(wide, wide + 0.006, tall, 8), color, room, px, 0.86 + tall / 2, pz, STEEL);
+          mesh(ball(wide + 0.004, 8), color, room, px, 0.865 + tall, pz, STEEL);
+        };
+        for (let i = 0; i < 8; i++) for (const side of [0, 1]) {
+          const color = side ? 0xf0e6cc : 0x2a2420;
+          piece(px0(i), pz0(side ? 7 : 0), color, back[i]);
+          piece(px0(i), pz0(side ? 6 : 1), color, 'P');
+        }
+      } else {
+        for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) if ((i + j) % 2 && (j < 3 || j > 4)) {
+          const col = j < 3 ? 0x8a1f18 : 0xe8dcc0;
+          mesh(cyl(sq * 0.32, sq * 0.36, 0.07, 12), col, room, px0(i), 0.885, pz0(j), STEEL);
+        }
+      }
+      // stools on the near side for you and a friend
+      for (const dx of [-0.28, 0.28]) {
+        put(0.36, 0.06, 0.36, tx + dx, 0.48, tz + 0.84, 0x8a5c34, wood);
+        put(0.09, 0.46, 0.09, tx + dx, 0.23, tz + 0.84, 0x6a4424, wood);
+      }
+    }
+    cabinRoom = room;
+  }
+  function goBelow() {
+    if (!aboard || cabin || boarding) return;
+    if (atHelm) { atHelm = false; if (!passenger && GPS.points.some(w => !w.fresh)) GPS.auto = true; }
+    buildCabin();
+    cabin = true;
+    player.model.root.position.set(CABIN[0], 0, CABIN[1] + 1.4);
+    yaw = Math.PI; player.model.root.rotation.y = Math.PI;
+    player.state = 'idle'; player.t = 0; player.heading = null;
+    playerView(3.0, 2.3, 1.5);
+    camPos.x = clamp(camPos.x, CABIN[0] - CABIN_HW + 0.35, CABIN[0] + CABIN_HW - 0.35);   // keep the camera inside the hull
+    camPos.z = clamp(camPos.z, CABIN[1] - CABIN_HD + 0.3, CABIN[1] + CABIN_HD - 0.3);
+    camLook.set(0, 1.4, -1).add(player.model.root.position);
+    camLook.x = CABIN[0]; camLook.z = Math.min(camLook.z, CABIN[1] + 1.2);
+    say(passenger ? `Below deck in ${passenger.name}'s cabin.  F at a table: chess or checkers.` : 'Below deck.  F at a table: chess or checkers.  F at the ladder: go up.', 2.6);
+  }
+  function goUp() {
+    if (!aboard || !cabin) return;
+    cabin = false;
+    yaw = passenger ? passenger.a : a;
+    player.model.root.rotation.y = yaw;
+    stand(0, HATCH_Z - 1.1);
+    playerView();
+    say('On deck', 1.2);
+  }
+  const openGame = kind => { if (typeof BoardGames !== 'undefined' && BoardGames.open) BoardGames.open(kind); };
 
   /* ---------- sailing ---------- */
   // how well she goes at each angle off the wind: 0 is running before it, 180 is straight into it
@@ -144,24 +381,33 @@ const Boats = (() => {
   }
 
   function sail(dt) {
-    const up = keys.KeyW || keys.ArrowUp, down = keys.KeyS || keys.ArrowDown, row = keys.ShiftLeft || keys.ShiftRight;
-    let turn = (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0);
-    if (up || down || turn) GPS.stop();
-    set = clamp(set + ((up ? 1 : 0) - (down ? 1 : 0)) * 0.8 * dt, 0, 1);
-    sheet = clamp(sheet + ((keys.KeyE ? 1 : 0) - (keys.KeyQ ? 1 : 0)) * 0.6 * dt, 0, 1);
+    // at the helm your keys work the ship; on foot the crew sail her to the waypoint (X starts or stops them)
+    const hand = atHelm;
+    const up = hand && (keys.KeyW || keys.ArrowUp), down = hand && (keys.KeyS || keys.ArrowDown), row = hand && (keys.ShiftLeft || keys.ShiftRight);
+    let turn = hand ? (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0) : 0;
+    if (hand && (up || down || turn)) GPS.stop();
+    if (hand) {
+      set = clamp(set + ((up ? 1 : 0) - (down ? 1 : 0)) * 0.8 * dt, 0, 1);
+      sheet = clamp(sheet + ((keys.KeyE ? 1 : 0) - (keys.KeyQ ? 1 : 0)) * 0.6 * dt, 0, 1);
+    }
     const r = reading();
-    let want = TOP * polar(r.off) * r.trim * set * Math.min(1.2, r.force);
-    if (GPS.auto) {
+    let want;
+    if (!hand) {
       // the crew sail her for you: safely, never as well as a good hand, and at the oars when the wind is foul
-      const to = GPS.steer();
+      const to = GPS.auto ? GPS.steer() : null;
       if (to && to.lengthSq() > 0.01) {
         const bend = wrap(Math.atan2(to.x, to.z) - a);
         turn = clamp(bend * 2, -1, 1);
         set += clamp((r.force > 1.1 ? 0.7 : 1) - set, -dt, dt);
         sheet += clamp(r.ideal - sheet, -dt, dt);
         want = Math.max(9, TOP * polar(r.off) * set * Math.min(1.2, r.force) * 0.75) * clamp(1 - Math.abs(bend) * 0.55, 0.3, 1);
+      } else {   // no waypoint to steer for: the crew furl the sail and keep her hove-to
+        set = Math.max(0, set - 0.9 * dt);
+        sheet += clamp(r.ideal - sheet, -dt, dt);
+        want = set < 0.05 ? 1.6 * r.force * Math.cos(r.rel) : TOP * polar(r.off) * r.trim * set * 0.3;
       }
     } else {
+      want = TOP * polar(r.off) * r.trim * set * Math.min(1.2, r.force);
       if (row) want = Math.max(want, 8);                        // out oars
       else if (set < 0.05) want = down ? -4 : 1.6 * r.force * Math.cos(r.rel);   // back water, or drift
       else if (down && speed < 1) want = Math.min(want, -3);
@@ -215,18 +461,18 @@ const Boats = (() => {
 
   // the sail shows what you are doing with it, and she heels to the breeze
   function dress() {
-    const rig = mine.userData.sail, r = reading(), t = performance.now() / 1000;
+    const rig = mine.userData.sail, r = reading(), t = performance.now() / 1000, sailing = aboard && !passenger;
     if (!boarding && rig) rig.visible = true;
     if (typeof Shipyard.dress === 'function') {
-      Shipyard.dress(mine, { set: aboard ? set : 1, sheet: aboard ? sheet : 0.4, lee: r.lee, force: r.force, time: t, aboard });
+      Shipyard.dress(mine, { set: sailing ? set : 1, sheet: sailing ? sheet : 0.4, lee: r.lee, force: r.force, time: t, aboard: sailing });
     }
     const oars = mine.userData.oars;
     if (oars) {
-      const rowing = !!(SHIPS[mineId()].oars && (keys.ShiftLeft || keys.ShiftRight || (aboard && set < 0.05)));
-      oars.visible = !boarding && (rowing || !aboard);
+      const rowing = !!(SHIPS[mineId()].oars && atHelm && (keys.ShiftLeft || keys.ShiftRight || set < 0.05));
+      oars.visible = !boarding && (rowing || !sailing);
       if (rowing) oars.position.z = Math.sin(t * 2.6) * 0.28;   // the pull of the oars
     }
-    if (aboard) mine.rotation.z -= r.lee * Math.min(1.4, heel) * Math.abs(Math.sin(r.rel)) * 0.13;
+    if (sailing) mine.rotation.z -= r.lee * Math.min(1.4, heel) * Math.abs(Math.sin(r.rel)) * 0.13;
   }
 
   /* ---------- the rig, on screen ---------- */
@@ -246,7 +492,7 @@ const Boats = (() => {
   }
   let shown = false, drawn = 0;
   function helm(dt) {
-    const show = aboard && !mapOpen && !Quests.talking;
+    const show = aboard && atHelm && !passenger && !cabin && !mapOpen && !Quests.talking;
     if (show !== shown) { shown = show; panel.style.display = show ? 'block' : 'none'; }
     if (!show || (drawn -= dt) > 0) return;
     drawn = 0.1;
@@ -331,7 +577,7 @@ const Boats = (() => {
   function prowl(dt) {
     const s = pirate;
     if (!s) {
-      if (aboard && !boarding && SEA.inland(x, z) < -130 && (wait -= dt) <= 0) { wait = rand(70, 130); hail(); }
+      if (aboard && !passenger && !boarding && SEA.inland(x, z) < -130 && (wait -= dt) <= 0) { wait = rand(70, 130); hail(); }
       return;
     }
     const dx = x - s.x, dz = z - s.z, far = Math.hypot(dx, dz);
@@ -343,7 +589,7 @@ const Boats = (() => {
       if (s.sinking > 7) scrap();
       return;
     }
-    if (far > 330 || (!aboard && !boarding) || player.state === 'dead') { scrap(); return; }
+    if (far > 330 || ((!aboard || passenger) && !boarding) || player.state === 'dead') { scrap(); return; }
     if (!boarding) {
       // close to bowshot, then run alongside
       const to = Math.atan2(dx, dz), want = far > 22 ? to : to + Math.PI / 2;
@@ -447,8 +693,8 @@ const Boats = (() => {
     pirate.sinking = 0.01;
     pirate.x += Math.cos(a) * 3; pirate.z -= Math.sin(a) * 3;
     pirate.ship.position.set(pirate.x, SEA.level, pirate.z);
-    aboard = true;
-    seat();
+    aboard = true; atHelm = false; cabin = false;
+    stand(0.45, -3.2);
     beaten();
   }
 
@@ -579,22 +825,83 @@ const Boats = (() => {
     if (boarding) unlash();
     Battle.clear('pirates');
     scrap();
-    aboard = false;
+    away();
+    aboard = false; atHelm = false; cabin = false;
     speed = set = 0;
     wait = rand(40, 80);
     helm(1);
+  }
+
+  /* ---------- the crew: sailors who walk the deck, work the rig and steer for you ---------- */
+  const CREW_LOOKS = [
+    { tunic: 0x2f4a6a, armor: 0x24364a, trousers: 0x3a2e22, head: 'turban', cloth: 0xd9d0bc, beard: 0x2a1c10, skin: 0xb98460, sash: 0x8a2f24, trim: 0xd8b050, shield: 0x7a5230, shieldSize: 0.24, sword: 'straight' },
+    { tunic: 0x7a2f24, armor: 0x5a2620, trousers: 0x2f2a24, head: 'hood', cloth: 0xc9a45c, beard: 0x1c120a, skin: 0xa86a48, sash: 0x2f4a6a, trim: 0xd8b050, shield: 0x8a6a3a, shieldSize: 0.24, sword: 'straight' },
+    { tunic: 0x4f6a3a, armor: 0x3a4a2c, trousers: 0x2a2a30, head: 'none', cloth: 0x8a2f24, beard: 0x2a1c10, skin: 0xc08a5a, sash: 0x6a3a2a, trim: 0xd8b050, shield: 0x7a5230, shieldSize: 0.24, sword: 'straight' },
+  ];
+  const CREW_POSE = { rs: -0.06, re: -0.3, rw: 0.05, ro: 0.06, ls: -0.06, le: -0.3, lean: 0.05, twist: 0, crouch: 0.02 };
+  let deckHands = null;
+  function buildDeckCrew() {
+    deckHands = CREW_LOOKS.map((c, i) => {
+      const f = newFighter(c, 50, 0, 0);
+      f.model.shield.visible = false;   // no arms in hand aboard: they are sailors, not boarding men
+      const hand = f.model.right.elbow.children[f.model.right.elbow.children.length - 1];
+      if (hand) hand.visible = false;
+      f.pose = { ...CREW_POSE }; f.target = CREW_POSE; f.ease = 7;
+      f.crew = { role: i === 0 ? 'helm' : i === 1 ? 'bow' : 'rig', lx: [0.55, -0.5, 0.55][i], lz: [-2.6, 2.8, 0.6][i], cyc: i * 2.1, speed: 1.05 };
+      f.model.root.visible = false;
+      return f;
+    });
+  }
+  function updateCrew(dt) {
+    if (!deckHands) buildDeckCrew();
+    const show = mine.visible && !boarding && !voyage;
+    const working = !atHelm && !passenger && GPS.auto && set > 0.15;   // crew sail her while you are not at the helm
+    const sc = shipScale, sin = Math.sin(a), cos = Math.cos(a), base = mine.position.y + DECK0 * sc, t = performance.now() / 1000;
+    for (const f of deckHands) {
+      const c = f.crew, root = f.model.root;
+      root.visible = show;
+      if (!show) continue;
+      let tx, tz, face = 0;
+      if (c.role === 'bow') {   // lookout forward: stands watch when sailing, strolls the bow when not
+        if (working) { tx = -0.18; tz = 4.35; face = 0.25; }
+        else { tx = -0.5; tz = 2.4 + Math.sin(t * 0.45 + c.cyc) * 1.4; }
+      } else if (c.role === 'helm') {   // helmsman at the steering oar
+        if (working) { tx = 0; tz = HELM_Z + 0.78; face = 0; }
+        else if (atHelm) { tx = 0.66; tz = -2.85; face = Math.PI * 0.45; }
+        else { tx = 0.56; tz = -2.6 + Math.sin(t * 0.33 + c.cyc) * 1.0; }
+      } else {   // rigger by the mast
+        if (working || atHelm) { tx = 0.56; tz = 0.35; face = -1.3; }
+        else { tx = 0.55; tz = 0.6 + Math.sin(t * 0.4 + c.cyc) * 2.3; }
+      }
+      tx = clamp(tx, -deckHalf(tz) + 0.15, deckHalf(tz) - 0.15);
+      const dx = tx - c.lx, dz = tz - c.lz, d = Math.hypot(dx, dz);
+      if (d > 0.05) {
+        const stepLen = Math.min(d, c.speed * dt);
+        c.lx += dx / d * stepLen; c.lz += dz / d * stepLen;
+        f.walk += dt * 7.2; f.moving = 1;
+        root.rotation.y = a + Math.atan2(dx, dz);
+      } else { f.moving = 0; root.rotation.y = a + face; }
+      const w = c.lz * sc, u = c.lx * sc;
+      root.position.set(x + sin * w + cos * u, base, z + cos * w - sin * u);
+      applyPose(f, dt);
+    }
   }
 
   function update(dt) {
     noted -= dt;
     if (voyage) {
       if (Date.now() >= voyage.until) arriveVoyage(false);
-      place(); helm(dt); return;
+      place(); helm(dt); updateCrew(dt); return;
     }
     if (aboard) {
-      sail(dt);
-      seat();
-      player.model.root.rotation.y = Arms.drawing ? player.model.root.rotation.y : a;
+      if (passenger) updatePassenger(dt);
+      else {
+        sail(dt);   // at the helm your keys work the ship; otherwise the crew sail her while you walk the deck or sit below
+        if (!cabin) {
+          hold();
+          if (atHelm) player.model.root.rotation.y = a;
+        }
+      }
     } else if (!boarding) {
       // walk near a harbour and your crew bring the boat round to it
       const p = player.model.root.position;
@@ -610,15 +917,37 @@ const Boats = (() => {
     place();
     dress();
     helm(dt);
+    updateCrew(dt);
   }
+
+  // below deck: the ladder up, and the two gaming tables
+  spotSources.push(() => {
+    if (!cabin || boarding || Homes.inside) return [];
+    return [
+      { x: CABIN[0] + LADDER_AT[0], z: CABIN[1] + LADDER_AT[1], r: 1.25, label: 'F: go up on deck', act: goUp },
+      { x: CABIN[0] + CHESS_AT[0], z: CABIN[1] + CHESS_AT[1], r: 1.45, label: 'F: play chess', act: () => openGame('chess') },
+      { x: CABIN[0] + CHECKERS_AT[0], z: CABIN[1] + CHECKERS_AT[1], r: 1.45, label: 'F: play checkers', act: () => openGame('checkers') },
+    ];
+  });
 
   // what F does here
   spotSources.push(() => {
     const p = player.model.root.position;
-    if (boarding || Homes.inside) return [];
-    const here = (label, act) => [{ x: p.x, z: p.z, r: 1, label, act }];
+    if (boarding || Homes.inside || cabin) return [];
+    const here = (label, act) => [{ x: p.x, z: p.z, r: 1.05, label, act }];
     if (aboard) {
+      if (passenger) {   // a guest on a friend's ship: below, or ashore when she lies near a landing
+        const [lx, lz] = local();
+        if (Math.hypot(lx, lz - HATCH_Z) * passenger.scale < Math.max(0.9, 1.3 * passenger.scale)) return here('F: go below deck', goBelow);
+        return shoreAt(passenger.x, passenger.z, passenger.a) ? here('F: step ashore', () => leaveRide(false)) : [];
+      }
       if (pirate && !pirate.sinking && Math.hypot(pirate.x - x, pirate.z - z) < 17) return here('F: board the pirate ship', lash);
+      const sc = shipScale, at = (lx, lz) => {
+        const wx = x + Math.sin(a) * lz * sc + Math.cos(a) * lx * sc, wz = z + Math.cos(a) * lz * sc - Math.sin(a) * lx * sc;
+        return Math.hypot(p.x - wx, p.z - wz);
+      };
+      if (atHelm || at(0, HELM_Z) < Math.max(0.95, 1.2 * sc)) return here(atHelm ? 'F: let the crew take the helm' : 'F: take the helm', () => takeHelm(!atHelm));
+      if (at(0, HATCH_Z) < Math.max(0.95, 1.35 * sc)) return here('F: go below deck', goBelow);
       return shore() ? here('F: go ashore', ashore) : [];
     }
     const [bx, bz] = stern();
@@ -642,6 +971,13 @@ const Boats = (() => {
     get pirate() { return pirate; }, hail, lash,
     get x() { return x; }, get z() { return z; }, get heading() { return a; }, get speed() { return speed; },
     get set() { return set; }, set set(v) { set = v; }, get sheet() { return sheet; }, set sheet(v) { sheet = v; }, get heel() { return heel; }, reading,
-    put(px, pz, pa = a) { x = px; z = pz; a = pa; place(); if (aboard) seat(); },
+    // walking the deck, taking the helm, going below, and riding on a friend's ship
+    get atHelm() { return atHelm; }, takeHelm, get cabin() { return cabin; }, hold, stand,
+    boardShare, rideShip, leaveRide,
+    get ride() { return passenger ? { id: passenger.id, name: passenger.name, x: passenger.x, z: passenger.z, a: passenger.a, sid: passenger.sid } : null; },
+    get crewAboard() { return deckHands ? deckHands.filter(f => f.model.root.visible).length : 0; },
+    get rideId() { return passenger ? passenger.id : ''; },
+    openGame,
+    put(px, pz, pa = a) { x = px; z = pz; a = pa; place(); if (aboard) hold(); },
   };
 })();
