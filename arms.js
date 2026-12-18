@@ -281,11 +281,12 @@ const Arms = (() => {
   // what your arms are doing, laid over the pose of your body
   function pose() {
     const k = kit(player.model), dead = player.state === 'dead', swimming = Swim.wet;
-    k.bow.visible = held === 'bow' && !dead && !swimming;
-    k.lance.visible = held === 'lance' && !dead && !swimming;
-    k.quiver.visible = held === 'bow' && !dead && !swimming;
-    for (const m of k.blade) m.visible = held === 'sword' || (dead && held === 'sword');
-    player.model.shield.visible = held !== 'none' && (held !== 'bow' || dead);
+    const rigging = typeof Boats !== 'undefined' && !!Boats.climbing;   // hands are busy on the ropes
+    k.bow.visible = held === 'bow' && !dead && !swimming && !rigging;
+    k.lance.visible = held === 'lance' && !dead && !swimming && !rigging;
+    k.quiver.visible = held === 'bow' && !dead && !swimming && !rigging;
+    for (const m of k.blade) m.visible = (held === 'sword' && !rigging) || (dead && held === 'sword');
+    player.model.shield.visible = held !== 'none' && (held !== 'bow' || dead) && !rigging;
     if (k.bow.visible) {
       const ny = 0.05 + (drawing ? pull * 0.48 : 0), pos = k.string.geometry.attributes.position;
       pos.setXYZ(0, 0, 0.05, 0.625); pos.setXYZ(1, 0, ny, 0); pos.setXYZ(2, 0, 0.05, -0.625);

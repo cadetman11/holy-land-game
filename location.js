@@ -7,14 +7,19 @@ const Location = (() => {
   const KEY = 'holy-land-location';
   let started = false, lastGood = null;
 
+  const valid = s => !!(s && s.v === 1 && Number.isFinite(s.x) && Number.isFinite(s.z));
+  // the progress store also carries a copy of the spot, so it follows the player to another device (phone, desktop)
+  const questLoc = () => {
+    try { const s = typeof Quests !== 'undefined' && Quests.store ? Quests.store.loc : null; return valid(s) ? s : null; } catch { return null; }
+  };
   const read = () => {
-    try {
-      const s = JSON.parse(localStorage.getItem(KEY));
-      if (!s || s.v !== 1 || !Number.isFinite(s.x) || !Number.isFinite(s.z)) return null;
-      return s;
-    } catch { return null; }
+    let s = null, q = questLoc();
+    try { const h = JSON.parse(localStorage.getItem(KEY)); if (valid(h)) s = h; } catch { /* private window */ }
+    if (q && (!s || (q.at || 0) > (s.at || 0))) return q;
+    return s;
   };
   const write = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* private window */ } };
+  const saveQuests = () => { try { if (typeof Boats !== 'undefined' && Boats.keepShip) Boats.keepShip(); } catch { /* private window */ } };
 
   function placeAt(x, z) {
     let best = null, bd = 1;
@@ -47,10 +52,11 @@ const Location = (() => {
     const sea = (typeof Boats !== 'undefined' && Boats.seaState) ? Boats.seaState() : null;
     if (typeof Boats !== 'undefined' && Boats.aboard && !sea) return null;
     if (sea) {
-      if (Boats.keepShip) Boats.keepShip();   // also write the ship's exact spot, money, cargo and jobs in the same breath
       const s = { v: 1, x: sea.x, z: sea.z, yaw: sea.yaw, place: '', town: '', inTown: false, mounted: false, camel: false, sea, at: Date.now() };
       lastGood = s;
       write(s);
+      try { if (typeof Quests !== 'undefined' && Quests.store) Quests.store.loc = s; } catch { /* private window */ }
+      saveQuests();   // also write the ship's exact spot, money, cargo, jobs and this sea spot together
       return s;
     }
     const p = player.model.root.position;
@@ -67,6 +73,8 @@ const Location = (() => {
     };
     lastGood = s;
     write(s);
+    // on foot the sea spot is past; clear it from the shared progress store too
+    try { if (typeof Quests !== 'undefined' && Quests.store && Quests.store.loc) { delete Quests.store.loc; saveQuests(); } } catch { /* private window */ }
     return s;
   }
 
@@ -89,6 +97,7 @@ const Location = (() => {
       const kept = { ...s, sea: Boats.seaState() || s.sea, at: Date.now() };
       lastGood = kept;
       write(kept);
+      try { if (typeof Quests !== 'undefined' && Quests.store) { Quests.store.loc = kept; saveQuests(); } } catch { /* private window */ }
       placeNow = null;
       placeTimer = 5;
       say(s.sea.cabin ? 'Below deck at sea' : (s.sea.atHelm ? 'Back at the helm' : 'Back on deck at sea'), 2);
@@ -134,6 +143,7 @@ const Location = (() => {
     const kept = { ...s, x: +x.toFixed(3), z: +z.toFixed(3), yaw: +facing.toFixed(4), place: placeAt(x, z), at: Date.now() };
     lastGood = kept;
     write(kept);
+    try { if (typeof Quests !== 'undefined' && Quests.store && Quests.store.loc) { delete Quests.store.loc; saveQuests(); } } catch { /* private window */ }
     return true;
   }
 
@@ -165,5 +175,5 @@ const Location = (() => {
   });
   setInterval(() => { if (started && running && !creating && !leaving && (!mapOpen || (typeof Boats !== 'undefined' && Boats.aboard && !Boats.ride))) save(); }, 1000);
 
-  return { save, restore, read, clear() { try { localStorage.removeItem(KEY); } catch { /* private window */ } lastGood = null; }, get last() { return lastGood; } };
+  return { save, restore, read, clear() { try { localStorage.removeItem(KEY); } catch { /* private window */ } try { if (typeof Quests !== 'undefined' && Quests.store) { delete Quests.store.loc; saveQuests(); } } catch { /* private window */ } lastGood = null; }, get last() { return lastGood; } };
 })();

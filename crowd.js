@@ -849,7 +849,9 @@ function updateCrowd(dt, hero, fight) {
     }
     if (c.resting) {
       at.y = height(at.x, at.z);   // kneeling on the ground, however high it lies
-      c.neck.rotation.x = Math.sin(c.step * 0.7) * 0.07;
+      c.neck.rotation.x = Math.sin(c.step * 0.7) * 0.07 + Math.sin(c.step * 0.23) * 0.03;
+      c.neck.rotation.y = Math.sin(c.step * 0.31) * 0.12;
+      if (c.frame) c.frame.position.y = Math.sin(c.step * 1.25) * 0.012;   // slow breathing
       continue;
     }
     const [tx, tz] = c.route[c.next];

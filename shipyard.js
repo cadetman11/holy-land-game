@@ -67,7 +67,7 @@ const Shipyard = (() => {
       const env = Math.sin(Math.PI * t) * Math.pow(Math.sin(Math.PI * Math.max(0.02, Math.min(0.98, u))), 0.72);
       p.x += st.lee * st.billow * (env * 1.25 + 0.2 * Math.sin(2 * Math.PI * t) * Math.sin(Math.PI * u));
       p.y -= 0.32 * t * t * Math.sin(Math.PI * u);                 // the foot sags in a round
-      p.x += Math.sin(st.time * 4.6 + u * 9 + t * 6) * 0.035 * env * st.force;
+      p.x += (Math.sin(st.time * 4.6 + u * 9 + t * 6) * 0.05 + Math.sin(st.time * 7.1 - u * 5 + t * 11) * 0.022) * env * st.force;
       const h = Math.max(0, Math.min(1, st.hoist));
       if (h < 0.999) {
         const k = 1 - h, gather = onYard.clone();
@@ -90,7 +90,7 @@ const Shipyard = (() => {
   function hullAll(opts = {}) {
     const { sail = 0xe8dcc0, stripe = null, planks = [0x7c5332, 0x6a4326], trim = 0x8a2f22,
       oars = false, shields = false, cargo = true, open = false, lod = false } = opts;
-    const out = [], put = (geo, color, kind = 'wood', role = '') => out.push({ geo, color, kind, role });
+    const out = [], put = (geo, color, kind = 'wood', role = '', oar = null) => out.push({ geo, color, kind, role, oar });
     const N = lod ? 13 : 32, T = lod ? 5 : 10, at = i => -1 + 2 * i / N;
     // the planks, strake by strake, with a dark wale below a painted top strake
     for (let k = 0; k < T; k++) {
@@ -215,12 +215,24 @@ const Shipyard = (() => {
     put(boxAt(0.62, 0.16, 0.62, 0, DECK + 0.09, MAST), 0x4a2e18);
     put(rod(V(0, 0.15, MAST), V(0, MAST_TOP, MAST), 0.2, 0.095, lod ? 6 : 10), 0x6a4a2c);
     put(boxAt(0.48, 0.22, 0.48, 0, DECK + 0.02, MAST), 0x33200f);
-    for (const y of lod ? [3.1, 11.25] : [2.4, 3.1, 4.1, 11.25]) put(ringAt(0.12, 0.028, 0, y, MAST), 0x3a2a1c);
+    // wooldings sit proud of the tapering mast instead of hiding inside it
+    const mastR = y => 0.2 + (0.095 - 0.2) * Math.max(0, Math.min(1, (y - 0.15) / (MAST_TOP - 0.15)));
+    for (const y of lod ? [3.1, 11.25] : [2.4, 3.1, 4.1, 11.25]) put(ringAt(mastR(y) + 0.022, 0.026, 0, y, MAST), 0x3a2a1c);
     put(boxAt(0.34, 0.16, 0.34, 0, MAST_TOP - 0.12, MAST), 0x4a2e18);
     put(ballAt(0.15, 0, MAST_TOP + 0.04, MAST), 0xc9a45c);
-    // a masthead pennant and its little staff
+    // a masthead pennant and its little staff (the static pennant is for baked harbour ships; live ships flutter theirs)
     put(rod(V(0, MAST_TOP + 0.05, MAST), V(0, MAST_TOP + 0.72, MAST), 0.035), 0x5a3a1c);
-    put(shell([V(0, MAST_TOP + 0.68, MAST), V(0, MAST_TOP + 0.3, MAST), V(0.02, MAST_TOP + 0.49, MAST - 1.3)]), trim, 'cloth');
+    put(shell([V(0, MAST_TOP + 0.68, MAST), V(0, MAST_TOP + 0.3, MAST), V(0.02, MAST_TOP + 0.49, MAST - 1.3)]), trim, 'cloth', 'flag');
+    // a crow's nest high on the mast, where the rigging leads
+    if (!lod) {
+      put(new THREE.CylinderGeometry(0.88, 0.72, 0.12, 14).translate(0, 10.89, MAST), 0x7a5a38);
+      put(ringAt(0.86, 0.05, 0, 11.45, MAST), 0x5a3a1c);
+      for (let k = 0; k < 8; k++) {
+        const a = k * Math.PI / 4, x = Math.sin(a) * 0.83, z = Math.cos(a) * 0.83;
+        put(rod(V(x, 10.95, MAST + z), V(x, 11.45, MAST + z), 0.035, 0.03, 5), 0x6a4424);
+      }
+      put(rod(V(0, 10.2, MAST), V(0, 10.83, MAST), 0.26, 0.2, 8), 0x5a3a1c);
+    }
     // standing rigging: forestay, backstays and shrouds with ratlines
     const rope = 0x3a2c1c, topPt = V(0, MAST_TOP - 0.2, MAST);
     put(rod(topPt, V(0, 4.1, HALF + 0.02), 0.026, 0.022, 5), rope);
@@ -229,11 +241,13 @@ const Shipyard = (() => {
       const zs = lod ? [-1.25] : [-0.4, -1.25, -2.1];
       for (const z of zs) put(rod(topPt, hull(z / HALF, 1, side), 0.022, 0.018, 5), rope);
       put(boxAt(0.18, 0.14, 0.6, side * (beam(-1.25 / HALF) + 0.02), 2.0, -1.25), 0x33200f);
-      if (!lod) for (let k = 0; k < 5; k++) {
-        const y = 3.3 + k * 0.8, f = (y - 1.95) / (MAST_TOP - 2.15);
-        const x = side * (beam(-1.25 / HALF) + (0.98 - beam(-1.25 / HALF)) * f);
-        const z0 = 0.6 - 0.4 * (1 - f), z1 = 0.6 - 2.1 * (1 - f);
-        put(rod(V(x, y, z0), V(x, y, z1), 0.012, 0.012, 4), rope);
+      if (!lod) {
+        // ratlines bridge the three shrouds at each height, from shroud to shroud
+        const shroudAt = (z, y) => { const foot = hull(z / HALF, 1, side), k = clamp((topPt.y - y) / (topPt.y - foot.y), 0, 1); return topPt.clone().lerp(foot, k); };
+        for (let k = 0; k < 5; k++) {
+          const y = 3.2 + k * 0.78, a = shroudAt(-0.4, y), m = shroudAt(-1.25, y), b = shroudAt(-2.1, y);
+          put(rod(a, m, 0.013, 0.013, 4), rope); put(rod(m, b, 0.013, 0.013, 4), rope);
+        }
       }
     }
     // a braced yard lift and parrel line up the mast
@@ -275,16 +289,17 @@ const Shipyard = (() => {
       put(new THREE.CylinderGeometry(0.42, 0.42, 0.075, 14).rotateZ(Math.PI / 2).translate(x, y, z), k % 2 ? 0x2b2624 : trim);
       put(new THREE.TorusGeometry(0.42, 0.045, 5, 16).rotateY(Math.PI / 2).translate(x + side * 0.03, y, z), 0xc9a45c);
       put(new THREE.SphereGeometry(0.1, 7, 6).translate(x + side * 0.08, y, z), 0x9a9aa0);
-      if (!lod) put(new THREE.CylinderGeometry(0.15, 0.15, 0.02, 10).rotateZ(Math.PI / 2).translate(x + side * 0.045, y, z), 0xe8dcc0);
+      if (!lod) put(new THREE.CylinderGeometry(0.07, 0.07, 0.03, 10).rotateZ(Math.PI / 2).translate(x + side * 0.16, y, z), 0xe8dcc0);
     }
     if (shields) put(rod(V(0, 0.72, HALF - 0.4), V(0, 0.92, HALF + 1.6), 0.2, 0.03), 0x33261a);   // the beak
-    // oars for a galley: tapered loom, leather collar and a broad blade
+    // oars: tapered loom, leather collar and a broad blade, each one tagged so it can swing on its own thole pin
     if (oars) for (const side of [-1, 1]) for (let k = 0; k < 7; k++) {
       const z = -3.9 + k * 1.15, inner = V(side * 1.35, 1.9, z + 0.18), grip = V(side * -0.35, 2.1, z - 0.05), foot = V(side * 4.85, -0.12, z - 0.62);
-      put(rod(inner, foot, 0.055, 0.04, 6), 0x8a6a42, 'wood', 'oar');
-      put(rod(grip, inner, 0.045, 0.05, 6), 0x74562f, 'wood', 'oar');
-      put(boxAt(0.72, 0.075, 0.3, foot.x, foot.y, foot.z).applyMatrix4(new THREE.Matrix4().makeRotationX(0.25)), 0x8f6c46, 'wood', 'oar');
-      put(ringAt(0.07, 0.028, side * 1.48, 1.88, z + 0.14), 0x33261a, 'wood', 'oar');
+      const tag = { side, k };
+      put(rod(inner, foot, 0.055, 0.04, 6), 0x8a6a42, 'wood', 'oar', tag);
+      put(rod(grip, inner, 0.045, 0.05, 6), 0x74562f, 'wood', 'oar', tag);
+      put(boxAt(0.72, 0.075, 0.3, foot.x, foot.y, foot.z).applyMatrix4(new THREE.Matrix4().makeRotationX(0.25)), 0x8f6c46, 'wood', 'oar', tag);
+      put(ringAt(0.07, 0.028, side * 1.48, 1.88, z + 0.14), 0x33261a, 'wood', 'oar', tag);
       put(boxAt(0.08, 0.16, 0.12, side * (inside(z / HALF) + 0.02), 2.05, z + 0.16), 0x4a2e18);
     }
     return out;
@@ -449,7 +464,7 @@ const Shipyard = (() => {
     const swing = aboard ? -lee * (0.1 + 1.06 * sheet) : SWING_REST;
     rig.rotation.y = swing;
     const side = aboard ? lee : -Math.sign(SWING_REST);
-    const hoist = set, billow = (0.42 + 0.78 * sheet) * (0.72 + 0.34 * Math.min(1.25, force));
+    const hoist = set, billow = (0.42 + 0.78 * sheet) * (0.72 + 0.34 * Math.min(1.25, force)) * (1 + 0.08 * Math.sin(time * 1.6 + sheet * 3));
     const st = { hoist, lee: side, billow, time, force };
     // cloth vertices
     const { R, K } = g, p = data.cloth.geometry.attributes.position;
@@ -459,10 +474,10 @@ const Shipyard = (() => {
     }
     p.needsUpdate = true;
     data.cloth.geometry.computeVertexNormals();
-    const shown = set > 0.02;
+    const shown = set > 0.14;
     data.cloth.visible = shown;
     data.lines.visible = shown;
-    data.roll.visible = set < 0.17;
+    data.roll.visible = set <= 0.14;
     // seams and reef lines, lifted just off the belly side of the cloth
     if (shown) {
       const lp = data.lines.geometry.attributes.position, off = side * 0.03;
@@ -487,6 +502,27 @@ const Shipyard = (() => {
     pairs.forEach(([a, b], i) => { rp.setXYZ(i * 2, a.x, a.y, a.z); rp.setXYZ(i * 2 + 1, b.x, b.y, b.z); });
     rp.needsUpdate = true;
     run.visible = rig.visible;
+    // oars: each swings on its thole pin, dipping on the drive and lifting on the recovery, all in time
+    const oarList = ship.userData.oarList, row = clamp(state.row ?? 0, 0, 1), rowT = state.rowT ?? 0;
+    if (oarList) {
+      const swing = Math.sin(rowT) * 0.44 * row, dip = (0.08 + Math.max(0, Math.cos(rowT)) * 0.34) * row;
+      for (const o of oarList) { o.group.rotation.y = o.side * swing; o.group.rotation.z = -o.side * dip; }
+    }
+    // the masthead pennant streams aft and flutters with the wind
+    const flag = ship.userData.flag, fl = flag && flag.userData;
+    if (fl) {
+      const pos = fl.geo.attributes.position, gust = 0.55 + 0.45 * Math.min(1.3, force);
+      for (let j = 0; j <= fl.cols; j++) {
+        const u = j / fl.cols, z = fl.z0 - fl.len * u;
+        const wave = Math.sin(time * 4.6 + u * 5.4) * 0.15 * u * gust + side * 0.06 * u;
+        const lift = Math.sin(time * 3.2 + u * 4.2) * 0.035 * u * gust;
+        const yTop = fl.y0 - 0.16 * u, yBot = fl.y1 + 0.3 * u;
+        pos.setXYZ(j * 2, wave, yTop + lift, z);
+        pos.setXYZ(j * 2 + 1, wave * 0.8, yBot + lift, z);
+      }
+      pos.needsUpdate = true;
+      fl.geo.computeVertexNormals();
+    }
   }
 
   // the parts of one material gathered into one mesh, each keeping its own colour
@@ -500,32 +536,69 @@ const Shipyard = (() => {
   function mesh(list, kind, parent) {
     return meshList(list.map(part => ({ geo: part.geo, color: part.color })), kind, parent);
   }
+  // a small pennant mesh whose vertices the dress function streams aft in the wind
+  function makeFlag(color) {
+    const cols = 6, geo = new THREE.BufferGeometry();
+    const pos = new Float32Array((cols + 1) * 2 * 3), uv = new Float32Array((cols + 1) * 2 * 2), col = new Float32Array((cols + 1) * 2 * 3), idx = [];
+    const c = linear(color);
+    for (let j = 0; j <= cols; j++) for (let r = 0; r < 2; r++) {
+      const i = j * 2 + r; col.set([c.r, c.g, c.b], i * 3); uv[i * 2] = j / cols * 1.4; uv[i * 2 + 1] = r * 0.35;
+    }
+    for (let j = 0; j < cols; j++) { const a = j * 2; idx.push(a, a + 1, a + 3, a, a + 3, a + 2); }
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    const m = new THREE.Mesh(geo, skin('cloth'));
+    m.castShadow = true; m.frustumCulled = false;
+    m.userData = { geo, cols, len: 1.35, z0: MAST + 0.02, y0: MAST_TOP + 0.68, y1: MAST_TOP + 0.32 };
+    return m;
+  }
   // a ship of her own, to be moved about: userData.sail (the rig) and userData.oars can be hidden; userData.ship is the hull
   function make(opts = {}) {
     const group = new THREE.Group(), all = hullAll(opts);
-    for (const role of ['', 'oar']) {
-      const own = all.filter(p => p.role === role);
-      let home = group;
-      if (role === 'oar') { home = new THREE.Group(); group.add(home); group.userData.oars = home; }
-      for (const kind of ['wood', 'cloth', 'plain']) { const list = own.filter(p => p.kind === kind); if (list.length) mesh(list, kind, home); }
+    for (const kind of ['wood', 'cloth', 'plain']) {
+      const list = all.filter(p => p.role === '' && p.kind === kind);
+      if (list.length) mesh(list, kind, group);
     }
-    if (!group.userData.oars) { group.userData.oars = new THREE.Group(); group.add(group.userData.oars); }
+    // each pair of oar parts gets its own pivot at the thole pin so it dips and pulls on its own
+    const oars = new THREE.Group(); group.add(oars); group.userData.oars = oars;
+    const oarList = [], byOar = new Map();
+    for (const p of all.filter(p => p.role === 'oar')) {
+      const key = p.oar.side + ':' + p.oar.k;
+      let o = byOar.get(key);
+      if (!o) {
+        const z = -3.9 + p.oar.k * 1.15, pivot = V(p.oar.side * 1.48, 1.88, z + 0.14);
+        const g = new THREE.Group(); g.position.copy(pivot); oars.add(g);
+        o = { group: g, pivot, side: p.oar.side, k: p.oar.k, parts: [] };
+        byOar.set(key, o); oarList.push(o);
+      }
+      o.parts.push(p);
+    }
+    for (const o of oarList) {
+      for (const kind of ['wood', 'cloth', 'plain']) {
+        const list = o.parts.filter(p => p.kind === kind).map(p => ({ geo: p.geo.clone().translate(-o.pivot.x, -o.pivot.y, -o.pivot.z), color: p.color }));
+        if (list.length) meshList(list, kind, o.group);
+      }
+    }
+    group.userData.oarList = oarList;
     const rig = buildRig(opts);
     group.add(rig);
     group.userData.sail = rig;
     group.userData.sailRig = rig;
     group.add(rig.userData.running);
-    dress(group, { set: 1, sheet: 0.42, lee: 1, force: 1, time: 0, aboard: false });
+    const flag = makeFlag(opts.trim ?? 0x8a2f22); group.add(flag); group.userData.flag = flag;
+    dress(group, { set: 1, sheet: 0.42, lee: 1, force: 1, time: 0, aboard: false, row: 0, rowT: 0 });
     return group;
   }
   /* Ships for sale at the yards: cargo in loads, speed against a fair wind, size on the water. Prices in silver. */
   const SHIPS = {
-    skiff:   { name: 'Fishing skiff', price: 0, cap: 6, top: 0.82, scale: 0.56, sail: 0xcfc0a0, stripe: null, trim: 0x8a5a3a, open: true, about: 'A small open boat: a few loads along the coast, and through the river mouths.' },
-    felucca: { name: 'Felucca', price: 220, cap: 12, top: 0.95, scale: 0.76, sail: 0xe8dcc0, stripe: 0x2f4a7a, trim: 0x2f4a7a, about: 'A nimble lateen-rigged boat for river and shore. Twice the skiff’s hold, and quicker.' },
-    qarib:   { name: 'Coastal qarib', price: 520, cap: 24, top: 1.0, scale: 0.95, sail: 0xd9cdae, stripe: 0x9a3b2c, trim: 0x8a2f22, about: 'The merchant dhow of the Levantine coast. Room for twenty-four loads.' },
-    cog:     { name: 'Frankish cog', price: 1050, cap: 36, top: 1.06, scale: 1.08, sail: 0xf2eee2, stripe: 0x8a2a24, trim: 0x8a2a24, about: 'A stout round ship of the Italian quarters: steady in a sea, with a deep hold.' },
+    skiff:   { name: 'Fishing skiff', price: 0, cap: 6, top: 0.82, scale: 0.56, sail: 0xcfc0a0, stripe: null, trim: 0x8a5a3a, open: true, oars: true, about: 'A small open boat: a few loads along the coast, and through the river mouths.' },
+    felucca: { name: 'Felucca', price: 220, cap: 12, top: 0.95, scale: 0.76, sail: 0xe8dcc0, stripe: 0x2f4a7a, trim: 0x2f4a7a, oars: true, about: 'A nimble lateen-rigged boat for river and shore. Twice the skiff’s hold, and quicker.' },
+    qarib:   { name: 'Coastal qarib', price: 520, cap: 24, top: 1.0, scale: 0.95, sail: 0xd9cdae, stripe: 0x9a3b2c, trim: 0x8a2f22, oars: true, about: 'The merchant dhow of the Levantine coast. Room for twenty-four loads.' },
+    cog:     { name: 'Frankish cog', price: 1050, cap: 36, top: 1.06, scale: 1.08, sail: 0xf2eee2, stripe: 0x8a2a24, trim: 0x8a2a24, oars: true, about: 'A stout round ship of the Italian quarters: steady in a sea, with a deep hold.' },
     galley:  { name: 'Pilgrim galley', price: 1850, cap: 28, top: 1.22, scale: 1.1, sail: 0xe8d6b0, stripe: 0x243a63, trim: 0x243a63, oars: true, shields: true, about: 'Long and fast, with oars when the wind fails. The lord of a quick passage.' },
-    dhow:    { name: 'Great dhow', price: 2900, cap: 54, top: 0.94, scale: 1.28, sail: 0xd8b06a, stripe: 0x6a2a24, trim: 0x6a2a24, about: 'A deep-sea trader with a hold for fifty-four loads. Slow, but she pays for herself.' },
+    dhow:    { name: 'Great dhow', price: 2900, cap: 54, top: 0.94, scale: 1.28, sail: 0xd8b06a, stripe: 0x6a2a24, trim: 0x6a2a24, oars: true, about: 'A deep-sea trader with a hold for fifty-four loads. Slow, but she pays for herself.' },
   };
   return { parts, make, dress, DECK, SHIPS, MAST };
 })();

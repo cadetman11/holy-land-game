@@ -608,6 +608,9 @@ function makeFighter(look) {
       }
     }
   }
+  // merging adds new meshes to the elbow after the sword; put the sword back last so the hand and weapon
+  // code (which looks at the last child) always finds the sword, not a merged patch of sleeve
+  right.elbow.remove(sword); right.elbow.add(sword);
   return { root, body, hips, torso, right, left, shield, tip, mid, legs, knees, robes };
 }
 function removeFighter(model) {

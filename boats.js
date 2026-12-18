@@ -7,6 +7,7 @@ const Boats = (() => {
   let DECK = SEA.level + DECK0, TOP = 24;   // raised with the size of your ship
   let aboard = false, boarding = null, pirate = null, wait = 35, speed = 0, noted = 0, x = 0, z = 0, a = 0, voyage = null, summon = null;
   let atHelm = false, cabin = false, passenger = null;   // at the helm, below deck, or riding on a friend's ship
+  let climbRig = null, rowWant = 0, rowAmt = 0, rowT = 0;   // up the shrouds; oars out and pulling together
 
   const dark = new THREE.MeshStandardMaterial({ color: linear(0x4a2e18), roughness: 0.9 });
   const part = (geo, material, parent, px = 0, py = 0, pz = 0) => {
@@ -27,10 +28,12 @@ const Boats = (() => {
     const quay = QUAYS.find(q => q.water != null && Math.hypot(q.berth[0] - px, q.berth[1] - pz) < 45);
     const base = quay ? quay.water : SEA.level;
     const fx = Math.sin(pa), fz = Math.cos(pa), at = (f, s) => (Sea.height(px + fx * f + fz * s, pz + fz * f - fx * s) ?? base) - base;
-    const bow = rolling ? at(5.5, 0) : 0, aft = rolling ? at(-5.5, 0) : 0, port = rolling ? at(0, 2) : 0, star = rolling ? at(0, -2) : 0;
+    const bow = rolling ? at(5.5, 0) : 0, aft = rolling ? at(-5.5, 0) : 0, port = rolling ? at(0, 2.4) : 0, star = rolling ? at(0, -2.4) : 0;
+    const t = performance.now() / 1000, swell = rolling ? Math.sin(t * 1.12 + px * 0.021 + pz * 0.017) : 0;
     ship.rotation.order = 'YXZ';
-    ship.position.set(px, base + (bow + aft + port + star) / 4, pz);
-    ship.rotation.set((aft - bow) / 11 * 0.8, pa, (port - star) / 4 * 0.35);
+    ship.position.set(px, base + (bow + aft + port + star) / 4 + swell * 0.045, pz);
+    ship.rotation.set((rolling ? (aft - bow) / 11 * 0.8 + Math.sin(t * 0.93 + px * 0.013) * 0.014 : 0), pa,
+      (rolling ? (port - star) / 4.6 * 0.42 + Math.sin(t * 1.24 + pz * 0.019) * 0.026 : 0));
   }
   // your own ship: the kind you bought at a shipyard, with her own hold and speed
   const SHIPS = Shipyard.SHIPS;
@@ -128,7 +131,7 @@ const Boats = (() => {
   const stern = () => [x - Math.sin(a) * 2.6, z - Math.cos(a) * 2.6];
 
   /* ---------- walking your own deck, and going below to the cabin ---------- */
-  const HELM_Z = -4.0, HATCH_Z = 2.2, DECK_MAX = 5.5;   // places on deck, in hull lengths
+  const HELM_Z = -3.45, HATCH_Z = 2.2, DECK_MAX = 5.5;   // places on deck, in hull lengths
   const CABIN = [131000, 131000], CABIN_HW = 4.5, CABIN_HD = 3.4, CABIN_H = 2.9;   // the room below deck, far from the world
   const CHESS_AT = [-2.0, -0.55], CHECKERS_AT = [2.0, -0.55], LADDER_AT = [-3.35, 2.5];
   let cabinRoom = null, cabinWalls = [];
@@ -155,7 +158,10 @@ const Boats = (() => {
     let lx = dx * cos - dz * sin, lz = dx * sin + dz * cos;
     if (atHelm && !passenger) { lx = 0; lz = HELM_Z * sc; }
     else {
-      lz = clamp(lz, -DECK_MAX * sc, DECK_MAX * sc);
+      // open boats let you walk to the ends; decked ships stop clear of the quarterdeck and forecastle
+      const open = !!((SHIPS[passenger ? passenger.sid : mineId()] || {}).open);
+      const aft = open ? DECK_MAX : 3.72, fwd = open ? DECK_MAX : 4.22;
+      lz = clamp(lz, -aft * sc, fwd * sc);
       const hw = deckHalf(lz / sc) * sc;
       lx = clamp(lx, -hw, hw);
     }
@@ -171,8 +177,8 @@ const Boats = (() => {
     if (Shop.mounted) return say('Leave your horse ashore first', 1.4);
     if (duel) return say('Not while you are fighting', 1.2);
     away();
-    aboard = true; atHelm = false; cabin = false;
-    speed = 0;
+    aboard = true; atHelm = false; cabin = false; climbRig = null;
+    speed = 0; rowWant = rowAmt = rowT = 0;
     set = heel = 0;
     a = a || 0;
     yaw = a;
@@ -185,7 +191,7 @@ const Boats = (() => {
   }
   // take the helm to sail yourself, or leave it for the crew
   function takeHelm(on) {
-    if (!aboard || passenger || cabin) return false;
+    if (!aboard || passenger || cabin || climbRig) return false;
     on = !!on;
     if (on === atHelm) return false;
     if (on) {
@@ -205,8 +211,8 @@ const Boats = (() => {
     if (cabin) return;
     const to = shore();
     if (!to) return say('No landing here. Bring her nearer the shore.', 1.6);
-    aboard = false; atHelm = false; cabin = false;
-    speed = 0;
+    aboard = false; atHelm = false; cabin = false; climbRig = null;
+    speed = 0; rowWant = rowAmt = rowT = 0;
     GPS.stop();
     player.model.root.position.set(to.x, height(to.x, to.z), to.z);
     keep();
@@ -216,8 +222,14 @@ const Boats = (() => {
   /* ---------- saving and restoring a voyage in open water ---------- */
   // the exact spot at sea for the save: ship position and heading, where you stand on deck, the helm, the cabin
   function seaState() {
-    if (!aboard || passenger || boarding) return null;
+    if (!aboard || boarding) return null;
     const [lx, lz] = cabin ? [0, 0] : local();
+    if (passenger) {
+      // riding on a friend's ship: keep the spot at sea too, so a reload never drops you back at the port
+      return { x: +passenger.x.toFixed(3), z: +passenger.z.toFixed(3), a: +passenger.a.toFixed(4), sid: passenger.sid,
+        guest: passenger.name || 'friend', atHelm: false, cabin, lx: +lx.toFixed(3), lz: +lz.toFixed(3), speed: 0, set: 0, sheet: 0.4,
+        yaw: +(((typeof yaw === 'number') ? yaw : passenger.a) || 0).toFixed(4) };
+    }
     return {
       x: +x.toFixed(3), z: +z.toFixed(3), a: +a.toFixed(4), sid: mineId(), atHelm, cabin,
       lx: +lx.toFixed(3), lz: +lz.toFixed(3), speed: +speed.toFixed(2), set: +set.toFixed(2), sheet: +sheet.toFixed(2),
@@ -229,8 +241,9 @@ const Boats = (() => {
     if (!s || !Number.isFinite(s.x) || !Number.isFinite(s.z) || !Number.isFinite(s.a)) return false;
     if (boarding) unlash();
     away();
+    climbRig = null; rowWant = rowAmt = 0; rowT = 0;
     if (voyage) { voyage = null; delete Quests.store.boatVoyage; mine.visible = true; }
-    if (s.sid && SHIPS[s.sid] && mineId() !== s.sid) {
+    if (!s.guest && s.sid && SHIPS[s.sid] && mineId() !== s.sid) {
       scene.remove(mine); mine.traverse(o => o.geometry && o.geometry.dispose());
       shipId = s.sid; Quests.store.ship = s.sid; mine = buildMine();
     }
@@ -246,10 +259,11 @@ const Boats = (() => {
     if (s.cabin) goBelow();
     else {
       stand(Number.isFinite(s.lx) ? s.lx : 0.45, Number.isFinite(s.lz) ? s.lz : -3.2);
-      if (s.atHelm) { atHelm = true; player.model.root.rotation.y = yaw = a; hold(); }
+      if (s.atHelm && !s.guest) { atHelm = true; player.model.root.rotation.y = yaw = a; }
+      hold();
       playerView();
     }
-    GPS.auto = !atHelm && !s.cabin && GPS.points.some(w => !w.fresh);
+    GPS.auto = !atHelm && !s.cabin && !s.guest && GPS.points.some(w => !w.fresh);
     keep();
     return true;
   }
@@ -263,6 +277,7 @@ const Boats = (() => {
   }
   function leaveRide(silent) {
     if (!passenger) return;
+    climbRig = null;
     if (silent) {
       const was = cabin;
       away(); aboard = atHelm = false; cabin = false;
@@ -315,7 +330,7 @@ const Boats = (() => {
     }
     const k = 1 - Math.exp(-9 * dt), ox = passenger.x, oz = passenger.z, oa = passenger.a;
     const nx = ox + (s.x - ox) * k, nz = oz + (s.z - oz) * k, na = oa + Math.atan2(Math.sin(s.a - oa), Math.cos(s.a - oa)) * k;
-    if (!cabin) {   // carry you along with the deck under your feet, turning with her
+    if (!cabin && !climbRig) {   // carry you along with the deck under your feet, turning with her
       const p = player.model.root.position, sin0 = Math.sin(oa), cos0 = Math.cos(oa);
       const dx = p.x - ox, dz = p.z - oz, lx = dx * cos0 - dz * sin0, lz = dx * sin0 + dz * cos0;
       const sin1 = Math.sin(na), cos1 = Math.cos(na);
@@ -324,7 +339,7 @@ const Boats = (() => {
     passenger.x = nx; passenger.z = nz; passenger.a = na;
     ride(passenger.ship, passenger.x, passenger.z, passenger.a, true);
     passenger.y = passenger.ship.position.y;
-    if (!cabin) hold();
+    if (!cabin && !climbRig) hold();
   }
 
   /* ---------- the cabin below deck ---------- */
@@ -356,10 +371,11 @@ const Boats = (() => {
     for (const side of [-1, 1]) put(0.07, 2.6, 0.07, lx + side * 0.28, 1.3, lz, 0x8a5c34, wood);
     for (let i = 0; i < 6; i++) put(0.6, 0.05, 0.07, lx, 0.3 + i * 0.4, lz, 0x6a4424, wood);
     put(1.1, 0.04, 1.0, lx, H - 0.03, lz, 0xbfe0f0, { glow: 0x6a8aa0 });
-    // a rug down the middle, and lamps on the ribs
-    put(1.5, 0.02, 3.4, 0, 0.012, 0.4, 0x7a2a22, cloth);
-    put(1.2, 0.024, 3.0, 0, 0.016, 0.4, 0xd0a857, cloth);
-    put(0.9, 0.028, 2.6, 0, 0.02, 0.4, 0x243a63, cloth);
+    solid(CABIN[0] + lx, CABIN[1] + lz, 0.74, 0.2, 2.6); cabinWalls.push(solids[solids.length - 1]);
+    // a rug down the middle (three layers that stack without fighting), and lamps on the ribs
+    put(1.5, 0.012, 3.4, 0, 0.008, 0.4, 0x7a2a22, cloth);
+    put(1.2, 0.012, 3.0, 0, 0.02, 0.4, 0xd0a857, cloth);
+    put(0.9, 0.012, 2.6, 0, 0.032, 0.4, 0x243a63, cloth);
     for (const side of [-1, 1]) for (const z of [-1.9, 1.0]) {
       put(0.1, 0.24, 0.16, side * (hw - 0.22), 1.95, z, 0xc9a45c, STEEL);
       mesh(new THREE.ConeGeometry(0.05, 0.16, 8), 0xffb347, room, side * (hw - 0.42), 2.05, z, { glow: 0xff9a30 });
@@ -368,6 +384,7 @@ const Boats = (() => {
     for (const [bx, bz] of [[-3.85, -2.65], [3.85, -2.65], [-3.9, 2.55], [3.9, 2.55]]) {
       const jar = mesh(cyl(0.36, 0.32, 0.86, 14), 0x7a5230, room, bx, 0.43, bz, wood);
       jar.castShadow = false;
+      solid(CABIN[0] + bx, CABIN[1] + bz, 0.64, 0.64, 0.86); cabinWalls.push(solids[solids.length - 1]);
     }
     put(0.8, 0.62, 0.62, -3.3, 0.31, -1.75, 0x8a5c34, wood, true);
     put(0.64, 0.5, 0.56, 3.35, 0.25, -1.85, 0x93663c, wood, true);
@@ -394,19 +411,29 @@ const Boats = (() => {
       } else {
         for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) if ((i + j) % 2 && (j < 3 || j > 4)) {
           const col = j < 3 ? 0x8a1f18 : 0xe8dcc0;
-          mesh(cyl(sq * 0.32, sq * 0.36, 0.07, 12), col, room, px0(i), 0.885, pz0(j), STEEL);
+          mesh(cyl(sq * 0.32, sq * 0.36, 0.07, 12), col, room, px0(i), 0.895, pz0(j), STEEL);
         }
       }
       // stools on the near side for you and a friend
       for (const dx of [-0.28, 0.28]) {
         put(0.36, 0.06, 0.36, tx + dx, 0.48, tz + 0.84, 0x8a5c34, wood);
         put(0.09, 0.46, 0.09, tx + dx, 0.23, tz + 0.84, 0x6a4424, wood);
+        solid(CABIN[0] + tx + dx, CABIN[1] + tz + 0.84, 0.34, 0.34, 0.5); cabinWalls.push(solids[solids.length - 1]);
       }
     }
     cabinRoom = room;
   }
+  // keep you between the hull walls below deck, clear of the furniture and ladder
+  function cabinKeep() {
+    if (!cabin) return;
+    const p = player.model.root.position;
+    p.x = clamp(p.x, CABIN[0] - CABIN_HW + 0.38, CABIN[0] + CABIN_HW - 0.38);
+    p.z = clamp(p.z, CABIN[1] - CABIN_HD + 0.38, CABIN[1] + CABIN_HD - 0.38);
+    pushOut(p, 0.36);
+    p.y = 0;
+  }
   function goBelow() {
-    if (!aboard || cabin || boarding) return;
+    if (!aboard || cabin || boarding || climbRig) return;
     if (atHelm) { atHelm = false; if (!passenger && GPS.points.some(w => !w.fresh)) GPS.auto = true; }
     buildCabin();
     cabin = true;
@@ -422,6 +449,7 @@ const Boats = (() => {
   }
   function goUp() {
     if (!aboard || !cabin) return;
+    climbRig = null;
     cabin = false;
     yaw = passenger ? passenger.a : a;
     player.model.root.rotation.y = yaw;
@@ -430,6 +458,71 @@ const Boats = (() => {
     say('On deck', 1.2);
   }
   const openGame = kind => { if (typeof BoardGames !== 'undefined' && BoardGames.open) BoardGames.open(kind); };
+
+  /* ---------- the rigging: climb the shrouds up to the crow's nest ---------- */
+  const NEST_Y = 10.95;
+  // the climbing line in the ship's own lengths: from the rail beside the shrouds up to the nest floor
+  function climbPoint(t, side) {
+    const k = clamp((t - 0.08) / 0.82, 0, 1), y = 1.6 + (NEST_Y - 1.6) * k;
+    const sh = clamp((11.8 - y) / (11.8 - 2.0), 0, 1);
+    let x = side * 2.05 * sh, z = 0.6 - 1.75 * sh;
+    if (t < 0.08) { const u = t / 0.08; x = side * (1.92 + (Math.abs(x) - 1.92) * u); z = -1.1 + (z + 1.1) * u; }
+    if (t > 0.9) { const u = (t - 0.9) / 0.1; x += (side * 0.55 - x) * u; z += (0.6 - z) * u; }
+    return [x, k >= 1 ? NEST_Y : y, z];
+  }
+  function placeClimber(dt) {
+    if (!climbRig) return;
+    const s = shipNow(), sc = s.scale, sin = Math.sin(s.a), cos = Math.cos(s.a);
+    const [lx, ly, lz] = climbPoint(climbRig.t, climbRig.side);
+    player.model.root.position.set(s.x + sin * lz * sc + cos * lx * sc, s.y + ly * sc, s.z + cos * lz * sc - sin * lx * sc);
+    player.model.root.rotation.y = s.a + climbRig.side * Math.PI / 2;
+    if (climbRig.moving) climbRig.phase = (climbRig.phase || 0) + dt * 8.5;
+    const sw = Math.sin(climbRig.phase || 0), ph = climbRig.phase || 0;
+    const pose = player._climbPose || (player._climbPose = {});
+    Object.assign(pose, { rs: -2.15 - sw * 0.42, re: -0.65 - Math.max(0, sw) * 0.3, rw: 0, ro: -0.18,
+      ls: -2.15 + sw * 0.42, le: -0.65 - Math.max(0, -sw) * 0.3, lean: 0.04, twist: sw * 0.14,
+      crouch: 0.3 + Math.max(0, Math.cos(ph)) * 0.18 });
+    player.target = pose;
+    player.moving = 0; player.snap = false;
+  }
+  function startClimb(side) {
+    if (!aboard || boarding || cabin || climbRig) return false;
+    if (atHelm) { say('Let the crew take the helm first', 1.4); return false; }
+    climbRig = { side: side < 0 ? -1 : 1, t: 0, auto: 0, phase: 0, moving: false };
+    player.state = 'idle'; player.heading = null;
+    player.model.shield.visible = false;
+    const sword = player.model.right.elbow.children[player.model.right.elbow.children.length - 1];
+    if (sword) sword.visible = false;
+    placeClimber(0);
+    say('W S: climb up and down the ropes   F: step onto the deck', 2.6);
+    return true;
+  }
+  function endClimb(silent) {
+    if (!climbRig) return;
+    const side = climbRig.side;
+    climbRig = null;
+    player.target = POSE.guard; player.state = 'idle'; player.heading = null;
+    player.model.shield.visible = true;
+    const sword = player.model.right.elbow.children[player.model.right.elbow.children.length - 1];
+    if (sword) sword.visible = true;
+    yaw = passenger ? passenger.a : a;
+    player.model.root.rotation.y = yaw;
+    stand(side * 0.75, -1.25);
+    hold();
+    playerView();
+    if (!silent) say('On deck', 1.2);
+  }
+  function climbStep(dt) {
+    if (!climbRig) return;
+    const up = keys.KeyW || keys.ArrowUp, down = keys.KeyS || keys.ArrowDown;
+    if (up || down) climbRig.auto = 0;
+    const dir = climbRig.auto ? climbRig.auto : (up ? 1 : 0) - (down ? 1 : 0);
+    const before = climbRig.t;
+    climbRig.t = clamp(climbRig.t + dir * 0.58 * dt, 0, 1);
+    climbRig.moving = Math.abs(climbRig.t - before) > 1e-5;
+    if (climbRig.auto < 0 && climbRig.t <= 0.001) endClimb(false);
+    else if (!climbRig.auto && down && !up && climbRig.t <= 0.001 && before > 0) endClimb(false);
+  }
 
   /* ---------- sailing ---------- */
   // how well she goes at each angle off the wind: 0 is running before it, 180 is straight into it
@@ -473,17 +566,24 @@ const Boats = (() => {
         set += clamp((r.force > 1.1 ? 0.7 : 1) - set, -dt, dt);
         sheet += clamp(r.ideal - sheet, -dt, dt);
         want = Math.max(9, TOP * polar(r.off) * set * Math.min(1.2, r.force) * 0.75) * clamp(1 - Math.abs(bend) * 0.55, 0.3, 1);
+        rowWant = (r.off >= 138 || r.force < 0.5) ? 1 : 0;   // foul wind or a flat calm: out oars
+        if (rowWant) want = Math.max(want, 9.2);
       } else {   // no waypoint to steer for: the crew furl the sail and keep her hove-to
+        rowWant = 0;
         set = Math.max(0, set - 0.9 * dt);
         sheet += clamp(r.ideal - sheet, -dt, dt);
         want = set < 0.05 ? 1.6 * r.force * Math.cos(r.rel) : TOP * polar(r.off) * r.trim * set * 0.3;
       }
     } else {
       want = TOP * polar(r.off) * r.trim * set * Math.min(1.2, r.force);
-      if (row) want = Math.max(want, 8);                        // out oars
+      rowWant = row ? 1 : 0;
+      if (row) want = Math.max(want, 9.5);                       // out oars: the crew row her along
       else if (set < 0.05) want = down ? -4 : 1.6 * r.force * Math.cos(r.rel);   // back water, or drift
       else if (down && speed < 1) want = Math.min(want, -3);
     }
+    // oars ease out and in, and pull together in a steady stroke
+    rowAmt += clamp(rowWant - rowAmt, -dt * 1.8, dt * 1.8);
+    if (rowAmt > 0.02) rowT += dt * 2.6;
 
     // too much cloth for the wind lays her over
     const press = set * r.force * (0.45 + 0.55 * Math.abs(Math.sin(r.rel))) * (1 + Math.max(0, r.ideal - sheet) * 0.7);
@@ -500,7 +600,7 @@ const Boats = (() => {
     speed += clamp(want - speed, -(down || Math.abs(want) < 0.5 ? 4 : 2.4) * dt, 3.6 * dt);
 
     // the steering oar needs water running past it
-    const na = a + turn * dt * (0.22 + 0.75 * Math.min(1, Math.abs(speed) / 8) + (row ? 0.3 : 0));
+    const na = a + turn * dt * (0.22 + 0.75 * Math.min(1, Math.abs(speed) / 8) + (rowAmt > 0.3 ? 0.3 : 0));
     if (na !== a && afloat(x, z, na)) {
       const before = wrap(w0(r) - a), after = wrap(w0(r) - na);
       a = na;
@@ -535,15 +635,13 @@ const Boats = (() => {
   function dress() {
     const rig = mine.userData.sail, r = reading(), t = performance.now() / 1000, sailing = aboard && !passenger;
     if (!boarding && rig) rig.visible = true;
+    if (mine.userData.flag) mine.userData.flag.visible = !boarding;
     if (typeof Shipyard.dress === 'function') {
-      Shipyard.dress(mine, { set: sailing ? set : 1, sheet: sailing ? sheet : 0.4, lee: r.lee, force: r.force, time: t, aboard: sailing });
+      Shipyard.dress(mine, { set: sailing ? set : 1, sheet: sailing ? sheet : 0.4, lee: r.lee, force: r.force, time: t, aboard: sailing,
+        row: sailing ? rowAmt : 0, rowT });
     }
     const oars = mine.userData.oars;
-    if (oars) {
-      const rowing = !!(SHIPS[mineId()].oars && atHelm && (keys.ShiftLeft || keys.ShiftRight || set < 0.05));
-      oars.visible = !boarding && (rowing || !sailing);
-      if (rowing) oars.position.z = Math.sin(t * 2.6) * 0.28;   // the pull of the oars
-    }
+    if (oars) oars.visible = !boarding && (rowAmt > 0.02 || !sailing);
     if (sailing) mine.rotation.z -= r.lee * Math.min(1.4, heel) * Math.abs(Math.sin(r.rel)) * 0.13;
   }
 
@@ -671,7 +769,10 @@ const Boats = (() => {
       if (afloat(nx, nz, s.a) && Math.hypot(x - nx, z - nz) > 9) { s.x = nx; s.z = nz; }
     }
     ride(s.ship, s.x, s.z, s.a, !boarding);
-    if (!boarding) s.ship.userData.oars.position.z = Math.sin(performance.now() / 260) * 0.3;   // the pull of the oars
+    if (!boarding) {
+      s.rowT = (s.rowT || 0) + dt * 2.6;
+      Shipyard.dress(s.ship, { set: 1, sheet: 0.55, lee: 1, force: 0.85, time: performance.now() / 1000, aboard: false, row: 1, rowT: s.rowT });
+    }
     s.men.forEach((m, i) => {
       if (m.hp <= 0 || m.gone) return;
       const [px, pz] = crewSpot(i);
@@ -971,8 +1072,8 @@ const Boats = (() => {
     Battle.clear('pirates');
     scrap();
     away();
-    aboard = false; atHelm = false; cabin = false;
-    speed = set = 0;
+    aboard = false; atHelm = false; cabin = false; climbRig = null;
+    speed = set = 0; rowWant = rowAmt = rowT = 0;
     wait = rand(40, 80);
     helm(1);
   }
@@ -997,35 +1098,72 @@ const Boats = (() => {
       return f;
     });
   }
+  // crew pose helper: write the target pose so applyPose eases into the working stance
+  function crewPose(f, rs, re, rw, ro, ls, le, lean, twist, crouch) {
+    const t = f.tgt || (f.tgt = { ...CREW_POSE });
+    t.rs = rs; t.re = re; t.rw = rw; t.ro = ro; t.ls = ls; t.le = le; t.lean = lean; t.twist = twist; t.crouch = crouch;
+    f.target = t;
+  }
+  const ROW_SEATS = [[5, 1], [2, -1], [3, 1]];   // oar k and side for the three sailors
   function updateCrew(dt) {
     if (!deckHands) buildDeckCrew();
     const show = mine.visible && !boarding && !voyage && !summon;
-    const working = !atHelm && !passenger && GPS.auto && set > 0.15;   // crew sail her while you are not at the helm
+    const working = !atHelm && !passenger && GPS.auto && (set > 0.15 || rowAmt > 0.25);   // crew sail and row her while you are not at the helm
+    const crewSteering = !atHelm && !passenger && GPS.auto && GPS.points.some(w => !w.fresh);
+    const rowing = rowAmt > 0.25 && !!SHIPS[mineId()].oars && !passenger;
     const sc = shipScale, sin = Math.sin(a), cos = Math.cos(a), base = mine.position.y + DECK0 * sc, t = performance.now() / 1000;
-    for (const f of deckHands) {
-      const c = f.crew, root = f.model.root;
+    for (let i = 0; i < deckHands.length; i++) {
+      const f = deckHands[i], c = f.crew, root = f.model.root;
       root.visible = show;
       if (!show) continue;
-      let tx, tz, face = 0;
-      if (c.role === 'bow') {   // lookout forward: stands watch when sailing, strolls the bow when not
-        if (working) { tx = -0.18; tz = 4.35; face = 0.25; }
+      let tx, tz, face = 0, rowingHere = false;
+      if (rowing && !(c.role === 'helm' && crewSteering)) {   // take a bench and pull an oar in time with the stroke
+        const [k, side] = ROW_SEATS[i];
+        tx = -side * 0.34; tz = -3.9 + k * 1.15 + 0.14; face = Math.PI; rowingHere = true;
+      } else if (c.role === 'bow') {   // lookout forward: stands watch when sailing, strolls the bow when not
+        if (working) { tx = -0.18; tz = 4.05; face = 0.25; }
         else { tx = -0.5; tz = 2.4 + Math.sin(t * 0.45 + c.cyc) * 1.4; }
       } else if (c.role === 'helm') {   // helmsman at the steering oar
-        if (working) { tx = 0; tz = HELM_Z + 0.78; face = 0; }
-        else if (atHelm) { tx = 0.66; tz = -2.85; face = Math.PI * 0.45; }
-        else { tx = 0.56; tz = -2.6 + Math.sin(t * 0.33 + c.cyc) * 1.0; }
+        if (working) { tx = 0; tz = HELM_Z + 0.78; face = Math.PI; }
+        else if (atHelm) { tx = 0.66; tz = -2.55; face = Math.PI * 0.45; }
+        else { tx = 0.56; tz = -2.4 + Math.sin(t * 0.33 + c.cyc) * 0.9; }
       } else {   // rigger by the mast
-        if (working || atHelm) { tx = 0.56; tz = 0.35; face = -1.3; }
-        else { tx = 0.55; tz = 0.6 + Math.sin(t * 0.4 + c.cyc) * 2.3; }
+        if (working || atHelm) { tx = 0.56; tz = 0.35; face = -1.2; }
+        else { tx = 0.55; tz = 0.6 + Math.sin(t * 0.4 + c.cyc) * 2.1; }
       }
-      tx = clamp(tx, -deckHalf(tz) + 0.15, deckHalf(tz) - 0.15);
+      tx = clamp(tx, -deckHalf(tz) + 0.16, deckHalf(tz) - 0.16);
+      tz = clamp(tz, -3.5, 4.1);
+      f.rowBlend = (f.rowBlend || 0) + ((rowingHere ? 1 : 0) - (f.rowBlend || 0)) * Math.min(1, 7 * dt);
       const dx = tx - c.lx, dz = tz - c.lz, d = Math.hypot(dx, dz);
-      if (d > 0.05) {
+      if (d > 0.07 && f.rowBlend < 0.6) {
         const stepLen = Math.min(d, c.speed * dt);
         c.lx += dx / d * stepLen; c.lz += dz / d * stepLen;
-        f.walk += dt * 7.2; f.moving = 1;
+        f.walk += dt * (3.2 + c.speed * 1.4); f.moving = 1;
         root.rotation.y = a + Math.atan2(dx, dz);
-      } else { f.moving = 0; root.rotation.y = a + face; }
+      } else {
+        if (d <= 0.07) { f.moving = 0; root.rotation.y = a + face; }
+        else { c.lx = tx; c.lz = tz; f.moving = 0; root.rotation.y = a + face; }
+      }
+      if (!f.moving || f.rowBlend >= 0.6) {
+        if (rowingHere) {
+          const pull = Math.cos(rowT);
+          crewPose(f, -0.9 + pull * 0.38, -0.55 + pull * 0.28, 0.1, 0.06,
+            -0.9 + pull * 0.38, -0.55 + pull * 0.28, -0.2 - pull * 0.24, 0.04 * Math.sin(rowT), 0.36);
+        } else if (working && c.role === 'bow') {
+          const s = Math.sin(t * 0.9 + c.cyc);
+          crewPose(f, -1.55, -1.15 + s * 0.04, 0.2, 0.12, -0.1, -0.25, 0.02 + s * 0.02, -0.12, 0.03);
+        } else if (working && c.role === 'helm') {
+          const s = Math.sin(t * 1.2 + c.cyc);
+          crewPose(f, -0.78, -0.5, 0.05, 0.16, -0.7, -0.48, 0.08 + s * 0.05, s * 0.1, 0.08);
+        } else if ((working || atHelm) && c.role === 'rig') {
+          const h = Math.sin(t * 1.7 + c.cyc);
+          crewPose(f, -1.5 - h * 0.55, -0.75 - Math.max(0, h) * 0.5, 0.05, -0.02,
+            -1.5 + h * 0.55, -0.75 - Math.max(0, -h) * 0.5, 0.07 + h * 0.07, h * 0.14, 0.06);
+        } else {
+          const b = Math.sin(t * 1.7 + c.cyc);
+          crewPose(f, -0.06, -0.3 + b * 0.03, 0.05, 0.06, -0.06, -0.3 - b * 0.03, 0.05 + b * 0.015, 0, 0.02);
+        }
+      }
       const w = c.lz * sc, u = c.lx * sc;
       root.position.set(x + sin * w + cos * u, base, z + cos * w - sin * u);
       applyPose(f, dt);
@@ -1034,6 +1172,8 @@ const Boats = (() => {
 
   function update(dt) {
     noted -= dt;
+    // oars ease in when rowing and ship back when not
+    if (!aboard || passenger || boarding) { rowWant = 0; rowAmt = Math.max(0, rowAmt - dt * 2.5); }
     // auto-save: while you are aboard, the ship's exact spot, heading and hold are kept every second
     if (aboard && !passenger && (seaT -= dt) <= 0) { seaT = 1; keep(); }
     if (voyage) {
@@ -1045,12 +1185,15 @@ const Boats = (() => {
       place(); helm(dt); updateCrew(dt); return;
     }
     if (aboard) {
-      if (passenger) updatePassenger(dt);
-      else {
+      if (passenger) {
+        if (climbRig) climbStep(dt);
+        updatePassenger(dt);
+      } else {
+        if (climbRig) climbStep(dt);
         // record where you stand on the deck before she moves, so she carries you with her
         const ox = x, oz = z, oa = a, P = player.model.root.position, px0 = P.x, pz0 = P.z;
         sail(dt);   // at the helm your keys work the ship; otherwise the crew sail her while you walk the deck or sit below
-        if (!cabin) {
+        if (!cabin && !climbRig) {
           const dx = px0 - ox, dz = pz0 - oz, sin0 = Math.sin(oa), cos0 = Math.cos(oa);
           const lx = dx * cos0 - dz * sin0, lz = dx * sin0 + dz * cos0, sin1 = Math.sin(a), cos1 = Math.cos(a);
           P.x = x + sin1 * lz + cos1 * lx; P.z = z + cos1 * lz - sin1 * lx;
@@ -1058,10 +1201,12 @@ const Boats = (() => {
           if (atHelm) player.model.root.rotation.y = a;
         }
       }
+      if (cabin && !climbRig) cabinKeep();
     }
     if (boarding) fightDeck(dt);
     prowl(dt);
     place();
+    if (climbRig) placeClimber(dt);
     dress();
     helm(dt);
     updateCrew(dt);
@@ -1083,8 +1228,20 @@ const Boats = (() => {
     if (boarding || Homes.inside || cabin) return [];
     const here = (label, act) => [{ x: p.x, z: p.z, r: 1.05, label, act }];
     if (aboard) {
-      if (passenger) {   // a guest on a friend's ship: below, or ashore when she lies near a landing
+      const rig = (() => {
+        const s = shipNow(), sc = s.scale;
+        return { x: s.x - Math.sin(s.a) * 1.25 * sc, z: s.z - Math.cos(s.a) * 1.25 * sc, r: Math.max(0.85, 1.35 * sc) };
+      })();
+      const atRig = () => Math.hypot(p.x - rig.x, p.z - rig.z) < rig.r;
+      if (climbRig) {
+        const down = climbRig.t > 0.05;
+        return here(down ? 'F: climb down to the deck' : 'F: step onto the deck', () => {
+          if (down) { climbRig.auto = -1; say('Climbing down', 1.2); } else endClimb(false);
+        });
+      }
+      if (passenger) {   // a guest on a friend's ship: below, up the rigging, or ashore when she lies near a landing
         const [lx, lz] = local();
+        if (atRig()) return here('F: climb the rigging', () => startClimb(lx < 0 ? -1 : 1));
         if (Math.hypot(lx, lz - HATCH_Z) * passenger.scale < Math.max(0.9, 1.3 * passenger.scale)) return here('F: go below deck', goBelow);
         return shoreAt(passenger.x, passenger.z, passenger.a) ? here('F: step ashore', () => leaveRide(false)) : [];
       }
@@ -1095,6 +1252,7 @@ const Boats = (() => {
       };
       if (atHelm || at(0, HELM_Z) < Math.max(0.95, 1.2 * sc)) return here(atHelm ? 'F: let the crew take the helm' : 'F: take the helm', () => takeHelm(!atHelm));
       if (at(0, HATCH_Z) < Math.max(0.95, 1.35 * sc)) return here('F: go below deck', goBelow);
+      if (atRig()) return here('F: climb the rigging', () => startClimb(local()[0] < 0 ? -1 : 1));
       return shore() ? here('F: go ashore', ashore) : [];
     }
     const [bx, bz] = stern();
@@ -1127,6 +1285,8 @@ const Boats = (() => {
     get set() { return set; }, set set(v) { set = v; }, get sheet() { return sheet; }, set sheet(v) { sheet = v; }, get heel() { return heel; }, reading,
     // walking the deck, taking the helm, going below, and riding on a friend's ship
     get atHelm() { return atHelm; }, takeHelm, get cabin() { return cabin; }, hold, stand,
+    get climbing() { return climbRig ? { side: climbRig.side, t: climbRig.t, auto: climbRig.auto, moving: !!climbRig.moving, atTop: climbRig.t >= 0.999 } : null; },
+    startClimb, endClimb, get rowing() { return rowAmt > 0.25; }, get rowAmount() { return rowAmt; },
     seaState, restoreSea, keepShip: keep,
     boardShare, rideShip, leaveRide,
     get ride() { return passenger ? { id: passenger.id, name: passenger.name, x: passenger.x, z: passenger.z, a: passenger.a, sid: passenger.sid } : null; },
