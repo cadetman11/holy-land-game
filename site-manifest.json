@@ -1,5 +1,5 @@
 {
-  "version": "e3d6e65b39980040",
+  "version": "1d7fca9ecb642cc0",
   "files": {
     "account.js": "1d46660a48cf6c915a32f9f9a2fa33beccf57ecc30e4db67942fc537059b14f5",
     "arms.js": "8a3ca8f9726c7ea3692fe2854bd656c7d0b6af041c289c330b0119ee778d7942",
@@ -30,7 +30,7 @@
     "fonts/imfell-english-sc.woff2": "f0f85c4edd2c3dc659db649e9fd0258951445d2fa0735eb43b44a1052ed3d2f5",
     "fonts/imfell-english.woff2": "248300df1647bec49155a5cada1d65f719ae633ef48564d1f19b135a8a5b7f5f",
     "frontier.js": "67dcc776f809bf854c5a428f2ae8abafb62712a27fb289d60bc24059f6a2b794",
-    "game.js": "ade11b9a915c2dafe2e416c4e5186b857849f98e045c3875d04c3c1badcefbc1",
+    "game.js": "1fbfc8592b89f34bfca781168a9d1385694aa59f2234ca264fc51e5f117abc86",
     "gamepad.js": "a4def0d51510d6c7e906c432182a22c6d26ee5a0317d4e7510ed5f6fad80429e",
     "gps.js": "918e9cf6bf5a905d3efacf21e2fb928505b55708f04774df995fad14cb819757",
     "graphics.js": "0248f74aee29514bd2e563ef421f12a19017556ff7d513453c173195a4d8c696",

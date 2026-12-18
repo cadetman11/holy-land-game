@@ -309,7 +309,13 @@ $('enter').addEventListener('click', () => { $('enter').blur(); closeCreator(); 
 /* ---------- per-fighter update ---------- */
 function move(f, dir, speed, dt) {
   if (dir.lengthSq() === 0) return;
-  f.model.root.position.addScaledVector(dir.normalize(), speed * dt);
+  dir.normalize();
+  const step = speed * dt, p = f.model.root.position;
+  // long strides (a sprint or a gallop) are cut into short ones, each pushed clear of walls, so no one steps across a thin wall
+  if (f === player && step > 0.12 && typeof Boats !== 'undefined' && !Boats.aboard && !Boats.climbing && !Boats.boarding) {
+    const n = Math.ceil(step / 0.12), dx = dir.x * step / n, dz = dir.z * step / n;
+    for (let i = 0; i < n; i++) { p.x += dx; p.z += dz; pushOut(p, 0.36); }
+  } else p.addScaledVector(dir, step);
   f.walk += dt * cadence(speed);
   f.pacing = speed;
   f.moving = 1;
