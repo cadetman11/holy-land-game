@@ -210,36 +210,174 @@ function buildHead(torso, look) {
   } else if (head === 'headcloth') {
     mesh(halfBall(0.176), cloth, torso, 0, 0.885, -0.008, CLOTH);
     curtain(cloth, CLOTH, 0.76, 0.34);
-    flat(torusG(0.172, 0.017, 8, 24), 0x2a1a10, 0.918);
+    if (!look.mask) flat(torusG(0.172, 0.017, 8, 24), 0x2a1a10, 0.918);   // the silver mask sits over the forehead in its place
   } else if (head === 'veil') {
     mesh(halfBall(0.178), cloth, torso, 0, 0.868, -0.014, CLOTH);
     curtain(cloth, CLOTH, 0.72, 0.4);
   }
 }
 
-/* A silver face, inspired by the veiled leper king of Jerusalem. */
+/* A silver face, inspired by the veiled leper king of Jerusalem: a shaped plate with a modelled brow, nose ridge,
+   cheek plates and chin plate, cut eye openings over dark shadow, engraved scrolls and a gold rim and brow band. */
 function buildMask(torso) {
-  const silver = 0xbccbe6, shine = { metal: 0.7, rough: 0.3, side: THREE.DoubleSide }, ink = 0x14100c, gold = 0xd9b45a;
+  const silver = 0xc4d0e4, gold = 0xd9b45a, goldHi = 0xefd58a, groove = 0x262b35, dark = 0x08090b;
+  const SILVER = { metal: 0.82, rough: 0.24, side: THREE.DoubleSide };
+  const GOLD = { metal: 0.88, rough: 0.28, side: THREE.DoubleSide };
+  const GOLDHI = { metal: 0.92, rough: 0.2 };
+  const GROOVE = { rough: 0.55, metal: 0.35 };
+  const DARK = { rough: 1, metal: 0 };
   const face = new THREE.Group();
   face.position.set(0, 0.832, 0.008);
   torso.add(face);
-  const shell = (r, phi, from, to) => sphereG(r, 36, 24, Math.PI / 2 - phi / 2, phi, Math.PI * from, Math.PI * (to - from));
-  mesh(shell(0.17, 2.3, 0.2, 0.86), silver, face, 0, 0, 0, shine).scale.set(0.99, 1.1, 1.03);
-  const onFace = (x, y, lift = 0.003) => new THREE.Vector3(x, y, Math.sqrt(Math.max(0, 1 - (x / 0.168) ** 2 - (y / 0.187) ** 2)) * 0.175 + lift);
-  const line = (pts, thick, color, o) => mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(([x, y, l]) => onFace(x, y, l))), 24, thick, 6), color, face, 0, 0, 0, o);
-  for (const s of [-1, 1]) {
-    mesh(ball(0.02, 12), ink, face, s * 0.052, 0.022, onFace(0.052, 0.022, 0).z).scale.set(1.5, 0.6, 0.45);   // eye openings
-    line([[s * 0.018, 0.044], [s * 0.05, 0.062], [s * 0.095, 0.046]], 0.006, silver, shine);                  // brows
-    line([[s * 0.03, -0.012], [s * 0.074, -0.018], [s * 0.096, 0.012], [s * 0.074, 0.02]], 0.0022, gold, STEEL);   // cheek scrolls
-    line([[s * 0.02, 0.092], [s * 0.052, 0.118], [s * 0.09, 0.096]], 0.0022, gold, STEEL);
+  const sm = (a, b, t) => { const k = Math.min(1, Math.max(0, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
+  const g = (v, w) => Math.exp(-((v / w) ** 2));
+  // the outline of the plate: a brow arch, wide cheekbones, a drawn-in jaw and a rounded chin
+  const OY = [-0.178, -0.174, -0.162, -0.144, -0.122, -0.092, -0.058, -0.018, 0.022, 0.062, 0.098, 0.125, 0.143, 0.152, 0.160];
+  const OX = [0, 0.034, 0.068, 0.096, 0.122, 0.144, 0.160, 0.168, 0.166, 0.160, 0.148, 0.122, 0.085, 0.045, 0];
+  const halfW = y => {
+    if (y <= OY[0] || y >= OY[OY.length - 1]) return 0;
+    let i = 0; while (i < OY.length - 2 && y > OY[i + 1]) i++;
+    return OX[i] + (OX[i + 1] - OX[i]) * (y - OY[i]) / (OY[i + 1] - OY[i]);
+  };
+  const inside = (x, y) => y > OY[0] + 0.001 && y < OY[OY.length - 1] - 0.001 && Math.abs(x) <= halfW(y) - 0.0015;
+  // curved base of the plate and the modelled face on it
+  const base = (x, y) => 0.012 + 0.156 * Math.sqrt(Math.max(0.03, 1 - (x / 0.205) ** 2 - ((y + 0.005) / 0.235) ** 2));
+  const EX = 0.056, EY = 0.022, EA = 0.036, EB = 0.0135, ET = 0.13;
+  const eyeUV = (x, y) => {
+    const dx = Math.abs(x) - EX, dy = y - EY;   // mirrored, so the outer corner of each eye sits a little higher
+    return [dx * Math.cos(ET) + dy * Math.sin(ET), -dx * Math.sin(ET) + dy * Math.cos(ET)];
+  };
+  const inEye = (x, y) => {
+    if (Math.abs(x) < 0.008) return false;
+    const [u, v] = eyeUV(x, y);
+    return (u / EA) ** 2 + (v / EB) ** 2 <= 1;
+  };
+  const zSurf = (x, y) => {
+    let z = base(x, y); const ax = Math.abs(x);
+    // brow ridge with a raised glabella
+    const browY = 0.068 + 0.019 * g(ax - 0.06, 0.042) - 0.02 * Math.pow(Math.max(0, (ax - 0.108) / 0.055), 2);
+    z += 0.015 * g(y - browY, 0.018) * Math.exp(-Math.pow(ax / 0.138, 6));
+    z += 0.007 * g(x, 0.017) * g(y - 0.052, 0.03);
+    // recessed eye sockets
+    { const [u, v] = eyeUV(x, y); z -= 0.012 * g(u, 0.052) * g(v, 0.03); }
+    // nose ridge, tip and nostril wings
+    const noseOn = 1 - sm(0.046, 0.068, y), noseOff = sm(-0.046, -0.02, y), wN = 0.013 + 0.011 * (1 - sm(-0.034, 0.03, y));
+    z += 0.034 * noseOn * noseOff * Math.pow(Math.max(0, 1 - (ax / wN) ** 2), 2);
+    z += 0.005 * g(x, 0.019) * g(y + 0.026, 0.011);
+    z += 0.008 * g(ax - 0.023, 0.012) * g(y + 0.03, 0.01);
+    z -= 0.004 * g(x, 0.01) * g(y + 0.046, 0.016);
+    // cheek plates and a softer lower cheek swell
+    z += 0.011 * g(ax - 0.098, 0.05) * g(y + 0.002, 0.045);
+    z += 0.005 * g(ax - 0.104, 0.042) * g(y + 0.072, 0.03);
+    // closed lips with a mouth slit between them
+    z += 0.006 * g(x, 0.042) * (g(y + 0.061, 0.006) + g(y + 0.08, 0.0075));
+    z -= 0.005 * g(y + 0.07 + 0.003 * (x / 0.045) ** 2, 0.0028) * Math.exp(-Math.pow(x / 0.05, 4));
+    // chin plate and the crease above it
+    z += 0.011 * g(x, 0.048) * g(y + 0.126, 0.03);
+    z -= 0.003 * g(x, 0.05) * g(y + 0.101, 0.006);
+    return z;
+  };
+  // 1. the face plate, a close grid with the eye openings cut out, and a dark inner shell behind it
+  const X0 = -0.18, X1 = 0.18, Y0 = -0.186, Y1 = 0.174, NX = 80, NY = 80, P = [], I = [], BZ = [], BI = [];
+  const gx = i => X0 + (X1 - X0) * i / NX, gy = j => Y0 + (Y1 - Y0) * j / NY;
+  for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) {
+    const x = gx(i), y = gy(j);
+    P.push(x, y, zSurf(x, y));
+    BZ.push(x, y, base(x, y) - 0.019);
   }
-  line([[0, 0.05, 0.004], [0, 0.0, 0.024], [0, -0.034, 0.034]], 0.009, silver, shine);                       // nose
-  line([[-0.034, -0.07], [0, -0.075], [0.034, -0.07]], 0.004, ink);                                          // mouth
-  line([[0, 0.082], [0, 0.134]], 0.0028, gold, STEEL);                                                       // cross on the brow
-  line([[-0.022, 0.114], [0, 0.116], [0.022, 0.114]], 0.0028, gold, STEEL);
-  const rim = [];
-  for (let i = 0; i <= 8; i++) { const x = -0.13 + i * 0.0325; rim.push([x, -0.092 - 0.05 * (1 - (x / 0.13) ** 2)]); }
-  line(rim, 0.0045, gold, STEEL);
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+    const x0 = gx(i), x1 = gx(i + 1), y0 = gy(j), y1 = gy(j + 1), xm = (x0 + x1) / 2, ym = (y0 + y1) / 2;
+    const a = j * (NX + 1) + i, b = a + 1, c = a + NX + 1, d = c + 1;
+    if (!(inside(x0, y0) && inside(x1, y0) && inside(x1, y1) && inside(x0, y1))) continue;
+    if (!inEye(xm, ym)) I.push(a, b, d, a, d, c);
+    if (Math.abs(xm) < 0.118 && ym > -0.02 && ym < 0.065) BI.push(a, b, d, a, d, c);   // dark backing only behind the eye openings
+  }
+  const plateGeo = new THREE.BufferGeometry();
+  plateGeo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); plateGeo.setIndex(I); plateGeo.computeVertexNormals();
+  mesh(plateGeo, silver, face, 0, 0, 0, SILVER);
+  const backGeo = new THREE.BufferGeometry();
+  backGeo.setAttribute('position', new THREE.Float32BufferAttribute(BZ, 3)); backGeo.setIndex(BI); backGeo.computeVertexNormals();
+  mesh(backGeo, dark, face, 0, 0, 0, DARK);
+  // tubes and ornaments that sit on the plate
+  const tube = (pts, r, color, o, lift = 0.002, closed = false, zFn = zSurf) => {
+    const curve = new THREE.CatmullRomCurve3(pts.map(([x, y]) => new THREE.Vector3(x, y, zFn(x, y) + lift)), closed, 'centripetal');
+    return mesh(new THREE.TubeGeometry(curve, closed ? 140 : Math.max(24, pts.length * 8), r, 7, closed), color, face, 0, 0, 0, o);
+  };
+  const inlay = (pts, r = 0.0024) => {   // an engraved scroll: a dark cut with a thin gold line set in it
+    tube(pts, r, groove, GROOVE, 0.0007);
+    tube(pts, r * 0.46, goldHi, GOLDHI, 0.0027);
+  };
+  const stud = (x, y, r = 0.0052, color = gold, o = GOLDHI, lift = 0.003) => {
+    const m = mesh(sphereG(r, 10, 6), color, face, x, y, zSurf(x, y) + lift, o);
+    m.scale.z = 0.62;
+    return m;
+  };
+  // 2. gold rim around the whole plate and a fine engraved border inside it
+  const rimPts = [];
+  for (let k = 0; k < OY.length; k++) rimPts.push([OX[k], OY[k]]);
+  for (let k = OY.length - 2; k >= 1; k--) rimPts.push([-OX[k], OY[k]]);
+  tube(rimPts, 0.0062, gold, GOLD, 0.0015, true);
+  tube(rimPts.map(([x, y]) => [x * 0.91, -0.008 + (y + 0.008) * 0.93]), 0.0016, groove, GROOVE, 0.0011, true);
+  // 3. the gold brow band: a raised ribbon with beaded edges, rivets and a small gold cross above it
+  const bandY = x => 0.114 - 0.018 * (x / 0.12) ** 2, bandH = 0.0105, bandX = 0.118;
+  {
+    const pos = [], idx = [], n = 28;
+    for (let i = 0; i <= n; i++) {
+      const x = -bandX + 2 * bandX * i / n, yc = bandY(x);
+      for (const dy of [-bandH, bandH]) { const y = yc + dy; pos.push(x, y, zSurf(x, y) + 0.005); }
+      if (i < n) { const a = i * 2; idx.push(a, a + 2, a + 3, a, a + 3, a + 1); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    mesh(g, gold, face, 0, 0, 0, GOLD);
+  }
+  for (const dy of [bandH + 0.0022, -bandH - 0.0022]) {
+    const pts = []; for (let i = 0; i <= 12; i++) { const x = -bandX + 2 * bandX * i / 12; pts.push([x, bandY(x) + dy]); }
+    tube(pts, 0.0019, goldHi, GOLDHI, 0.0078);
+  }
+  for (const x of [-0.102, -0.068, -0.034, 0, 0.034, 0.068, 0.102]) stud(x, bandY(x), 0.0052, goldHi, GOLDHI, 0.0082);
+  tube([[0, 0.130], [0, 0.1405], [0, 0.150]], 0.0030, goldHi, GOLDHI, 0.0042);
+  tube([[-0.0105, 0.1415], [0, 0.1415], [0.0105, 0.1415]], 0.0027, goldHi, GOLDHI, 0.0042);
+  for (const [x, y] of [[0, 0.130], [0, 0.150], [-0.0105, 0.1415], [0.0105, 0.1415]]) stud(x, y, 0.0036, goldHi, GOLDHI, 0.0046);
+  // 4. the eye openings: gold rims with a small outer flick, and dark nostrils below
+  for (const s of [-1, 1]) {
+    const rim = [], wide = [];
+    for (let k = 0; k < 28; k++) {
+      const tt = k / 28 * Math.PI * 2, u = EA * Math.cos(tt), v = EB * Math.sin(tt);
+      rim.push([s * (EX + u * Math.cos(ET) - v * Math.sin(ET)), EY + u * Math.sin(ET) + v * Math.cos(ET)]);
+    }
+    tube(rim, 0.0051, gold, GOLD, 0.0036, true);
+    for (let k = 0; k < 26; k++) {
+      const tt = k / 26 * Math.PI * 2, u = EA * 1.22 * Math.cos(tt), v = EB * 1.34 * Math.sin(tt);
+      wide.push([s * (EX + u * Math.cos(ET) - v * Math.sin(ET)), EY + u * Math.sin(ET) + v * Math.cos(ET)]);
+    }
+    tube(wide, 0.0017, groove, GROOVE, 0.0012, true);
+    const ox = s * (EX + EA * Math.cos(ET)), oy = EY + EA * Math.sin(ET);
+    tube([[ox, oy], [ox + s * 0.011, oy + 0.005], [ox + s * 0.018, oy + 0.0035]], 0.0024, gold, GOLD, 0.0036);
+    const ns = mesh(sphereG(0.0065, 10, 6), dark, face, s * 0.019, -0.0365, zSurf(s * 0.019, -0.0365) + 0.001, DARK);
+    ns.scale.set(1.45, 0.62, 0.35);
+  }
+  // 5. engraved scrolls with gold inlay on the brow and cheeks, plus gold ornament lines
+  for (const s of [-1, 1]) {
+    inlay([[s * 0.018, 0.044], [s * 0.036, 0.052], [s * 0.062, 0.053], [s * 0.09, 0.047], [s * 0.113, 0.049], [s * 0.127, 0.061], [s * 0.123, 0.074], [s * 0.109, 0.077], [s * 0.102, 0.067], [s * 0.112, 0.061]], 0.0023);
+    inlay([[s * 0.104, -0.006], [s * 0.124, -0.02], [s * 0.134, -0.04], [s * 0.128, -0.058], [s * 0.112, -0.064], [s * 0.101, -0.053], [s * 0.106, -0.04], [s * 0.117, -0.041]], 0.0025);
+    inlay([[s * 0.11, -0.081], [s * 0.094, -0.09], [s * 0.078, -0.1], [s * 0.08, -0.114], [s * 0.094, -0.114], [s * 0.098, -0.104]], 0.0023);
+    // small gold temple curl above the cheek scroll
+    tube([[s * 0.149, 0.038], [s * 0.157, 0.028], [s * 0.155, 0.013], [s * 0.145, 0.009], [s * 0.139, 0.019], [s * 0.145, 0.025]], 0.0018, goldHi, GOLDHI, 0.0025);
+  }
+  // 6. the mouth slit, the gold line above the chin plate, and its framing arc
+  {
+    const mouth = []; for (let i = -6; i <= 6; i++) { const x = i * 0.0075; mouth.push([x, -0.07 - 0.003 * (x / 0.045) ** 2]); }
+    tube(mouth, 0.0023, groove, GROOVE, 0.0012);
+  }
+  tube([[-0.046, -0.0905], [-0.024, -0.094], [0, -0.092], [0.024, -0.094], [0.046, -0.0905]], 0.0023, goldHi, GOLDHI, 0.0026);
+  tube([[-0.086, -0.104], [-0.066, -0.128], [-0.038, -0.146], [0, -0.152], [0.038, -0.146], [0.066, -0.128], [0.086, -0.104]], 0.0023, gold, GOLD, 0.0026);
+  // 7. rivets round the rim and on the chin plate
+  for (const s of [-1, 1]) {
+    for (const [x, y] of [[0.134, 0.076], [0.152, 0.018], [0.146, -0.04], [0.111, -0.113]]) stud(s * x, y, 0.0052, gold, GOLDHI, 0.0032);
+    stud(s * 0.032, -0.132, 0.0048, gold, GOLDHI, 0.0034);
+  }
+  stud(0, -0.13, 0.0066, goldHi, GOLDHI, 0.0038);
 }
 
 /* ---------- weapons ---------- */

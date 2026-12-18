@@ -1,5 +1,5 @@
 {
-  "version": "1d7fca9ecb642cc0",
+  "version": "9badd919c0ee40f4",
   "files": {
     "account.js": "1d46660a48cf6c915a32f9f9a2fa33beccf57ecc30e4db67942fc537059b14f5",
     "arms.js": "8a3ca8f9726c7ea3692fe2854bd656c7d0b6af041c289c330b0119ee778d7942",
@@ -23,7 +23,7 @@
     "elevation.js": "cb77eba2c4dc12295ec03a0e4975d707aaa8001b92149ddffcb99cca76b5e2b1",
     "events.js": "84beaf9ab8b0a15f0db9e794a9083e626f5d80c906831159c6caa1ee27c58e8f",
     "festival.js": "978d84647f59d8bdf9cec92ede05fcc212d8378d425a2e358442c9833c2d775f",
-    "figure.js": "1e23327024744ec275ca6424766b75e80969ce7572f383ae8789146689f76535",
+    "figure.js": "2b329911f444e3e0ebfca109f55f23eff5fe555c0902cc1c36e7a243ac12134d",
     "fonts/ebgaramond-italic.woff2": "078bb1c082255b93ded45a05e4009221edb4727f64a77d4f19c9d4715d02e297",
     "fonts/ebgaramond.woff2": "68fd4b247dde89984ee835d99953d235e4927be2b1b732ad81173b519869cee8",
     "fonts/imfell-english-italic.woff2": "8fc678575e83868f82ce5aa6e023f056ea68d480e16dd108b3e14bc375c8fdea",
