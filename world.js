@@ -700,7 +700,7 @@ function buildGround() {
     const dx = s.to[0] - s.from[0], dz = s.to[1] - s.from[1], len = Math.hypot(dx, dz);
     const g = new THREE.PlaneGeometry(len + s.w, s.w);
     g.rotateX(-Math.PI / 2);
-    add('paving', g, (s.from[0] + s.to[0]) / 2, 0.045 + i * 0.001, (s.from[1] + s.to[1]) / 2, 0xe6d0a6, Math.atan2(-dz, dx));
+    add('paving', g, (s.from[0] + s.to[0]) / 2, 0.01 + i * 0.0012, (s.from[1] + s.to[1]) / 2, 0xe6d0a6, Math.atan2(-dz, dx));
   });
 }
 
@@ -1149,7 +1149,9 @@ function buildTempleMount() {
   mapShapes.big.push({ x: cx, z: cz, w: 22, d: 22, c: '#d8a830', round: true }, { x: 50, z: 39, w: 24, d: 17, c: '#8a8f96' });
 }
 
+const STALLS = [];   // where the market stalls really stand, for the stallholders and shoppers
 function stall(x, z, face, tint) {   // face is the direction toward the street
+  STALLS.push({ x, z, face });
   const was = lift;
   lift = footBase(x, z, 2.2, 3.6, 0, 0.2);
   noteStruct('stall', x, z, 2.2, 3.6, 0, lift);
@@ -1161,41 +1163,42 @@ function stall(x, z, face, tint) {   // face is the direction toward the street
   const awning = box(2.9, 0.08, 1.9);
   awning.rotateX(0.28);
   add('cloth', awning, x, 2.6, z, cloth, a);
-  // striped panels on the awning
-  for (let k = -1; k <= 1; k++) add('cloth', box(0.94, 0.06, 1.94).rotateX(0.28), x + Math.cos(a) * k * 0.94, 2.62, z - Math.sin(a) * k * 0.94, k % 2 ? 0xe8dcc0 : cloth, a);
-  // a small painted sign board
-  add('wood', box(0.72, 0.42, 0.08), x + face * 0.78, 2.02, z - 1.28, 0x6a4424, a);
-  add('cloth', box(0.48, 0.22, 0.05), x + face * 0.82, 2.02, z - 1.28, cloth, a);
-  add('gold', box(0.12, 0.12, 0.06), x + face * 0.85, 2.02, z - 1.28, 0xd8b050, a);
+  // striped panels sit just above the awning cloth (along its sloping normal), so the two never fight
+  const aOff = 0.075, ay = Math.cos(0.28) * aOff, ax = Math.sin(0.28) * aOff;
+  for (let k = -1; k <= 1; k++) add('cloth', box(0.94, 0.06, 1.94).rotateX(0.28), x + face * ax, 2.6 + ay, z - Math.sin(a) * k * 0.94, k % 2 ? 0xe8dcc0 : cloth, a);
+  // a small painted sign board hangs from the front beam, clear of the corner post
+  add('wood', box(0.72, 0.42, 0.08), x + face * 0.62, 2.05, z - 1.62, 0x6a4424, a);
+  add('cloth', box(0.48, 0.22, 0.05), x + face * 0.674, 2.05, z - 1.62, cloth, a);
+  add('gold', box(0.12, 0.12, 0.06), x + face * 0.706, 2.05, z - 1.62, 0xd8b050, a);
   const goods = [0xc8562a, 0xe0a82c, 0x8a3a20, 0x7a9a3a, 0xd8c090];
   for (let i = -1; i <= 1; i++) {
-    add('wood', cyl(0.3, 0.24, 0.3, 8), x, 1.05, z + i * 0.8, 0xb08a58);
-    add('plain', domeGeo(0.28, 8), x, 1.16, z + i * 0.8, goods[Math.floor(srand(0, 5))]);
+    add('wood', cyl(0.3, 0.24, 0.3, 8), x, 1.05, z + i * 0.86, 0xb08a58);
+    add('plain', domeGeo(0.28, 8), x, 1.16, z + i * 0.86, goods[Math.floor(srand(0, 5))]);
   }
   for (let i = 0; i < 2; i++) {
     add('plain', ball(0.3, 7).scale(0.8, 1.2, 0.8), x - face * 0.6, 0.36, z + srand(-1.6, 1.6), 0xa85a34);
   }
   // the front beam of the awning, a hanging lantern and stacked jars on the ground
-  add('wood', cyl(0.045, 0.045, 2.75, 6).rotateX(Math.PI / 2), x, 2.09, z, 0x6a4424, 0);
-  add('wood', box(0.05, 0.4, 0.05), x + face * 0.7, 2.14, z + 0.9, 0x3a2414);
-  add('gold', cyl(0.075, 0.06, 0.16, 8), x + face * 0.7, 1.9, z + 0.9, 0xb08a3c);
-  add('lamp', ball(0.055, 8), x + face * 0.7, 1.88, z + 0.9, 0xffc060);
+  add('wood', cyl(0.045, 0.045, 2.75, 6).rotateX(Math.PI / 2), x + face * 0.8, 2.3, z, 0x6a4424, 0);
+  add('wood', box(0.05, 0.5, 0.05), x + face * 0.7, 2.22, z + 0.9, 0x3a2414);
+  add('gold', cyl(0.075, 0.06, 0.16, 8), x + face * 0.7, 1.99, z + 0.9, 0xb08a3c);
+  add('lamp', ball(0.055, 8), x + face * 0.7, 1.97, z + 0.9, 0xffc060);
   for (const s of [-1, 1]) {
-    add('plain', sphereG(0.19, 6, 4).scale(1, 1.25, 1), x - face * 0.55, 0.32, z + s * 1.55, 0xb0643a);
-    add('plain', cyl(0.085, 0.08, 0.12, 6), x - face * 0.55, 0.65, z + s * 1.55, 0x9a5430);
+    add('plain', sphereG(0.19, 6, 4).scale(1, 1.25, 1), x - face * 0.55, 0.25, z + s * 1.55, 0xb0643a);
+    add('plain', cyl(0.085, 0.08, 0.12, 6), x - face * 0.55, 0.56, z + s * 1.55, 0x9a5430);
   }
   if (HD) {
     for (let i = -1; i <= 1; i++) {   // fruit and spice heaped in the baskets
       const fruit = goods[Math.floor(hr(0, 5))];
       for (let n = 0; n < 2; n++) {
         const t = hr(0, 6.283), r = Math.sqrt(hr()) * 0.24;
-        add('plain', pebble(0.07), x + Math.cos(t) * r, 1.24 + (0.24 - r) * 0.7, z + i * 0.8 + Math.sin(t) * r, fruit);
+        add('plain', pebble(0.07), x + Math.cos(t) * r, 1.24 + (0.24 - r) * 0.7, z + i * 0.86 + Math.sin(t) * r, fruit);
       }
-      add('wood', torusG(0.3, 0.025, 3, 6).rotateX(Math.PI / 2), x, 1.16, z + i * 0.8, 0x7a5a32);
+      add('wood', torusG(0.3, 0.025, 3, 6).rotateX(Math.PI / 2), x, 1.16, z + i * 0.86, 0x7a5a32);
     }
-    // folded striped cloth on the counter and cones of spice
-    add('cloth', box(1.4, 0.04, 0.72), x, 0.94, z, cloth, a);
-    for (let i = 0; i < 3; i++) add('plain', coneG(0.14, 0.24, 6), x + face * 0.22, 1.13, z - 1.06 + i * 0.22, [0xd8702a, 0xc8a030, 0x9a3a20][i]);
+    // folded striped cloth on the counter and cones of spice in the gaps between the baskets
+    add('cloth', box(1.4, 0.04, 0.72), x, 1.03, z, cloth, a);
+    for (let i = 0; i < 2; i++) add('plain', coneG(0.11, 0.2, 6), x + face * 0.05, 1.11, z - 0.43 + i * 0.86, [0xd8702a, 0xc8a030][i]);
     for (let k = -1; k <= 1; k++) add('cloth', coneG(0.09, 0.22, 4).rotateX(Math.PI), x + face * 0.88, 2.24, z + k * 0.9, k % 2 ? cloth : 0xe4d6b4);   // scalloped fringe
     for (let k = 0; k < 2; k++) add('plain', pebble(0.075).scale(1, 2.2, 1), x + face * 0.3, 2.3, z - 1 + k * 1.32, goods[Math.floor(hr(0, 5))]);   // hanging bunches
     // bolts of cloth and a rug spilling over the counter
@@ -1533,13 +1536,14 @@ function buildHouses() {
   for (let z = 19; z <= 46; z += 7) { placeStall(-18.4, z, 1); placeStall(-9.6, z, -1); }
   for (let x = -54; x <= -22; x += 7) {   // David Street, turned a quarter
     for (const [z, face] of [[17.1, -1], [6.9, 1]]) {
+      STALLS.push({ x, z, face });
       const cloth = [0xb8432f, 0x2f6f8f, 0xd8a43a, 0x6f8a3a][Math.floor(srand(0, 4))];
       block('wood', x, z, 2.6, 0.9, 1, WOOD);
       for (const s of [-1.3, 1.3]) for (const [o, h] of [[0.8, 2.36], [-0.8, 2.82]]) { add('wood', cyl(0.06, 0.06, h, 6), x + s, h / 2, z + face * o, WOOD); solid(x + s, z + face * o, 0.24, 0.24, 2.3); }
       const awning = box(2.9, 0.08, 1.9);
       awning.rotateX(face * 0.28);
       add('cloth', awning, x, 2.6, z, cloth);
-      for (let i = -1; i <= 1; i++) add('plain', domeGeo(0.3, 10), x + i * 0.8, 0.95, z, [0xc8562a, 0xe0a82c, 0x7a9a3a][i + 1]);
+      for (let i = -1; i <= 1; i++) add('plain', domeGeo(0.3, 10), x + i * 0.8, 1.01, z, [0xc8562a, 0xe0a82c, 0x7a9a3a][i + 1]);
     }
   }
   buildShells();   // last, so that no door opens onto a stall

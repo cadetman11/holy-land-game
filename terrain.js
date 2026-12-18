@@ -656,7 +656,9 @@ const Terrain = (() => {
   function sample(x, z) {
     const u = Math.max(0, Math.min(NX - 1.001, (x - MINX) / CELL)), v = Math.max(0, Math.min(NZ - 1.001, (z - MINZ) / CELL));
     const i = u | 0, j = v | 0, fu = u - i, fv = v - j, c = j * NX + i;
-    return mix(mix(H[c], H[c + 1], fu), mix(H[c + NX], H[c + NX + 1], fu), fv);
+    // split each cell along the same diagonal as the drawn ground mesh, so feet stand on the visible surface
+    const h00 = H[c], h10 = H[c + 1], h01 = H[c + NX], h11 = H[c + NX + 1];
+    return fu + fv <= 1 ? h00 + (h10 - h00) * fu + (h01 - h00) * fv : h11 + (h01 - h11) * (1 - fu) + (h10 - h11) * (1 - fv);
   }
   const inLake = (l, x, z) => Math.hypot((x - l.x) / l.rx, (z - l.z) / l.rz) < 1.14;   // as far as its water is drawn
   // is there water over your head here?

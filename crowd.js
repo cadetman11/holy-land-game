@@ -451,13 +451,15 @@ function addWalker(route, width, type, speed, faith, culture, lite) {
   const i = Math.floor(rand(0, route.length - 1)), t = Math.random();
   p.next = p.dir > 0 ? i + 1 : i;
   p.root.position.set(route[i][0] + (route[i + 1][0] - route[i][0]) * t, 0, route[i][1] + (route[i + 1][1] - route[i][1]) * t);
+  pushOut(p.root.position, 0.34);
   folk.push(p);
   return p;
 }
 function addStander(x, z, face, type, faith, culture, lite) {
   const p = shellPerson(type, faith, culture, lite);
-  Object.assign(p, { kind: 'stand', home: [x, z], face, speed: 1.6, culture });
   p.root.position.set(x, 0, z);
+  pushOut(p.root.position, 0.34);
+  Object.assign(p, { kind: 'stand', home: [p.root.position.x, p.root.position.z], face, speed: 1.6, culture });
   p.root.rotation.y = face;
   folk.push(p);
 }
@@ -483,11 +485,25 @@ function addStander(x, z, face, type, faith, culture, lite) {
   for (let i = 0; i < 3; i++) addWalker([[-78, 12], [-20, 12], [16, 12]], 1.5, 'templar', 1.5);
   addWalker([[28, 24], [46, 25], [62, 24]], 1, 'templar', 1.2);
 
-  // sellers behind their stalls, with a few shoppers in front
-  for (let z = -31; z <= 4; z += 10) { addStander(-19.7, z, Math.PI / 2, 'merchant'); addStander(-8.3, z - 5, -Math.PI / 2, pick(['merchant', 'woman', 'townsman'])); }
-  for (let z = 19; z <= 46; z += 14) addStander(-19.7, z, Math.PI / 2, 'merchant');
-  for (let x = -54; x <= -26; x += 7) { addStander(x, 17.8, Math.PI, pick(['merchant', 'woman'])); addStander(x + 0.6, 6.2, 0, 'merchant'); }
-  for (const [x, z, f] of [[-17.2, -21, -Math.PI / 2], [-10.8, -16, Math.PI / 2], [-40, 15.4, 0], [-33, 8.6, Math.PI]]) addStander(x, z, f, pick(['woman', 'townsman', 'pilgrim']));
+  // sellers behind the stalls that really stand, with a few shoppers in front of them
+  const stallList = typeof STALLS !== 'undefined' ? STALLS : [];
+  const openSpot = (x, z, r = 0.34) => {
+    if (Terrain.wet(x, z)) return false;
+    const p = new THREE.Vector3(x, height(x, z) + 0.85, z);
+    return !insideSolid(p, r);
+  };
+  if (stallList.length) {
+    stallList.forEach((s, i) => {
+      const bx = s.x - s.face * 1.15, bz = s.z;
+      if (openSpot(bx, bz)) addStander(bx, bz, s.face * Math.PI / 2, 'merchant');
+      if (i % 3 === 0) {
+        const sideZ = i % 2 ? 0.6 : -0.6, fx = s.x + s.face * 1.5, fz = s.z + sideZ;
+        if (openSpot(fx, fz)) addStander(fx, fz, -s.face * Math.PI / 2 - Math.sign(sideZ) * 0.3, pick(['woman', 'townsman', 'pilgrim']));
+      }
+    });
+  } else {
+    for (let z = -31; z <= 4; z += 10) { addStander(-19.7, z, Math.PI / 2, 'merchant'); }
+  }
   // pilgrims before the church and guards at the gate
   for (const [x, z] of [[-37, -5], [-34.5, -6.5], [-32, -4.5]]) addStander(x, z, Math.PI, 'pilgrim', 'christian');
   addStander(-168, 7, -Math.PI / 2, 'templar', 'christian');
@@ -660,8 +676,11 @@ function releaseCamel(c) {
   c.built = false;
 }
 function addRestingCamel(x, z, face, lite) {
+  const pos = { x, z };
+  pushOut(pos, 1.0);   // keep kneeling camels out of stalls, houses and the like
+  if (insideSolid(new THREE.Vector3(pos.x, height(pos.x, pos.z) + 0.9, pos.z), 0.55) || Terrain.wet(pos.x, pos.z)) return;
   const c = lazyCamel(true, lite);
-  c.root.position.set(x, 0, z);
+  c.root.position.set(pos.x, 0, pos.z);
   c.root.rotation.y = face;
   camels.push(c);
 }
@@ -813,23 +832,54 @@ function updateCrowd(dt, hero, fight) {
       if (repMode === 'greet' && plain && off < 5.5) look = Math.atan2(hero.x - at.x, hero.z - at.z);
     }
     const moving = want.lengthSq() > 0.0001;
+    let walked = 0;
     if (moving) {
       want.normalize();
       const bx = at.x, bz = at.z;
       at.addScaledVector(want, speed * dt);
       pushOut(at, 0.28);
+      walked = dt > 0 ? Math.hypot(at.x - bx, at.z - bz) / dt : 0;
       if (look === null) look = Math.atan2(want.x, want.z);
       // turn back if a wall or stall is in the way
-      p.stuck = Math.hypot(at.x - bx, at.z - bz) < speed * dt * 0.35 ? (p.stuck || 0) + dt : 0;
-      if (!called && p.stuck > 0.6 && p.kind === 'stand') { p.home = [at.x, at.z]; p.stuck = 0; }
-      if (!called && p.stuck > 1.2 && p.kind === 'walk' && p.route[p.next - p.dir]) { p.dir = -p.dir; p.next += p.dir; p.stuck = 0; }
+      p.stuck = walked < speed * 0.35 ? (p.stuck || 0) + dt : 0;
+      if (!called && p.stuck > 0.45 && p.kind === 'stand') { p.home = [at.x, at.z]; p.stuck = 0; }
+      if (!called && p.stuck > 0.55 && p.kind === 'walk' && p.route[p.next - p.dir]) { p.dir = -p.dir; p.next += p.dir; p.stuck = 0; p.pause = rand(0.3, 1.1); }
     }
     // never stand inside the player
     const gx = at.x - hero.x, gz = at.z - hero.z, near = Math.hypot(gx, gz);
     if (near < 0.7 && near > 0.001) { at.x += gx / near * (0.7 - near); at.z += gz / near * (0.7 - near); }
     if (look !== null) turnTo(p.root, look, 7 * dt);
     at.y = height(at.x, at.z);
-    swing(p, dt, moving ? speed : 0);
+    swing(p, dt, Math.min(speed, walked));   // feet stop when a wall holds them up
+  }
+
+  // nearby folk keep a little space, so they do not stand in one another
+  const nearFolk = [], cells = new Map();
+  for (const p of folk) {
+    if (p.dead) continue;
+    const at = p.root.position;
+    if (Math.hypot(at.x - hero.x, at.z - hero.z) > 34) continue;
+    nearFolk.push(p);
+    const k = Math.round(at.x / 1.1) * 8192 + Math.round(at.z / 1.1);
+    const list = cells.get(k);
+    if (list) list.push(p); else cells.set(k, [p]);
+  }
+  for (const p of nearFolk) {
+    const a = p.root.position, kx = Math.round(a.x / 1.1), kz = Math.round(a.z / 1.1);
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+      const list = cells.get((kx + dx) * 8192 + (kz + dz));
+      if (!list) continue;
+      for (const q of list) {
+        if (q === p) continue;
+        const b = q.root.position, vx = a.x - b.x, vz = a.z - b.z, d = Math.hypot(vx, vz);
+        if (d < 0.62 && d > 0.001) { const f = (0.62 - d) * 0.5; a.x += vx / d * f; a.z += vz / d * f; }
+      }
+    }
+  }
+  for (const p of nearFolk) {
+    const at = p.root.position;
+    pushOut(at, 0.28);
+    at.y = height(at.x, at.z);
   }
 
   for (const c of camels) {
@@ -851,23 +901,30 @@ function updateCrowd(dt, hero, fight) {
       at.y = height(at.x, at.z);   // kneeling on the ground, however high it lies
       c.neck.rotation.x = Math.sin(c.step * 0.7) * 0.07 + Math.sin(c.step * 0.23) * 0.03;
       c.neck.rotation.y = Math.sin(c.step * 0.31) * 0.12;
-      if (c.frame) c.frame.position.y = Math.sin(c.step * 1.25) * 0.012;   // slow breathing
+      if (c.frame) c.frame.position.y = -1.17 + Math.sin(c.step * 1.25) * 0.006;   // kneeling body breathes on the ground
       continue;
     }
-    const [tx, tz] = c.route[c.next];
-    want.set(tx - at.x, 0, tz - at.z);
-    if (want.length() < 0.6) {
-      if (!c.route[c.next + c.dir]) c.dir = -c.dir;
-      c.next += c.dir;
+    {
+      const [tx, tz] = c.route[c.next];
+      want.set(tx - at.x, 0, tz - at.z);
+      if (want.length() < 0.6) {
+        if (!c.route[c.next + c.dir]) c.dir = -c.dir;
+        c.next += c.dir;
+      }
     }
     want.normalize();
     const inWay = gx * fx + gz * fz > 0 && Math.hypot(gx, gz) < 3.6;
     const fighting = fight && Math.hypot(at.x + fx * 2 - fight.x, at.z + fz * 2 - fight.z) < 8;
     const speed = inWay || fighting ? 0 : c.speed;
+    const bx = at.x, bz = at.z;
     at.addScaledVector(want, speed * dt);
+    pushOut(at, 0.55);
+    const real = dt > 0 ? Math.hypot(at.x - bx, at.z - bz) / dt : 0;
+    c.stuck = real < speed * 0.3 ? (c.stuck || 0) + dt : 0;
+    if (c.stuck > 0.8 && c.route[c.next - c.dir]) { c.dir = -c.dir; c.next += c.dir; c.stuck = 0; }
     turnTo(c.root, Math.atan2(want.x, want.z), 2.5 * dt);
-    c.pace += ((speed ? 1 : 0) - c.pace) * Math.min(1, 4 * dt);
-    c.walked = (c.walked || 0) + speed * dt * 2.6;
+    c.pace += ((real > 0.1 ? 1 : 0) - c.pace) * Math.min(1, 4 * dt);
+    c.walked = (c.walked || 0) + Math.min(speed, real) * dt * 2.6;
     const a = Math.sin(c.walked) * 0.32 * c.pace;   // camels swing both legs on one side together
     c.legs.forEach((g, i) => { g.rotation.x = i % 2 ? -a : a; });
     c.neck.rotation.x = Math.sin(c.walked * 2) * 0.05;
@@ -876,11 +933,12 @@ function updateCrowd(dt, hero, fight) {
     // the handler walks ahead with the rope
     const lead = c.lead;
     lead.root.position.set(at.x + Math.sin(c.root.rotation.y) * 2.7, 0, at.z + Math.cos(c.root.rotation.y) * 2.7);
+    pushOut(lead.root.position, 0.3);
     lead.root.rotation.y = c.root.rotation.y;
     lead.root.visible = c.root.visible;
     at.y = height(at.x, at.z);
     lead.root.position.y = height(lead.root.position.x, lead.root.position.z);
-    swing(lead, dt, speed);
+    swing(lead, dt, Math.min(speed, real));
     lead.arms[0].rotation.x = 0.55;
   }
 }

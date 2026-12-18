@@ -207,7 +207,7 @@ const Polish = (() => {
         if (!Terrain.wet(fx, fz)) {
           const f = feet[footNext++ % FOOT_N];
           f.m.position.set(fx, height(fx, fz) + 0.035, fz);
-          f.m.rotation.y = heading;
+          f.m.rotation.y = heading + Math.PI;   // the toe of the print points the way you walk
           f.life = 7; f.m.visible = true; f.m.material.opacity = 0.5;
           footSide = -footSide;
         }

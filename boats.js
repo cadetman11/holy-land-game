@@ -41,7 +41,7 @@ const Boats = (() => {
   let shipId = mineId(), shipScale = 1;
   function buildMine() {
     const d = SHIPS[shipId];
-    const g = Shipyard.make({ sail: d.sail, stripe: d.stripe, trim: d.trim, oars: !!d.oars, shields: !!d.shields, cargo: true, open: !!d.open });
+    const g = Shipyard.make({ type: shipId, sail: d.sail, stripe: d.stripe, trim: d.trim, oars: !!d.oars, shields: !!d.shields, cargo: true, open: !!d.open });
     shipScale = d.scale || 1;
     g.scale.setScalar(shipScale);
     scene.add(g);
@@ -304,7 +304,7 @@ const Boats = (() => {
     const nm = (info && info.name) || 'your friend', s = Net.shipOf ? Net.shipOf(id) : null;
     if (!s) return say(`${nm} is not aboard a ship right now`, 2.2);
     const sid = info && SHIPS[info.sid] ? info.sid : 'skiff', d = SHIPS[sid], scale = d.scale || 1;
-    const ship = Shipyard.make({ sail: d.sail, stripe: d.stripe, trim: d.trim, oars: !!d.oars, shields: !!d.shields, cargo: true, open: !!d.open });
+    const ship = Shipyard.make({ type: sid, sail: d.sail, stripe: d.stripe, trim: d.trim, oars: !!d.oars, shields: !!d.shields, cargo: true, open: !!d.open });
     ship.scale.setScalar(scale);
     scene.add(ship);
     passenger = { id, name: nm, ship, sid, scale, x: s.x, z: s.z, a: s.a, y: SEA.level };
@@ -460,28 +460,25 @@ const Boats = (() => {
   const openGame = kind => { if (typeof BoardGames !== 'undefined' && BoardGames.open) BoardGames.open(kind); };
 
   /* ---------- the rigging: climb the shrouds up to the crow's nest ---------- */
-  const NEST_Y = 10.95;
-  // the climbing line in the ship's own lengths: from the rail beside the shrouds up to the nest floor
-  function climbPoint(t, side) {
-    const k = clamp((t - 0.08) / 0.82, 0, 1), y = 1.6 + (NEST_Y - 1.6) * k;
-    const sh = clamp((11.8 - y) / (11.8 - 2.0), 0, 1);
-    let x = side * 2.05 * sh, z = 0.6 - 1.75 * sh;
-    if (t < 0.08) { const u = t / 0.08; x = side * (1.92 + (Math.abs(x) - 1.92) * u); z = -1.1 + (z + 1.1) * u; }
-    if (t > 0.9) { const u = (t - 0.9) / 0.1; x += (side * 0.55 - x) * u; z += (0.6 - z) * u; }
-    return [x, k >= 1 ? NEST_Y : y, z];
-  }
+  const climbSid = () => (passenger ? passenger.sid : shipId);
+  const shipOf = () => (passenger ? passenger.ship : mine);
   function placeClimber(dt) {
     if (!climbRig) return;
-    const s = shipNow(), sc = s.scale, sin = Math.sin(s.a), cos = Math.cos(s.a);
-    const [lx, ly, lz] = climbPoint(climbRig.t, climbRig.side);
-    player.model.root.position.set(s.x + sin * lz * sc + cos * lx * sc, s.y + ly * sc, s.z + cos * lz * sc - sin * lx * sc);
-    player.model.root.rotation.y = s.a + climbRig.side * Math.PI / 2;
+    const ship = shipOf(), side = climbRig.side, sid = climbSid();
+    ship.updateMatrixWorld();
+    const lp = Shipyard.climbPoint(sid, side, climbRig.t);
+    player.model.root.position.copy(lp).applyMatrix4(ship.matrixWorld);
+    // stand upright on the rolling hull, face the ropes, and turn outward at the nest
+    const r = player.model.root.rotation;
+    r.order = 'YXZ';
+    r.set(ship.rotation.x, ship.rotation.y + Shipyard.climbAngle(sid, side, climbRig.t), ship.rotation.z);
     if (climbRig.moving) climbRig.phase = (climbRig.phase || 0) + dt * 8.5;
-    const sw = Math.sin(climbRig.phase || 0), ph = climbRig.phase || 0;
+    const sw = Math.sin(climbRig.phase || 0), ph = climbRig.phase || 0, t = climbRig.t;
+    const onRopes = Math.min(1, Math.max(0, (t - 0.06) / 0.08)) * (1 - Math.min(1, Math.max(0, (t - 0.9) / 0.06)));
     const pose = player._climbPose || (player._climbPose = {});
-    Object.assign(pose, { rs: -2.15 - sw * 0.42, re: -0.65 - Math.max(0, sw) * 0.3, rw: 0, ro: -0.18,
-      ls: -2.15 + sw * 0.42, le: -0.65 - Math.max(0, -sw) * 0.3, lean: 0.04, twist: sw * 0.14,
-      crouch: 0.3 + Math.max(0, Math.cos(ph)) * 0.18 });
+    Object.assign(pose, { rs: (-2.15 - sw * 0.42) * onRopes, re: (-0.65 - Math.max(0, sw) * 0.3) * onRopes, rw: 0.12 * (1 - onRopes), ro: -0.18 * onRopes,
+      ls: (-2.15 + sw * 0.42) * onRopes, le: (-0.65 - Math.max(0, -sw) * 0.3) * onRopes, lean: 0.04 * onRopes, twist: sw * 0.14 * onRopes,
+      crouch: 0.3 * onRopes + Math.max(0, Math.cos(ph)) * 0.18 * onRopes });
     player.target = pose;
     player.moving = 0; player.snap = false;
   }
@@ -506,7 +503,7 @@ const Boats = (() => {
     const sword = player.model.right.elbow.children[player.model.right.elbow.children.length - 1];
     if (sword) sword.visible = true;
     yaw = passenger ? passenger.a : a;
-    player.model.root.rotation.y = yaw;
+    player.model.root.rotation.set(0, yaw, 0);
     stand(side * 0.75, -1.25);
     hold();
     playerView();
@@ -518,10 +515,21 @@ const Boats = (() => {
     if (up || down) climbRig.auto = 0;
     const dir = climbRig.auto ? climbRig.auto : (up ? 1 : 0) - (down ? 1 : 0);
     const before = climbRig.t;
-    climbRig.t = clamp(climbRig.t + dir * 0.58 * dt, 0, 1);
+    climbRig.t = clamp(climbRig.t + dir * 0.3 * dt, 0, 1);
     climbRig.moving = Math.abs(climbRig.t - before) > 1e-5;
     if (climbRig.auto < 0 && climbRig.t <= 0.001) endClimb(false);
     else if (!climbRig.auto && down && !up && climbRig.t <= 0.001 && before > 0) endClimb(false);
+  }
+  // the climbing camera, worked out in the ship's own frame so it rides the roll and stays clear of the rig
+  function climbCam(want, look, zoom, tilt) {
+    if (!climbRig) return;
+    const ship = shipOf();
+    ship.updateMatrixWorld();
+    const side = climbRig.side, lp = Shipyard.climbPoint(climbSid(), side, climbRig.t);
+    const camL = new THREE.Vector3(side * 6.4 * zoom, Math.max(3.0, lp.y + 1.25 + tilt * 0.45), -4.4 * zoom);
+    const lookL = new THREE.Vector3(lp.x - side * 0.5, lp.y + 1.2, lp.z + 0.1);
+    want.copy(camL).applyMatrix4(ship.matrixWorld);
+    look.copy(lookL).applyMatrix4(ship.matrixWorld);
   }
 
   /* ---------- sailing ---------- */
@@ -1286,10 +1294,11 @@ const Boats = (() => {
     // walking the deck, taking the helm, going below, and riding on a friend's ship
     get atHelm() { return atHelm; }, takeHelm, get cabin() { return cabin; }, hold, stand,
     get climbing() { return climbRig ? { side: climbRig.side, t: climbRig.t, auto: climbRig.auto, moving: !!climbRig.moving, atTop: climbRig.t >= 0.999 } : null; },
-    startClimb, endClimb, get rowing() { return rowAmt > 0.25; }, get rowAmount() { return rowAmt; },
+    climbCam, startClimb, endClimb, get rowing() { return rowAmt > 0.25; }, get rowAmount() { return rowAmt; },
     seaState, restoreSea, keepShip: keep,
     boardShare, rideShip, leaveRide,
     get ride() { return passenger ? { id: passenger.id, name: passenger.name, x: passenger.x, z: passenger.z, a: passenger.a, sid: passenger.sid } : null; },
+    get shipModel() { return passenger ? passenger.ship : mine; },
     get crewAboard() { return deckHands ? deckHands.filter(f => f.model.root.visible).length : 0; },
     get rideId() { return passenger ? passenger.id : ''; },
     openGame,

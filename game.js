@@ -641,11 +641,9 @@ function step(dt, quiet) {   // quiet: catching up in the background, with no dr
     want.x = clamp(want.x, 131000 - 4.25, 131000 + 4.25);
     want.z = clamp(want.z, 131000 - 3.15, 131000 + 3.15);
     look = a.clone().addScaledVector(fwd, 1.2).setY(a.y + 1.05);
-  } else if (Boats.climbing) {   // on the rigging: watch the climber from aft and to one side, with the mast in view
-    const hdg = Boats.ride ? Boats.ride.a : Boats.heading, side = Boats.climbing.side;
-    const fwd = new THREE.Vector3(Math.sin(hdg), 0, Math.cos(hdg)), out = new THREE.Vector3(Math.cos(hdg), 0, -Math.sin(hdg));
-    want = a.clone().addScaledVector(fwd, -5.2 * zoom).addScaledVector(out, side * 2.6 * zoom).setY(a.y + clamp(2.1 + tilt * 0.5, 1.4, 3.2));
-    look = a.clone().addScaledVector(out, -side * 0.4).setY(a.y + 1.15);
+  } else if (Boats.climbing) {   // on the rigging: watch from aft and outboard, in the ship's frame so the camera rides the roll
+    want = new THREE.Vector3(); look = new THREE.Vector3();
+    Boats.climbCam(want, look, zoom, tilt);
   } else if (Egypt.up) {   // on the summit: stand back in the open air and look out over the land
     const fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
     want = a.clone().addScaledVector(fwd, -11 * zoom).setY(a.y + clamp(6 + tilt * 3, 2.5, 14));
@@ -693,7 +691,7 @@ function step(dt, quiet) {   // quiet: catching up in the background, with no dr
   const head = a.clone().setY(a.y + 1.7), probe = new THREE.Vector3();
   let reach = 1;
   const blocked = at => insideSolid(probe.copy(head).lerp(want, at), 0.35, 0.6);   // posts and tree trunks are let by
-  for (let i = 1; i <= 20 && !Homes.inside && !room && !Boats.cabin; i++) {
+  for (let i = 1; i <= 20 && !Homes.inside && !room && !Boats.cabin && !Boats.climbing; i++) {
     if (!blocked(i / 20)) continue;
     let near = (i - 1) / 20, far = i / 20;
     for (let n = 0; n < 6; n++) { const mid = (near + far) / 2; if (blocked(mid)) far = mid; else near = mid; }
