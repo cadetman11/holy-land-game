@@ -35,6 +35,21 @@ const Radar = (() => {
     g.beginPath(); g.moveTo(0, -r * 1.25); g.lineTo(r * 0.85, r * 0.9); g.lineTo(0, r * 0.45); g.lineTo(-r * 0.85, r * 0.9); g.closePath();
     g.fill(); g.stroke(); g.restore();
   }
+  function shipMark(g, x, y, r, angle) {   // your own ship: a hull with an arrow showing the way she points
+    g.save(); g.translate(x, y); g.rotate(angle); g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(0, -r * 1.25);
+    g.quadraticCurveTo(r * 1.02, -r * 0.3, r * 0.7, r * 0.82);
+    g.lineTo(r * 0.55, r * 1.0); g.lineTo(-r * 0.55, r * 1.0); g.lineTo(-r * 0.7, r * 0.82);
+    g.quadraticCurveTo(-r * 1.02, -r * 0.3, 0, -r * 1.25); g.closePath();
+    g.fillStyle = '#b5432a'; g.strokeStyle = '#f8eed6'; g.lineWidth = Math.max(1.5, r * 0.26);
+    g.fill(); g.stroke();
+    g.fillStyle = '#f8eed6';
+    g.beginPath(); g.arc(0, -r * 0.05, r * 0.2, 0, 7); g.fill();
+    g.fillRect(-r * 0.5, r * 0.34, r * 1.0, Math.max(1.2, r * 0.14));
+    g.beginPath(); g.moveTo(0, -r * 2.5); g.lineTo(r * 0.6, -r * 1.62); g.lineTo(0, -r * 1.82); g.lineTo(-r * 0.6, -r * 1.62); g.closePath();
+    g.fillStyle = '#f8eed6'; g.strokeStyle = '#2a1f16'; g.lineWidth = Math.max(1.1, r * 0.16);
+    g.fill(); g.stroke(); g.restore();
+  }
   function star(g, x, y, r) {
     g.beginPath();
     for (let i = 0; i < 10; i++) {
@@ -106,6 +121,7 @@ const Radar = (() => {
     mark(JERUSALEM_AT[0], JERUSALEM_AT[1], true, true);
   }
 
+  let mapTurn = 0;   // rotation of the map being drawn (radar turns with you, the great map is north up)
   // everything that moves or changes, for either map; `put(x, z, keep, draw)` places it
   function marks(put, size, close) {
     if (typeof Portage !== 'undefined') for (const s of Portage.stations) put(s.markX, s.markZ, true, (g, x, y) => Carto.icon(g, 'portage', x, y, size * 1.05));
@@ -121,8 +137,9 @@ const Radar = (() => {
       }
       for (const c of Camps.list) if (c.rest <= 0) put(c.x, c.z, false, (g, x, y) => Carto.icon(g, 'camp', x, y, size));
       if (Shop.hasMount && !Shop.mounted) put(Shop.horse.root.position.x, Shop.horse.root.position.z, false, (g, x, y) => Carto.icon(g, 'horse', x, y, size));
-      if (!Boats.aboard && !Boats.boarding) put(Boats.x, Boats.z, false, (g, x, y) => Carto.icon(g, 'boat', x, y, size * 1.1));
     }
+    // your own ship, always marked with a heading arrow (on foot, on a mount or aboard)
+    if (!Boats.transit) put(Boats.x, Boats.z, true, (g, x, y) => shipMark(g, x, y, size * 1.5, mapTurn + Math.PI - Boats.heading));
     if (close) for (const [x, z] of Quests.offers()) put(x, z, false, (g, a, b) => Carto.icon(g, 'errand', a, b - size, size));
     for (const [x, z] of Quests.targets()) put(x, z, true, (g, a, b) => star(g, a, b, size * 1.2));
     const story = Story.marker();
@@ -234,6 +251,7 @@ const Radar = (() => {
     route(g, on, 4);
 
     const edge = 11;
+    mapTurn = turn;
     marks((x, z, keep, draw) => {
       let [a, b] = on(x, z);
       if (a < -edge || a > w + edge || b < -edge || b > h + edge || (keep && (a < edge || a > w - edge || b < edge || b > h - edge))) {
@@ -498,6 +516,7 @@ const Radar = (() => {
     townDots(g, on, view.ppu, view.ppu > 0.07);
     names(g, on, w, h, sx, sy);
     const size = view.ppu > 0.19 ? 11 : 9;
+    mapTurn = 0;
     marks((x, z, keep, draw) => { const [a, b] = on(x, z); if (a > -20 && b > -20 && a < w + 20 && b < h + 30) draw(g, a, b); }, size, view.ppu > 0.07, view.ppu >= 0.012);
     const p = player.model.root.position;
     arrow(g, ...on(p.x, p.z), 12, Math.PI - player.model.root.rotation.y);

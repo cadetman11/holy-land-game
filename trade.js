@@ -243,10 +243,44 @@ const Trade = (() => {
     if (!Array.isArray(t.news)) t.news = [];
     while (t.packs.length < t.team.length) t.packs.push({});
     if (t.packs.length > t.team.length) t.packs.length = t.team.length;
-    t.lastDay ||= day();
+        t.lastDay ||= day();
     t.upkeepDue ||= 0;
+    if (t.camelAt === undefined) t.camelAt = '';
+    if (t.camelFollow === undefined) t.camelFollow = true;
     return t;
   }
+
+  // your pack camels walk with you overland; when you take ship they stay behind in the last town you were in
+  const camelNear = (x, z) => {
+    if (!Terrain.wet(x, z) && x > -190 && x < 100 && z > -210 && z < 105) return 'Jerusalem';
+    let best = '', bd = 1e9;
+    for (const t of TOWNS) { const r = (t.r || 40) + 14, d = Math.hypot(t.x - x, t.z - z); if (d <= r && d < bd) { bd = d; best = t.name; } }
+    return best;
+  };
+  const camelTown = () => data().camelAt || '';
+  const camelHere = town => { const t = data(); if (!town) return true; if (t.camelFollow !== false) return true; return t.camelAt === town; };
+  function moveCaravan() {
+    if (typeof Boats === 'undefined' || typeof player === 'undefined') return;
+    const t = data();
+    if (Boats.aboard || Boats.boarding) {
+      // taking ship: your camels stay in the town where you last were on land
+      if (t.camelFollow !== false) {
+        if (!t.camelAt) {
+          const p = player.model.root.position;
+          t.camelAt = camelNear(p.x, p.z);
+          if (!t.camelAt) { let best = '', bd = 1e9; for (const o of TOWNS) { const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < bd) { bd = d; best = o.name; } } t.camelAt = best; }
+        }
+        t.camelFollow = false; Quests.save();
+      }
+      return;
+    }
+    const p = player.model.root.position, here = camelNear(p.x, p.z);
+    if (t.camelFollow === false) {
+      // on foot in the town where they wait: your camels join you again
+      if (here && (!t.camelAt || t.camelAt === here)) { t.camelFollow = true; t.camelAt = here; Quests.save(); }
+    } else if (here && t.camelAt !== here) { t.camelAt = here; Quests.save(); }
+  }
+
   // what the player carries, across all carriers (a plain merged view for other systems)
   function cargo() {
     const t = data(), out = {};
@@ -262,20 +296,21 @@ const Trade = (() => {
   const shipHere = town => hasQuay(town) && typeof Boats !== 'undefined' && Boats.atPort && Boats.atPort(town);
   const shipCap = () => (typeof Boats !== 'undefined' && Boats.capacity) ? (Boats.capacity() || 0) : 0;
   const shipLabel = () => (typeof Boats !== 'undefined' && Boats.shipName) ? Boats.shipName() : 'Ship';
+  const shipWhereText = () => (typeof Boats !== 'undefined' && Boats.where) ? Boats.where() : 'at another port';
   function holders(town) {
-    const t = data(), list = [];
+    const t = data(), list = [], camelsHere = camelHere(town);
     t.team.forEach((c, i) => list.push({
       key: 'p' + i, kind: 'pack', index: i, camel: c, label: `${c.name} (${c.id === 'dromedary' ? 'dromedary' : 'pack camel'})`,
-      cap: LOADS[c.id] || 10, cargo: t.packs[i] || (t.packs[i] = {}), here: true,
+      cap: LOADS[c.id] || 10, cargo: t.packs[i] || (t.packs[i] = {}), here: camelsHere, elsewhere: !camelsHere, place: t.camelAt || '',
     }));
     const cap = shipCap(), here = shipHere(town);
     list.push({ key: 'ship', kind: 'ship', label: `${shipLabel()} (ship hold)`, cap, cargo: t.shipHold, here, elsewhere: cap > 0 && !here });
     return list;
   }
-  const accessible = town => holders(town).filter(h => h.kind === 'pack' || h.here);
+  const accessible = town => holders(town).filter(h => h.here);
   function capacity(town) {
-    const hs = holders(town), acc = hs.filter(h => h.kind === 'pack' || h.here);
-    const camel = hs.filter(h => h.kind === 'pack').reduce((n, h) => n + h.cap, 0);
+    const hs = holders(town), acc = hs.filter(h => h.here);
+    const camel = hs.filter(h => h.kind === 'pack' && h.here).reduce((n, h) => n + h.cap, 0);
     const sh = hs.find(h => h.kind === 'ship');
     return { camel, ship: sh && sh.here ? sh.cap : 0, total: acc.reduce((n, h) => n + h.cap, 0), holders: hs, accessible: acc,
       used: hs.reduce((n, h) => n + holdUsed(h.cargo), 0), room: acc.reduce((n, h) => n + Math.max(0, h.cap - holdUsed(h.cargo)), 0), packs: hs.filter(h => h.kind === 'pack').length };
@@ -329,6 +364,7 @@ const Trade = (() => {
   function buy(town, k, n = 1, holder = target) {
     if (typeof Prayer !== 'undefined' && Prayer.closed) { say('The market is closed for prayer', 1.8); return 0; }
     const p = price(town, k), acc = accessible(town);
+    if (!acc.length) { say('No pack camel or ship of yours is in this city', 2.2); return 0; }
     const pool = holder === 'auto' ? acc : acc.filter(h => h.key === holder);
     let got = 0;
     for (let i = 0; i < n; i++) {
@@ -352,6 +388,7 @@ const Trade = (() => {
   function sell(town, k, n = 1) {
     if (typeof Prayer !== 'undefined' && Prayer.closed) { say('The market is closed for prayer', 1.8); return 0; }
     const acc = accessible(town), p = fetches(town, k);
+    if (!acc.length) { say('No pack camel or ship of yours is in this city', 2.2); return 0; }
     let sold = 0;
     while (sold < n) {
       const h = acc.find(h => h.cargo[k] && h.cargo[k].n > 0);
@@ -376,6 +413,7 @@ const Trade = (() => {
   // carriers: hire and dismiss pack camels
   function hirePack(town, id = 'camel') {
     const t = data();
+    if (!camelHere(town)) { say(`Your pack camels are in ${t.camelAt || 'another town'}. Bring them here first`, 2.2); return false; }
     if (t.team.length >= 6) { say('Six pack camels are all one caravan can manage', 1.8); return false; }
     if (id !== 'camel' && id !== 'dromedary') return false;
     const cost = packPrice(id);
@@ -488,6 +526,7 @@ const Trade = (() => {
   }
   let tickClock = 0;
   function update(dt) {
+    moveCaravan();
     tickClock += dt || 0;
     if (tickClock < 0.5) return;
     tickClock = 0;
@@ -514,10 +553,12 @@ const Trade = (() => {
   let filt = 'all', amt = '1', order = 'useful', dWare = null, dDest = null;
   function whyNot(town) {
     const cap = capacity(town);
-    if (!cap.camel && !cap.ship) return hasQuay(town)
-      ? 'You have no pack camel here yet and your ship is at another port. Buy a pack camel below; your ship’s hold is ready at the ports it visits.'
-      : 'You need a pack camel to carry goods. Hire one below at the market.';
-    return '';
+    if (cap.camel || cap.ship) return '';
+    const camelWhere = camelTown() || 'another town', ship = shipLabel().toLowerCase();
+    if (hasQuay(town)) {
+      return `You can’t trade in ${town} yet: your pack camels are in ${camelWhere}, and your ${ship} is not in this harbour (she is ${shipWhereText()}). Bring your camel overland to ${town}, or bring your ${ship} here — or pay the harbour master below to bring her here.`;
+    }
+    return `You can’t trade in ${town} yet: your pack camels are in ${camelWhere}. Bring your camel overland to ${town} to trade here. There is no harbour here for a ship.`;
   }
   const tabsList = [['all', 'All wares'], ['exports', 'Exports'], ['imports', 'Imports'], ['cargo', 'My carriers']];
   const orders = [['useful', 'Best for trading'], ['cheap', 'Cheapest to buy'], ['dear', 'Best to sell here'], ['az', 'Name A–Z']];
@@ -553,8 +594,11 @@ const Trade = (() => {
     el('span', { className: 'muted', textContent: `· pack team ${cap.packs} / 6${cap.ship ? ` · ship hold ${cap.ship} loads here` : ''}` }, bar);
     const carrierLine = el('div', { className: 'tradeNote' }, body);
     for (const h of cap.holders) {
-      el('span', { textContent: `${h.label}: ${holdUsed(h.cargo)} / ${h.cap}${h.elsewhere ? ' (your ship is at another port)' : ''}` }, carrierLine);
-      if (h.kind === 'pack') {
+      const away = h.elsewhere
+        ? (h.kind === 'ship' ? ` (${shipWhereText()})` : ` (in ${h.place || 'another town'})`)
+        : '';
+      el('span', { textContent: `${h.label}: ${holdUsed(h.cargo)} / ${h.cap}${away}` }, carrierLine);
+      if (h.kind === 'pack' && h.here) {
         const x = el('button', { type: 'button', className: 'mini', textContent: 'Dismiss', title: 'Sell this pack camel back (only when its packs are empty)', style: 'margin-left:6px' }, carrierLine);
         x.onclick = () => { dismissPack(town, h.index); draw(town); };
       }
@@ -563,15 +607,40 @@ const Trade = (() => {
     // hire pack camels
     const hire = el('div', { className: 'tradeNote' }, body);
     el('span', { textContent: `Pack camels carry goods for you and travel with you overland. Each camel adds ${LOADS.camel} loads; a dromedary adds ${LOADS.dromedary}. Upkeep: 2 silver per pack camel each day. ` }, hire);
-    if (t.team.length < 6) {
+    if (!camelHere(town)) {
+      el('span', { textContent: `Your pack camels are in ${camelTown() || 'another town'}. Bring them here overland to hire more camels.` }, hire);
+    } else if (t.team.length < 6) {
       for (const [id, label] of [['camel', `Hire pack camel — ${packPrice('camel')} silver`], ['dromedary', `Hire dromedary — ${packPrice('dromedary')} silver`]]) {
         const b = el('button', { type: 'button', textContent: label, disabled: Quests.state.silver < packPrice(id), style: 'margin:4px 4px 0 0' }, hire);
         b.onclick = () => { hirePack(town, id); draw(town); };
       }
     } else el('span', { textContent: 'Your caravan is at its full team of six pack camels.' }, hire);
-    const notHere = cap.holders.find(h => h.elsewhere);
-    if (notHere && holdUsed(notHere.cargo) > 0) el('div', { className: 'tradeNote', textContent: `Your ship holds ${holdUsed(notHere.cargo)} loads, but the ${shipLabel()} is at another port. Bring her here or send a caravan from a port where she waits.` }, body);
-    if (whyNot(town) && !cap.ship) el('div', { className: 'tradeNote', textContent: whyNot(town) }, body);
+    const shipHolder = cap.holders.find(h => h.kind === 'ship');
+    const quay = hasQuay(town), shipAway = !shipHere(town), shipWord = shipLabel().toLowerCase();
+    if (quay && shipAway) {
+      const box = el('div', { className: 'tradeNote' }, body);
+      if (shipHolder && holdUsed(shipHolder.cargo) > 0) el('div', { textContent: `Your ship holds ${holdUsed(shipHolder.cargo)} loads, but your ${shipWord} is ${shipWhereText()} — she is not in this harbour.` }, box);
+      const left = s => Math.max(0, Math.ceil((s.until - Date.now()) / 1000));
+      const mySum = typeof Boats !== 'undefined' && Boats.summon ? Boats.summon : null;
+      const myVoy = typeof Boats !== 'undefined' && Boats.voyage ? Boats.voyage : null;
+      if (myVoy && myVoy.to === town) el('div', { textContent: `Your ${shipWord} is on the road to ${town}. She will be at the quay soon.` }, box);
+      else if (mySum && mySum.to === town) el('div', { textContent: `Your ${shipWord} is on her way here. She will be at the quay in about ${left(mySum)}s.` }, box);
+      else if (myVoy) el('div', { textContent: `Your ${shipWord} is on the road to ${myVoy.to}.` }, box);
+      else if (mySum) el('div', { textContent: `Your ${shipWord} is on her way to ${mySum.to} (about ${left(mySum)}s).` }, box);
+      else if (typeof Boats !== 'undefined' && Boats.callBoat) {
+        const fee = Boats.callFee(town), secs = Boats.callWait(town);
+        el('div', { textContent: `Your ${shipWord} is ${shipWhereText()}. Bring her here, or pay the harbour master to send for her: fee ${fee} silver, about ${secs}s. She berths in open water below the quay.` }, box);
+        const b = el('button', { type: 'button', textContent: `Send for my ${shipWord} here — ${fee} silver`, disabled: Quests.state.silver < fee || Boats.aboard || Boats.boarding, style: 'margin-top:4px' }, box);
+        if (Quests.state.silver < fee) b.title = 'Not enough silver';
+        b.onclick = () => { const r = Boats.callBoat(town); if (r && !r.ok && r.why) say(r.why, 2.6); draw(town); };
+      }
+    } else if (!quay && shipHolder && holdUsed(shipHolder.cargo) > 0) {
+      el('div', { className: 'tradeNote', textContent: `Your ship holds ${holdUsed(shipHolder.cargo)} loads, but there is no harbour at ${town}. Bring her to a port and trade there.` }, body);
+    }
+    if (quay && !shipAway) el('div', { className: 'tradeNote good', textContent: `Your ${shipWord} is in this harbour. Her hold is open for sea trade here.` }, body);
+    if (!camelHere(town) && cap.ship) el('div', { className: 'tradeNote', textContent: `Your pack camels are in ${camelTown() || 'another town'}. You can trade here with your ship’s hold only; bring your camel overland to use your packs here.` }, body);
+    const why = whyNot(town);
+    if (why) el('div', { className: 'tradeNote', textContent: why }, body);
     if (cap.total) {
       const tgtBox = el('div', { className: 'tradeNote' }, body);
       tgtBox.append('Buy into: ');
@@ -612,7 +681,7 @@ const Trade = (() => {
       for (const h of cap.holders) {
         const entries = Object.entries(h.cargo || {}).filter(([, v]) => v && v.n > 0);
         const line = el('div', {}, box);
-        el('b', { textContent: `${h.label}: ${holdUsed(h.cargo)} / ${h.cap} loads${h.elsewhere ? ' — at another port' : ''}` }, line);
+        el('b', { textContent: `${h.label}: ${holdUsed(h.cargo)} / ${h.cap} loads${h.elsewhere ? (h.kind === 'ship' ? ' — not in this harbour' : ` — in ${h.place || 'another town'}`) : ''}` }, line);
         if (!entries.length) el('span', { textContent: ' — empty' }, line);
         else for (const [k, v] of entries) el('span', { textContent: ` · ${WARES[k]?.name || k} × ${v.n}` }, line);
       }
@@ -640,7 +709,7 @@ const Trade = (() => {
       if (wanted) el('span', { className: 'chip imp', textContent: 'Import', title: 'Wanted here — sells high' }, title);
       if (RARE.includes(k)) el('span', { className: 'chip imp', textContent: 'Rare', title: 'Rare good from a far town: it becomes a status item in your collection' }, title);
       if (have) el('span', { className: 'had', textContent: `×${have.n} in your carriers` }, title);
-      else if (anywhere) el('span', { className: 'had', textContent: `×${anywhere.n} aboard your ship elsewhere` }, title);
+      else if (anywhere) el('span', { className: 'had', textContent: `×${anywhere.n} in your carriers elsewhere` }, title);
       el('span', { className: 'about', textContent: w.about }, words);
       const avg = have ? Math.round(have.paid / have.n) : 0, gain = have ? sp - avg : 0;
       const line = el('em', { className: 'neutral' }, words);
@@ -767,6 +836,6 @@ const Trade = (() => {
   });
 
   return { open, carried, price, fetches, WARES, MARKETS, spots, capacity, buy, sell, best, maxBuy, cargo, RARE,
-    update, holders, hirePack, dismissPack, dispatch, dispatchFee, dispatchTime, dispatchRisk, resetTrade, ensureStarter,
+    update, holders, hirePack, dismissPack, dispatch, dispatchFee, dispatchTime, dispatchRisk, resetTrade, ensureStarter, camelHere, camelTown, camelAt: camelTown, whyNot,
     takeFromHolds, putIntoCargo, get target() { return target; }, setTarget: v => { target = v; } };
 })();

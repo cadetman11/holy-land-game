@@ -5,7 +5,7 @@
 const Boats = (() => {
   const DECK0 = 1.55, PIRATE_REWARD = 70;
   let DECK = SEA.level + DECK0, TOP = 24;   // raised with the size of your ship
-  let aboard = false, boarding = null, pirate = null, wait = 35, speed = 0, noted = 0, x = 0, z = 0, a = 0, voyage = null;
+  let aboard = false, boarding = null, pirate = null, wait = 35, speed = 0, noted = 0, x = 0, z = 0, a = 0, voyage = null, summon = null;
   let atHelm = false, cabin = false, passenger = null;   // at the helm, below deck, or riding on a friend's ship
 
   const dark = new THREE.MeshStandardMaterial({ color: linear(0x4a2e18), roughness: 0.9 });
@@ -68,12 +68,41 @@ const Boats = (() => {
     place(); keep();
     if (!silent) { say(`Your ship has arrived at ${to}`, 2.6); Sound.accept?.(); }
   }
+  // put the ship at a quay's berth in open water, or the nearest open-water spot to it
+  function moor(q) {
+    const [bx, bz] = q.berth;
+    if (afloat(bx, bz, q.turn)) { x = bx; z = bz; a = q.turn; return true; }
+    for (let r = 2; r <= 90; r += 2) for (let k = 0; k < 16; k++) {
+      const t = k * Math.PI / 8, px = bx + Math.sin(t) * r, pz = bz + Math.cos(t) * r;
+      for (const pa of [q.turn, q.turn + Math.PI / 2, q.turn - Math.PI / 2, q.turn + Math.PI]) {
+        if (afloat(px, pz, pa)) { x = px; z = pz; a = pa; return true; }
+      }
+    }
+    x = bx; z = bz; a = q.turn; return false;
+  }
+  // the harbour master's men bring your ship to this quay after a short wait
+  function arriveSummon(silent) {
+    if (!summon) return;
+    const q = QUAYS.find(q => q.name === summon.to) || QUAYS.find(q => q.name === 'Jaffa');
+    if (q) moor(q);
+    const to = summon.to;
+    summon = null; delete Quests.store.boatCall;
+    mine.visible = true; speed = 0;
+    place(); keep();
+    if (!silent) { say(`Your ${shipName()} has arrived at ${to}`, 2.6); Sound.accept?.(); }
+  }
   const savedVoy = Quests.store.boatVoyage;
   if (savedVoy && savedVoy.to && QUAYS.some(q => q.name === savedVoy.to)) {
     voyage = savedVoy;
     if (Date.now() >= savedVoy.until) arriveVoyage(true);
     else mine.visible = false;
   } else if (savedVoy) delete Quests.store.boatVoyage;
+  const savedCall = Quests.store.boatCall;
+  if (!voyage && savedCall && savedCall.to && QUAYS.some(q => q.name === savedCall.to)) {
+    summon = savedCall;
+    if (Date.now() >= summon.until) arriveSummon(true);
+    else mine.visible = false;
+  } else if (savedCall && !voyage) delete Quests.store.boatCall;
 
   // the water under a hull lying at (px, pz) along pa
   function afloat(px, pz, pa) {
@@ -745,17 +774,48 @@ const Boats = (() => {
   const capacity = () => SHIPS[mineId()].cap;
   const shipName = () => SHIPS[mineId()].name;
   const atPort = town => {
-    if (voyage) return false;
+    if (voyage || summon) return false;
     const q = QUAYS.find(q => q.name === town);
     return !!q && (Math.hypot(x - q.berth[0], z - q.berth[1]) < 130 || Math.hypot(x - q.end[0], z - q.end[1]) < 130);
   };
+  // paying the harbour master to bring the ship to a quay: price and wait grow with the distance she lies away
+  const quayOf = q => typeof q === 'string' ? QUAYS.find(o => o.name === q) : q;
+  const callDist = q => Math.hypot(x - q.berth[0], z - q.berth[1]);
+  const callFee = q => { const f = quayOf(q); return f ? clamp(Math.round(20 + callDist(f) / 600), 20, 240) : 0; };
+  const callWait = q => { const f = quayOf(q); return f ? clamp(Math.round(5 + callDist(f) / 1500), 5, 20) : 0; };
+  function where() {
+    if (voyage) return `on the road to ${voyage.to}`;
+    if (summon) return `on her way to ${summon.to}`;
+    let best = '', bd = 1e9;
+    for (const q of QUAYS) { const d = Math.min(Math.hypot(x - q.berth[0], z - q.berth[1]), Math.hypot(x - q.end[0], z - q.end[1])); if (d < bd) { bd = d; best = q.name; } }
+    return bd < 130 ? `in the harbour at ${best}` : `at sea, nearest port ${best}`;
+  }
+  function callBoat(name) {
+    const q = QUAYS.find(q => q.name === name);
+    if (!q) return { ok: false, why: 'There is no harbour here.' };
+    if (voyage) return { ok: false, why: `Your ${shipName()} is already on the road to ${voyage.to}.` };
+    if (summon) {
+      const left = Math.max(0, Math.ceil((summon.until - Date.now()) / 1000));
+      return { ok: false, summon: true, why: summon.to === name ? `Your ${shipName()} is already on her way here — about ${left}s.` : `Your ${shipName()} is already on her way to ${summon.to} (about ${left}s).` };
+    }
+    if (atPort(name)) return { ok: true, already: true, why: `Your ${shipName()} is already in this harbour.` };
+    if (aboard || boarding) return { ok: false, why: `You are aboard your ${shipName()}. Step ashore first.` };
+    const fee = callFee(q), secs = callWait(q);
+    if (Quests.state.silver < fee) return { ok: false, why: `You need ${fee} silver to bring your ${shipName()} here.` };
+    if (!Quests.spend(fee)) return { ok: false, why: `You need ${fee} silver to bring your ${shipName()} here.` };
+    summon = { to: name, until: Date.now() + secs * 1000, fee };
+    Quests.store.boatCall = summon;
+    mine.visible = false; speed = set = 0;
+    keep(); Sound.accept?.();
+    return { ok: true, fee, secs, why: `The harbour master sends for your ${shipName()}. She will be at the ${name} quay in about ${secs}s.` };
+  }
   // shipwrights carry a boat by cart and camel between seas that do not meet by water
   const PORT_ORDER = ['Jaffa', 'Acre', 'Alexandria', 'Damietta', 'Antalya', 'Tarsus', 'Famagusta', 'Limassol', 'Paphos', 'Aswan', 'Luxor', 'Ayla', 'Yanbu', 'Jeddah', 'Basra', 'Ubulla', 'Qatif', 'Hormuz'];
   const transferPorts = () => [...new Set([...PORT_ORDER.filter(n => QUAYS.some(q => q.name === n)), ...QUAYS.map(q => q.name)])];
   const transferCost = () => 25 + Math.round((SHIPS[mineId()].cap || 10) * 1.2);
   const transferTime = () => 35 + Math.round((SHIPS[mineId()].cap || 10) * 1.5);
   function transfer(dest) {
-    if (aboard || boarding || voyage) return false;
+    if (aboard || boarding || voyage || summon) return false;
     if (!QUAYS.some(q => q.name === dest)) return false;
     const fee = transferCost();
     if (!Quests.spend(fee)) { say(`The caravanners ask ${fee} silver to carry her`, 1.8); return false; }
@@ -769,7 +829,7 @@ const Boats = (() => {
   }
   const tradeIn = id => Math.floor((SHIPS[id].price || 0) * 0.5);
   function changeShip(id) {
-    if (!SHIPS[id] || id === shipId || aboard || boarding || voyage) return false;
+    if (!SHIPS[id] || id === shipId || aboard || boarding || voyage || summon) return false;
     scene.remove(mine);
     mine.traverse(o => o.geometry && o.geometry.dispose());
     shipId = id;
@@ -804,6 +864,9 @@ const Boats = (() => {
     if (voyage) {
       const left = Math.max(0, Math.round((voyage.until - Date.now()) / 1000));
       el('b', { textContent: `Your ${curD.name.toLowerCase()} is on the road to ${voyage.to} — she will be at that quay in about ${left}s.` }, trBox);
+    } else if (summon) {
+      const left = Math.max(0, Math.ceil((summon.until - Date.now()) / 1000));
+      el('b', { textContent: `Your ${curD.name.toLowerCase()} is on her way to ${summon.to} — she will be at that quay in about ${left}s.` }, trBox);
     } else {
       const ports = transferPorts();
       let pick = ports.find(n => n !== town && QUAYS.find(q => q.name === n && Terrain.wet(q.berth[0], q.berth[1]))) || ports.find(n => n !== town) || ports[0];
@@ -814,7 +877,7 @@ const Boats = (() => {
       const sel = el('select', { 'aria-label': 'Port to carry your ship to' }, row);
       for (const n of ports) { const o = el('option', { value: n, textContent: n }, sel); if (n === pick) o.selected = true; }
       const note = el('div', { textContent: `A shipwright crew carries her by cart and camel between seas that do not meet by water. Fee ${cost} silver, about ${secs}s on the road. Her hold and cargo travel with her.` }, trBox);
-      const tb = el('button', { type: 'button', textContent: `Send to ${pick} — ${cost} silver`, disabled: aboard || boarding || silver < cost, style: 'margin-top:4px' }, trBox);
+      const tb = el('button', { type: 'button', textContent: `Send to ${pick} — ${cost} silver`, disabled: aboard || boarding || !!summon || silver < cost, style: 'margin-top:4px' }, trBox);
       sel.onchange = () => { pick = sel.value; tb.textContent = `Send to ${pick} — ${cost} silver`; };
       tb.onclick = () => { if (transfer(pick)) drawYard(town); };
       if (silver < cost) tb.title = 'Not enough silver';
@@ -830,16 +893,16 @@ const Boats = (() => {
       el('em', { textContent: `Hold ${d.cap} loads · Speed ${Math.round((d.top || 0.82) * 100)}%${d.oars ? ' · oars for calm or headwind' : ''}${d.shields ? ' · fighting shields' : ''}` }, words);
       const acts = el('div', { className: 'do' }, li);
       if (id === cur) {
-        if (id !== 'skiff') el('button', { type: 'button', textContent: `Sell for ${credit}`, disabled: aboard || !!voyage, onclick: () => {
-          if (aboard || boarding || voyage) return;
+        if (id !== 'skiff') el('button', { type: 'button', textContent: `Sell for ${credit}`, disabled: aboard || !!voyage || !!summon, onclick: () => {
+          if (aboard || boarding || voyage || summon) return;
           changeShip('skiff'); Quests.earn(credit); Quests.save(); Sound.coin();
           say('You sold your ship and kept the little skiff', 2.2);
           drawYard(town);
         } }, acts);
       } else {
         const cost = Math.max(0, d.price - credit);
-        const b = el('button', { type: 'button', textContent: `Buy for ${cost}`, disabled: aboard || !!voyage || silver < cost, onclick: () => {
-          if (aboard || boarding || voyage || !Quests.spend(cost)) return;
+        const b = el('button', { type: 'button', textContent: `Buy for ${cost}`, disabled: aboard || !!voyage || !!summon || silver < cost, onclick: () => {
+          if (aboard || boarding || voyage || summon || !Quests.spend(cost)) return;
           if (!changeShip(id)) { Quests.earn(cost); return; }
           Sound.fanfare(); say(`You are master of the ${d.name.toLowerCase()}`, 2.6);
           drawYard(town);
@@ -848,6 +911,45 @@ const Boats = (() => {
       }
     }
     el('span', { textContent: 'The price is the new ship less the trade-in for the one you have. Your hold is ready at the markets of this port at once.' }, body);
+    $('talkText').textContent = '';
+    $('talkBody').replaceChildren(body);
+  }
+
+  // the harbour master at every quay: send for your ship and she is moored here after a short wait
+  function harbourMaster(name) {
+    const q = QUAYS.find(q => q.name === name);
+    if (!q) return;
+    Quests.show(`Harbour master of ${q.town || q.name}`, '', [['Close']]);
+    $('talk').classList.add('pack');
+    drawHarbour(q);
+  }
+  function drawHarbour(q) {
+    const nm = shipName(), here = atPort(q.name), silver = Quests.state.silver;
+    const body = document.createDocumentFragment();
+    const head = el('div', { className: 'townHead' }, body);
+    head.append(Images.el('ship', 'pic'));
+    const info = el('div', {}, head);
+    el('b', { textContent: `Harbour master of ${q.town || q.name}` }, info);
+    el('span', { textContent: 'His men bring any ship in these waters to a berth at this quay in open water. She keeps her hold and her cargo.' }, info);
+    el('div', { className: 'coinline', textContent: `You carry ${silver} silver. Your ship: ${nm}.` }, body);
+    const box = el('div', { className: 'tradeNote' }, body);
+    if (here) {
+      el('b', { textContent: `Your ${nm} is already in this harbour.` }, box);
+      el('div', { textContent: 'She lies at her berth in open water below the quay. Sea trade at this market is open.' }, box);
+    } else if (voyage) {
+      const left = Math.max(0, Math.round((voyage.until - Date.now()) / 1000));
+      el('b', { textContent: `Your ${nm} is on the road to ${voyage.to} — she will be at that quay in about ${left}s.` }, box);
+    } else if (summon) {
+      const left = Math.max(0, Math.ceil((summon.until - Date.now()) / 1000));
+      el('b', { textContent: summon.to === q.name ? `Your ${nm} is on her way here. She will be at this quay in about ${left}s.` : `Your ${nm} is on her way to ${summon.to} (about ${left}s).` }, box);
+    } else {
+      const fee = callFee(q), secs = callWait(q);
+      el('b', { textContent: `Your ${nm} is ${where()}.` }, box);
+      el('div', { textContent: `Send for her: fee ${fee} silver, about ${secs}s. She will moor at the ${q.name} berth in open water below the quay.` }, box);
+      const b = el('button', { type: 'button', textContent: `Have my ${nm} brought here — ${fee} silver`, disabled: aboard || boarding || silver < fee, style: 'margin-top:5px' }, box);
+      if (silver < fee) b.title = 'Not enough silver';
+      b.onclick = () => { const r = callBoat(q.name); if (r.why && !r.ok) say(r.why, 2.6); drawHarbour(q); };
+    }
     $('talkText').textContent = '';
     $('talkBody').replaceChildren(body);
   }
@@ -897,7 +999,7 @@ const Boats = (() => {
   }
   function updateCrew(dt) {
     if (!deckHands) buildDeckCrew();
-    const show = mine.visible && !boarding && !voyage;
+    const show = mine.visible && !boarding && !voyage && !summon;
     const working = !atHelm && !passenger && GPS.auto && set > 0.15;   // crew sail her while you are not at the helm
     const sc = shipScale, sin = Math.sin(a), cos = Math.cos(a), base = mine.position.y + DECK0 * sc, t = performance.now() / 1000;
     for (const f of deckHands) {
@@ -938,6 +1040,10 @@ const Boats = (() => {
       if (Date.now() >= voyage.until) arriveVoyage(false);
       place(); helm(dt); updateCrew(dt); return;
     }
+    if (summon) {
+      if (Date.now() >= summon.until) arriveSummon(false);
+      place(); helm(dt); updateCrew(dt); return;
+    }
     if (aboard) {
       if (passenger) updatePassenger(dt);
       else {
@@ -951,15 +1057,6 @@ const Boats = (() => {
           hold();
           if (atHelm) player.model.root.rotation.y = a;
         }
-      }
-    } else if (!boarding) {
-      // walk near a harbour and your crew bring the boat round to it
-      const p = player.model.root.position;
-      for (const q of QUAYS) {
-        if (Math.hypot(q.end[0] - p.x, q.end[1] - p.z) > 70 || Math.hypot(q.berth[0] - x, q.berth[1] - z) < 40) continue;
-        [x, z] = q.berth;
-        a = q.turn;
-        keep();
       }
     }
     if (boarding) fightDeck(dt);
@@ -1001,7 +1098,7 @@ const Boats = (() => {
       return shore() ? here('F: go ashore', ashore) : [];
     }
     const [bx, bz] = stern();
-    const near = !voyage && (Math.hypot(x - p.x, z - p.z) < 11 || Math.hypot(bx - p.x, bz - p.z) < 9 ||
+    const near = !voyage && !summon && (Math.hypot(x - p.x, z - p.z) < 11 || Math.hypot(bx - p.x, bz - p.z) < 9 ||
       QUAYS.some(q => Math.hypot(q.end[0] - p.x, q.end[1] - p.z) < 6 && Math.hypot(q.berth[0] - x, q.berth[1] - z) < 40));
     return near ? here('F: board your boat', board) : [];
   });
@@ -1012,10 +1109,17 @@ const Boats = (() => {
     return SHIPYARDS.map(y => ({ x: y.x, z: y.z, r: 13, label: `F: visit the shipyard of ${y.town}`, act: () => yard(y.town) }));
   });
 
+  // harbour masters: at the shore end of every quay
+  spotSources.push(() => {
+    if (boarding || Homes.inside || cabin || typeof QUAYS === 'undefined') return [];
+    return QUAYS.map(q => ({ x: q.root[0], z: q.root[1], r: 8.5, label: `F: harbour master of ${q.town || q.name}`, act: () => harbourMaster(q.name) }));
+  });
+
   addEventListener('beforeunload', () => { if (running) keep(); });
 
   return {
-    update, reset, board, ashore, crew, wound, block, build, capacity, shipName, atPort, changeShip, yard, transfer, get voyage() { return voyage; },
+    update, reset, board, ashore, crew, wound, block, build, capacity, shipName, atPort, changeShip, yard, transfer, harbourMaster, callBoat, callFee, callWait, where,
+    get voyage() { return voyage; }, get summon() { return summon ? { to: summon.to, until: summon.until } : null; }, get transit() { return !!(voyage || summon); },
     get ships() { return SHIPS; }, get shipId() { return mineId(); },
     get aboard() { return aboard; }, get fighting() { return !!boarding || (!!pirate && !pirate.sinking); }, get boarding() { return !!boarding; },
     get pirate() { return pirate; }, hail, lash,
