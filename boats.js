@@ -133,7 +133,7 @@ const Boats = (() => {
   /* ---------- walking your own deck, and going below to the cabin ---------- */
   const HELM_Z = -3.45, HATCH_Z = 2.2, DECK_MAX = 5.5;   // places on deck, in hull lengths
   const CABIN = [131000, 131000], CABIN_HW = 4.5, CABIN_HD = 3.4, CABIN_H = 2.9;   // the room below deck, far from the world
-  const CHESS_AT = [-2.0, -0.55], CHECKERS_AT = [2.0, -0.55], LADDER_AT = [-3.35, 2.5];
+  const CHESS_AT = [-2.0, -0.55], CHECKERS_AT = [2.0, -0.55], MORRIS_AT = [-1.95, 2.0], LADDER_AT = [-3.35, 2.5];
   const BED_AT = [1.75, -2.82], BED_TOP = 0.66;   // a bunk against the after wall, clear of the tables, ladder and stores
   const REST_RATE = 9;   // health gained each second in the bed
   const REST_POSE = { rs: 0.05, re: -0.22, rw: 0.04, ro: 0.2, ls: 0.06, le: -0.24, lean: 0.02, twist: 0, crouch: 0 };
@@ -395,7 +395,7 @@ const Boats = (() => {
     }
     put(0.8, 0.62, 0.62, -3.3, 0.31, -1.75, 0x8a5c34, wood, true);
     put(0.64, 0.5, 0.56, 3.35, 0.25, -1.85, 0x93663c, wood, true);
-    // the two gaming tables, chess to port and checkers to starboard, each with a board and pieces set out
+    // the two square-board tables, chess to port and checkers to starboard, each with a board and pieces set out
     for (const [kind, at] of [['chess', CHESS_AT], ['checkers', CHECKERS_AT]]) {
       const tx = at[0], tz = at[1], sq = 0.74 / 8;
       put(1.06, 0.08, 0.86, tx, 0.76, tz, 0x8a5c34, wood, true);
@@ -422,6 +422,29 @@ const Boats = (() => {
         }
       }
       // stools on the near side for you and a friend
+      for (const dx of [-0.28, 0.28]) {
+        put(0.36, 0.06, 0.36, tx + dx, 0.48, tz + 0.84, 0x8a5c34, wood);
+        put(0.09, 0.46, 0.09, tx + dx, 0.23, tz + 0.84, 0x6a4424, wood);
+        solid(CABIN[0] + tx + dx, CABIN[1] + tz + 0.84, 0.34, 0.34, 0.5); cabinWalls.push(solids[solids.length - 1]);
+      }
+    }
+    // the third gaming table, forward of the chess table: nine men's morris, with three rings and spokes on the board
+    {
+      const tx = MORRIS_AT[0], tz = MORRIS_AT[1], step = 0.12;
+      const px = (r, c) => tx + (c - 3) * step, pz = (r, c) => tz + (r - 3) * step;
+      const MP = [[0, 0], [0, 3], [0, 6], [1, 1], [1, 3], [1, 5], [2, 2], [2, 3], [2, 4], [3, 0], [3, 1], [3, 2], [3, 4], [3, 5], [3, 6], [4, 2], [4, 3], [4, 4], [5, 1], [5, 3], [5, 5], [6, 0], [6, 3], [6, 6]];
+      const ADJ = [[1, 9], [0, 2, 4], [1, 14], [4, 10], [1, 3, 5, 7], [4, 13], [7, 11], [4, 6, 8], [7, 12], [0, 10, 21], [3, 9, 11, 18], [6, 10, 15], [8, 13, 17], [5, 12, 14, 20], [2, 13, 23], [11, 16], [15, 17, 19], [12, 16], [10, 19], [16, 18, 20, 22], [13, 19], [9, 22], [19, 21, 23], [14, 22]];
+      put(1.06, 0.08, 0.86, tx, 0.76, tz, 0x8a5c34, wood, true);
+      for (const dx of [-0.44, 0.44]) for (const dz of [-0.32, 0.32]) put(0.08, 0.72, 0.08, tx + dx, 0.36, tz + dz, 0x6a4424, wood);
+      put(0.78, 0.05, 0.78, tx, 0.825, tz, 0xe6d8b8, wood);
+      for (let i = 0; i < 24; i++) for (const j of ADJ[i]) if (j > i) {
+        const [r1, c1] = MP[i], [r2, c2] = MP[j];
+        if (r1 === r2) put(Math.abs(c2 - c1) * step + 0.014, 0.008, 0.018, (px(r1, c1) + px(r2, c2)) / 2, 0.855, pz(r1, c1), 0x4a2e18, wood);
+        else put(0.018, 0.008, Math.abs(r2 - r1) * step + 0.014, px(r1, c1), 0.855, (pz(r1, c1) + pz(r2, c2)) / 2, 0x4a2e18, wood);
+      }
+      const white = [0, 1, 3, 4, 6, 9, 10, 15, 16], black = [2, 5, 8, 12, 13, 14, 17, 19, 22];
+      for (const i of white) mesh(cyl(0.034, 0.038, 0.045, 12), 0xe8dcc0, room, px(MP[i][0], MP[i][1]), 0.88, pz(MP[i][0], MP[i][1]), STEEL);
+      for (const i of black) mesh(cyl(0.034, 0.038, 0.045, 12), 0x3a2420, room, px(MP[i][0], MP[i][1]), 0.88, pz(MP[i][0], MP[i][1]), STEEL);
       for (const dx of [-0.28, 0.28]) {
         put(0.36, 0.06, 0.36, tx + dx, 0.48, tz + 0.84, 0x8a5c34, wood);
         put(0.09, 0.46, 0.09, tx + dx, 0.23, tz + 0.84, 0x6a4424, wood);
@@ -535,7 +558,7 @@ const Boats = (() => {
     camPos.z = clamp(camPos.z, CABIN[1] - CABIN_HD + 0.3, CABIN[1] + CABIN_HD - 0.3);
     camLook.set(0, 1.4, -1).add(player.model.root.position);
     camLook.x = CABIN[0]; camLook.z = Math.min(camLook.z, CABIN[1] + 1.2);
-    say(passenger ? `Below deck in ${passenger.name}'s cabin.  F at a table: chess or checkers.  F at the bed: rest.` : 'Below deck.  F at a table: chess or checkers.  F at the bed: rest.  F at the ladder: go up.', 2.8);
+    say(passenger ? `Below deck in ${passenger.name}'s cabin.  F at a table: chess, checkers or nine men's morris.  F at the bed: rest.` : 'Below deck.  F at a table: chess, checkers or nine men\'s morris.  F at the bed: rest.  F at the ladder: go up.', 2.8);
   }
   function goUp() {
     if (!aboard || !cabin || resting) return;
@@ -1311,7 +1334,7 @@ const Boats = (() => {
     updateCrew(dt);
   }
 
-  // below deck: the ladder up, the bed, and the two gaming tables
+  // below deck: the ladder up, the bed, and the three gaming tables
   spotSources.push(() => {
     if (!cabin || boarding || Homes.inside) return [];
     if (resting) return [{ x: CABIN[0] + BED_AT[0], z: CABIN[1] + BED_AT[1] + 0.6, r: 1.6, label: 'F: get up', act: () => wake(false) }];
@@ -1319,6 +1342,7 @@ const Boats = (() => {
       { x: CABIN[0] + LADDER_AT[0], z: CABIN[1] + LADDER_AT[1], r: 1.25, label: 'F: go up on deck', act: goUp },
       { x: CABIN[0] + CHESS_AT[0], z: CABIN[1] + CHESS_AT[1], r: 1.45, label: 'F: play chess', act: () => openGame('chess') },
       { x: CABIN[0] + CHECKERS_AT[0], z: CABIN[1] + CHECKERS_AT[1], r: 1.45, label: 'F: play checkers', act: () => openGame('checkers') },
+      { x: CABIN[0] + MORRIS_AT[0], z: CABIN[1] + MORRIS_AT[1], r: 1.05, label: "F: play nine men's morris", act: () => openGame('morris') },
       { x: CABIN[0] + BED_AT[0], z: CABIN[1] + BED_AT[1] + 0.58, r: 1.15, label: 'F: rest in bed', act: restInBed },
     ];
   });

@@ -424,7 +424,7 @@ const Net = (() => {
       if (txt && !silenced(o.name)) { o.words = txt.slice(0, 28); o.wordsFor = 3.4; if (at3(o) < 25) Sound.talk?.(); }
       return;
     }
-    if (msg.t === 'board') {   // chess and checkers with a friend, relayed by the leader
+    if (msg.t === 'board') {   // board games with a friend, relayed by the leader
       if (typeof BoardGames !== 'undefined' && BoardGames.receive && !silenced(o.name)) BoardGames.receive(o.id, o.name, msg);
       return;
     }
@@ -1079,10 +1079,10 @@ const Net = (() => {
       send({ t: 'bubble', text: w.slice(0, 60) }, toId || undefined);
     },
     bubble: sayBubble, typing,
-    // chess and checkers with friends: sent like chat, relayed by the leader
+    // board games with friends: sent like chat, relayed by the leader
     sendBoard(kind, payload, toId) {
       if (!links.size) return false;
-      const msg = Object.assign({}, payload, { t: 'board', b: kind === 'checkers' ? 'checkers' : 'chess' });
+      const msg = Object.assign({}, payload, { t: 'board', b: kind === 'checkers' ? 'checkers' : kind === 'morris' ? 'morris' : 'chess' });
       delete msg.to; delete msg.from;
       if (toId) send(msg, toId); else send(msg);
       return true;
