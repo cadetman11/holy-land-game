@@ -421,16 +421,16 @@ function disposeTree(root, keep) {
   root.traverse(o => { if (o.isMesh && o.geometry && !(keep && keep.includes(o))) dead.add(o.geometry); });
   for (const g of dead) g.dispose();
 }
-function materializePerson(p) {
+function materializePerson(p, forcePlain) {
   if (p.built) return;
   const x = p.root.position.x, y = p.root.position.y, z = p.root.position.z, ry = p.root.rotation.y, vis = p.root.visible, oldFrame = p.frame;
   const extras = p.root.children.filter(c => c !== oldFrame);
-  const real = makePerson(p.role, p.faith, p.culture, p.lite);
+  const real = makePerson(p.role, p.faith, p.culture, p.lite || forcePlain);
   for (const c of extras) real.root.add(c);
   p.extra = extras;
   real.root.position.set(x, y, z); real.root.rotation.y = ry; real.root.visible = vis;
   for (const k of ['root', 'frame', 'upper', 'neck', 'legs', 'shins', 'arms', 'fores', 'robes', 'carry', 'staff', 'land']) if (k in real) p[k] = real[k];
-  p.plain = HD ? !!(p.lite || real.plain) : true;
+  p.plain = HD ? !!(p.lite || forcePlain || real.plain) : true;
   p.built = true;
 }
 function releasePerson(p) {
@@ -494,11 +494,17 @@ function addStander(x, z, face, type, faith, culture, lite) {
   };
   if (stallList.length) {
     stallList.forEach((s, i) => {
-      const bx = s.x - s.face * 1.15, bz = s.z;
-      if (openSpot(bx, bz)) addStander(bx, bz, s.face * Math.PI / 2, 'merchant');
+      const ux = s.ux ?? s.face, uz = s.uz ?? 0, facing = Math.atan2(ux, uz);   // stalls along David Street face north or south
+      let bx = 0, bz = 0, open = false;
+      for (const back of [1.15, 0.8]) {
+        bx = s.x - ux * back; bz = s.z - uz * back;
+        if (openSpot(bx, bz)) { open = true; break; }
+      }
+      if (open) addStander(bx, bz, facing, 'merchant');
       if (i % 3 === 0) {
-        const sideZ = i % 2 ? 0.6 : -0.6, fx = s.x + s.face * 1.5, fz = s.z + sideZ;
-        if (openSpot(fx, fz)) addStander(fx, fz, -s.face * Math.PI / 2 - Math.sign(sideZ) * 0.3, pick(['woman', 'townsman', 'pilgrim']));
+        const side = i % 2 ? 0.6 : -0.6;
+        const fx = s.x + ux * 1.5 - uz * side, fz = s.z + uz * 1.5 + ux * side;
+        if (openSpot(fx, fz)) addStander(fx, fz, Math.atan2(-ux, -uz) - Math.sign(side) * 0.3, pick(['woman', 'townsman', 'pilgrim']));
       }
     });
   } else {
@@ -777,12 +783,16 @@ function updateCrowd(dt, hero, fight) {
   const praying = typeof Prayer !== 'undefined' && Prayer.active;
   for (const p of folk) {
     const at = p.root.position, off = Math.hypot(at.x - hero.x, at.z - hero.z);
-    const nearR = HD ? 20 : 95;
-    p.root.visible = off < nearR;   // the finer people cost more to draw
-    // lazy people are built only while they can be seen, then freed; the rest leave the scene far out
+    const nearR = 95;
+    p.root.visible = off < nearR;
+    // lazy people are built only while they can be seen, then freed; in HD only close people get the fine model
     if (p.lazy) {
       if (off > nearR + 6) { if (p.built) releasePerson(p); else if (p.root.parent) scene.remove(p.root); continue; }
-      if (!p.built) materializePerson(p);
+      if (HD && !p.lite) {
+        if (!p.built) materializePerson(p, off > 10);
+        else if (p.plain && off < 8) { releasePerson(p); materializePerson(p); p.root.visible = true; }
+        else if (!p.plain && off > 12) { releasePerson(p); materializePerson(p, true); p.root.visible = true; }
+      } else if (!p.built) materializePerson(p);
     } else if (off > 220) { if (p.root.parent) scene.remove(p.root); continue; }
     if (!p.root.parent) scene.add(p.root);
     if (p.dead) {   // fallen: lie still while the town goes on around them

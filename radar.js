@@ -228,6 +228,29 @@ const Radar = (() => {
     return 'The hills of Judea';
   }
 
+  /* ---------- the radar's ground bitmap ---------- */
+  // The ground does not change while the radar turns and moves, so keep one bitmap of it around
+  // the player and blit that. Repaint it only when the view drifts past its margin, the scale
+  // changes, or new map tiles are still being made.
+  let ground = null, groundVer = 0, lastKey = '', ownedHomes = 0;
+  function paintGround(p, ppu, sx, sy, w, h, cx, cy, sizeKey) {
+    const reach = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy)) / ppu;
+    const half = reach * 1.5, dpr = Math.max(sx, sy), px = Math.max(32, Math.ceil(2 * half * ppu * dpr));
+    if (!ground) {
+      const canvas = document.createElement('canvas');
+      ground = { canvas, g: canvas.getContext('2d'), cx: 0, cz: 0, half: 0, ppu: 0, key: '', missing: 0 };
+    }
+    const canvas = ground.canvas;
+    if (canvas.width !== px || canvas.height !== px) { canvas.width = canvas.height = px; }
+    const cg = ground.g, k = px / (2 * half);   // device pixels to a pace
+    cg.setTransform(1, 0, 0, 1, 0, 0);
+    cg.clearRect(0, 0, px, px);
+    cg.setTransform(k, 0, 0, k, px / 2, px / 2);
+    cg.translate(-p.x, -p.z);
+    const missing = Carto.paint(cg, { x0: p.x - half, z0: p.z - half, x1: p.x + half, z1: p.z + half }, k, { left: 2 }, k);
+    Object.assign(ground, { cx: p.x, cz: p.z, half, ppu, key: sizeKey, missing });
+    groundVer++;
+  }
   function radar(dt) {
     const s = sizeTo(mini);
     if (!s) return;
@@ -243,10 +266,41 @@ const Radar = (() => {
     const cx = w / 2, cy = h * (northUp ? 0.5 : 0.64), cos = Math.cos(turn), sin = Math.sin(turn);
     const on = (x, z) => { const dx = (x - p.x) * ppu, dz = (z - p.z) * ppu; return [cx + dx * cos - dz * sin, cy + dx * sin + dz * cos]; };
 
-    g.save();
-    g.translate(cx, cy); g.rotate(turn); g.scale(ppu, ppu); g.translate(-p.x, -p.z);
+    // where you are, and how many homes you own, checked now and then rather than every frame
+    if ((clock += dt) > 0.4 || !spot) {
+      clock = 0; spot = whereAt(p.x, p.z);
+      ownedHomes = 0; for (const h of Homes.houses) if (Homes.mine(h.id)) ownedHomes++;
+    }
+    const sizeKey = w + 'x' + h + ':' + sx + 'x' + sy;
     const reach = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy)) / ppu;
-    Carto.paint(g, { x0: p.x - reach, z0: p.z - reach, x1: p.x + reach, z1: p.z + reach }, ppu, { left: 1 }, ppu * sx);
+    const drift = ground ? Math.hypot(p.x - ground.cx, p.z - ground.cz) : Infinity;
+    if (!ground || ground.key !== sizeKey || ground.missing > 0 || Math.abs(ppu / ground.ppu - 1) > 0.04 || drift + reach * 1.02 > ground.half) {
+      paintGround(p, ppu, sx, sy, w, h, cx, cy, sizeKey);
+    }
+
+    // draw only when something on the radar changed: the view, the ground, or a moving mark
+    const dyn = [], offers = Quests.offers();
+    for (const [x, z] of offers) dyn.push(x.toFixed(1), z.toFixed(1));
+    for (const [x, z] of Quests.targets()) dyn.push(x.toFixed(1), z.toFixed(1));
+    for (const at of Net.positions()) dyn.push(at.x.toFixed(1), at.z.toFixed(1));
+    for (const f of Battle.list) if (f.state !== 'dead') { const q = f.model.root.position; dyn.push(q.x.toFixed(1), q.z.toFixed(1), f.engaged ? 1 : 0); }
+    const story = Story.marker(); if (story) dyn.push(story[0], story[1]);
+    if (Shop.hasMount && !Shop.mounted) dyn.push(Shop.horse.root.position.x.toFixed(1), Shop.horse.root.position.z.toFixed(1));
+    for (const c of Camps.list) if (c.rest <= 0) dyn.push(c.x, c.z);
+    for (const w of GPS.points) dyn.push(w.x.toFixed(1), w.z.toFixed(1));
+    if (GPS.path.length) dyn.push(GPS.path.length, GPS.path[GPS.path.length - 1][0].toFixed(1), GPS.path[GPS.path.length - 1][1].toFixed(1));
+    const pirate = Boats.pirate && !Boats.pirate.sinking ? Boats.pirate.x.toFixed(1) + ',' + Boats.pirate.z.toFixed(1) : '';
+    const sig = [sizeKey, groundVer, northUp ? 1 : 0, p.x.toFixed(2), p.z.toFixed(2), player.model.root.rotation.y.toFixed(3), turn.toFixed(3), ppu.toFixed(3),
+      spot, ownedHomes, Boats.x.toFixed(1), Boats.z.toFixed(1), Boats.heading.toFixed(2), Boats.transit ? 1 : 0, Boats.aboard ? 1 : 0, pirate,
+      offers.length, dyn.join(',')].join('|');
+    if (sig === lastKey) return;
+    lastKey = sig;
+
+    g.save();
+    g.fillStyle = '#e6d5b0'; g.fillRect(0, 0, w, h);
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'medium';
+    g.translate(cx, cy); g.rotate(turn); g.scale(ppu, ppu); g.translate(-p.x, -p.z);
+    g.drawImage(ground.canvas, ground.cx - ground.half, ground.cz - ground.half, ground.half * 2, ground.half * 2);
     g.restore();
     route(g, on, 4);
 
@@ -269,7 +323,6 @@ const Radar = (() => {
     g.fillStyle = '#f8eed6'; g.font = '600 12px Georgia'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('N', snapX(cx + nx * k, sx), snapY(cy + ny * k + 0.5, sy));
     // where you are, on a little strip of parchment along the bottom edge
-    if ((clock += dt) > 0.4 || !spot) { clock = 0; spot = whereAt(p.x, p.z); }
     g.fillStyle = 'rgba(239,227,201,.92)'; g.fillRect(0, h - 20, w, 20);
     g.strokeStyle = 'rgba(74,55,36,.85)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, h - 20.5); g.lineTo(w, h - 20.5); g.stroke();
     g.fillStyle = '#3b2b1c'; g.font = '13px "EB Garamond", Georgia, serif';

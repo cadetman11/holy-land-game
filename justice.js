@@ -25,13 +25,15 @@ const Justice = (() => {
     for (const t of towns) { const d = Math.hypot(here().x - t.x, here().z - t.z); if (d < bd) { bd = d; best = t; } }
     return best ? { town: best, d: bd } : null;
   }
-  function openSpot(cx, cz, r0, r1, pad, roadClear = 1.5, avoid = 3.5) {
+  function openSpot(cx, cz, r0, r1, pad, roadClear = 1.5, avoid = 3.5, clearMarket = false) {
     for (let rad = r0; rad <= r1; rad += 2.2) for (let k = 0; k < 18; k++) {
       const a = k * (Math.PI * 2 / 18) + rad * 0.37, x = cx + Math.sin(a) * rad, z = cz + Math.cos(a) * rad;
       if (Terrain.wet(x, z) || inHouse(x, z, 1.2) || fromRoad(x, z) < roadClear) continue;
       const y = height(x, z);
       if (insideSolid(new THREE.Vector3(x, y + 0.8, z), pad)) continue;
       if (captains.some(c => Math.hypot(c.x - x, c.z - z) < avoid) || jars.some(j => Math.hypot(j.x - x, j.z - z) < avoid)) continue;
+      // keep the captain outside every market prompt, so trading is never hidden behind "talk to the captain"
+      if (clearMarket && typeof Trade !== 'undefined' && Trade.spots.some(m => Math.hypot(m.x - x, m.z - z) < 9)) continue;
       return [x, z];
     }
     return null;
@@ -39,7 +41,7 @@ const Justice = (() => {
 
   // a guard captain in each town, with a clear prompt to pay a fine or a bribe
   for (const t of towns) {
-    const s = openSpot(t.x, t.z, 4, Math.max(18, t.r * 0.75), 0.7, 1.2, 4.5);
+    const s = openSpot(t.x, t.z, 10, Math.max(18, t.r * 0.75), 0.7, 1.2, 4.5, true);
     if (!s) continue;
     const [x, z] = s;
     const face = Math.atan2(t.x - x, t.z - z);

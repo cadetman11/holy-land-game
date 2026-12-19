@@ -1180,7 +1180,7 @@ function buildTempleMount() {
 
 const STALLS = [];   // where the market stalls really stand, for the stallholders and shoppers
 function stall(x, z, face, tint) {   // face is the direction toward the street
-  STALLS.push({ x, z, face });
+  STALLS.push({ x, z, face, ux: face, uz: 0 });
   const was = lift;
   lift = footBase(x, z, 2.2, 3.6, 0, 0.2);
   noteStruct('stall', x, z, 2.2, 3.6, 0, lift);
@@ -1565,7 +1565,7 @@ function buildHouses() {
   for (let z = 19; z <= 46; z += 7) { placeStall(-18.4, z, 1); placeStall(-9.6, z, -1); }
   for (let x = -54; x <= -22; x += 7) {   // David Street, turned a quarter
     for (const [z, face] of [[17.1, -1], [6.9, 1]]) {
-      STALLS.push({ x, z, face });
+      STALLS.push({ x, z, face, ux: 0, uz: face });   // David Street stalls face along z
       const cloth = [0xb8432f, 0x2f6f8f, 0xd8a43a, 0x6f8a3a][Math.floor(srand(0, 4))];
       block('wood', x, z, 2.6, 0.9, 1, WOOD);
       for (const s of [-1.3, 1.3]) for (const [o, h] of [[0.8, 2.36], [-0.8, 2.82]]) { add('wood', cyl(0.06, 0.06, h, 6), x + s, h / 2, z + face * o, WOOD); solid(x + s, z + face * o, 0.24, 0.24, 2.3); }

@@ -1,5 +1,5 @@
 {
-  "version": "0962a365a51e634b",
+  "version": "8f38cff0123163da",
   "files": {
     "account.js": "1d46660a48cf6c915a32f9f9a2fa33beccf57ecc30e4db67942fc537059b14f5",
     "arms.js": "54a18521208f6ac26d29f6da7ce33609e541a35ab6bf5728f5536e091f7a7a1c",
@@ -16,7 +16,7 @@
     "cosmetic.js": "51863fb96e32b0094b0c62280a97f9698c7368ff5ef90d4db245500510c79ed0",
     "country.js": "dcab25c3d8f6d1b803a879864294de7a2e50e98825b9702362e45f688e16dc6a",
     "creator.js": "6f330c644da067036f85625ca38a2104b6156f9332bf7d0b55ce08c83179050e",
-    "crowd.js": "b43e79eadbb4b546324cabf5a789e05f6e311660e66436baf691c956ba81826b",
+    "crowd.js": "5eff4d9c6d2858901b6bf8b111e2beecb62084c08bb71039d919b66559040d5d",
     "daylight.js": "eba9053833b9f35fde9c70f3d939cb885d7ac6afaab895f2f30812d8791cd670",
     "doors.js": "67575b880e08b287b8ecfc37806a21b411c472bc1e671c62778926371ffa79a7",
     "egypt.js": "5bf36f8d986800d73ba13efefce22c88d81ca01399b3e741d92dbf074ef5d3ef",
@@ -43,7 +43,7 @@
     "index.html": "ab4ef68614cb9312b660407fa149024d0f9f5da3eaa6adaf4bb2da3397da32df",
     "interiors.js": "f183c197d3d28f309edc9e5a4ba1058e69eb112097b2973383a203932b6d3e2b",
     "jobs.js": "ac66337caab9f4f346012854a2261cbe21e74a5566a00122d639f4be561c9062",
-    "justice.js": "960218ea6c5c6a1dfddddca13894a932eaa2dce1b8f136d75410b2281fb87461",
+    "justice.js": "aef0055d2e5b79f0e9ca5ed569a72e038d85a80db6bc28627e645318aa88bce1",
     "land.js": "7365ae2a5297d467e780256d0efc0ec012dcb2608dd47a782f7428f6a6e78977",
     "landmarks.js": "628ef1bd8a654f4d149c712236e3c13f8592369979dae908bcf7aedcd0a515ac",
     "life.js": "e67fb1ec724d5a0d050828b6d282e20364e8b9bde6452861b4bf442813a2dd3c",
@@ -57,7 +57,7 @@
     "portage.js": "d92e31b1180ffab6fb27b55da7b58f0ce84be29e96606bac55373ccd656885e4",
     "prayer.js": "2e423655c61560cef037d83db69eac5ff19ecbe998f801bfcb54d3a9c552c3cb",
     "quests.js": "49854ac5bfbf9d728bc0b7ec779e0bfb74f96dcb45c75e60e23166d57b2dedd5",
-    "radar.js": "ded10fe5f1cd3c3bd298dfe3e787cade0cbb70a6f366112ffb9d30b6d6bbab1b",
+    "radar.js": "32fc866018e38913dcef23f60ededb65547e3b14d515041f06e42be9bcf7622e",
     "raycity.js": "f1a687a4ffdcbe11b857957712b65ac6c172d8a28501af7d0a7d5b3a2383ae7c",
     "rays.js": "21208871b4238dc0e405e94ba25b5ef66192616030e2242915cad2a404003d90",
     "reputation.js": "39ca319aaa5dcd426f8461d56d2ba673b5c9c04b49dc577ed320308c4e9c1c29",
@@ -84,6 +84,6 @@
     "tutorial.js": "3fd5d238459b13997c6ad29420de0da72e5e102e73465eef6a745a51d21e9eac",
     "ui.css": "8fecaeaa7cce71cfe858dea62bc027e81cfde13d939116f1b60c40442d5e24d2",
     "wind.js": "54feff81e99c6d0e479fa6d686dab313f26d0ea8569a65332dee002f12e6e7fe",
-    "world.js": "3e3d2f786e61f80a3810caf3753e0250d93341fb05fbf025ad3065bf18faf5da"
+    "world.js": "dd8b16c09646cc116159a2226d66835184f564dbb0de171de1ac0934465fbdb9"
   }
 }
