@@ -669,18 +669,36 @@ body.creating #prayerHud { display: none; }
 @media (max-width: 900px) { #clockNote { display: none; } }
 @media (max-width: 640px) { #prayerHud { right: 62px; top: 10px; font-size: 12px; padding: 3px 7px 4px; gap: 5px; } #clockNow { font-size: 15px; } }
 
-/* ---------- chess, checkers and nine men's morris in the cabin ---------- */
-#boardGame { display: none; position: fixed; z-index: 10; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(500px, 94vw); max-height: 96vh; overflow-y: auto; padding: 12px 14px 12px;
+/* ---------- chess, checkers and nine men's morris: 3D boards on the cabin tables ---------- */
+#boardGame { display: none; position: fixed; z-index: 12; top: 10px; left: 50%; transform: translateX(-50%); width: min(880px, calc(100vw - 20px)); padding: 6px 12px 7px;
   background-color: var(--paper); background-image: var(--grain); border: 1.5px solid var(--ink); border-top: 5px solid var(--rubric); box-shadow: var(--hard-lg); color: var(--ink); }
-#boardGame .bgHead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
-#boardGame .bgHead b { font-family: var(--display); font-weight: 400; font-size: 21px; }
-#boardGame .bgHead button { font-size: 13px; padding: 3px 11px; }
-#bgSetup { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 5px; }
-#bgSetup button { font-size: 13px; padding: 4px 10px; box-shadow: none; }
+#boardGame .bgHead { display: flex; align-items: center; gap: 10px; }
+#boardGame .bgHead b { font-family: var(--display); font-weight: 400; font-size: 21px; white-space: nowrap; }
+#boardGame .bgHead button { font-size: 13px; padding: 3px 11px; flex: 0 0 auto; }
+#bgStatus { flex: 1 1 auto; text-align: center; font-size: 14px; color: var(--green); font-weight: 600; min-height: 18px; }
+#bgSetup { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
+#bgSetup:empty { display: none; }
+#bgSetup button { font-size: 13px; padding: 3px 10px; box-shadow: none; }
 #bgSetup .bgTag { font-size: 13px; color: var(--ink-soft); }
-#bgStatus { font-size: 14px; min-height: 19px; margin-bottom: 6px; color: var(--green); font-weight: 600; }
-#bgCanvas { display: block; width: 100%; max-width: 472px; aspect-ratio: 1 / 1; height: auto; margin: 0 auto; border: 1.5px solid var(--ink); box-shadow: var(--hard); cursor: pointer; touch-action: manipulation; }
-#boardGame.inviting #bgCanvas { display: none; }
-#boardGame.inviting #bgStatus { font-size: 16px; color: var(--ink); margin: 8px 0; }
+#bgFoot { font-size: 12px; line-height: 1.3; color: var(--ink-soft); margin-top: 4px; }
+#bgFoot:empty { display: none; }
+#boardGame.inviting { top: 50%; transform: translate(-50%, -50%); width: min(440px, 92vw); padding: 14px 16px 15px; text-align: center; }
+#boardGame.inviting .bgHead { position: relative; justify-content: center; flex-wrap: wrap; }
+#boardGame.inviting .bgHead button { position: absolute; right: 0; top: 0; }
+#boardGame.inviting #bgStatus { flex: 0 0 100%; order: 3; font-size: 17px; color: var(--ink); margin: 8px 0 10px; min-height: 0; }
+#boardGame.inviting #bgSetup { justify-content: center; margin-top: 0; }
 #boardGame.inviting #bgSetup button { font-size: 15px; padding: 5px 16px; }
-#bgFoot { font-size: 12px; line-height: 1.35; color: var(--ink-soft); margin-top: 6px; }
+body.board-playing #youHud, body.board-playing #wanted, body.board-playing #reputation, body.board-playing #prayerHud, body.board-playing #menuBtn,
+body.board-playing #foeHud, body.board-playing #goal, body.board-playing #place, body.board-playing #radar, body.board-playing #gps,
+body.board-playing #dock, body.board-playing #armsHud, body.board-playing #room, body.board-playing #netPrompt, body.board-playing #talk,
+body.board-playing #prompt, body.board-playing #hint, body.board-playing #eventBanner, body.board-playing #chatToast, body.board-playing #chatPanel,
+body.board-playing #line, body.board-playing #tut { display: none !important; }
+body.board-playing #msg { top: auto; bottom: 16px; font-size: clamp(19px, 2.6vw, 28px); }
+@media (max-width: 640px) {
+  #boardGame { top: 6px; padding: 4px 8px 5px; }
+  #boardGame .bgHead { gap: 6px; flex-wrap: wrap; }
+  #boardGame .bgHead b { font-size: 18px; }
+  #bgStatus { order: 3; flex: 0 0 100%; text-align: left; font-size: 12px; min-height: 0; }
+  #bgSetup button { font-size: 12px; padding: 2px 8px; }
+  #bgFoot { font-size: 11px; }
+}

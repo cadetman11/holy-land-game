@@ -395,32 +395,11 @@ const Boats = (() => {
     }
     put(0.8, 0.62, 0.62, -3.3, 0.31, -1.75, 0x8a5c34, wood, true);
     put(0.64, 0.5, 0.56, 3.35, 0.25, -1.85, 0x93663c, wood, true);
-    // the two square-board tables, chess to port and checkers to starboard, each with a board and pieces set out
+    // the two square-board tables, chess to port and checkers to starboard; the boards and pieces are 3D objects from BoardGames
     for (const [kind, at] of [['chess', CHESS_AT], ['checkers', CHECKERS_AT]]) {
-      const tx = at[0], tz = at[1], sq = 0.74 / 8;
+      const tx = at[0], tz = at[1];
       put(1.06, 0.08, 0.86, tx, 0.76, tz, 0x8a5c34, wood, true);
       for (const dx of [-0.44, 0.44]) for (const dz of [-0.32, 0.32]) put(0.08, 0.72, 0.08, tx + dx, 0.36, tz + dz, 0x6a4424, wood);
-      put(0.76, 0.05, 0.76, tx, 0.825, tz, kind === 'chess' ? 0xe6d8b8 : 0xd9b98a, wood);
-      for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) if ((i + j) % 2) put(sq, 0.012, sq, tx - 0.37 + (i + 0.5) * sq, 0.852, tz - 0.37 + (j + 0.5) * sq, kind === 'chess' ? 0x6a4424 : 0x9a3b2c, wood);
-      const px0 = i => tx - 0.37 + (i + 0.5) * sq, pz0 = j => tz - 0.37 + (j + 0.5) * sq;
-      if (kind === 'chess') {
-        const back = ['R', 'N', 'B', 'Q', 'K', 'B', 'N', 'R'];
-        const piece = (px, pz, color, key) => {
-          const tall = key === 'K' ? 0.2 : key === 'Q' ? 0.18 : key === 'P' ? 0.09 : 0.15, wide = key === 'P' ? 0.019 : 0.024;
-          mesh(cyl(wide, wide + 0.006, tall, 8), color, room, px, 0.86 + tall / 2, pz, STEEL);
-          mesh(ball(wide + 0.004, 8), color, room, px, 0.865 + tall, pz, STEEL);
-        };
-        for (let i = 0; i < 8; i++) for (const side of [0, 1]) {
-          const color = side ? 0xf0e6cc : 0x2a2420;
-          piece(px0(i), pz0(side ? 7 : 0), color, back[i]);
-          piece(px0(i), pz0(side ? 6 : 1), color, 'P');
-        }
-      } else {
-        for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) if ((i + j) % 2 && (j < 3 || j > 4)) {
-          const col = j < 3 ? 0x8a1f18 : 0xe8dcc0;
-          mesh(cyl(sq * 0.32, sq * 0.36, 0.07, 12), col, room, px0(i), 0.895, pz0(j), STEEL);
-        }
-      }
       // stools on the near side for you and a friend
       for (const dx of [-0.28, 0.28]) {
         put(0.36, 0.06, 0.36, tx + dx, 0.48, tz + 0.84, 0x8a5c34, wood);
@@ -428,23 +407,11 @@ const Boats = (() => {
         solid(CABIN[0] + tx + dx, CABIN[1] + tz + 0.84, 0.34, 0.34, 0.5); cabinWalls.push(solids[solids.length - 1]);
       }
     }
-    // the third gaming table, forward of the chess table: nine men's morris, with three rings and spokes on the board
+    // the third gaming table, forward of the chess table: nine men's morris (its board and pieces come from BoardGames)
     {
-      const tx = MORRIS_AT[0], tz = MORRIS_AT[1], step = 0.12;
-      const px = (r, c) => tx + (c - 3) * step, pz = (r, c) => tz + (r - 3) * step;
-      const MP = [[0, 0], [0, 3], [0, 6], [1, 1], [1, 3], [1, 5], [2, 2], [2, 3], [2, 4], [3, 0], [3, 1], [3, 2], [3, 4], [3, 5], [3, 6], [4, 2], [4, 3], [4, 4], [5, 1], [5, 3], [5, 5], [6, 0], [6, 3], [6, 6]];
-      const ADJ = [[1, 9], [0, 2, 4], [1, 14], [4, 10], [1, 3, 5, 7], [4, 13], [7, 11], [4, 6, 8], [7, 12], [0, 10, 21], [3, 9, 11, 18], [6, 10, 15], [8, 13, 17], [5, 12, 14, 20], [2, 13, 23], [11, 16], [15, 17, 19], [12, 16], [10, 19], [16, 18, 20, 22], [13, 19], [9, 22], [19, 21, 23], [14, 22]];
+      const tx = MORRIS_AT[0], tz = MORRIS_AT[1];
       put(1.06, 0.08, 0.86, tx, 0.76, tz, 0x8a5c34, wood, true);
       for (const dx of [-0.44, 0.44]) for (const dz of [-0.32, 0.32]) put(0.08, 0.72, 0.08, tx + dx, 0.36, tz + dz, 0x6a4424, wood);
-      put(0.78, 0.05, 0.78, tx, 0.825, tz, 0xe6d8b8, wood);
-      for (let i = 0; i < 24; i++) for (const j of ADJ[i]) if (j > i) {
-        const [r1, c1] = MP[i], [r2, c2] = MP[j];
-        if (r1 === r2) put(Math.abs(c2 - c1) * step + 0.014, 0.008, 0.018, (px(r1, c1) + px(r2, c2)) / 2, 0.855, pz(r1, c1), 0x4a2e18, wood);
-        else put(0.018, 0.008, Math.abs(r2 - r1) * step + 0.014, px(r1, c1), 0.855, (pz(r1, c1) + pz(r2, c2)) / 2, 0x4a2e18, wood);
-      }
-      const white = [0, 1, 3, 4, 6, 9, 10, 15, 16], black = [2, 5, 8, 12, 13, 14, 17, 19, 22];
-      for (const i of white) mesh(cyl(0.034, 0.038, 0.045, 12), 0xe8dcc0, room, px(MP[i][0], MP[i][1]), 0.88, pz(MP[i][0], MP[i][1]), STEEL);
-      for (const i of black) mesh(cyl(0.034, 0.038, 0.045, 12), 0x3a2420, room, px(MP[i][0], MP[i][1]), 0.88, pz(MP[i][0], MP[i][1]), STEEL);
       for (const dx of [-0.28, 0.28]) {
         put(0.36, 0.06, 0.36, tx + dx, 0.48, tz + 0.84, 0x8a5c34, wood);
         put(0.09, 0.46, 0.09, tx + dx, 0.23, tz + 0.84, 0x6a4424, wood);
@@ -472,6 +439,9 @@ const Boats = (() => {
     }
     put(0.035, 0.34, 0.88, bx + 0.945, 0.52, bz, 0x7a2a2c, cloth);
     solid(CABIN[0] + bx, CABIN[1] + bz, 2.12, 0.96, 0.9); cabinWalls.push(solids[solids.length - 1]);
+    if (typeof BoardGames !== 'undefined' && BoardGames.attachCabin) {
+      BoardGames.attachCabin(room, { cabin: CABIN, top: 0.80, tables: { chess: CHESS_AT, checkers: CHECKERS_AT, morris: MORRIS_AT } });
+    }
     cabinRoom = room;
   }
   // keep you between the hull walls below deck, clear of the furniture and ladder
@@ -1410,6 +1380,7 @@ const Boats = (() => {
     get set() { return set; }, set set(v) { set = v; }, get sheet() { return sheet; }, set sheet(v) { sheet = v; }, get heel() { return heel; }, reading,
     // walking the deck, taking the helm, going below, and riding on a friend's ship
     get atHelm() { return atHelm; }, takeHelm, get cabin() { return cabin; }, get resting() { return !!resting; }, hold, stand,
+    ensureCabin: buildCabin,
     get climbing() { return climbRig ? { side: climbRig.side, t: climbRig.t, auto: climbRig.auto, moving: !!climbRig.moving, atTop: climbRig.t >= 0.999 } : null; },
     climbCam, startClimb, endClimb, get rowing() { return rowAmt > 0.25; }, get rowAmount() { return rowAmt; },
     seaState, restoreSea, keepShip: keep,

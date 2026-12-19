@@ -459,8 +459,12 @@ const BoardGames = (() => {
   const normKind = k => k === 'checkers' ? 'checkers' : k === 'morris' ? 'morris' : 'chess';
 
   /* ================= the panel ================= */
-  let panel = null, cvs = null, ctx = null, titleEl = null, statusEl = null, setupEl = null, footEl = null;
+    let panel = null, titleEl = null, statusEl = null, setupEl = null, footEl = null;
   let kind = 'chess', solo = null, friend = null, pending = null, waiting = null, sel = -1, lastFrom = -1, lastTo = -1;
+  let viewOn = false, savedVis = null;
+  const D3 = typeof Board3D !== 'undefined' ? Board3D : null;
+  const KINDS = ['chess', 'checkers', 'morris'];
+  if (D3) D3.init(Rules);
 
   const btn = (label, fn, cls) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (cls) b.className = cls; b.onclick = () => { b.blur(); fn(); }; return b; };
 
@@ -468,23 +472,71 @@ const BoardGames = (() => {
     if (panel) return;
     panel = document.createElement('div');
     panel.id = 'boardGame'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Board games');
-    panel.innerHTML = '<div class="bgHead"><b id="bgTitle"></b><button id="bgX" type="button">Close</button></div>'
-      + '<div id="bgSetup"></div><div id="bgStatus"></div><canvas id="bgCanvas" width="480" height="480"></canvas><div id="bgFoot"></div>';
+    panel.innerHTML = '<div class="bgHead"><b id="bgTitle"></b><span id="bgStatus"></span><button id="bgX" type="button">Close</button></div>'
+      + '<div id="bgSetup"></div><div id="bgFoot"></div>';
     document.body.append(panel);
-    cvs = panel.querySelector('#bgCanvas'); ctx = cvs.getContext('2d');
     titleEl = panel.querySelector('#bgTitle'); statusEl = panel.querySelector('#bgStatus');
     setupEl = panel.querySelector('#bgSetup'); footEl = panel.querySelector('#bgFoot');
     panel.querySelector('#bgX').onclick = () => { panel.querySelector('#bgX').blur(); hide(); };
-    cvs.addEventListener('click', e => {
-      const r = cvs.getBoundingClientRect(), x = (e.clientX - r.left) / Math.max(1, r.width) * 480, y = (e.clientY - r.top) / Math.max(1, r.height) * 480;
-      click(Math.floor(x / 60) - 0, Math.floor(y / 60) - 0, x, y);
-    });
     panel.addEventListener('keydown', e => e.stopPropagation());
     panel.addEventListener('pointerdown', e => e.stopPropagation());
+    addEventListener('mousedown', onSeatDown, true);
+    addEventListener('wheel', onSeatWheel, { capture: true, passive: false });
   }
   const pair = () => (friend && friend.kind === kind ? friend : null);
   const shown = () => { const f = pair(); return f ? f.game : solo && solo.kind === kind ? solo.game : null; };
   const mySide = () => { const f = pair(); return f ? f.side : 0; };
+  const seatActive = () => !!(panel && panel.style.display !== 'none' && !pending);
+  const gameFor = k => (friend && friend.kind === k) ? friend.game : (solo && solo.kind === k) ? solo.game : null;
+
+  function ensureTables() {
+    if (D3 && D3.hasTables()) return true;
+    if (typeof Boats !== 'undefined' && Boats.ensureCabin) Boats.ensureCabin();
+    return !!(D3 && D3.hasTables());
+  }
+  function attachCabin(room, info) {
+    if (!D3) return;
+    D3.attachCabin(room, info);
+    syncTables();
+  }
+  function syncTables() {
+    if (!D3) return;
+    for (const k of KINDS) {
+      const g0 = gameFor(k), g = g0 || Rules[k].start();
+      D3.sync(k, g, { active: k === kind && seatActive(), side: mySide(), sel, lastFrom, lastTo, real: !!g0 });
+    }
+  }
+  function updateView() {
+    const on = seatActive();
+    if (on) {
+      ensureTables();
+      if (D3) D3.setView(kind, mySide());
+    } else if (D3) D3.setView('', 0);
+    if (on !== viewOn) {
+      viewOn = on;
+      document.body.classList.toggle('board-playing', on);
+      if (typeof renderer !== 'undefined' && renderer.domElement) renderer.domElement.style.cursor = on ? 'pointer' : '';
+      if (typeof player !== 'undefined' && player && player.model && player.model.root) {
+        if (on) { savedVis = player.model.root.visible; player.model.root.visible = false; }
+        else if (savedVis !== null) { player.model.root.visible = savedVis; savedVis = null; }
+      }
+    } else if (on && typeof player !== 'undefined' && player && player.model && player.model.root) {
+      player.model.root.visible = false;
+    }
+  }
+  function onSeatDown(e) {
+    if (!viewOn || !panel || e.button !== 0) return;
+    if (e.target !== renderer.domElement || !seatActive()) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const hit = D3 && D3.pick(kind, e.clientX, e.clientY);
+    if (!hit) return;
+    if (kind === 'morris') { if (hit.point != null) morrisPoint(hit.point); }
+    else if (hit.c != null) click(hit.c, hit.r);
+  }
+  function onSeatWheel(e) {
+    if (viewOn && e.target === renderer.domElement) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }
 
   function open(k) {
     ensurePanel();
@@ -493,7 +545,7 @@ const BoardGames = (() => {
     panel.style.display = 'block';
     render();
   }
-  function hide() { if (panel) panel.style.display = 'none'; sel = -1; }
+  function hide() { if (panel) panel.style.display = 'none'; sel = -1; updateView(); syncTables(); }
 
   function startSolo() {
     solo = { kind, game: Rules[kind].start() };
@@ -567,6 +619,7 @@ const BoardGames = (() => {
     if (pending) {
       statusEl.textContent = statusText();
       setupEl.append(btn('Accept', () => answerInvite(true)), btn('Decline', () => answerInvite(false)));
+      updateView(); syncTables();
       return;
     }
     const f = pair(), g = shown();
@@ -593,136 +646,16 @@ const BoardGames = (() => {
       const note = gg.lastCap >= 0 ? ' Last move: a piece was captured.' : gg.lastMill ? ' Mill formed!' : '';
       footEl.textContent = `White: ${Morris.count(gg.b, 0)} on board, ${9 - gg.placed[0]} in hand · Black: ${Morris.count(gg.b, 1)} on board, ${9 - gg.placed[1]} in hand.${note} Three in a line is a mill: capture a piece not in a mill. Leave a foe with two pieces or no move to win.`;
     }
-    draw();
-  }
-
-  /* ---------- the board on screen ---------- */
-  const B = 16, S = 56, GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
-  const MPX = i => 48 + Morris.MP[i][1] * 64, MPY = i => 48 + Morris.MP[i][0] * 64;
-  function drawMorris(c, g) {
-    c.fillStyle = '#4a2e18'; c.fillRect(0, 0, 480, 480);
-    c.fillStyle = '#e6d3ab'; c.fillRect(24, 24, 432, 432);
-    c.strokeStyle = '#8a5a34'; c.lineWidth = 5; c.strokeRect(24, 24, 432, 432);
-    // the lines of the board: three rings and the four spokes
-    c.strokeStyle = '#5a3a1e'; c.lineWidth = 6; c.lineCap = 'round';
-    c.beginPath();
-    for (let i = 0; i < 24; i++) for (const j of Morris.ADJ[i]) if (j > i) { c.moveTo(MPX(i), MPY(i)); c.lineTo(MPX(j), MPY(j)); }
-    c.stroke();
-    // last move and capture marks
-    if (lastFrom >= 0 && lastFrom < 24) { c.beginPath(); c.arc(MPX(lastFrom), MPY(lastFrom), 27, 0, 7); c.fillStyle = 'rgba(255,220,110,.35)'; c.fill(); }
-    if (lastTo >= 0 && lastTo < 24) {
-      c.beginPath(); c.arc(MPX(lastTo), MPY(lastTo), 27, 0, 7);
-      c.fillStyle = g.lastCap >= 0 ? 'rgba(190,40,30,.35)' : 'rgba(255,220,110,.4)'; c.fill();
-    }
-    // completed mills glow gold; the mill just formed is brighter
-    for (const side of [0, 1]) for (const m of Morris.MILLS) {
-      if (!m.every(i => g.b[i] && g.b[i].c === side)) continue;
-      const fresh = g.lastMill && m.every(i => g.lastMill.includes(i));
-      c.strokeStyle = fresh ? '#ffd76a' : 'rgba(255,215,106,.45)'; c.lineWidth = fresh ? 7 : 4;
-      c.beginPath(); c.moveTo(MPX(m[0]), MPY(m[0])); c.lineTo(MPX(m[1]), MPY(m[1])); c.lineTo(MPX(m[2]), MPY(m[2])); c.stroke();
-    }
-    const side = mySide(), myTurn = !g.over && g.turn === side;
-    const ms = myTurn ? Morris.moves(g, side) : [];
-    // valid moves and capture targets
-    if (myTurn) {
-      if (g.awaiting != null) {
-        for (const m of ms) {
-          const x = MPX(m.to), y = MPY(m.to);
-          c.beginPath(); c.arc(x, y, 29, 0, 7); c.strokeStyle = '#d23b2c'; c.lineWidth = 5; c.stroke();
-          c.beginPath(); c.arc(x, y, 9, 0, 7); c.fillStyle = '#d23b2c'; c.fill();
-        }
-      } else if (g.placed[side] < 9) {   // placing: every empty point is a valid move
-        for (const m of ms) {
-          const x = MPX(m.to), y = MPY(m.to);
-          c.beginPath(); c.arc(x, y, 8, 0, 7); c.fillStyle = 'rgba(36,110,58,.55)'; c.fill();
-        }
-      } else {
-        const movable = new Set(ms.map(m => m.from));
-        for (const i of movable) if (i !== sel) { c.beginPath(); c.arc(MPX(i), MPY(i), 27, 0, 7); c.strokeStyle = 'rgba(36,110,58,.55)'; c.lineWidth = 3; c.stroke(); }
-        if (sel >= 0) {
-          c.beginPath(); c.arc(MPX(sel), MPY(sel), 28, 0, 7); c.strokeStyle = '#ffd76a'; c.lineWidth = 5; c.stroke();
-          for (const m of ms) if (m.from === sel) {
-            const x = MPX(m.to), y = MPY(m.to);
-            c.beginPath(); c.arc(x, y, 10, 0, 7); c.fillStyle = 'rgba(36,110,58,.7)'; c.fill();
-            c.strokeStyle = '#1c5a30'; c.lineWidth = 2; c.stroke();
-          }
-        }
-      }
-    }
-    // pieces
-    for (let i = 0; i < 24; i++) {
-      const p = g.b[i]; if (!p) continue;
-      const x = MPX(i), y = MPY(i);
-      c.beginPath(); c.arc(x, y + 3, 21, 0, 7); c.fillStyle = 'rgba(0,0,0,.3)'; c.fill();
-      c.beginPath(); c.arc(x, y, 21, 0, 7);
-      c.fillStyle = p.c === 0 ? '#f0e4c8' : '#3a2420'; c.fill();
-      c.lineWidth = 3; c.strokeStyle = p.c === 0 ? '#8a6a3a' : '#120c08'; c.stroke();
-      if (Morris.millsAt(g.b, i, p.c).length) { c.beginPath(); c.arc(x, y, 14, 0, 7); c.strokeStyle = '#d8b050'; c.lineWidth = 3; c.stroke(); }
-    }
-    c.strokeStyle = '#2a1a0c'; c.lineWidth = 4; c.strokeRect(2, 2, 476, 476);
-  }
-  function draw() {
-    if (!ctx) return;
-    const g = shown() || Rules[kind].start(), c = ctx;
-    c.clearRect(0, 0, 480, 480);
-    if (kind === 'morris') return drawMorris(c, g);
-    c.fillStyle = '#4a2e18'; c.fillRect(0, 0, 480, 480);
-    for (let r = 0; r < 8; r++) for (let cc = 0; cc < 8; cc++) {
-      const light = (r + cc) % 2 === 0;
-      c.fillStyle = kind === 'chess' ? (light ? '#e8d7b0' : '#8a5a34') : (light ? '#e0c088' : '#9a3b2c');
-      c.fillRect(B + cc * S, B + r * S, S, S);
-    }
-    if (g && lastFrom >= 0 && lastTo >= 0) {
-      c.fillStyle = 'rgba(255,220,110,.3)';
-      c.fillRect(B + colOf(lastFrom) * S, B + rowOf(lastFrom) * S, S, S);
-      c.fillRect(B + colOf(lastTo) * S, B + rowOf(lastTo) * S, S, S);
-    }
-    if (g && sel >= 0) { c.strokeStyle = '#ffd76a'; c.lineWidth = 4; c.strokeRect(B + colOf(sel) * S + 2, B + rowOf(sel) * S + 2, S - 4, S - 4); }
-    if (g) {
-      if (kind === 'chess') {
-        c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.font = 'bold 46px "Apple Symbols", "Segoe UI Symbol", "Noto Sans Symbols 2", "DejaVu Sans", serif';
-        c.lineWidth = 3; c.lineJoin = 'round';
-        for (let i = 0; i < 64; i++) {
-          const p = g.b[i]; if (!p) continue;
-          const x = B + colOf(i) * S + S / 2, y = B + rowOf(i) * S + S / 2 + 2;
-          c.strokeStyle = p.c === 0 ? '#2a1a0c' : '#e8d7b0';
-          c.fillStyle = p.c === 0 ? '#fbf3dc' : '#1c140c';
-          c.strokeText(GLYPH[p.t], x, y); c.fillText(GLYPH[p.t], x, y);
-        }
-      } else {
-        for (let i = 0; i < 64; i++) {
-          const p = g.b[i]; if (!p) continue;
-          const x = B + colOf(i) * S + S / 2, y = B + rowOf(i) * S + S / 2;
-          c.beginPath(); c.arc(x, y + 2, 21, 0, 7); c.fillStyle = 'rgba(0,0,0,.32)'; c.fill();
-          c.beginPath(); c.arc(x, y, 21, 0, 7);
-          c.fillStyle = p.c === 0 ? '#ece0c4' : '#3a2420'; c.fill();
-          c.lineWidth = 3; c.strokeStyle = p.c === 0 ? '#8a6a3a' : '#120c08'; c.stroke();
-          if (p.k) { c.beginPath(); c.arc(x, y, 13, 0, 7); c.strokeStyle = '#d8b050'; c.lineWidth = 3; c.stroke(); }
-        }
-      }
-      // where the chosen piece may go
-      if (!g.over && g.turn === mySide() && sel >= 0) {
-        const seen = new Set();
-        for (const m of Rules[kind].moves(g, mySide())) {
-          if (m.from !== sel || seen.has(m.to)) continue;
-          seen.add(m.to);
-          c.beginPath(); c.arc(B + colOf(m.to) * S + S / 2, B + rowOf(m.to) * S + S / 2, 10, 0, 7);
-          c.fillStyle = g.b[m.to] || (kind === 'checkers' && m.caps.length) ? 'rgba(190,40,30,.65)' : 'rgba(36,110,58,.6)';
-          c.fill();
-        }
-      }
-    }
-    c.strokeStyle = '#2a1a0c'; c.lineWidth = 4; c.strokeRect(2, 2, 476, 476);
+    updateView(); syncTables();
   }
 
   /* ---------- moves ---------- */
-  function morrisClick(g, px, py) {
+  function morrisPoint(best) {
+    if (pending || !panel) return;
+    const g = shown();
+    if (!g || g.over) return;
     const side = mySide();
     if (g.turn !== side) return;
-    let best = -1, bd = 34;   // nearest point within 34 px
-    for (let i = 0; i < 24; i++) { const d = Math.hypot(px - MPX(i), py - MPY(i)); if (d < bd) { bd = d; best = i; } }
-    if (best < 0) return;
     const ms = Morris.moves(g, side);
     if (g.awaiting != null) {
       const cap = ms.find(m => m.to === best);
@@ -743,16 +676,15 @@ const BoardGames = (() => {
     const p = g.b[best];
     if (p && p.c === side) {
       if (!ms.some(m => m.from === best)) { say('That piece has no move', 1.5); return; }
-      sel = best; draw(); return;
+      sel = best; syncTables(); return;
     }
     if (sel >= 0 && !p) say('That point is not next to the chosen piece', 1.4);
-    sel = -1; draw();
+    sel = -1; syncTables();
   }
-  function click(c, r, px, py) {
+  function click(c, r) {
     if (pending || !panel) return;
     const g = shown();
     if (!g || g.over) return;
-    if (kind === 'morris') return morrisClick(g, px, py);
     if (c < 0 || c > 7 || r < 0 || r > 7) return;
     const side = mySide();
     if (g.turn !== side) return;
@@ -768,22 +700,24 @@ const BoardGames = (() => {
         say(jumps ? 'A jump is waiting: that man must jump' : 'That piece has no move', 1.6);
         return;
       }
-      sel = i; draw();
+      sel = i; syncTables();
       return;
     }
-    sel = -1; draw();
+    sel = -1; syncTables();
   }
   function makeMove(g, mv) {
     const R = Rules[kind], f = pair();
     sel = -1; lastFrom = mv.from; lastTo = mv.to;
+    let after = null;
     if (f) {
-      f.game = R.play(g, mv);
+      after = R.play(g, mv); f.game = after;
       if (f.host) sendSync(f.side);
       else Net.sendBoard(kind, { m: 'move', mf: mv.from, mt: mv.to, path: mv.path }, f.oppId);
     } else if (solo && solo.kind === kind) {
-      solo.game = R.play(g, mv);
+      after = R.play(g, mv); solo.game = after;
       if (!solo.game.over) setTimeout(aiMove, 300);
     }
+    if (after && D3) D3.anim(kind, mv, after);
     render();
     const res = shown();
     if (res && res.over && !f) { Sound.accept?.(); say(`Game over: ${res.over}`, 2.6); }
@@ -798,9 +732,12 @@ const BoardGames = (() => {
     if (!g || g.over || g.turn !== 1) return;
     const mv = Rules[solo.kind].pick(g, 1);
     if (!mv) return;
-    solo.game = Rules[solo.kind].play(g, mv);
+    const after = Rules[solo.kind].play(g, mv);
+    solo.game = after;
     lastFrom = mv.from; lastTo = mv.to; sel = -1;
+    if (D3) D3.anim(solo.kind, mv, after);
     if (panel && kind === solo.kind && panel.style.display !== 'none' && !pending) render();
+    else syncTables();
     if (solo.game.over) { Sound.accept?.(); say(`Game over: ${solo.game.over}`, 2.6); }
     else if (solo.kind === 'morris') {
       if (mv.capture) say('The computer captured a piece', 1.5);
@@ -844,10 +781,12 @@ const BoardGames = (() => {
         if (g.over || g.turn !== 1) { sendSync(); return; }
         const mv = Rules[k].moves(g, 1).find(m => m.from === msg.mf && m.to === msg.mt);
         if (!mv) { sendSync(); return; }
-        friend.game = Rules[k].play(g, mv);
+        const after = Rules[k].play(g, mv);
+        friend.game = after;
         lastFrom = mv.from; lastTo = mv.to;
+        if (D3) D3.anim(k, mv, after);
         sendSync(1);
-        if (panel && kind === friend.kind) render();
+        if (panel && kind === friend.kind) render(); else syncTables();
         if (friend.game.over) { Sound.accept?.(); say(`Game over: ${friend.game.over}`, 2.6); }
         else if (k === 'morris') {
           if (mv.capture) say(`${nm} captured a piece`, 1.5);
@@ -859,6 +798,7 @@ const BoardGames = (() => {
         if (friend && (friend.host || fromId !== friend.oppId || friend.kind !== k)) return;
         const g = Rules[k].clean(msg.st);
         if (!g) return;
+        const prev = friend ? friend.game : null;
         if (!friend) {   // the first board after accepting an invitation: you are the guest and play Black
           if (!waiting || waiting.id !== fromId || waiting.sent) return;
           friend = { kind: k, oppId: fromId, oppName: nm, host: false, side: 1, game: null };
@@ -869,6 +809,7 @@ const BoardGames = (() => {
         lastTo = Number.isInteger(msg.lt) && msg.lt >= 0 && msg.lt < 64 ? msg.lt : -1;
         ensurePanel();
         if (panel.style.display === 'none' || kind !== k) { kind = k; panel.style.display = 'block'; }
+        if (D3) D3.animSync(k, lastFrom, lastTo, prev, g, msg.by);
         render();
         if (g.over) { Sound.accept?.(); say(`Game over: ${g.over}`, 2.6); }
         else if (k === 'morris' && msg.by === 0) {
@@ -903,11 +844,14 @@ const BoardGames = (() => {
     if (list.some(m => m.id === friend.oppId)) return;
     say(`${friend.oppName} left the party — the ${GAME_NAME[friend.kind]} game is over`, 2.6);
     friend = null; sel = -1;
-    if (panel) render();
+    if (panel) render(); else syncTables();
   }, 900);
 
   return {
-    open, close: hide, receive, partyLeft, rules: Rules,
+    open, close: hide, receive, partyLeft, rules: Rules, attachCabin,
+    update(dt) { if (D3) D3.update(dt); },
+    camView() { if (!D3) return null; ensureTables(); D3.setView(kind, mySide()); return D3.camView(); },
+    get viewActive() { return viewOn; },
     get openKind() { return !panel || panel.style.display === 'none' ? '' : kind; },
     get current() {
       const g = shown(), f = pair();

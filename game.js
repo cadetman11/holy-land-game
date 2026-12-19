@@ -146,6 +146,10 @@ try { camSpeed = clamp(+localStorage.getItem('holy-land-camera') || 1, 0.4, 2); 
 addEventListener('keydown', e => {
   if (creating || e.target.tagName === 'INPUT') return;
   if (typeof Cosmetics !== 'undefined' && Cosmetics.openState) return;
+  if (typeof BoardGames !== 'undefined' && BoardGames.openKind) {   // a table game has the keyboard: Esc closes it
+    if (!e.repeat && e.code === 'Escape') { keys[e.code] = false; BoardGames.close(); }
+    return;
+  }
   keys[e.code] = true;
   if (e.repeat) return;
   if (e.code === 'KeyJ') {
@@ -176,7 +180,7 @@ const look = (turn, lift) => { yaw += turn * camSpeed; tilt = clamp(tilt + lift 
 let lockOn = false;
 const locked = () => document.pointerLockElement === renderer.domElement;
 const lockFree = () => running && !creating && !mapOpen && !Quests.talking && player.state !== 'dead' &&
-  $('online').style.display !== 'block' && $('invite').style.display !== 'block';
+  $('online').style.display !== 'block' && $('invite').style.display !== 'block' && !(typeof BoardGames !== 'undefined' && BoardGames.openKind);
 function catchMouse() {
   if (!lockFree() || locked()) return;
   try { renderer.domElement.requestPointerLock()?.catch(() => {}); } catch (e) { /* the browser said no; the next click tries again */ }
@@ -615,6 +619,7 @@ function step(dt, quiet) {   // quiet: catching up in the background, with no dr
     Events.update(dt);
     Social.update(dt);
     Cosmetics.update(dt);
+    if (typeof BoardGames !== 'undefined' && BoardGames.update) BoardGames.update(dt);
     Camps.update(dt);
     const p = player.model.root.position;
     if (!Boats.aboard) {
@@ -645,7 +650,9 @@ function step(dt, quiet) {   // quiet: catching up in the background, with no dr
   let want, look;
   const tall = camera.aspect < 1;
   const room = !Homes.inside && !Boats.aboard && Doors.around(a);
-  if (Homes.inside) ({ want, look } = Homes.view(a));
+  const boardView = typeof BoardGames !== 'undefined' && BoardGames.viewActive ? BoardGames.camView() : null;
+  if (boardView && boardView.want && boardView.look) { want = boardView.want; look = boardView.look; }
+  else if (Homes.inside) ({ want, look } = Homes.view(a));
   else if (Boats.cabin) {   // below deck the camera stays between the hull sides
     if (Boats.resting) {   // resting in the bed: look across the cabin at the bunk
       want = new THREE.Vector3(131000.3, 2.2, 131000.8);
@@ -707,16 +714,18 @@ function step(dt, quiet) {   // quiet: catching up in the background, with no dr
   const head = a.clone().setY(a.y + 1.7), probe = new THREE.Vector3();
   let reach = 1;
   const blocked = at => insideSolid(probe.copy(head).lerp(want, at), 0.35, 0.6);   // posts and tree trunks are let by
-  for (let i = 1; i <= 20 && !Homes.inside && !room && !Boats.cabin && !Boats.climbing; i++) {
+  for (let i = 1; i <= 20 && !Homes.inside && !room && !Boats.cabin && !Boats.climbing && !boardView; i++) {
     if (!blocked(i / 20)) continue;
     let near = (i - 1) / 20, far = i / 20;
     for (let n = 0; n < 6; n++) { const mid = (near + far) / 2; if (blocked(mid)) far = mid; else near = mid; }
     reach = Math.max(0.2, near);
     break;
   }
-  camReach += (reach - camReach) * (1 - Math.exp(-(reach < camReach ? 12 : 2.5) * dt));
+  if (boardView) camReach = 1;   // sit at the table with no wall in the way
+  else camReach += (reach - camReach) * (1 - Math.exp(-(reach < camReach ? 12 : 2.5) * dt));
   if (camReach < 0.999) { want.lerpVectors(head, want, camReach); want.y += (1 - camReach) * 1.2; }
-  const k = 1 - Math.exp(-(camReach < 0.95 ? 12 : 6) * dt);
+  const farCut = camPos.distanceToSquared(want) > 900;   // a far seat (a friend's game, or the way back): cut at once, no flight across the map
+  const k = farCut ? 1 : 1 - Math.exp(-(camReach < 0.95 ? 12 : 6) * dt);
   camPos.lerp(want, k);
   camLook.lerp(look, k);
   camera.position.copy(camPos);
@@ -725,14 +734,16 @@ function step(dt, quiet) {   // quiet: catching up in the background, with no dr
     camera.position.y += rand(-shake, shake);
     shake *= Math.exp(-12 * dt);
   }
-  if (Shop.mounted && Shop.camel) {   // the seat is high: stand back and look at rider and beast together
+  const wantFov = boardView && boardView.fov ? boardView.fov : 55;
+  if (Math.abs(camera.fov - wantFov) > 0.01) { camera.fov = wantFov; camera.updateProjectionMatrix(); }
+  if (Shop.mounted && Shop.camel && !boardView) {   // the seat is high: stand back and look at rider and beast together
     camera.position.addScaledVector(camera.position.clone().sub(camLook).setY(0), 0.3).y += 1.7;
     camera.lookAt(camLook.x, camLook.y + 0.9, camLook.z);
   } else {
     camera.lookAt(camLook);
-    if (Shop.mounted) camera.position.y += 0.7;
+    if (Shop.mounted && !boardView) camera.position.y += 0.7;
   }
-  if (Shop.mounted) {   // gentle bob in the saddle on a horse or camel
+  if (Shop.mounted && !boardView) {   // gentle bob in the saddle on a horse or camel
     const bob = Math.min(1, Math.abs(Shop.horse?.speed || 0) / 5);
     if (bob > 0.02) {
       const tt = performance.now() / 1000, rate = Shop.camel ? 3.2 : 4.1;
@@ -740,7 +751,7 @@ function step(dt, quiet) {   // quiet: catching up in the background, with no dr
       camera.position.x += Math.cos(tt * rate) * 0.025 * bob;
     }
   }
-  followSun(a);
+  followSun(boardView && boardView.focus ? boardView.focus : a);
 
   $('youHp').style.width = 100 * player.hp / player.maxHp + '%';
   $('youSt').style.width = player.stam + '%';
