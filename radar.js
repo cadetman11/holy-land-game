@@ -744,7 +744,7 @@ const Radar = (() => {
   mini.addEventListener('pointerdown', e => {
     e.preventDefault();
     e.stopPropagation();
-    if (e.button === 0 && running && !Homes.inside && !Boats.cabin && !Quests.talking) { mapOpen = 1; }
+    if (e.button === 0 && running && !Homes.inside && !Boats.cabin && !Quests.talking && !(typeof Storms !== 'undefined' && Storms.radarDead)) { mapOpen = 1; }
   });
   addEventListener('keydown', e => {
     if (creating || e.target.tagName === 'INPUT') return;
@@ -762,6 +762,55 @@ const Radar = (() => {
   $('mapClear').onclick = () => { $('mapClear').blur(); GPS.clear(); };
   $('mapClose').onclick = () => { $('mapClose').blur(); mapOpen = 0; };
 
+  // the minimap goes dead in a storm: torn static and a crossed-out cover, until the storm passes
+  function deadRadar() {
+    const s = sizeTo(mini); if (!s) return;
+    const { g, w, h, sx, sy } = s;
+    const sand = typeof Storms !== 'undefined' && (Storms.kind === 'sand' || (!Storms.kind && Storms.sand));
+    let seed = ((Math.floor(performance.now() / 55) * 16807 + 12345) >>> 0) || 1;
+    const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    g.save();
+    g.fillStyle = sand ? '#8e6b3d' : '#2c353d'; g.fillRect(0, 0, w, h);
+    // torn bands of the old map and static
+    for (let i = 0; i < 55; i++) {
+      const yy = rnd() * h, hh = 2 + rnd() * h * 0.09, xx = rnd() * w * 0.9 - w * 0.2, ww = w * (0.15 + rnd() * 0.85), k = rnd();
+      g.fillStyle = sand
+        ? `rgba(${180 + k * 60 | 0},${135 + k * 45 | 0},${75 + k * 30 | 0},${0.18 + rnd() * 0.35})`
+        : `rgba(${70 + k * 110 | 0},${85 + k * 110 | 0},${100 + k * 110 | 0},${0.18 + rnd() * 0.35})`;
+      g.fillRect(xx, yy, ww, hh);
+    }
+    for (let i = 0; i < 240; i++) {
+      g.fillStyle = sand ? `rgba(60,40,18,${0.15 + rnd() * 0.35})` : `rgba(10,14,18,${0.15 + rnd() * 0.4})`;
+      g.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 9, 1.5 + rnd() * 2.5);
+    }
+    for (let i = 0; i < 5; i++) {
+      g.fillStyle = sand ? 'rgba(232,196,132,.30)' : 'rgba(194,214,234,.22)';
+      g.fillRect(0, rnd() * (h - 22), w, 1 + rnd() * 3);
+    }
+    g.strokeStyle = sand ? 'rgba(250,222,170,.55)' : 'rgba(205,225,245,.5)'; g.lineWidth = 1.5;
+    for (let i = 0; i < 4; i++) {
+      g.beginPath();
+      let xx = rnd() * w, yy = rnd() * (h - 20);
+      g.moveTo(xx, yy);
+      for (let k = 0; k < 6; k++) { xx += (rnd() - 0.5) * w * 0.45; yy += (rnd() - 0.5) * h * 0.25; g.lineTo(xx, yy); }
+      g.stroke();
+    }
+    const wash = g.createLinearGradient(0, 0, w, h);
+    if (sand) { wash.addColorStop(0, 'rgba(110,72,30,.55)'); wash.addColorStop(1, 'rgba(196,150,84,.42)'); }
+    else { wash.addColorStop(0, 'rgba(8,12,18,.62)'); wash.addColorStop(1, 'rgba(58,72,86,.5)'); }
+    g.fillStyle = wash; g.fillRect(0, 0, w, h);
+    // a big cross over the dead screen
+    g.strokeStyle = sand ? 'rgba(92,54,22,.85)' : 'rgba(232,240,250,.85)'; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(w * 0.18, h * 0.2); g.lineTo(w * 0.82, h * 0.62); g.moveTo(w * 0.82, h * 0.2); g.lineTo(w * 0.18, h * 0.62); g.stroke();
+    g.fillStyle = sand ? 'rgba(58,38,18,.92)' : 'rgba(12,16,22,.92)'; g.fillRect(0, h - 21, w, 21);
+    g.strokeStyle = sand ? 'rgba(244,214,160,.6)' : 'rgba(190,210,232,.55)'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(0, h - 21.5); g.lineTo(w, h - 21.5); g.stroke();
+    g.fillStyle = sand ? '#f3dfbb' : '#d9e6f2';
+    g.font = '600 ' + Math.max(10, Math.round(w * 0.06)) + 'px Georgia'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(sand ? 'NO MAP  ·  SAND STORM' : 'NO MAP  ·  STORM', snapX(w / 2, sx), snapY(h - 10.5, sy));
+    g.restore();
+  }
+
   function draw() {
     const now = performance.now(), dt = Math.min(0.1, (now - then) / 1000);
     then = now;
@@ -774,9 +823,11 @@ const Radar = (() => {
     wasOpen = !!mapOpen;
     $('msg').style.visibility = mapOpen ? 'hidden' : 'visible';
     const under = Homes.inside || Boats.cabin;   // indoors or below deck the radar has nothing to show
+    const dead = typeof Storms !== 'undefined' && Storms.radarDead;
     mini.style.visibility = mapOpen || under ? 'hidden' : 'visible';
+    mini.classList.toggle('dead', dead && !under);
     if (mapOpen) great(dt);
-    else if (!under) radar(dt);
+    else if (!under) { if (dead) { lastKey = ''; deadRadar(); } else radar(dt); }
   }
   return { draw, open, fly, zoomBy, zoomRadar, view, get near() { return near; } };
 })();

@@ -34,6 +34,12 @@ const Boats = (() => {
     ship.position.set(px, base + (bow + aft + port + star) / 4 + swell * 0.045, pz);
     ship.rotation.set((rolling ? (aft - bow) / 11 * 0.8 + Math.sin(t * 0.93 + px * 0.013) * 0.014 : 0), pa,
       (rolling ? (port - star) / 4.6 * 0.42 + Math.sin(t * 1.24 + pz * 0.019) * 0.026 : 0));
+    const st = rolling && typeof Storms !== 'undefined' ? Storms.seaWave : 0;
+    if (st > 0) {   // a storm sea throws her about
+      ship.position.y += Math.sin(t * 1.55 + px * 0.017) * 0.28 * st;
+      ship.rotation.x += (Math.sin(t * 2.05 + px * 0.011) * 0.09 + Math.sin(t * 1.21 + 0.7) * 0.055) * st;
+      ship.rotation.z += (Math.sin(t * 1.47 + pz * 0.013) * 0.16 + Math.sin(t * 0.77 + 0.4) * 0.07) * st;
+    }
   }
   // your own ship: the kind you bought at a shipyard, with her own hold and speed
   const SHIPS = Shipyard.SHIPS;
@@ -630,7 +636,9 @@ const Boats = (() => {
 
   // everything the rig and the helm need to know this moment
   function reading() {
-    const w = Wind.now(), rel = wrap(w.to - a), off = Math.abs(rel) * 180 / Math.PI;
+    const w = Wind.now();
+    if (typeof Storms !== 'undefined' && Storms.sea) { const sw = Storms.wind; w.to = sw.to; w.force = sw.force; w.gust = sw.gust; }
+    const rel = wrap(w.to - a), off = Math.abs(rel) * 180 / Math.PI;
     const trim = clamp(1 - Math.abs(sheet - ideal(off)) * 1.5, 0.2, 1);
     // +1 when the wind pushes to port (+across), so that is the lee side
     return { ...w, rel, off, trim, lee: Math.sin(rel) >= 0 ? 1 : -1, ideal: ideal(off) };
@@ -676,11 +684,13 @@ const Boats = (() => {
     rowAmt += clamp(rowWant - rowAmt, -dt * 1.8, dt * 1.8);
     if (rowAmt > 0.02) rowT += dt * 2.6;
 
-    // too much cloth for the wind lays her over
-    const press = set * r.force * (0.45 + 0.55 * Math.abs(Math.sin(r.rel))) * (1 + Math.max(0, r.ideal - sheet) * 0.7);
-    heel += (press - heel) * Math.min(1, 2 * dt);
+    // too much cloth for the wind lays her over; in a storm the gusts lean her hard
+    const storm = typeof Storms !== 'undefined' && Storms.sea ? Storms : null;
+    const stormPress = storm ? (0.75 + 0.85 * storm.gust) * (0.55 + 0.45 * Math.abs(Math.sin(r.rel))) * storm.seaWave : 0;
+    const press = set * r.force * (0.45 + 0.55 * Math.abs(Math.sin(r.rel))) * (1 + Math.max(0, r.ideal - sheet) * 0.7) + stormPress;
+    heel += (press - heel) * Math.min(1, (storm ? 2.6 : 2) * dt);
     warned -= dt;
-    if (heel > 1.05 && !GPS.auto) {
+    if (heel > 1.05 && !GPS.auto && !storm) {
       want *= 0.6;
       over += dt;
       if (warned <= 0) { say('She is heeling hard. Reef with S, or let out the sheet with E', 2); warned = 4; shake = 0.12; }
@@ -706,6 +716,11 @@ const Boats = (() => {
     const slip = set * r.force * Math.abs(Math.sin(r.rel)) * 1.5 * (GPS.auto ? 0.2 : 1);
     const sx = Math.sin(w0(r)) * slip * dt, sz = Math.cos(w0(r)) * slip * dt;
     if (afloat(x + sx, z + sz, a)) { x += sx; z += sz; }
+    if (storm && storm.seaWave > 0) {   // the storm pushes her downwind, hard in every gust
+      const push = (0.9 + 2.4 * storm.gust) * storm.seaWave * dt;
+      const wx = Math.sin(r.to) * push, wz = Math.cos(r.to) * push;
+      if (afloat(x + wx, z + wz, a)) { x += wx; z += wz; }
+    }
 
     const step = speed * dt;
     const nx = x + Math.sin(a) * step, nz = z + Math.cos(a) * step;
@@ -733,7 +748,11 @@ const Boats = (() => {
     }
     const oars = mine.userData.oars;
     if (oars) oars.visible = !boarding && (rowAmt > 0.02 || !sailing);
-    if (sailing) mine.rotation.z -= r.lee * Math.min(1.4, heel) * Math.abs(Math.sin(r.rel)) * 0.13;
+    if (sailing) {
+      mine.rotation.z -= r.lee * Math.min(1.4, heel) * Math.abs(Math.sin(r.rel)) * 0.13;
+      if (typeof Storms !== 'undefined' && Storms.sea && Storms.seaWave > 0)
+        mine.rotation.z -= r.lee * (0.12 + 0.30 * Storms.gust) * Storms.seaWave;
+    }
   }
 
   /* ---------- the rig, on screen ---------- */

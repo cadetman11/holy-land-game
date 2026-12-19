@@ -234,6 +234,14 @@ const Sound = (() => {
     bell: on((v = 1) => { const t = now(); for (const [r, a, d] of [[1, 0.06, 3.4], [2.0, 0.035, 2.4], [2.67, 0.022, 1.6], [4.1, 0.012, 0.9]]) tone(t, d, [[0, 330 * r]], a * v, { attack: 0.004 }); thud(t, 400, 0.03 * v, 0.03); }),
     crackle: on((v = 1) => { const t = now(); for (let i = 0; i < 3; i++) rush(t + rnd(0, 0.18), rnd(0.008, 0.03), rnd(1200, 4200), 1.5, rnd(0.04, 0.13) * v); }),
     wave: on((v = 1) => rush(now(), 2.6, 300, 0.4, 0.2 * v, { type: 'lowpass', to: 1500, attack: 1.2, from: soft })),
+    thunder: on((delay = 0, v = 1) => {   // a crack, then rolling thunder that fades away
+      const t = now() + Math.max(0, delay), p = rnd(0.85, 1.1);
+      rush(t, 0.18, 1800, 0.8, 0.22 * v, { type: 'bandpass', to: 480, attack: 0.006 });
+      thud(t, 52, 0.32 * v, 0.6);
+      rush(t, 3.6, 170 * p, 0.6, 0.44 * v, { type: 'lowpass', to: 55, attack: 0.05, from: soft });
+      rush(t + 0.07, 2.4, 250 * p, 0.8, 0.28 * v, { type: 'lowpass', to: 70, attack: 0.14, from: soft });
+      rush(t + rnd(0.28, 0.6), 2.8, 180 * p, 0.7, 0.19 * v, { type: 'lowpass', to: 45, attack: 0.45, from: soft });
+    }),
     creak: on((v = 1) => { const f = rnd(90, 150); tone(now(), 0.55, [[0, f], [0.25, f * 1.35], [0.55, f * 1.05]], 0.09 * v, { type: 'sawtooth', attack: 0.12, shake: 23, depth: f * 0.2, through: 620, q: 7 }); }),
     flap: on((v = 1) => rush(now(), 0.14, 420, 0.8, 0.22 * v, { to: 160 })),
     prayer: on(() => {   // a quiet reed-flute call from the minaret: seven soft notes, no voice
@@ -282,29 +290,33 @@ const Sound = (() => {
     const inside = playing && insideWalls(p.x, p.z), roofed = playing && inHouse(p.x, p.z);
     const sailing = playing && Boats.aboard, wind = Wind.now(), hour = Daylight.hour, night = hour < 5.5 || hour > 19;
     const coast = playing ? clamp(1 - Math.abs(SEA.inland(p.x, p.z)) / 130, 0, 1) : 0;
+    const stormKind = typeof Storms !== 'undefined' && running && !creating ? Storms.kind : '';
+    const stormSea = stormKind === 'sea' ? Storms.strength : 0, stormSand = stormKind === 'sand' ? Storms.strength : 0;
+    const stormGust = typeof Storms !== 'undefined' && stormKind ? Storms.gust : 0, stormAny = stormSea + stormSand;
 
     // the standing sounds
     set(amb.murmur.gain, inside && !roofed && !night ? 0.11 : 0, 0.8);
     amb.murmur.freq.setTargetAtTime(330 + Math.random() * 320, now(), 0.25);
     const open = !playing || roofed ? 0 : inside ? 0.3 : 1;
-    set(amb.wind.gain, open * (sailing ? 0.035 + 0.05 * wind.force : 0.018 * wind.force), 0.8);
-    amb.wind.freq.setTargetAtTime(280 + 260 * wind.force + Math.random() * 120, now(), 0.9);
-    set(amb.gust.gain, open && wind.gust && (sailing || p.x > 300) ? 0.03 : 0, 0.7);
-    amb.gust.freq.setTargetAtTime(650 + Math.random() * 500, now(), 0.5);
+    const windGain = sailing ? 0.035 + 0.05 * wind.force : 0.018 * wind.force;
+    set(amb.wind.gain, open * (windGain + stormAny * (0.13 + 0.13 * stormGust)), 0.35);
+    amb.wind.freq.setTargetAtTime(280 + 260 * wind.force + stormAny * 220 + Math.random() * 120, now(), 0.9);
+    set(amb.gust.gain, open && ((wind.gust && (sailing || p.x > 300) ? 0.03 : 0) + stormAny * (0.02 + 0.08 * stormGust)), 0.3);
+    amb.gust.freq.setTargetAtTime(650 + Math.random() * 500 + stormSand * 700, now(), 0.5);
     const way = sailing ? Math.min(1, Math.abs(Boats.speed) / 22) : 0;
-    set(amb.wash.gain, way * 0.3, 0.5);
-    amb.wash.freq.setTargetAtTime(350 + 900 * way + Math.random() * 180, now(), 0.3);
+    set(amb.wash.gain, way * 0.3 + stormSea * 0.12, 0.5);
+    amb.wash.freq.setTargetAtTime(350 + 900 * way + Math.random() * 180 + stormSea * 500, now(), 0.3);
     const shaking = sailing && Boats.set > 0.1 && Boats.reading().off > 140;
     set(amb.flap.gain, shaking ? 0.04 : 0, 0.3);
-    set(amb.rain.gain, 0, 1);
+    set(amb.rain.gain, open * (stormSea * (0.30 + 0.06 * stormGust) + stormSand * 0.22), 0.5);
     if (!playing) return;
 
     if (shaking) every('cricket', dt, 0.08, 0.26, () => voices.flap(rnd(0.3, 0.8)));
-    else if (night && !inside && !sailing) every('cricket', dt, 0.25, 0.9, () => voices.cricket(rnd(0.4, 1)));
-    if (sailing) every('creak', dt, 2.5, 7, () => voices.creak(0.4 + way * 0.6));
-    if (coast > 0.05 || (sailing && SEA.inland(p.x, p.z) < -60)) every('wave', dt, 2.6, 5, () => voices.wave(sailing ? 0.3 : coast));
-    if (coast > 0.25 && !night) every('gull', dt, 5, 14, () => voices.gull(coast * rnd(0.4, 1)));
-    if (!night && !roofed && !sailing) every('bird', dt, 3, 10, () => voices.bird(inside ? 0.6 : 1));
+    else if (night && !inside && !sailing && !stormAny) every('cricket', dt, 0.25, 0.9, () => voices.cricket(rnd(0.4, 1)));
+    if (sailing) every('creak', dt, stormSea ? 0.8 : 2.5, stormSea ? 2.2 : 7, () => voices.creak(0.4 + way * 0.6 + stormSea * 0.4));
+    if (coast > 0.05 || (sailing && SEA.inland(p.x, p.z) < -60)) every('wave', dt, stormSea ? 1.2 : 2.6, stormSea ? 2.4 : 5, () => voices.wave((sailing ? 0.3 : coast) + stormSea * 0.25));
+    if (coast > 0.25 && !night && !stormAny) every('gull', dt, 5, 14, () => voices.gull(coast * rnd(0.4, 1)));
+    if (!night && !roofed && !sailing && !stormAny) every('bird', dt, 3, 10, () => voices.bird(inside ? 0.6 : 1));
     if (inside && !night) every('bell', dt, 45, 110, () => voices.bell(rnd(0.4, 0.9)));
     every('beast', dt, 2.5, 7, () => {   // whatever is grazing, barking or clucking nearby
       const [v, herd] = close(Life.herds.filter(h => CRIES[h.kind.name]), p, 55);

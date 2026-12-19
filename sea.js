@@ -8,7 +8,7 @@ const Sea = (() => {
     .map(([x, z, len, amp]) => { const n = Math.hypot(x, z), k = Math.PI * 2 / len; return { x: x / n, z: z / n, k, amp, w: Math.sqrt(9.8 * k) }; });
   const WEST = [BOUNDS.x0, BOUNDS.z0, BOUNDS.x1, BOUNDS.z1];   // every sailable water: the Mediterranean, Black Sea, Caspian, Red Sea, Gulf and ocean
   const DEEP = 10;   // the depth at which the water has its full colour
-  let time = 0;
+  let time = 0, stormAmt = 0;
 
   // a map of how deep the water is, painted once for the shader
   function depths([x0, z0, x1, z1], level, texel) {
@@ -29,11 +29,11 @@ const Sea = (() => {
   const shared = {
     time: { value: 0 }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunColor: { value: new THREE.Color() },
     zenith: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, light: { value: 1 },
-    fogNear: { value: 50 }, fogFar: { value: 600 },
+    fogNear: { value: 50 }, fogFar: { value: 600 }, storm: { value: 0 },
   };
   const waveCode = WAVES.map(v => `wave(vec2(${v.x.toFixed(4)}, ${v.z.toFixed(4)}), ${v.k.toFixed(5)}, ${v.amp.toFixed(3)}, ${v.w.toFixed(4)}, p, h, slope);`).join('\n');
   const HEAD = `
-    uniform sampler2D depthMap; uniform vec4 rect; uniform float time, size;
+    uniform sampler2D depthMap; uniform vec4 rect; uniform float time, size, storm;
     float depthAt(vec2 p) { return texture2D(depthMap, clamp((p - rect.xy) / (rect.zw - rect.xy), 0.0, 1.0)).r * ${DEEP.toFixed(1)}; }
     void wave(vec2 d, float k, float a, float w, vec2 p, inout float h, inout vec2 slope) {
       float t = dot(d, p) * k - time * w, s = sin(t) * 0.5 + 0.5;
@@ -44,7 +44,8 @@ const Sea = (() => {
       h = 0.0; slope = vec2(0.0);
       ${waveCode}
       float calm = smoothstep(0.3, 6.0, depthAt(p)) * size;   // waves die away as they run up the beach
-      h *= calm; slope *= calm;
+      float grow = 1.0 + storm * 2.35;
+      h *= calm * grow; slope *= calm * grow * 1.25;
     }`;
   const VERT = `${HEAD}
     uniform vec2 centre; uniform float follow, reach;
@@ -84,13 +85,14 @@ const Sea = (() => {
       float fresnel = 0.03 + 0.97 * pow(1.0 - max(dot(n, v), 0.0), 5.0);
       vec3 sky = mix(horizon, zenith, pow(clamp(r.y, 0.0, 1.0), 0.6));
       vec3 body = mix(shallow, deep, smoothstep(0.2, 7.5, depth)) * light * (0.75 + 0.25 * max(dot(n, sunDir), 0.0));
+      body = mix(body, body * vec3(0.55, 0.64, 0.72), storm * 0.7);
       body += shallow * light * clamp(h * 0.9, 0.0, 0.35);   // light through the crests
       vec3 col = mix(body, sky, clamp(fresnel, 0.0, 0.85));
       col += sunColor * (pow(max(dot(r, sunDir), 0.0), 320.0) * 2.4 + pow(max(dot(r, sunDir), 0.0), 40.0) * 0.12);
       // foam: surf along the shore, and flecks on the tops of the waves
       float churn = noise(p * 0.9 + vec2(time * 0.4, -time * 0.25)) * 0.6 + noise(p * 2.6 - vec2(time * 0.3, time * 0.5)) * 0.4;
       float surf = (1.0 - smoothstep(0.1, 1.9, depth)) * smoothstep(0.36, 0.72, churn + 0.3 * sin(depth * 5.5 - time * 1.8));
-      float crest = smoothstep(0.34, 0.55, h) * smoothstep(0.55, 0.8, churn);
+      float crest = smoothstep(0.34 - 0.22 * storm, 0.55 - 0.12 * storm, h) * smoothstep(0.55 - 0.35 * storm, 0.8 - 0.25 * storm, churn);
       float foam = clamp(surf + crest * 0.7, 0.0, 1.0) * (1.0 - smoothstep(200.0, 500.0, dist));
       col = mix(col, vec3(0.85, 0.9, 0.9) * light, foam * 0.85);
       float alpha = clamp(mix(0.45, 0.96, smoothstep(0.0, 3.0, depth)) + fresnel + foam, 0.0, 1.0);
@@ -137,9 +139,10 @@ const Sea = (() => {
     const base = level(x, z);
     if (base === null) return null;
     let h = 0;
+    const grow = 1 + 2.35 * stormAmt;
     for (const v of WAVES) {
       const s = Math.sin((v.x * x + v.z * z) * v.k - time * v.w) * 0.5 + 0.5;
-      h += v.amp * (s * s * 2 - 0.75);
+      h += v.amp * (s * s * 2 - 0.75) * grow;
     }
     const lake = base === SEA.level ? null : LAKES.find(l => l.level === base);
     const d = clamp((base - Terrain.sample(x, z) - 0.3) / 5.7, 0, 1);
@@ -171,5 +174,6 @@ const Sea = (() => {
     for (const [i, m] of lakes.entries()) m.visible = Math.hypot(camera.position.x - LAKES[i].x, camera.position.z - LAKES[i].z) < 1400;
   }
 
-  return { update, level, height, deep, get time() { return time; } };
+  function setStorm(v) { stormAmt = clamp(v, 0, 1); shared.storm.value = stormAmt; }
+  return { update, level, height, deep, setStorm, get time() { return time; }, get storm() { return stormAmt; } };
 })();

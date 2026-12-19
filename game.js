@@ -574,6 +574,7 @@ let camReach = 1;
 const camPos = new THREE.Vector3(START[0] - 6, 4, START[1]), camLook = new THREE.Vector3(START[0], 1.5, START[1]);
 function step(dt, quiet) {   // quiet: catching up in the background, with no drawing
   if (!quiet) Daylight.update();
+  if (typeof Storms !== 'undefined') Storms.update(dt, quiet);
   if (!creating && typeof Prayer !== 'undefined') Prayer.update(dt);
   if (creating) { if (!quiet) Sound.update(dt); Net.update(dt); return creatorFrame(dt); }
   if (typeof Cosmetics !== 'undefined' && Cosmetics.openState) { if (!quiet) Sound.update(dt); Net.update(dt); return Cosmetics.frame(dt); }
