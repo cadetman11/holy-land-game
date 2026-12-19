@@ -1,5 +1,5 @@
 {
-  "version": "615d0c6235f2a391",
+  "version": "0962a365a51e634b",
   "files": {
     "account.js": "1d46660a48cf6c915a32f9f9a2fa33beccf57ecc30e4db67942fc537059b14f5",
     "arms.js": "54a18521208f6ac26d29f6da7ce33609e541a35ab6bf5728f5536e091f7a7a1c",
@@ -14,7 +14,7 @@
     "coastline.js": "22683c7a3c45f24929f3f09eee1437b429baea81a697820fca2df7bdda56b049",
     "companions.js": "ce6eca6fe5f33ddee076ae99f66d2a16a23bde9d7e83ebf181f562c90075a0c3",
     "cosmetic.js": "51863fb96e32b0094b0c62280a97f9698c7368ff5ef90d4db245500510c79ed0",
-    "country.js": "f6f640e863de7cbe4cc7be08e3bd7f0eb9ca99bbfaa28faf75bc77df4b3ae9b1",
+    "country.js": "dcab25c3d8f6d1b803a879864294de7a2e50e98825b9702362e45f688e16dc6a",
     "creator.js": "6f330c644da067036f85625ca38a2104b6156f9332bf7d0b55ce08c83179050e",
     "crowd.js": "b43e79eadbb4b546324cabf5a789e05f6e311660e66436baf691c956ba81826b",
     "daylight.js": "eba9053833b9f35fde9c70f3d939cb885d7ac6afaab895f2f30812d8791cd670",
@@ -79,11 +79,11 @@
     "swim.js": "a4686fa3f6ffa604d9300db31fb3249491ff88d552ca38b2f6b8cfecc41537f1",
     "terrain.js": "7bcc045a2ff16ff25893c77f155cd394353a9dfbf5b0fd1474bafb094aff881d",
     "tomb.js": "0ef1842db9228f24d885b3d70b6ffcdd932fbbe92553fb403ee2b916f6fe308f",
-    "towns.js": "d8f02df31ad58a5d73815aa56276cf4502e61e028bd6132f415371633875aae0",
+    "towns.js": "80984c6a149d4f7a20b7a96f5787d77607d1cb435467b52770c21d49b8afcfaf",
     "trade.js": "1bf0cff6903ebf005d73f80220ac0a56cdf73b6b7af5bf0fc32988e1b1085661",
     "tutorial.js": "3fd5d238459b13997c6ad29420de0da72e5e102e73465eef6a745a51d21e9eac",
     "ui.css": "8fecaeaa7cce71cfe858dea62bc027e81cfde13d939116f1b60c40442d5e24d2",
     "wind.js": "54feff81e99c6d0e479fa6d686dab313f26d0ea8569a65332dee002f12e6e7fe",
-    "world.js": "0f8d750889754efcabf0416ccefa0c458f1a5f6408c18960602242413f15db85"
+    "world.js": "3e3d2f786e61f80a3810caf3753e0250d93341fb05fbf025ad3065bf18faf5da"
   }
 }

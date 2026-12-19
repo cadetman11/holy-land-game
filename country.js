@@ -29,7 +29,7 @@ function road(points, w, color = 0xdcbf8c) {   // one smooth ribbon that follows
   }
   pts.push(P[P.length - 1]);
   // mitred edges, so the bends are smooth and the width holds through every corner
-  const pos = [], nor = [], idx = [], L = [], R = [], last = pts.length - 1, paint = 0.05 + (++roadLayer) * 0.0035;
+  const pos = [], nor = [], idx = [], L = [], R = [], last = pts.length - 1, paint = 0.05 + (roadLayer++ % 8) * 0.0035;
   for (let i = 0; i <= last; i++) {
     const a = pts[Math.max(0, i - 1)], b = pts[Math.min(last, i + 1)];
     let tx = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;

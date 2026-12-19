@@ -443,9 +443,29 @@ const domeGeo = (r, n = 12) => sphereG(r, n, Math.min(12, Math.max(4, Math.round
 /* ---------- the lie of the land ---------- */
 // the summit of the Mount of Olives, east of the city: its ground comes from the real height grid
 const OLIVET = { x: 185, z: -15, h: 0 };
+// the raised marble court of the Dome of the Rock: the player walks on the platform and its steps
+let DOME_DECK = null;
+function domeDeckAt(x, z) {
+  const cx = 50, cz = -4, A = 18 * Math.cos(Math.PI / 8);
+  const dx = x - cx, dz = z - cz;
+  if (Math.abs(dx) < A && Math.abs(dz) < A && Math.abs(dx + dz) < A * Math.SQRT2 && Math.abs(dx - dz) < A * Math.SQRT2) return 0.46;
+  const step = (d, off) => {
+    if (d < A || d >= A + 4) return null;
+    const k = 4 - Math.floor((d - A) / 0.8);
+    if (Math.abs(off) >= 4.5 - 0.2 * k) return null;
+    return 0.102 + 0.09 * k;
+  };
+  if (dz > 0) { const y = step(dz, dx); if (y !== null) return y; }
+  if (dz < 0) { const y = step(-dz, dx); if (y !== null) return y; }
+  if (dx < 0) { const y = step(-dx, dz); if (y !== null) return y; }
+  return null;
+}
 function height(x, z, bare) {   // bare: the ground itself, under any bridge
   if (x > 125000) return 0;   // the rooms indoors are built flat, far off the edge of the land
-  if (!bare) { const deck = platformAt(x, z); if (deck) return deck.y; }
+  if (!bare) {
+    const deck = platformAt(x, z); if (deck) return deck.y;
+    if (DOME_DECK) { const y = DOME_DECK(x, z); if (y !== null) return y; }
+  }
   return Terrain.sample(x, z);
 }
 OLIVET.h = height(OLIVET.x, OLIVET.z);
@@ -1043,6 +1063,8 @@ function arcade(x, z, len, a, h = 3.4) {
 }
 
 function buildTempleMount() {
+  const was = lift;
+  lift = 0;   // the Haram court is level with the city floor, not sunk with the walls
   const floor = new THREE.PlaneGeometry(60, 84);
   floor.rotateX(-Math.PI / 2);
   add('marble', floor, 50, 0.012, 8, 0xdcc9a2);
@@ -1054,11 +1076,12 @@ function buildTempleMount() {
 
   // Dome of the Rock: octagon, tiled drum, golden dome
   const cx = 50, cz = -4;
-  add('marble', cyl(17.5, 18, 0.16, 8), cx, 0.08, cz, 0xf2e6c8);
-  add('marble', cyl(15.5, 16, 0.3, 8), cx, 0.34, cz, 0xe8d9b8);
-  // steps up to the platform on three sides
+  add('marble', cyl(18, 18, 0.46, 8).rotateY(Math.PI / 8), cx, 0.23, cz, 0xf2e6c8);
+  // steps up to the platform on three sides, each step resting on the one below
+  const A = 18 * Math.cos(Math.PI / 8);
   for (const [dx, dz, a] of [[0, -1, 0], [-1, 0, Math.PI / 2], [0, 1, 0]]) for (let k = 0; k < 5; k++) {
-    add('marble', box(9 - k * 0.4, 0.16, 0.8), cx + dx * (17.6 + k * 0.05) + (dz ? 0 : 0), 0.12 + k * 0.14, cz + dz * (17.6 + k * 0.05), 0xf0e2c0, a);
+    const d = A + (4 - k) * 0.8 + 0.4, top = 0.102 + 0.09 * k, h = top + 0.06;
+    add('marble', box(9 - k * 0.4, h, 0.8), cx + dx * d, (top - 0.06) / 2, cz + dz * d, 0xf0e2c0, a);
   }
   add('marble', new THREE.CylinderGeometry(10.25, 10.25, 4.0, 8, 1).rotateY(Math.PI / 8), cx, 2.0, cz, 0xf4ead2);
   add('marble', new THREE.CylinderGeometry(10.5, 10.5, 0.85, 8, 1).rotateY(Math.PI / 8), cx, 0.55, cz, 0xe8d8b4);
@@ -1106,9 +1129,13 @@ function buildTempleMount() {
     add('plain', box(1.8, 2.8, 0.25), x, 1.6, z, 0x35261a, a);
     add('marble', new THREE.TorusGeometry(1.05, 0.2, 5, 12, Math.PI), x, 3, z, 0xcbb58c, a);
   });
-  solid(cx, cz, 20.5, 20.5, 8);
-  solid(cx, cz, 20.5, 20.5, 8, Math.PI / 4);
-  for (const [x, z, a] of [[cx, cz - 18, 0], [cx - 18, cz, Math.PI / 2], [cx, cz + 17, 0]]) arcade(x, z, 12, a);
+  // collision follows the eight faces of the octagon, not two overlapping squares
+  const AB = 10.25 * Math.cos(Math.PI / 8), halfFace = 10.25 * Math.sin(Math.PI / 8) + 0.25;
+  for (let i = 0; i < 8; i++) {
+    const th = i * Math.PI / 4, nx = Math.cos(th), nz = Math.sin(th);
+    solid(cx + nx * AB, cz + nz * AB, 2 * halfFace, 0.6, 8, Math.PI / 2 - th);
+  }
+  for (const [x, z, a] of [[cx, cz - 25, 0], [cx - 25, cz, Math.PI / 2], [cx, cz + 25, 0]]) arcade(x, z, 12, a);
 
   // Al-Aqsa mosque: a long gabled hall, a raised central nave, lead roofs and a dome on a drum
   block('stone', 50, 39, 24, 7, 17, STONE);
@@ -1143,10 +1170,12 @@ function buildTempleMount() {
     add('stone', box(0.3, 2.0, 1.1), 50 + s * 12.02, 5.3, z - 0.75, STONE2);
     add('stone', box(0.6, 4.8, 0.4), 50 + s * 12.2, 3.4, z + 0.75, STONE2);
   }
-  add('paving', box(27, 0.08, 11), 50, 0.05, 25.4, 0xd8c39a);
+  add('paving', box(27, 0.08, 11), 50, 0.02, 25.4, 0xd8c39a);
   for (let k = 0; k < 3; k++) add('marble', box(24.5, 0.16, 0.8), 50, 0.14 + k * 0.12, 20.2 + k * 0.55, 0xe8dcc0);
   merlons(50, 30.5, 24, 0, 7.3, 0.5, STONE);
   mapShapes.big.push({ x: cx, z: cz, w: 22, d: 22, c: '#d8a830', round: true }, { x: 50, z: 39, w: 24, d: 17, c: '#8a8f96' });
+  DOME_DECK = domeDeckAt;
+  lift = was;
 }
 
 const STALLS = [];   // where the market stalls really stand, for the stallholders and shoppers

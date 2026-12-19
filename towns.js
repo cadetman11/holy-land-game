@@ -761,6 +761,7 @@ function shrine(name, x, z, r, note, build, people = 2, faiths) {
 // Jerusalem is crowded: look about for open ground among what already stands
 function cityPlots() {
   const clearGround = (px, pz) => !inHouse(px, pz, 1) && !insideSolid(new THREE.Vector3(px, height(px, pz) + 0.5, pz), 1)
+    && !(px > 18 && px < 82 && pz > -36 && pz < 50)   // keep the Haram court and the Dome clear
     && !STREETS.some(s => segDist(px, pz, s.from, s.to) < s.w / 2 + 0.5) && !ROADS.some(([a, b, w]) => segDist(px, pz, a, b) < w / 2 + 0.5)
     && !LANDMARKS.some(l => Math.hypot(px - l.at[0], pz - l.at[1]) < 6);
   const free = (px, pz, hw, hd, fx, fz) => {
