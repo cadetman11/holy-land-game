@@ -93,32 +93,38 @@ const Radar = (() => {
   const JERUSALEM_AT = [-45, -55];
   function townDots(g, on, ppu, close) {
     const W = g.canvas.clientWidth || g.canvas.width, H = g.canvas.clientHeight || g.canvas.height;
-    const mark = (x, z, big, major) => {
+    const mark = (x, z, big, major, seen) => {
       const [a, b] = on(x, z);
       if (a < -12 || b < -12 || a > W + 12 || b > H + 12) return;
+      const r = major ? (close ? 3.2 : ppu < 0.018 ? 3.5 : 2.9) : big ? (close ? 2.8 : 2.1) : close ? 1.9 : 1.35;
+      if (seen) {   // a town you have entered: gold, so it stands out from the towns not yet visited
+        g.fillStyle = '#f7efdc'; g.beginPath(); g.arc(a, b, r + (major ? 1.6 : 1.2), 0, 7); g.fill();
+        g.fillStyle = '#efb32a'; g.beginPath(); g.arc(a, b, r, 0, 7); g.fill();
+        g.strokeStyle = '#4b2e12'; g.lineWidth = r > 2.4 ? 0.9 : 0.65; g.stroke();
+        return;
+      }
       if (major) {
-        const r = close ? 3.2 : ppu < 0.018 ? 3.5 : 2.9;
         g.fillStyle = '#f7efdc'; g.beginPath(); g.arc(a, b, r + 1.5, 0, 7); g.fill();
         g.fillStyle = '#7d2a1c'; g.beginPath(); g.arc(a, b, r, 0, 7); g.fill();
         g.strokeStyle = '#3c1c14'; g.lineWidth = 0.75; g.stroke();
       } else if (big) {
-        const r = close ? 2.8 : 2.1;
         g.fillStyle = '#f7efdc'; g.beginPath(); g.arc(a, b, r + 1.1, 0, 7); g.fill();
         g.fillStyle = '#5a2a1b'; g.beginPath(); g.arc(a, b, r, 0, 7); g.fill();
       } else {
-        const r = close ? 1.9 : 1.35;
         if (close) { g.fillStyle = '#f7efdc'; g.beginPath(); g.arc(a, b, r + 0.9, 0, 7); g.fill(); }
         g.fillStyle = close ? '#4b3523' : 'rgba(70,48,30,.72)';
         g.beginPath(); g.arc(a, b, r, 0, 7); g.fill();
       }
     };
+    const entered = name => typeof Visited !== 'undefined' && Visited.visited(name);
     for (const t of TOWNS) {
       if (t.small && !close) continue;
       const major = MAJOR_SET.has(t.name);
-      if (ppu < 0.018 && !close) mark(t.x, t.z, t.great, major);
-      else mark(t.x, t.z, t.great && (close || ppu > 0.02), major);
+      const seen = !t.small && entered(t.name);
+      if (ppu < 0.018 && !close) mark(t.x, t.z, t.great, major, seen);
+      else mark(t.x, t.z, t.great && (close || ppu > 0.02), major, seen);
     }
-    mark(JERUSALEM_AT[0], JERUSALEM_AT[1], true, true);
+    mark(JERUSALEM_AT[0], JERUSALEM_AT[1], true, true, entered('Jerusalem'));
   }
 
   let mapTurn = 0;   // rotation of the map being drawn (radar turns with you, the great map is north up)
@@ -291,7 +297,7 @@ const Radar = (() => {
     if (GPS.path.length) dyn.push(GPS.path.length, GPS.path[GPS.path.length - 1][0].toFixed(1), GPS.path[GPS.path.length - 1][1].toFixed(1));
     const pirate = Boats.pirate && !Boats.pirate.sinking ? Boats.pirate.x.toFixed(1) + ',' + Boats.pirate.z.toFixed(1) : '';
     const sig = [sizeKey, groundVer, northUp ? 1 : 0, p.x.toFixed(2), p.z.toFixed(2), player.model.root.rotation.y.toFixed(3), turn.toFixed(3), ppu.toFixed(3),
-      spot, ownedHomes, Boats.x.toFixed(1), Boats.z.toFixed(1), Boats.heading.toFixed(2), Boats.transit ? 1 : 0, Boats.aboard ? 1 : 0, pirate,
+      spot, ownedHomes, typeof Visited !== 'undefined' ? Visited.version : 0, Boats.x.toFixed(1), Boats.z.toFixed(1), Boats.heading.toFixed(2), Boats.transit ? 1 : 0, Boats.aboard ? 1 : 0, pirate,
       offers.length, dyn.join(',')].join('|');
     if (sig === lastKey) return;
     lastKey = sig;
@@ -303,6 +309,7 @@ const Radar = (() => {
     g.drawImage(ground.canvas, ground.cx - ground.half, ground.cz - ground.half, ground.half * 2, ground.half * 2);
     g.restore();
     route(g, on, 4);
+    townDots(g, on, ppu, true);
 
     const edge = 11;
     mapTurn = turn;
@@ -541,10 +548,12 @@ const Radar = (() => {
   function open() {
     Object.assign(view, overview());
     goal = null;
+    refreshTowns();
   }
   function great(dt) {
     const s = sizeTo(full);
     if (!s) return;
+    if (townVer !== (typeof Visited !== 'undefined' ? Visited.version : 0)) refreshTowns();
     const { g, w, h, sx, sy } = s;
     if (goal) {
       const k = 1 - Math.exp(-7 * dt);
@@ -640,6 +649,31 @@ const Radar = (() => {
     if (act) { el.type = 'button'; el.onclick = () => { el.blur(); act(); }; }
     return el;
   };
+  // the towns and cities you have entered, with the count out of all the towns in the game
+  const townHead = make('b', 'Towns visited', side);
+  const townCount = make('span', '', townHead); townCount.className = 'townCount';
+  const townKey = make('div', '', side); townKey.className = 'townKey';
+  for (const [kind, words] of [['vis', 'Visited'], ['not', 'Not yet visited']]) {
+    const k = make('span', '', townKey), dot = make('i', '', k);
+    dot.className = 'kDot ' + kind; k.append(document.createTextNode(words));
+  }
+  const townList = make('div', '', side); townList.className = 'townList'; townList.id = 'townList';
+  let townVer = -1;
+  function refreshTowns() {
+    const total = typeof Visited !== 'undefined' ? Visited.total : 0;
+    const list = typeof Visited !== 'undefined' ? Visited.towns() : [];
+    townCount.textContent = `${list.length} / ${total}`;
+    townList.textContent = '';
+    if (!list.length) { const none = make('span', 'None yet.', townList); none.className = 'townNone'; }
+    for (const t of list) {
+      const b = make('button', '', townList), dot = make('i', '', b);
+      b.type = 'button'; dot.className = 'kDot vis';
+      b.append(document.createTextNode(t.name));
+      b.onclick = () => { b.blur(); fly(t.x, t.z, t.name === 'Jerusalem' ? 0.32 : 0.24); };
+    }
+    townVer = typeof Visited !== 'undefined' ? Visited.version : 0;
+  }
+  refreshTowns();
   make('b', 'Find a place', side);
   const search = make('input', '', side);
   search.setAttribute('list', 'placeNames'); search.placeholder = 'Type a name'; search.setAttribute('aria-label', 'Find a place');

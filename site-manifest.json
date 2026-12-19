@@ -1,5 +1,5 @@
 {
-  "version": "8f38cff0123163da",
+  "version": "d079011d0c047ca8",
   "files": {
     "account.js": "1d46660a48cf6c915a32f9f9a2fa33beccf57ecc30e4db67942fc537059b14f5",
     "arms.js": "54a18521208f6ac26d29f6da7ce33609e541a35ab6bf5728f5536e091f7a7a1c",
@@ -13,7 +13,7 @@
     "cloth.js": "12e3d25a6356403365e6384c0b965750cc0195cd9b1ae3e61c877c1caa4d2f62",
     "coastline.js": "22683c7a3c45f24929f3f09eee1437b429baea81a697820fca2df7bdda56b049",
     "companions.js": "ce6eca6fe5f33ddee076ae99f66d2a16a23bde9d7e83ebf181f562c90075a0c3",
-    "cosmetic.js": "51863fb96e32b0094b0c62280a97f9698c7368ff5ef90d4db245500510c79ed0",
+    "cosmetic.js": "fc9f12acafc15a18c89bbec690a4fba16fdbe3c0ac35411c6058a14c3a53d975",
     "country.js": "dcab25c3d8f6d1b803a879864294de7a2e50e98825b9702362e45f688e16dc6a",
     "creator.js": "6f330c644da067036f85625ca38a2104b6156f9332bf7d0b55ce08c83179050e",
     "crowd.js": "5eff4d9c6d2858901b6bf8b111e2beecb62084c08bb71039d919b66559040d5d",
@@ -40,7 +40,7 @@
     "hydro.js": "c7110c61357724c88c1abfc7ff127ab00923c2803cd9056a54b97a0daaf4de0b",
     "icon-data.js": "aaad8c404961f7d07510c38a1a68e56af7a8e02a556ee09245a3963d14404d93",
     "images.js": "ec55a96a90e4cfcedf866a90785b6e887caffe8b7d4ea7887e17ee821e02c174",
-    "index.html": "ab4ef68614cb9312b660407fa149024d0f9f5da3eaa6adaf4bb2da3397da32df",
+    "index.html": "83c46acbeb17210ca41f4f9da4e5e4b41b6984e9a826d3dba01219b80be757c4",
     "interiors.js": "f183c197d3d28f309edc9e5a4ba1058e69eb112097b2973383a203932b6d3e2b",
     "jobs.js": "ac66337caab9f4f346012854a2261cbe21e74a5566a00122d639f4be561c9062",
     "justice.js": "aef0055d2e5b79f0e9ca5ed569a72e038d85a80db6bc28627e645318aa88bce1",
@@ -57,7 +57,7 @@
     "portage.js": "d92e31b1180ffab6fb27b55da7b58f0ce84be29e96606bac55373ccd656885e4",
     "prayer.js": "2e423655c61560cef037d83db69eac5ff19ecbe998f801bfcb54d3a9c552c3cb",
     "quests.js": "49854ac5bfbf9d728bc0b7ec779e0bfb74f96dcb45c75e60e23166d57b2dedd5",
-    "radar.js": "32fc866018e38913dcef23f60ededb65547e3b14d515041f06e42be9bcf7622e",
+    "radar.js": "7b34510526da55acf20f932a3ad0221004721e8f0315188a2c0062f95ac9334a",
     "raycity.js": "f1a687a4ffdcbe11b857957712b65ac6c172d8a28501af7d0a7d5b3a2383ae7c",
     "rays.js": "21208871b4238dc0e405e94ba25b5ef66192616030e2242915cad2a404003d90",
     "reputation.js": "39ca319aaa5dcd426f8461d56d2ba673b5c9c04b49dc577ed320308c4e9c1c29",
@@ -82,7 +82,8 @@
     "towns.js": "80984c6a149d4f7a20b7a96f5787d77607d1cb435467b52770c21d49b8afcfaf",
     "trade.js": "1bf0cff6903ebf005d73f80220ac0a56cdf73b6b7af5bf0fc32988e1b1085661",
     "tutorial.js": "3fd5d238459b13997c6ad29420de0da72e5e102e73465eef6a745a51d21e9eac",
-    "ui.css": "8fecaeaa7cce71cfe858dea62bc027e81cfde13d939116f1b60c40442d5e24d2",
+    "ui.css": "e049d7fcc3b14f4dccf5384b8cfb5bfe1ce0b4c214a86a3213fed61587f8141d",
+    "visited.js": "f52f9b9d5928b61df9b08776b618eec58a92264a8679c69ec4832d101d03c81b",
     "wind.js": "54feff81e99c6d0e479fa6d686dab313f26d0ea8569a65332dee002f12e6e7fe",
     "world.js": "dd8b16c09646cc116159a2226d66835184f564dbb0de171de1ac0934465fbdb9"
   }

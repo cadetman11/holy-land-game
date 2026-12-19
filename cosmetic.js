@@ -626,17 +626,7 @@ const Cosmetics = (() => {
     // dress your own mount
     if (typeof Shop !== 'undefined' && Shop.horse?.root) dressMount(Shop.horse, heroLook());
     // visited towns
-    const p = player.model.root.position, st = stats();
-    for (const t of TOWNS) {
-      if (t.small || !t.name || t.r < 20) continue;
-      if (!st.visited.includes(t.name) && Math.hypot(p.x - t.x, p.z - t.z) < t.r + 15) {
-        st.visited.push(t.name); Quests.save();
-        const prize = LIST.find(it => it.req?.visit === t.name && !unlocked(it) === false);
-        if (prize) void prize;
-        floatText?.(`Visited ${t.name}`, '#ffe2a0');
-        if (t.name === 'Baghdad' || t.name === 'Petra' || t.name === 'Damascus') Sound.accept?.();
-      }
-    }
+    if (typeof Visited !== 'undefined') Visited.update();
     // rare goods carried in your train become part of your collection
     if (typeof Trade !== 'undefined' && Trade.cargo) {
       const cargo = Trade.cargo();
